@@ -1,7 +1,7 @@
 MODULE SSHServer;
   IMPORT TCPNet, O := COberon, Timers, C := SSHCrypto, A := AESCTR, F := FlatDir, D := FlatDrive;
   CONST
-    Version = "SSH-2.0-ComsTime";
+    Version = "SSH-2.0-POCC";
     HostAlgorithm = "ssh-ed25519";
     KexAlgorithm = "curve25519-sha256";
     Cipher = "aes128-ctr";

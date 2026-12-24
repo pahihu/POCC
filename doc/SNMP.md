@@ -5,7 +5,7 @@
 
 | Object | Numeric OID | Access and value |
 |---|---|---|
-| sysDescr.0 | 1.3.6.1.2.1.1.1.0 | Read-only. RISC5 ComsTime |
+| sysDescr.0 | 1.3.6.1.2.1.1.1.0 | Read-only. RISC5 POCC |
 | sysUpTime.0 | 1.3.6.1.2.1.1.3.0 | Read-only. TimeTicks since agent startup |
 | sysName.0 | 1.3.6.1.2.1.1.5.0 | Writable when SET is enabled. Starts with `SysName` |
 

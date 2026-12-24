@@ -175,7 +175,7 @@ def run(simulator, image, root, host_key, public, scenario):
 
 def main():
     simulator, built_image = sys.argv[1:]
-    with tempfile.TemporaryDirectory(prefix="comstime-sshclient-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pocc-sshclient-") as tmp:
         root = Path(tmp)
         image = root / "SSHClientDevice.bin"
         shutil.copy2(built_image, image)

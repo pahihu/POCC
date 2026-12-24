@@ -64,7 +64,7 @@ def console(work):
             process.kill()
 
 
-with tempfile.TemporaryDirectory(prefix="comstime-dynamic-") as tmp:
+with tempfile.TemporaryDirectory(prefix="pocc-dynamic-") as tmp:
     work = Path(tmp)
     for suffix in ("*.smb", "*.rsc"):
         for path in ROOT.glob(suffix):

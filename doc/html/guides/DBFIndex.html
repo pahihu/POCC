@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DBF indexes · ComsTime</title>
+  <title>DBF indexes · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -51,50 +51,50 @@ DBF.Open(table, &quot;contacts&quot;); ASSERT(DBF.res = DBF.OK);
 DBFIndex.Open(table, NameKey); ASSERT(DBFIndex.res = DBFIndex.OK);</code></pre>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Procedure</th>
 <th>Behavior</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Create(t, callback)</td>
 <td>Build a new sidecar from saved, nondeleted records; reject an
 existing sidecar/index.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Open(t, callback)</td>
 <td>Validate the header, entries and current DBF keys, then attach
 housekeeping hooks. Missing file returns NoIndex.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Rebuild(t, callback)</td>
 <td>Replace or create the sidecar from saved records, including after
 StaleIndex.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Close(t)</td>
 <td>Detach the index; keep its file. Closing an already detached index
 succeeds.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Drop(t)</td>
 <td>Detach and delete the sidecar. Missing file returns NoIndex.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>SeekKey(t, key)</td>
 <td>Exact, case-sensitive lookup; select the lowest record number among
 duplicates.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Read(t, position)</td>
 <td>Select a zero-based index position and load its DBF record.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>First(t), Last(t)</td>
 <td>Select the first/last nondeleted indexed record.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Next(t), Previous(t)</td>
 <td>Move one index position forward/backward.</td>
 </tr>
@@ -165,33 +165,33 @@ callback signature stays unchanged. Use <code>DBFIndex.Key</code> and
 <code>DBFIndex.KeyProc</code> for index key declarations.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Previous name</th>
 <th>Current name</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>DBFIndex.CreateIndex</td>
 <td>DBFIndex.Create</td>
 </tr>
-<tr class="even">
+<tr>
 <td>DBFIndex.OpenIndex</td>
 <td>DBFIndex.Open</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>DBFIndex.CloseIndex</td>
 <td>DBFIndex.Close</td>
 </tr>
-<tr class="even">
+<tr>
 <td>DBFIndex.RebuildIndex</td>
 <td>DBFIndex.Rebuild</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>DBFIndex.DropIndex</td>
 <td>DBFIndex.Drop</td>
 </tr>
-<tr class="even">
+<tr>
 <td>DBFIndex.ReadIndex</td>
 <td>DBFIndex.Read</td>
 </tr>
@@ -242,30 +242,30 @@ internally by DBFIndex; index applications simply call Open or
 Create/Rebuild.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Hook</th>
 <th>DBF invocation</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>beforeWrite</td>
 <td>After record/size checks, before any DBF write; a non-OK result
 prevents the write. DBFIndex calculates the pending key and persists a
 dirty marker.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>afterWrite</td>
 <td>After record data, EOF and header writes succeed; DBFIndex updates
 the sidecar and publishes its clean header.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>onClose</td>
 <td>Before closing DBF/DBT handles. A non-OK result leaves them open so
 cleanup can be retried. DBFIndex closes its handle and detaches
 itself.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>onSelect</td>
 <td>After successful ReadRecord or Blank. DBFIndex resets its traversal
 cursor.</td>

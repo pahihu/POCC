@@ -1,4 +1,4 @@
-# ComsTime on Cortex-M0 and Thumbulator
+# POCC on Cortex-M0 and Thumbulator
 
 Shared modules live in `Lib/`. The redirection files select `Lib/RISC5/`
 for ORP and `Lib/CortexM/` for ORPC ahead of the shared library. Direct ORP
@@ -8,9 +8,11 @@ generated C, symbols, ELF and binary files live under `build/cortexm/Module/`.
 
 ## Toolchains
 
-The build uses Oberon07-tools commit `f328d83ee4a2` with the
-[ORPC command-table patch](toolchain/orpc-command-tables.patch). Use
-Thumbulator commit `2197afe59d1e` or later for the standalone ESP-AT UART.
+The build uses Oberon07-tools commit `3640930` with the
+[POCC export patch](toolchain/orpc-pocc-exports.patch). The patch renames the
+two compiler-generated command-table bindings to `pocc_module_root` and
+`pocc_module_command`. Use Thumbulator commit `2197afe59d1e` or later for
+the standalone ESP-AT UART.
 [Oberon07-tools](https://github.com/pahihu/Oberon07-tools) ·
 [Thumbulator](https://github.com/pahihu/thumbulator)
 
@@ -21,7 +23,7 @@ or a compatible `arm-none-eabi-gcc` to build the firmware.
 ```sh
 tools=/path/to/Oberon07-tools
 thumb=/path/to/thumbulator
-git -C "$tools" apply "$PWD/cortexm/toolchain/orpc-command-tables.patch"
+git -C "$tools" apply "$PWD/cortexm/toolchain/orpc-pocc-exports.patch"
 # Rebuild ORPC after applying the patch.
 make -C "$thumb" CC=cosmocc        # use CC=cc for a native POSIX executable
 export THUMBULATOR="$thumb/thumbulator"
@@ -29,10 +31,11 @@ export OCG_RUNTIME_DIR="$tools/ORPC"
 export PATH="/path/to/arm-gnu-toolchain/bin:$PATH"
 ```
 
-The archived patches were made for Oberon07-tools
-`d15dc7b35148ce2d4ad57ced9589d95e218867ba` and Thumbulator
-`9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8`. The current Thumbulator
-build has the network transport in its single C source.
+For Oberon07-tools `f328d83ee4a2`, apply the
+[full command-table patch](toolchain/orpc-command-tables.patch) in place of
+the POCC export patch. The current Thumbulator build has the network
+transport in its single C source. The archived simulator patch targets
+`9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8`.
 
 ## Build and run
 

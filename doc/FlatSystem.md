@@ -1,6 +1,6 @@
 # Flat filesystem image tool
 
-`flatsystem.py` edits raw ComsTime Flat filesystem v3 images from the host.
+`flatsystem.py` edits raw POCC Flat filesystem v3 images from the host.
 It needs Python 3.8 or later and uses the standard library. The image
 defaults to `risk.img` in the current working directory. To select another
 image, place `-i IMAGE` before the command.
@@ -15,7 +15,7 @@ image, place `-i IMAGE` before the command.
 | `python3 flatsystem.py mv backup.dbf archived.dbf` | Rename a file inside the image. |
 | `python3 flatsystem.py -i new.img mkfs` | Create an empty 384 MiB image. |
 | `python3 flatsystem.py -i new.img mkfs 512m` | Create a 512 MiB image with a Flat volume that fills it. |
-| `python3 flatsystem.py boot ComsTime.bin` | Install or replace the raw SD boot program. |
+| `python3 flatsystem.py boot POCC.bin` | Install or replace the raw SD boot program. |
 
 `put` and `get` copy bytes exactly by default, including plain text files,
 DBFs, and RISC5 binaries. Use `--text` on either command to normalize CRLF
@@ -40,7 +40,7 @@ Oberon07-tools). The build checks the 512-word limit and emits a padded
 
 ```sh
 python3 flatsystem.py mkfs
-python3 flatsystem.py boot ComsTime.bin
+python3 flatsystem.py boot POCC.bin
 ORTool0 Execute prom.mem/s
 ```
 

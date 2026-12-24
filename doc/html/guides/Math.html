@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>REAL math · ComsTime</title>
+  <title>REAL math · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -27,29 +27,29 @@ including the range limits and reduction splits used by
 <code>REAL</code> precision.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Module</th>
 <th>Target</th>
 <th>Precision</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>Math</code></td>
 <td>RISC5, Cortex-M, and 32-bit host</td>
 <td>Binary32 software math</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>Math</code></td>
 <td>64-bit host</td>
 <td>Binary64 software math</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>MathLib</code></td>
 <td>Cortex-M and host</td>
 <td>Binary32 constants and C <code>*f</code> routines</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>MathLibL</code></td>
 <td>Host</td>
 <td>C double routines and binary64 constants on 64-bit hosts</td>
@@ -72,39 +72,39 @@ domains and special-value behavior.</p>
 <h2 id="software-implementation">Software implementation</h2>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Function</th>
 <th>Supported inputs</th>
 <th style="text-align: right;">Maximum observed error on RISC5</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>sqrt(x)</code></td>
 <td>Zero or positive normal values</td>
 <td style="text-align: right;">2 ULP</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>exp(x)</code></td>
 <td>Finite values up to <code>MathConst.ExpFiniteLimit</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>ln(x)</code></td>
 <td>Positive normal values</td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>sin(x)</code></td>
 <td>Finite angles with <code>ABS(x) &lt;= 1.0E6</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>cos(x)</code></td>
 <td>Finite angles with <code>ABS(x) &lt;= 1.0E6</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>arctan(x)</code></td>
 <td>Zero and finite normal values of either sign</td>
 <td style="text-align: right;">1 ULP</td>

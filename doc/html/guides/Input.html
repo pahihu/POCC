@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Portable Input · ComsTime</title>
+  <title>Portable Input · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -30,21 +30,21 @@ PROCEDURE Read*(VAR ch: CHAR);
 PROCEDURE ReadLine*(VAR s: ARRAY OF CHAR);</code></pre>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Initialization</th>
 <th>Behavior</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>Input.Init(RS232.GetCh, RS232.Available)</code></td>
 <td>Coroutine-aware input from COberon tasks</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>Input.Init(UART.GetCh, UART.Available)</code></td>
 <td>Blocking UART input</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>Input.Init(MyGetCh, MyAvailable)</code></td>
 <td>Another device or injected input</td>
 </tr>

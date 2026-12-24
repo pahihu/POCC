@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SNTP client over ESP-AT · ComsTime</title>
+  <title>SNTP client over ESP-AT · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><p class="context">Module reference: <a href="../modules/SNTPClient.html">SNTPClient</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#build-and-run">Build and run</a></li><li><a href="#api">API</a></li></ul></details><article><h1 id="sntp-client-over-esp-at">SNTP client over ESP-AT</h1>
-<p>SNTPClient is an optional, heap-free SNTP client for ComsTime. It
-sends one NTPv4 unicast request and accepts a matching version 3 or 4
-server reply. Use a trusted IPv4 time server. The exchange is
-unauthenticated, and the clock is set at whole-second precision using
-the server transmit timestamp. The client performs no delay correction,
-polling, or automatic retries.</p>
+<p>SNTPClient is an optional, heap-free SNTP client for POCC. It sends
+one NTPv4 unicast request and accepts a matching version 3 or 4 server
+reply. Use a trusted IPv4 time server. The exchange is unauthenticated,
+and the clock is set at whole-second precision using the server transmit
+timestamp. The client performs no delay correction, polling, or
+automatic retries.</p>
 <h2 id="build-and-run">Build and run</h2>
 <p>Set <code>Host</code> in <code>SNTPDevice.Mod</code> to the server's
 dotted-decimal IPv4 address. The default remote port is 123. Set
@@ -44,28 +44,28 @@ or reuse that endpoint. The timeout is in milliseconds (1–30,000) and
 covers send and receive.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Operation</th>
 <th>Effect</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>Query(host, port, timeout, VAR unixSeconds)</code></td>
 <td>Returns the server's UTC time as signed 32-bit Unix seconds on
 success. The output and local clock are preserved on failure.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>Sync(host, port, timeout)</code></td>
 <td>Queries the server and sets the DateTime epoch to Unix and
 WatchDog.Seconds to the returned time on success. It preserves the
 watchdog's millisecond phase.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>ServerPort</code>, <code>DefaultTimeout</code></td>
 <td>Defaults of 123 and 5,000 ms.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>networkResult</code></td>
 <td>UDPNet status for a call that returns <code>Network</code>.</td>
 </tr>

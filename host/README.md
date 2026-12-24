@@ -1,12 +1,13 @@
-# Native ComsTime with ORPC
+# Native POCC with ORPC
 
 Use a built ORPC from [Oberon07-tools](https://github.com/pahihu/Oberon07-tools),
 a native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use a
 MinGW-w64 compiler and a shell such as MSYS2. The build uses the ORPC host ABI
 and links directly to the system C and socket libraries. Build ORPC with
-static command-table support. The package includes the
-[ORPC patch](../cortexm/toolchain/orpc-command-tables.patch) for the
-Oberon07-tools `f328d83ee4a2` checkout.
+static command-table support and the `pocc_` bindings. For Oberon07-tools
+`3640930`, apply the [POCC export patch](../cortexm/toolchain/orpc-pocc-exports.patch)
+and rebuild ORPC. The [Cortex-M toolchain instructions](../cortexm/README.md#toolchains)
+also cover the older compiler checkout.
 
 ```sh
 export OCG_RUNTIME_DIR=/path/to/Oberon07-tools/ORPC

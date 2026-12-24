@@ -1,13 +1,13 @@
-# ComsTime with task priorities and timed ALT
+# POCC
 
-The root package extends the user's suspending Channels.Mod with a timeout.
-It retains Channel = COberon.Task and implements ALT by registering, waiting
-and cleaning up. There is no polling or channel-descriptor allocation. The
-previous scheduler and Idle optimizations are retained.
+POCC stands for Project Oberon, Coroutines, and CSP. The package was formerly
+called ComsTime. Its coroutine scheduler lives in `COberon.Mod`. Channels
+implement timed ALT by registering, suspending, and cleaning up.
 
 ## Source layout
 
-Top-level `.Mod` files are applications. `Lib/` contains reusable Oberon-07
+Top-level `.Mod` files are applications. `POCC.Mod` is the default benchmark
+application, built as `POCC.bin` on RISC5. `Lib/` contains reusable Oberon-07
 modules. `Lib/RISC5/`, `Lib/CortexM/` and `Lib/Host/` supply platform-specific modules.
 The RISC5 tools, tests, measurements, and archives are grouped under `orp/`.
 Module guides are in [`doc/`](doc/README.md). Open the
@@ -16,6 +16,9 @@ reference. Rebuild it with `make docs`.
 See [Cortex-M0 and Thumbulator](cortexm/README.md) for setup and verification.
 The root Makefile builds RISC5 by default using `orp.red`. Use `make host-run`
 with ORPC for a [native host build](host/README.md).
+The POCC C bindings use the `pocc_` prefix. Rebuild ORPC with the
+[POCC command-table patch](cortexm/toolchain/orpc-pocc-exports.patch) if
+your compiler still generates the old command-table bindings.
 
 ## Simulator speed
 
@@ -33,7 +36,7 @@ host, with millisecond granularity on the host side.
 
 ## Project Oberon origins and compatibility
 
-ComsTime aims for compatibility with Project Oberon where practical. Individual
+POCC aims for compatibility with Project Oberon where practical. Individual
 module interfaces may differ. The scheduler in `COberon.Mod` is based on
 Project Oberon’s `Oberon.Mod`. The published copyright, permission notice,
 and disclaimer are included with this package.
@@ -222,7 +225,7 @@ From this package directory:
 
 ```sh
 make ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL
-ORTool0 Execute ComsTime.bin/i
+ORTool0 Execute POCC.bin/i
 make test ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL \
   ORTOOL0=/path/to/Oberon0/ORTool0
 ```
@@ -403,7 +406,7 @@ disk formats are unchanged; see DBF.md and DBFIndex.md for migration examples.
 ### Shared SPI and optional RTC
 
 `SPI.Mod` drives the shared SD/DS3234 bus. `RTC.Mod` exposes `GetHMS`,
-`GetDMY`, and the packed `Clock` value. ComsTime calls `RTC.SetEpoch` at
+`GetDMY`, and the packed `Clock` value. POCC calls `RTC.SetEpoch` at
 startup. See [RTC.md](doc/RTC.md) for time conventions, absent-device behavior,
 and the ORTool0 patch.
 

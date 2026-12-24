@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SSH client on RISC5 · ComsTime</title>
+  <title>SSH client on RISC5 · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -64,41 +64,41 @@ supplied no status. The returned status reports the local SSH
 outcome.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Result</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>OK</code></td>
 <td>The session closed or the user disconnected</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>NetworkError</code></td>
 <td>TCP failure, deadline expiration, or peer disconnect</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>ProtocolError</code></td>
 <td>Unsupported negotiation or invalid SSH packet</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>HostError</code></td>
 <td>Host-key mismatch, signature rejection, or unavailable entropy</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>AuthError</code></td>
 <td>Password authentication failed</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>SessionError</code></td>
 <td>Session, PTY, or shell request refused</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>Busy</code>, <code>Invalid</code></td>
 <td>Another session is running or arguments are invalid</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>KeyExpired</code></td>
 <td>Per-key traffic or time limit reached</td>
 </tr>

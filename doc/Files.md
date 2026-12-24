@@ -1,4 +1,4 @@
-# Files wrapper for the ComsTime flat filesystem
+# Files wrapper for the POCC flat filesystem
 
 The production package builds the wrapper with `make all` and links it
 when an application imports `Files`. Link with module initialization enabled.

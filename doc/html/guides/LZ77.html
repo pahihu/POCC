@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LZ77 file compression · ComsTime</title>
+  <title>LZ77 file compression · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -42,17 +42,17 @@ uncompressed length in four bytes. The length must be in the range 0
 through 2,147,483,647.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Control byte</th>
 <th>Item</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>0–127</td>
 <td>Copy the following control-byte value plus one literal bytes.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>128–255</td>
 <td>Copy the control-byte value minus 125 bytes from the history. The
 next two bytes give a backward distance of 1–2,048. The match can
@@ -62,8 +62,8 @@ overlap the output it produces.</td>
 </table>
 <p>After the items produce the declared number of bytes, a four-byte
 Adler-32 of the uncompressed data ends the member. An empty member
-contains only the header and checksum. This is the ComsTime LZ77 format
-and has its own version byte.</p>
+contains only the header and checksum. This is the POCC LZ77 format and
+has its own version byte.</p>
 <p><code>make test</code> exercises byte-for-byte round trips,
 concatenated members, the maximum match distance, and corrupt members in
 ORTool0.</p>

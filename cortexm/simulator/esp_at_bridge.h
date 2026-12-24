@@ -1,5 +1,5 @@
-#ifndef COMSTIME_ESP_AT_BRIDGE_H
-#define COMSTIME_ESP_AT_BRIDGE_H
+#ifndef POCC_ESP_AT_BRIDGE_H
+#define POCC_ESP_AT_BRIDGE_H
 
 void esp_at_init(void);
 unsigned int esp_at_status(void);

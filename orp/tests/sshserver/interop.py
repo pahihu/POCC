@@ -91,8 +91,9 @@ def run(image, simulator, directory, label, command, *, password="secret:pass", 
         known.write_bytes(f"[127.0.0.1]:{port} ssh-ed25519 ".encode() + base64.b64encode(blob) + b"\n")
 
         logs, errors = bytearray(), []
+        # The linked fixture needs the board's 112 KiB memory layout.
         with subprocess.Popen(
-            [simulator, "Execute", "SSHInterop.bin/aisw", str(guest_listener.getsockname()[1])],
+            [simulator, "Execute", "SSHInterop.bin/aimsw", str(guest_listener.getsockname()[1])],
             cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
         ) as sim:
             crypto = threading.Thread(target=provider_loop, args=(sim, provider, logs, errors), daemon=True)

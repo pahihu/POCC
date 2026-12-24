@@ -1,4 +1,4 @@
-"""Build and run a generated Oberon test module on a ComsTime target."""
+"""Build and run a generated Oberon test module on a POCC target."""
 
 import os
 from pathlib import Path
@@ -22,7 +22,7 @@ def run(work, *args):
 
 
 def run_module(target, name, source):
-    with tempfile.TemporaryDirectory(prefix="comstime-test-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pocc-test-") as tmp:
         work = Path(tmp)
         module = work / f"{name}.Mod"
         module.write_text(source)

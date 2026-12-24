@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SCP server on RISC5 · ComsTime</title>
+  <title>SCP server on RISC5 · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -94,10 +94,11 @@ card, a real OpenSSH client and an OpenSSL 3 key provider. The test uses
 only OpenSSH <code>scp -O</code>. It covers a binary upload and download
 across separate sessions on the same emulated disk, client-initiated
 rekey, empty files, overwrite rejection, invalid passwords and
-credential-file protection. The interop test connects the guest to the
-loopback relay using TCPNet.Open because the supplied host-side ESP-AT
-emulator supports outgoing sockets only. <code>make test-tcpnet</code>
-exercises the firmware listener protocol against its AT test double.</p>
+credential-file protection. The interop test uses ORTool0's
+<code>/m</code> option for the board's 112 KiB memory layout and
+connects to a loopback relay with <code>TCPNet.Open</code>.
+<code>make test-tcpnet</code> exercises the firmware listener protocol
+against its AT test double.</p>
 </article></main>
 </body>
 </html>

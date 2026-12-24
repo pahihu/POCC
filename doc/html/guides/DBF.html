@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>dBase III Plus tables · ComsTime</title>
+  <title>dBase III Plus tables · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -40,39 +40,39 @@ records. Their lengths and precisions are stored as <code>BYTE</code>
 after validation.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Type</th>
 <th>Length</th>
 <th>Access</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>C</td>
 <td>1–254</td>
 <td>ReadString / WriteString, ARRAY OF CHAR</td>
 </tr>
-<tr class="even">
+<tr>
 <td>N, precision = 0</td>
 <td>1–20</td>
 <td>ReadInteger / WriteInteger, signed 32-bit INTEGER</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>N, precision &gt; 0</td>
 <td>3–20</td>
 <td>ReadReal / WriteReal, RISC5 REAL</td>
 </tr>
-<tr class="even">
+<tr>
 <td>L</td>
 <td>1</td>
 <td>ReadBoolean / WriteBoolean, BOOLEAN</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>D</td>
 <td>8</td>
 <td>ReadDate / WriteDate, DateTime.Date</td>
 </tr>
-<tr class="even">
+<tr>
 <td>M</td>
 <td>10</td>
 <td>ReadMemo / WriteMemo, ARRAY OF CHAR</td>
@@ -223,27 +223,27 @@ field names as keys in definition order. An empty table produces an
 empty array.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>DBF field</th>
 <th>JSON representation</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>C, M</td>
 <td>String. Empty values produce the empty string. Memo text streams
 through fixed-size buffers.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>N</td>
 <td>Number. Formatting preserves stored decimal digits without
 converting through REAL. Blank values become null.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>L</td>
 <td>Boolean. Blank or unknown values become null.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>D</td>
 <td>YYYY-MM-DD string. Blank values become null.</td>
 </tr>
@@ -270,29 +270,29 @@ case-insensitive and can appear in any order. Both handles stay
 open.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>DBF field</th>
 <th>Accepted JSON value</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>C, M</td>
 <td>String or null. Quotes, backslashes, control escapes, and Unicode
 escapes are decoded. Embedded NUL cannot be represented by the DBF text
 API.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>N</td>
 <td>Number or null. Decimal and exponent notation are converted exactly
 to the destination width and precision. An unrepresentable number
 returns <code>DBF.Overflow</code>.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>L</td>
 <td>Boolean or null.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>D</td>
 <td>A valid YYYY-MM-DD string or null.</td>
 </tr>

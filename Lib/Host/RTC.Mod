@@ -1,6 +1,6 @@
 MODULE RTC;
   IMPORT DateTime, WatchDog;
-  PROCEDURE UnixTime ["comstime_host_unix_time"](): INTEGER;
+  PROCEDURE UnixTime ["pocc_host_unix_time"](): INTEGER;
 
 
   PROCEDURE Days(year, month: INTEGER): INTEGER;

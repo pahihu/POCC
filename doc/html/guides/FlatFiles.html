@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FlatFiles · ComsTime</title>
+  <title>FlatFiles · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -25,23 +25,23 @@ sparse files, rename, truncation, or journal.</p>
 <h2 id="three-module-structure">Three-module structure</h2>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Module</th>
 <th>Owns</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>FlatDrive</td>
 <td>Volume header, Format/Mount/Sync/Unmount, cache, sector
 allocation/free list, raw cached access and shared status.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir</td>
 <td>Names, directory pages, caller-owned File records, index lists,
 open/create/close/delete, seek and raw Read/Write.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatFiles</td>
 <td>Typed Byte/Char/Boolean/Integer/Real/Set I/O over FlatDir.File.</td>
 </tr>
@@ -109,85 +109,85 @@ card.</p>
 <h2 id="api">API</h2>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Operation</th>
 <th>Result/behavior</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>FlatDrive.res: INTEGER</td>
 <td>Result of the most recent drive or directory operation.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatFiles.res: INTEGER</td>
 <td>Drive status copied after the most recent typed operation.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDrive.Format(sectors)</td>
 <td>Initialize and mount an empty volume.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDrive.Mount()</td>
 <td>Load an existing volume; reject incompatible headers.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDrive.mounted: BOOLEAN</td>
 <td>Exported read-only mounted state.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDrive.capacity: INTEGER</td>
 <td>Exported read-only logical sector capacity.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDrive.directory: INTEGER</td>
 <td>Exported read-only directory head sector.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDrive.Sync()</td>
 <td>Flush allocator metadata and all dirty cached sectors.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDrive.Unmount()</td>
 <td>Sync and unmount; fail if handles are still open.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir.Init(VAR f)</td>
 <td>Initialize a caller-owned File explicitly; required before first
 Create.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDir.Create(VAR f, name)</td>
 <td>Create an empty file and fill f; fail if the name exists or f is
 already open.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir.Open(VAR f, name)</td>
 <td>Initialize f, then open the file at byte offset zero.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDir.Close(VAR f)</td>
 <td>Sync and set f.open to FALSE.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir.Delete(name)</td>
 <td>Free file data and both index levels, then reuse its directory
 slot.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDir.Seek(VAR f, position)</td>
 <td>Walk the index list and set position, within 0..size inclusive.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir.Read(VAR f, VAR bytes, count): INTEGER</td>
 <td>Read up to count bytes into an ARRAY OF BYTE; return bytes
 read.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatDir.ReadAt(VAR f, position, VAR bytes, count): INTEGER</td>
 <td>Read from a byte offset without advancing the file cursor.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir.Write(VAR f, bytes, count): INTEGER</td>
 <td>Write from an ARRAY OF BYTE; return bytes written.</td>
 </tr>
@@ -238,33 +238,33 @@ value was transferred. A failed typed write may have written a prefix,
 like Write.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Procedures</th>
 <th>On-disk representation</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>ReadByte / WriteByte</td>
 <td>1 byte</td>
 </tr>
-<tr class="even">
+<tr>
 <td>ReadChar / WriteChar</td>
 <td>1 CHAR byte</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>ReadBoolean / WriteBoolean</td>
 <td>1 byte, 0 or 1</td>
 </tr>
-<tr class="even">
+<tr>
 <td>ReadInt / WriteInt</td>
 <td>Signed 32-bit, little endian</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>ReadReal / WriteReal</td>
 <td>32-bit IEEE-754 bits, little endian</td>
 </tr>
-<tr class="even">
+<tr>
 <td>ReadSet / WriteSet</td>
 <td>32-bit SET bits, little endian</td>
 </tr>
@@ -305,38 +305,38 @@ FlatFiles or Storage. File is a record with name, size, modified, head,
 pos and open metadata.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>FlatDir operation</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Init(VAR f)</td>
 <td>Initialize a record explicitly before Create; called automatically
 by Open.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Create(VAR f, name)</td>
 <td>Create an empty file in f.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Open(VAR f, name)</td>
 <td>Call Init(f), then read file metadata into f.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Update(VAR f, size, modified, head)</td>
 <td>Update the directory and caller record metadata.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Valid(VAR f): BOOLEAN</td>
 <td>Check the mounted volume and f.open.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Close(VAR f)</td>
 <td>Sync, mark f closed and decrement the volume user count.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Remove(VAR f)</td>
 <td>Erase an empty entry and mark f closed.</td>
 </tr>
@@ -395,39 +395,39 @@ is reserved. The current driver has 1024-byte sectors. File data sectors
 have no header.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Sector</th>
 <th>Offsets in bytes</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Superblock, sector 0</td>
 <td>0: OFS1 magic (3153464FH), 4: version 3, 8: sector size, 12:
 capacity, 16: free-list head, 20: next unused sector, 24: directory head
 (1).</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Directory page</td>
 <td>0: DIR2 magic (32524944H), 4: next directory page, 8 onward: 31
 entries of 32 bytes; 24 trailing bytes reserved.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Directory entry</td>
 <td>0: name[20], 20: byte size, 24: modification seconds, 28: first root
 index page; no entry padding. Name[0]=0 marks a reusable slot.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Root index page</td>
 <td>0: IDX1 magic (31584449H), 4: next root page, 8: previous root page,
 12 onward: 253 leaf-page addresses.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Leaf index page</td>
 <td>0: LAF1 magic (3146414CH), 4: next leaf page, 8 onward: 254
 data-sector addresses. Leaf links continue across root boundaries.</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Free sector</td>
 <td>0: next free sector. The rest is unspecified until allocation clears
 it.</td>
@@ -533,38 +533,38 @@ removal, and allocator/free-list reuse.</p>
 <h2 id="file-layer-migration">File-layer migration</h2>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Previous API</th>
 <th>Current owner</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>FlatFiles.Create / Open / Close / Delete</td>
 <td>FlatDir.Create / Open / Close / Delete</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatFiles.Seek / Read / Write</td>
 <td>FlatDir.Seek / Read / Write</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatFiles.ReadByte / ReadInt / ReadReal and other typed
 operations</td>
 <td>FlatFiles (unchanged)</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatFiles.File / Name</td>
 <td>Aliases for the FlatDir.File record / Name</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>FlatFiles.MaxName / MaxFileSize</td>
 <td>Re-export FlatDir.MaxName / MaxFileSize</td>
 </tr>
-<tr class="even">
+<tr>
 <td>FlatDir.Entry / FileDesc</td>
 <td>Removed; declare FlatDir.File records</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Private duplicate Get32 / Put32 in FlatFiles</td>
 <td>FlatDrive.Get32 / Put32</td>
 </tr>

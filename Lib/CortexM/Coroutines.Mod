@@ -8,9 +8,9 @@ MODULE Coroutines;
     Proc* = PROCEDURE;
     TransferProc* = PROCEDURE(VAR from: Coroutine; to: Coroutine);
 
-  PROCEDURE CoroCurrent ["comstime_coro_current"](VAR ctx: Coroutine): INTEGER;
-  PROCEDURE CoroNew ["comstime_coro_new"](proc: Proc; VAR stk: ARRAY OF BYTE; VAR ctx: Coroutine): INTEGER;
-  PROCEDURE Transfer ["comstime_coro_transfer"](from, to: Coroutine);
+  PROCEDURE CoroCurrent ["pocc_coro_current"](VAR ctx: Coroutine): INTEGER;
+  PROCEDURE CoroNew ["pocc_coro_new"](proc: Proc; VAR stk: ARRAY OF BYTE; VAR ctx: Coroutine): INTEGER;
+  PROCEDURE Transfer ["pocc_coro_transfer"](from, to: Coroutine);
 
   PROCEDURE Current*(): Coroutine;
     VAR ctx, rc: INTEGER;

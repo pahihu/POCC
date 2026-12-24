@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UTC date and time · ComsTime</title>
+  <title>UTC date and time · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -21,7 +21,7 @@ datetime. <code>WatchDog.Seconds</code> and explicit Format inputs are
 interpreted as seconds relative to that base. It formats UTC timestamps
 as <code>YYYY-MM-DDTHH:MM:SSZ</code>, using Gregorian leap-year rules
 and whole seconds. No local-time or daylight saving adjustment is
-applied. ComsTime can seed this epoch at startup with
+applied. POCC can seed this epoch at startup with
 <code>RTC.SetEpoch</code>. See <a href="RTC.html">RTC.md</a> for clock
 validity and UTC configuration.</p>
 <pre class="oberon"><code>VAR stamp: ARRAY DateTime.ISOSize OF CHAR;
@@ -70,21 +70,21 @@ interrupt handlers.</p>
 range is:</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th style="text-align: right;">Unix seconds</th>
 <th>UTC timestamp</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td style="text-align: right;">-2147483648</td>
 <td>1901-12-13T20:45:52Z</td>
 </tr>
-<tr class="even">
+<tr>
 <td style="text-align: right;">0</td>
 <td>1970-01-01T00:00:00Z</td>
 </tr>
-<tr class="odd">
+<tr>
 <td style="text-align: right;">2147483647</td>
 <td>2038-01-19T03:14:07Z</td>
 </tr>

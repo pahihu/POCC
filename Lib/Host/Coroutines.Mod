@@ -7,7 +7,7 @@ MODULE Coroutines;
   PROCEDURE Transfer*(VAR from: Coroutine; to: Coroutine);
   BEGIN FastTransfer(from, to)
   END Transfer;
-  PROCEDURE Exit ["comstime_host_exit"](status: INTEGER);
+  PROCEDURE Exit ["pocc_host_exit"](status: INTEGER);
   PROCEDURE Restart* (entry: Proc);
   BEGIN Exit(1)
   END Restart;

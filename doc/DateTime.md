@@ -6,7 +6,7 @@ explicit Format inputs are interpreted as seconds relative to that base.
 It formats UTC timestamps as `YYYY-MM-DDTHH:MM:SSZ`,
 using Gregorian leap-year rules and whole seconds. No local-time or daylight
 saving adjustment is applied.
-ComsTime can seed this epoch at startup with `RTC.SetEpoch`. See
+POCC can seed this epoch at startup with `RTC.SetEpoch`. See
 [RTC.md](RTC.md) for clock validity and UTC configuration.
 
 ```oberon

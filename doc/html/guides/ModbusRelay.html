@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Modbus relay tree · ComsTime</title>
+  <title>Modbus relay tree · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -27,25 +27,25 @@ work over the same TCP or serial command channel as the direct commands
 in <a href="ModbusMaster.html">ModbusMaster.md</a>.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Command</th>
 <th>Example reply</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>RELAY 1.2.3.4 0300000001</code></td>
 <td><code>OK 03021234</code></td>
 <td>Send the hex PDU and return the slave's PDU. Modbus exception PDUs
 are returned unchanged.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>TREE 1.2</code></td>
 <td><code>OK 1.2 1.2.3 1.2.3.5@ 1.2.6!</code></td>
 <td>List the selected master and its downstream paths.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>PING</code></td>
 <td><code>PONG 1</code></td>
 <td>Report the receiving master's ID.</td>

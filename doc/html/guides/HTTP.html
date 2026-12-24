@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HTTP daemon · ComsTime</title>
+  <title>HTTP daemon · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -28,20 +28,20 @@ application imports and registers either of the following modules before
 starting HTTP.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Feature</th>
 <th>Registration</th>
 <th>Without registration</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>FlatDrive static files</td>
 <td><code>HTTPServeFiles.Register(NIL)</code> or pass a filename
 filter</td>
 <td>Unmatched GET and HEAD return 404</td>
 </tr>
-<tr class="even">
+<tr>
 <td>POST with temporary FlatDir bodies</td>
 <td><code>HTTPPost.Register(HTTPPost.DefaultBodyLimit)</code></td>
 <td>POST returns 501 for a valid request head</td>
@@ -146,7 +146,7 @@ WebSocket variants were built with only the indicated registration and a
 FlatDrive mount added to <code>WebSocketDevice.Mod</code>.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Image</th>
 <th>HTTP file and POST handlers</th>
 <th style="text-align: right;">Bytes</th>
@@ -154,31 +154,31 @@ FlatDrive mount added to <code>WebSocketDevice.Mod</code>.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>WebSocketDevice</td>
 <td>Neither</td>
 <td style="text-align: right;">64,300</td>
 <td style="text-align: right;">−23,660</td>
 </tr>
-<tr class="even">
+<tr>
 <td>WebSocketDevice</td>
 <td>Files only</td>
 <td style="text-align: right;">85,972</td>
 <td style="text-align: right;">−1,988</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>WebSocketDevice</td>
 <td>POST only</td>
 <td style="text-align: right;">86,800</td>
 <td style="text-align: right;">−1,160</td>
 </tr>
-<tr class="even">
+<tr>
 <td>WebSocketDevice</td>
 <td>Both</td>
 <td style="text-align: right;">88,800</td>
 <td style="text-align: right;">+840</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>HTTPDevice with DBF forms</td>
 <td>Both</td>
 <td style="text-align: right;">114,224</td>
@@ -200,21 +200,21 @@ startup. The 1,536-byte HTTP coroutine stack is included in the
 image.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Linked change</th>
 <th style="text-align: right;">Size reduction</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>TCPNet command storage, net of 184 extra code bytes</td>
 <td style="text-align: right;">1,764 bytes</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Scalar leaf routines in HTTP, HTTPPost, DBF and DBFWeb</td>
 <td style="text-align: right;">236 bytes</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Total</td>
 <td style="text-align: right;">2,000 bytes</td>
 </tr>

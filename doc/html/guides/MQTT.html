@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MQTT client on RISC5 · ComsTime</title>
+  <title>MQTT client on RISC5 · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -37,52 +37,52 @@ and optionally <code>TCPNet.Join</code>. Operations return one of the
 exported <code>MQTT</code> status codes.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Operation</th>
 <th>Behavior</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>Connect(host, port, clientId, user, password, keepAlive, timeout)</code></td>
 <td>Open TCP and wait for CONNACK. Use empty credential strings for
 anonymous access. Keepalive is in seconds. Zero disables it.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>SetHandler(handler)</code></td>
 <td>Register a callback, or pass NIL to discard incoming
 publications.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>Subscribe(filter, timeout)</code></td>
 <td>Subscribe at QoS 0 and wait for SUBACK. Retained messages can reach
 the handler first.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>SubscribeQoS(filter, qos, timeout)</code></td>
 <td>Request QoS 0, 1 or 2 and wait for SUBACK. A lower granted QoS is
 accepted.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>Unsubscribe(filter, timeout)</code></td>
 <td>Remove a subscription and wait for UNSUBACK.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>Publish(topic, data, length, retain, timeout)</code></td>
 <td>Send a QoS 0 publication. Success means TCPNet accepted the
 send.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>PublishQoS(topic, data, length, retain, qos, timeout)</code></td>
 <td>Send at the requested QoS. For QoS 1 wait for PUBACK, and for QoS 2
 complete the PUBREC, PUBREL, PUBCOMP exchange.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>Poll(timeout)</code></td>
 <td>Process one incoming packet and service keepalive. Zero checks
 current input and can send a due heartbeat or an acknowledgment.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>Disconnect(timeout)</code></td>
 <td>Send DISCONNECT when connected and release the TCP connection.</td>
 </tr>

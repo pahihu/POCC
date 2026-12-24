@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Modbus slaves · ComsTime</title>
+  <title>Modbus slaves · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -22,49 +22,49 @@ application owns a <code>Modbus.Slave</code> record with fixed buffers.
 All three transports use the same callback types and function codes.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Function</th>
 <th>Data area</th>
 <th style="text-align: right;">Limit per request</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>01</td>
 <td>Read coils</td>
 <td style="text-align: right;">2,000 bits</td>
 </tr>
-<tr class="even">
+<tr>
 <td>02</td>
 <td>Read discrete inputs</td>
 <td style="text-align: right;">2,000 bits</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>03</td>
 <td>Read holding registers</td>
 <td style="text-align: right;">125 registers</td>
 </tr>
-<tr class="even">
+<tr>
 <td>04</td>
 <td>Read input registers</td>
 <td style="text-align: right;">125 registers</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>05</td>
 <td>Write a single coil</td>
 <td style="text-align: right;">1 bit</td>
 </tr>
-<tr class="even">
+<tr>
 <td>06</td>
 <td>Write a single holding register</td>
 <td style="text-align: right;">1 register</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>0F</td>
 <td>Write multiple coils</td>
 <td style="text-align: right;">1,968 bits</td>
 </tr>
-<tr class="even">
+<tr>
 <td>10</td>
 <td>Write multiple holding registers</td>
 <td style="text-align: right;">123 registers</td>

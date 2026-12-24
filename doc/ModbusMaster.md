@@ -74,8 +74,8 @@ Apply the packaged UDP patch first, then the TCP listener patch, and rebuild
 ORTool0 from the Oberon07-tools checkout.
 
 ```sh
-git apply /path/to/ComsTime/simulator/ORTool0-udp.patch
-git apply /path/to/ComsTime/simulator/ORTool0-tcp-listener.patch
+git apply /path/to/POCC/orp/simulator/ORTool0-udp.patch
+git apply /path/to/POCC/orp/simulator/ORTool0-tcp-listener.patch
 make -C Oberon0 ORTool0
 ```
 

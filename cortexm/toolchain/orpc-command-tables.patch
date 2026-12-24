@@ -23,8 +23,8 @@ index 6ca5452..e3d7ba0 100644
 +  WHILE p # NIL DO o := p.obj;
 +    IF (o # NIL) & (o.lev = 0) THEN
 +      IF p.external THEN
-+        IF o.externalName = "comstime_module_root" THEN hasRoot := TRUE
-+        ELSIF o.externalName = "comstime_module_command" THEN hasLookup := TRUE END
++        IF o.externalName = "pocc_module_root" THEN hasRoot := TRUE
++        ELSIF o.externalName = "pocc_module_command" THEN hasLookup := TRUE END
 +      ELSIF o.expo & ~o.interrupt & (o.type.nofpar = 0) & (o.type.base = ORB.noType) THEN
 +        NEW(cmd); cmd.name := o.name;
 +        IF tail = NIL THEN node.commands := cmd ELSE tail.next := cmd END; tail := cmd
@@ -69,8 +69,8 @@ index 6ca5452..e3d7ba0 100644
 +      END; m := m.next
 +    END;
 +    Line(S("  {NULL, NULL}")); Line(S("};"));
-+    Line(S("O_ModuleInfo_Module comstime_module_root(void) { return ocg_modules; }"));
-+    Line(S("O_ModuleInfo_Command comstime_module_command(ocg_int number, O_ModuleInfo_ModuleName *name) {"));
++    Line(S("O_ModuleInfo_Module pocc_module_root(void) { return ocg_modules; }"));
++    Line(S("O_ModuleInfo_Command pocc_module_command(ocg_int number, O_ModuleInfo_ModuleName *name) {"));
 +    Line(Wrap("  if (number < 0 || number >= ", N(count), ") return NULL;"));
 +    Line(S("  size_t length = strlen(ocg_commands[number].name) + 1;"));
 +    Line(S("  memcpy(*name, ocg_commands[number].name, length);"));
@@ -168,8 +168,8 @@ index 72cbe7f..d2b7622 100644
 +module's C file. This also works for Cortex-M builds and indirect imports.
 +
 +```oberon
-+PROCEDURE StaticRoot ["comstime_module_root"](): Module;
-+PROCEDURE StaticCommand ["comstime_module_command"]
++PROCEDURE StaticRoot ["pocc_module_root"](): Module;
++PROCEDURE StaticCommand ["pocc_module_command"]
 +  (number: INTEGER; VAR name: ModuleName): Command;
 +```
 +
@@ -257,8 +257,8 @@ index 0000000..be8b461
 +  END;
 +VAR root*: Module;
 +
-+PROCEDURE Root ["comstime_module_root"](): Module;
-+PROCEDURE Lookup ["comstime_module_command"](index: INTEGER; VAR name: ModuleName): Command;
++PROCEDURE Root ["pocc_module_root"](): Module;
++PROCEDURE Lookup ["pocc_module_command"](index: INTEGER; VAR name: ModuleName): Command;
 +
 +PROCEDURE At*(index: INTEGER; VAR name: ModuleName): Command;
 +BEGIN RETURN Lookup(index, name)
@@ -349,7 +349,7 @@ index 0000000..be8b461
 +    run(compiler, "Compile", "CommandApp.Mod/bm0")
 +    assert 'O_CommandLeaf_Run_New' in root.read_text()
 +    assert 'O_CommandLeaf_Tick' not in root.read_text()
-+    assert 'comstime_module_command(ocg_int number, O_ModuleInfo_ModuleName *name)' in root.read_text()
++    assert 'pocc_module_command(ocg_int number, O_ModuleInfo_ModuleName *name)' in root.read_text()
 +    assert '#define OCG_CORTEX_M 1' in (work / "CommandApp.h").read_text()
 +
 +    # A provider with no commands still links and initializes its module list.

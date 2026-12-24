@@ -9,7 +9,7 @@ The patch adds the heap layout and the `/n` alias.
 ```sh
 git apply /path/to/simulator/ORTool0-large-ram.patch
 make -B -C Oberon0 ORTool0
-ORTool0 Execute ComsTime.bin/il
+ORTool0 Execute POCC.bin/il
 ORTool0 Execute prom.mem/ls
 ```
 
@@ -72,7 +72,7 @@ uses this path for its controller connection.
 
 The existing SPI control map uses WORD at bit 4 and FAST at bit 3. The RTC
 is selected with bit 1 and is present by default. SD uses bit 0 and the
-`s` flag. Use `TZ=UTC ORTool0 Execute ComsTime.bin/i` on POSIX.
+`s` flag. Use `TZ=UTC ORTool0 Execute POCC.bin/i` on POSIX.
 
 For DS3234 status-register emulation and the `r` option to simulate missing
 hardware, apply `ORTool0-spi-rtc.patch` after the large-RAM patch described
@@ -81,5 +81,5 @@ above, then rebuild ORTool0. This patch leaves the SPI control map intact.
 ```sh
 git apply /path/to/simulator/ORTool0-spi-rtc.patch
 make -B -C Oberon0 ORTool0
-TZ=UTC ORTool0 Execute ComsTime.bin/ir
+TZ=UTC ORTool0 Execute POCC.bin/ir
 ```

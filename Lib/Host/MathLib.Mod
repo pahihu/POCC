@@ -10,17 +10,17 @@ CONST
   ln2*       = 0.693147182464599609375;
   e*         = 2.71828174591064453125;
 
-PROCEDURE sqrt* ["comstime_host_sqrtf"] (x: REAL): REAL;
+PROCEDURE sqrt* ["pocc_host_sqrtf"] (x: REAL): REAL;
 
-PROCEDURE ln* ["comstime_host_logf"] (x: REAL): REAL;
+PROCEDURE ln* ["pocc_host_logf"] (x: REAL): REAL;
 
-PROCEDURE exp* ["comstime_host_expf"] (x: REAL): REAL;
+PROCEDURE exp* ["pocc_host_expf"] (x: REAL): REAL;
 
-PROCEDURE sin* ["comstime_host_sinf"] (x: REAL): REAL;
+PROCEDURE sin* ["pocc_host_sinf"] (x: REAL): REAL;
 
-PROCEDURE cos* ["comstime_host_cosf"] (x: REAL): REAL;
+PROCEDURE cos* ["pocc_host_cosf"] (x: REAL): REAL;
 
-PROCEDURE arctan* ["comstime_host_atanf"] (x: REAL): REAL;
+PROCEDURE arctan* ["pocc_host_atanf"] (x: REAL): REAL;
 
 END MathLib.
 (* vim:set ts=2 sw=2 et: *)

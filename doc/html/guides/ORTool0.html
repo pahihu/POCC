@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ORTool0 RAM sizes · ComsTime</title>
+  <title>ORTool0 RAM sizes · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -24,7 +24,7 @@ listener. The patch adds the heap layout and the <code>/n</code>
 alias.</p>
 <pre class="sh"><code>git apply /path/to/simulator/ORTool0-large-ram.patch
 make -B -C Oberon0 ORTool0
-ORTool0 Execute ComsTime.bin/il
+ORTool0 Execute POCC.bin/il
 ORTool0 Execute prom.mem/ls</code></pre>
 <p>The default is 112 KiB. Add <code>l</code> to the filename's flags
 for 8 MiB of RAM. For a directly loaded <code>.bin</code>, ORTool0
@@ -33,7 +33,7 @@ writes the RAM limit at byte offset 12 and the initial SP at byte offset
 downward. Both <code>n</code> and <code>m</code> select no heap.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Flags for a linked binary</th>
 <th style="text-align: right;">RAM limit</th>
 <th style="text-align: right;">Initial SP</th>
@@ -41,25 +41,25 @@ downward. Both <code>n</code> and <code>m</code> select no heap.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Default</td>
 <td style="text-align: right;"><code>1C000H</code></td>
 <td style="text-align: right;"><code>18000H</code></td>
 <td style="text-align: right;">16 KiB</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>n</code> or <code>m</code></td>
 <td style="text-align: right;"><code>1C000H</code></td>
 <td style="text-align: right;"><code>1C000H</code></td>
 <td style="text-align: right;">0</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>l</code></td>
 <td style="text-align: right;"><code>800000H</code></td>
 <td style="text-align: right;"><code>30000H</code></td>
 <td style="text-align: right;">8,000 KiB</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>ln</code> or <code>lm</code></td>
 <td style="text-align: right;"><code>800000H</code></td>
 <td style="text-align: right;"><code>800000H</code></td>
@@ -112,14 +112,14 @@ controller connection.</p>
 <p>The existing SPI control map uses WORD at bit 4 and FAST at bit 3.
 The RTC is selected with bit 1 and is present by default. SD uses bit 0
 and the <code>s</code> flag. Use
-<code>TZ=UTC ORTool0 Execute ComsTime.bin/i</code> on POSIX.</p>
+<code>TZ=UTC ORTool0 Execute POCC.bin/i</code> on POSIX.</p>
 <p>For DS3234 status-register emulation and the <code>r</code> option to
 simulate missing hardware, apply <code>ORTool0-spi-rtc.patch</code>
 after the large-RAM patch described above, then rebuild ORTool0. This
 patch leaves the SPI control map intact.</p>
 <pre class="sh"><code>git apply /path/to/simulator/ORTool0-spi-rtc.patch
 make -B -C Oberon0 ORTool0
-TZ=UTC ORTool0 Execute ComsTime.bin/ir</code></pre>
+TZ=UTC ORTool0 Execute POCC.bin/ir</code></pre>
 </article></main>
 </body>
 </html>

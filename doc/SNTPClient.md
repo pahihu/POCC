@@ -1,6 +1,6 @@
 # SNTP client over ESP-AT
 
-SNTPClient is an optional, heap-free SNTP client for ComsTime. It sends one
+SNTPClient is an optional, heap-free SNTP client for POCC. It sends one
 NTPv4 unicast request and accepts a matching version 3 or 4 server reply.
 Use a trusted IPv4 time server. The exchange is unauthenticated, and the
 clock is set at whole-second precision using the server transmit timestamp.

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Paired SD boot and application updates · ComsTime</title>
+  <title>Paired SD boot and application updates · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -110,37 +110,37 @@ the volume capacity. Flat filesystem operations stop at the capacity
 boundary.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Relative sectors</th>
 <th>Contents</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>0–111</td>
 <td>Fixed selector loaded by the existing PROM</td>
 </tr>
-<tr class="even">
+<tr>
 <td>112–113</td>
 <td>Alternating journal records with generation and CRC-32</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>114</td>
 <td>Per-card update key and application name</td>
 </tr>
-<tr class="even">
+<tr>
 <td>115–224</td>
 <td>A boot</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>225–334</td>
 <td>A application</td>
 </tr>
-<tr class="even">
+<tr>
 <td>335–444</td>
 <td>B boot</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>445–554</td>
 <td>B application</td>
 </tr>

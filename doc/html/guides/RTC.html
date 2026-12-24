@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DS3234 real-time clock · ComsTime</title>
+  <title>DS3234 real-time clock · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -28,7 +28,7 @@ RTC read-only. A stopped clock must be set and its oscillator-stop flag
 cleared externally before it can supply time.</p>
 <p><code>RTC.SetEpoch</code> applies a valid UTC snapshot to DateTime.
 It uses 2000–2099 when the century bit is clear, and 2100–2199 when set.
-Call it during startup while WatchDog.Seconds is zero, as ComsTime does.
+Call it during startup while WatchDog.Seconds is zero, as POCC does.
 When the RTC cannot supply time, the current DateTime epoch is
 preserved. Set the hardware clock to UTC. SetEpoch changes DateTime's
 interpretation of elapsed seconds, so applications using persistent
@@ -36,25 +36,25 @@ timestamps must choose a consistent epoch across boots.</p>
 <h2 id="shared-spi">Shared SPI</h2>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Control bit</th>
 <th>Function</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>0</td>
 <td>Select SD</td>
 </tr>
-<tr class="even">
+<tr>
 <td>1</td>
 <td>Select RTC</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>3</td>
 <td>Fast mode</td>
 </tr>
-<tr class="even">
+<tr>
 <td>4</td>
 <td>Word mode</td>
 </tr>

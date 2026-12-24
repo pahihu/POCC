@@ -1,7 +1,7 @@
 MODULE SSHClient;
   IMPORT TCPNet, O := COberon, Timers, C := SSHCrypto, A := AESCTR, Input, Out, VT100;
   CONST
-    Version = "SSH-2.0-ComsTimeClient";
+    Version = "SSH-2.0-POCCClient";
     HostAlgorithm = "ssh-ed25519";
     KexAlgorithm = "curve25519-sha256";
     Cipher = "aes128-ctr";

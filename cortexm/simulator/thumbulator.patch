@@ -8,7 +8,7 @@ index 6db2a9a..6d42894 100644
  
 +## ESP-AT UART and host clock
 +
-+Build with the ComsTime ESP-AT bridge to enable the independent modem UART.
++Build with the POCC ESP-AT bridge to enable the independent modem UART.
 +Use 32-bit transfers and check the applicable ready bit before accessing data.
 +
 +| Address | Access | Behavior |

@@ -3,26 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Native ComsTime with ORPC · ComsTime</title>
+  <title>Native POCC with ORPC · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#files">Files</a></li><li><a href="#sockets-and-scheduling">Sockets and scheduling</a></li></ul></details><article><h1 id="native-comstime-with-orpc">Native ComsTime with ORPC</h1>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#files">Files</a></li><li><a href="#sockets-and-scheduling">Sockets and scheduling</a></li></ul></details><article><h1 id="native-pocc-with-orpc">Native POCC with ORPC</h1>
 <p>Use a built ORPC from <a
 href="https://github.com/pahihu/Oberon07-tools">Oberon07-tools</a>, a
 native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use
 a MinGW-w64 compiler and a shell such as MSYS2. The build uses the ORPC
 host ABI and links directly to the system C and socket libraries. Build
-ORPC with static command-table support. The package includes the <a
-href="../../../cortexm/toolchain/orpc-command-tables.patch">ORPC
-patch</a> for the Oberon07-tools <code>f328d83ee4a2</code> checkout.</p>
+ORPC with static command-table support and the <code>pocc_</code>
+bindings. For Oberon07-tools <code>3640930</code>, apply the <a
+href="../../../cortexm/toolchain/orpc-pocc-exports.patch">POCC export
+patch</a> and rebuild ORPC. The <a
+href="CortexM.html#toolchains">Cortex-M toolchain instructions</a> also
+cover the older compiler checkout.</p>
 <pre class="sh"><code>export OCG_RUNTIME_DIR=/path/to/Oberon07-tools/ORPC
 make host-run
 make host HOST_APP=POShellConsole

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ComsTime performance before LoPri time slicing · ComsTime</title>
+  <title>ComsTime performance before LoPri time slicing · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -22,19 +22,19 @@ moving the TimerCheck guard to the call sites and reversing the
 AltReceive timeout/ready condition measures the same value.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Version</th>
 <th style="text-align: right;">Total timed milliseconds</th>
 <th style="text-align: right;">Mean microseconds per iteration</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Immediately before the two changes</td>
 <td style="text-align: right;">24,421</td>
 <td style="text-align: right;">122.105</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Guard-optimized baseline</td>
 <td style="text-align: right;">24,421</td>
 <td style="text-align: right;">122.105</td>
@@ -75,19 +75,19 @@ communication.</li>
 wait, so they cover more than the timed 200,000 iterations.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Version</th>
 <th style="text-align: right;">Clocks</th>
 <th style="text-align: right;">Instructions</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Before</td>
 <td style="text-align: right;">305,112,497</td>
 <td style="text-align: right;">200,030,083</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Guard-optimized baseline</td>
 <td style="text-align: right;">305,112,515</td>
 <td style="text-align: right;">200,002,758</td>

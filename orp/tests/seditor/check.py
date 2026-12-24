@@ -136,7 +136,7 @@ def exercise(console):
 
 
 def verify_image(boot):
-    with tempfile.TemporaryDirectory(prefix="comstime-editor-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pocc-editor-") as tmp:
         work = Path(tmp)
         for name in ("DynamicConsole.bin", "SEditor.rsc", "VT100.rsc"):
             shutil.copy(ROOT / name, work)
@@ -190,7 +190,7 @@ def verify_image(boot):
 
 
 def verify_workspace():
-    with tempfile.TemporaryDirectory(prefix="comstime-editor-workspace-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pocc-editor-workspace-") as tmp:
         work = Path(tmp)
         for name in ("DynamicConsole.bin", "SEditor.rsc", "VT100.rsc", "SEditor.smb"):
             shutil.copy(ROOT / name, work)

@@ -1,6 +1,6 @@
 MODULE Main;
   VAR memoryBusy*: INTEGER;
-  PROCEDURE Exit ["comstime_host_exit"](status: INTEGER);
+  PROCEDURE Exit ["pocc_host_exit"](status: INTEGER);
   PROCEDURE Abort*;
   BEGIN Exit(0)
   END Abort;

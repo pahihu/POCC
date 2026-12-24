@@ -11,8 +11,8 @@ MODULE ModuleInfo;
     END;
   VAR root*: Module;
 
-  PROCEDURE StaticRoot ["comstime_module_root"](): Module;
-  PROCEDURE StaticCommand ["comstime_module_command"](number: INTEGER; VAR name: ModuleName): Command;
+  PROCEDURE StaticRoot ["pocc_module_root"](): Module;
+  PROCEDURE StaticCommand ["pocc_module_command"](number: INTEGER; VAR name: ModuleName): Command;
 
   PROCEDURE Publish*(m: Module);
   BEGIN root := m

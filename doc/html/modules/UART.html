@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UART · ComsTime</title>
+  <title>UART · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -29,9 +29,9 @@
 </section>
 <section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/UART.Mod">Lib/Host/UART.Mod</a></p>
 <dl class="exports">
-<dt id="1-Send"><a href="#1-Send">Send</a><span class="line">Line 2</span></dt><dd><pre><code>PROCEDURE Send* [&quot;comstime_host_putchar&quot;](b: BYTE);</code></pre></dd>
-<dt id="1-Receive"><a href="#1-Receive">Receive</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE Receive* [&quot;comstime_host_getchar&quot;](): BYTE;</code></pre></dd>
-<dt id="1-Available"><a href="#1-Available">Available</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE Available* [&quot;comstime_host_input_ready&quot;](): BOOLEAN;</code></pre></dd>
+<dt id="1-Send"><a href="#1-Send">Send</a><span class="line">Line 2</span></dt><dd><pre><code>PROCEDURE Send* [&quot;pocc_host_putchar&quot;](b: BYTE);</code></pre></dd>
+<dt id="1-Receive"><a href="#1-Receive">Receive</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE Receive* [&quot;pocc_host_getchar&quot;](): BYTE;</code></pre></dd>
+<dt id="1-Available"><a href="#1-Available">Available</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE Available* [&quot;pocc_host_input_ready&quot;](): BOOLEAN;</code></pre></dd>
 <dt id="1-TrySend"><a href="#1-TrySend">TrySend</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE TrySend*(b: BYTE): BOOLEAN;</code></pre></dd>
 <dt id="1-PutCh"><a href="#1-PutCh">PutCh</a><span class="line">Line 9</span></dt><dd><pre><code>PROCEDURE PutCh*(ch: CHAR);</code></pre></dd>
 <dt id="1-GetCh"><a href="#1-GetCh">GetCh</a><span class="line">Line 12</span></dt><dd><pre><code>PROCEDURE GetCh*(): CHAR;</code></pre></dd>

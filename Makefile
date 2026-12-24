@@ -16,7 +16,7 @@ SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod Fi
 .PHONY: modbus-tcp-slave test-modbus-tcp
 .PHONY: modbus-master test-modbus-master
 .PHONY: modbus-relay test-modbus-relay
-all: ComsTime.bin
+all: POCC.bin
 
 .PHONY: docs
 docs:
@@ -39,17 +39,17 @@ prom.mem: BootLoad.Mod
 shell: ShellConsole.bin
 
 # ORP keeps /h enabled for the rest of a Compile command.
-compile.stamp: $(SOURCES) RecordInfo.Mod Channels.Mod ComsTime.Mod Makefile
+compile.stamp: $(SOURCES) RecordInfo.Mod Channels.Mod POCC.Mod Makefile
 	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile $(addsuffix /as,$(SOURCES)) > compile.log
 	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile RecordInfo.Mod/ash Channels.Mod/ash >> compile.log
-	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile ComsTime.Mod/as >> compile.log
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile POCC.Mod/as >> compile.log
 	cat compile.log
 	! grep -E 'FAILED|error' compile.log
-	test -s ComsTime.rsc
+	test -s POCC.rsc
 	touch $@
 
-ComsTime.bin: compile.stamp
-	ORPRED="$(RISC5_ORPRED)" $(ORL) Link ComsTime/i > link.log
+POCC.bin: compile.stamp
+	ORPRED="$(RISC5_ORPRED)" $(ORL) Link POCC/i > link.log
 	cat link.log
 	! grep -E 'Link error' link.log
 	test -s $@
@@ -113,8 +113,8 @@ SimSpeed.bin: compile.stamp SimSpeed.Mod
 	! grep -E 'Link error' sim-speed-link.log
 	test -s $@
 
-run: ComsTime.bin
-	$(ORTOOL0) Execute ComsTime.bin/i
+run: POCC.bin
+	$(ORTOOL0) Execute POCC.bin/i
 
 # Production SPI/SDCard driver; unit orp/tests keep their own driver inside orp/tests/.
 filesystem: compile.stamp SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBF.Mod
@@ -356,7 +356,7 @@ SNTPDevice.bin: sntp-client SNTPDevice.Mod
 test-sntp: sntp-device
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) orp/tests/sntp/SNTPInterop.py
 
-test: ComsTime.bin
+test: POCC.bin
 	$(MAKE) -C orp/tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
 test-sdcard: dbf-index
@@ -506,7 +506,7 @@ test-collatz: CollatzBench.bin
 	ORTOOL0="$(ORTOOL0)" $(PYTHON) orp/tests/test_collatz.py
 
 # Separate output trees keep C/Thumbulator objects out of the RISC5 build.
-CORTEXM_APP ?= ComsTime
+CORTEXM_APP ?= POCC
 CORTEXM_RUN_ARGS ?=
 
 .PHONY: cortexm cortexm-run cortexm-test
@@ -521,7 +521,7 @@ cortexm-test:
 	$(PYTHON) -B orp/tests/math/check.py cortexm
 	$(PYTHON) -B orp/tests/reals/check.py cortexm
 
-HOST_APP ?= ComsTime
+HOST_APP ?= POCC
 HOST_OUTPUT ?= $(CURDIR)/build/host/$(basename $(notdir $(HOST_APP)))
 HOST_EXEEXT ?= $(if $(filter Windows_NT,$(OS)),.exe)
 

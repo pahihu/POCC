@@ -58,7 +58,7 @@ def config_packet(host, port, user, password, public):
 
 
 def verify_signature(public, digest, signature):
-    with tempfile.TemporaryDirectory(prefix="comstime-ssh-verify-") as folder:
+    with tempfile.TemporaryDirectory(prefix="pocc-ssh-verify-") as folder:
         public_path = Path(folder, "key.der")
         hash_path = Path(folder, "hash")
         signature_path = Path(folder, "sig")

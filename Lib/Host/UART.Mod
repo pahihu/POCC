@@ -1,7 +1,7 @@
 MODULE UART;
-  PROCEDURE Send* ["comstime_host_putchar"](b: BYTE);
-  PROCEDURE Receive* ["comstime_host_getchar"](): BYTE;
-  PROCEDURE Available* ["comstime_host_input_ready"](): BOOLEAN;
+  PROCEDURE Send* ["pocc_host_putchar"](b: BYTE);
+  PROCEDURE Receive* ["pocc_host_getchar"](): BYTE;
+  PROCEDURE Available* ["pocc_host_input_ready"](): BOOLEAN;
   PROCEDURE TrySend*(b: BYTE): BOOLEAN;
   BEGIN Send(b)
     RETURN TRUE

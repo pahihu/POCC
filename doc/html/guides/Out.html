@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Portable Out and coroutine-aware RS232 — v47, 2026-11-17 · ComsTime</title>
+  <title>Portable Out and coroutine-aware RS232 — v47, 2026-11-17 · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
@@ -33,24 +33,24 @@ field. A width of zero writes the value without padding, as does
 entire number, including its sign.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Initialization</th>
 <th>Character writer</th>
 <th>Use</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>Out.Init(RS232.PutCh)</code></td>
 <td>Buffered coroutine-aware UART</td>
 <td>COberon tasks</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>Out.Init(UART.PutCh)</code></td>
 <td>Blocking UART</td>
 <td>Standalone programs or explicit blocking output</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>Out.Init(MyWriter)</code></td>
 <td>Caller procedure taking CHAR</td>
 <td>Another device or captured output</td>
@@ -58,8 +58,8 @@ entire number, including its sign.</p>
 </tbody>
 </table>
 <p>UART.PutCh adapts the existing blocking UART.Send BYTE interface to
-CHAR. ComsTime and SequenceTest explicitly select RS232.PutCh and
-perform their output from Consume. Configuring the writer at module
+CHAR. POCC and SequenceTest explicitly select RS232.PutCh and perform
+their output from Consume. Configuring the writer at module
 initialization does not perform output. The old startup banner is
 printed from Consume instead of before Loop. RS232 output requires a
 current task; there is no pre-Loop fallback.</p>
@@ -101,9 +101,9 @@ available.</li>
 <p>RS232.Flush drains the software queue into the UART. It does not
 claim to wait for the physical serial line's final stop bit; this UART
 interface exposes transmit readiness rather than a separate
-shift-register-empty flag. ComsTime and SequenceTest explicitly Flush
-before Main.Abort. Out.Ln remains portable and has no device-specific
-flushing policy.</p>
+shift-register-empty flag. POCC and SequenceTest explicitly Flush before
+Main.Abort. Out.Ln remains portable and has no device-specific flushing
+policy.</p>
 <p>No changes were made to COberon, its default stack size, or its
 public API. No output serialization was added: concurrent tasks can
 interleave formatted messages when PutCh waits. Applications needing

@@ -131,7 +131,7 @@ def udp(work):
 def main():
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
-        run_once(build(work, "ComsTime"), "Channel comm + Context Switch")
+        run_once(build(work, "POCC"), "Channel comm + Context Switch")
         math = HERE / "MathConstants.Mod"
         run_once(build(work, math.stem, math), "MathConstants PASS")
         shell(work)

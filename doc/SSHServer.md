@@ -90,7 +90,7 @@ disposable emulated SD card, a real OpenSSH client and an OpenSSL 3 key
 provider. The test uses only OpenSSH `scp -O`. It covers a binary upload and
 download across separate sessions on the same emulated disk, client-initiated rekey,
 empty files, overwrite rejection, invalid passwords and credential-file
-protection. The interop test connects the guest to the loopback relay using
-TCPNet.Open because the supplied host-side ESP-AT emulator supports outgoing
-sockets only. `make test-tcpnet` exercises the firmware listener protocol
+protection. The interop test uses ORTool0's `/m` option for the board's
+112 KiB memory layout and connects to a loopback relay with `TCPNet.Open`.
+`make test-tcpnet` exercises the firmware listener protocol
 against its AT test double.

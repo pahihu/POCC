@@ -215,7 +215,7 @@ ocg_int flat_open(const uint8_t *name, ocg_int length, ocg_int mode,
     if (mode == 2) {
         for (int attempt = 0; attempt < 100; ++attempt) {
             char temporary[64];
-            snprintf(temporary, sizeof temporary, ".comstime-%lu-%u.tmp",
+            snprintf(temporary, sizeof temporary, ".pocc-%lu-%u.tmp",
                      (unsigned long)getpid(), ++stage_sequence);
             free(path);
             path = join(temporary);

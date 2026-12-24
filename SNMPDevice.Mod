@@ -21,7 +21,7 @@ MODULE SNMPDevice;
   END Text;
 
   PROCEDURE Description(VAR value: SNMP.Value);
-  BEGIN Text("RISC5 ComsTime", value)
+  BEGIN Text("RISC5 POCC", value)
   END Description;
 
   PROCEDURE Name(VAR value: SNMP.Value);

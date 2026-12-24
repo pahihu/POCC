@@ -1,4 +1,4 @@
-"""Generate offline ComsTime guides and module reference pages with Pandoc."""
+"""Generate offline POCC guides and module reference pages with Pandoc."""
 from collections import defaultdict
 from dataclasses import dataclass
 from html import escape
@@ -204,14 +204,14 @@ def page_html(page, title, main):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{escape(title)} · ComsTime</title>
+  <title>{escape(title)} · POCC</title>
   <link rel="stylesheet" href="{css}">
   <script defer src="{script}"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    {anchor(home, "ComsTime documentation")}
+    {anchor(home, "POCC documentation")}
     {anchor(home + "#guides", "Guides")}
     {anchor(home + "#modules", "Modules")}
   </nav></header>
@@ -315,7 +315,7 @@ def index_page(modules, guide_titles):
         rows.append(f'<tr data-exports="{escape(exports, quote=True)}"><th scope="row">{link}</th>'
                     f'<td>{escape(targets)}</td></tr>')
     write(page, "Documentation", f"""
-<h1>ComsTime documentation</h1>
+<h1>POCC documentation</h1>
 <p>Guides and exported Oberon declarations for the RISC5, Cortex-M, and native host package.</p>
 <section>
   <h2 id="guides">Guides</h2>

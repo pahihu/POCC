@@ -49,10 +49,10 @@ static uint64_t elapsed_micros(void)
 
 ocg_int host_time(void) { return (ocg_int)(elapsed_micros() / 1000); }
 ocg_int host_utime(void) { return (ocg_int)elapsed_micros(); }
-ocg_int comstime_host_unix_time(void) { return (ocg_int)time(NULL); }
-void comstime_host_exit(ocg_int status) { exit((int)status); }
+ocg_int pocc_host_unix_time(void) { return (ocg_int)time(NULL); }
+void pocc_host_exit(ocg_int status) { exit((int)status); }
 
-void comstime_host_sleep(ocg_int milliseconds)
+void pocc_host_sleep(ocg_int milliseconds)
 {
 #ifdef _WIN32
     while (milliseconds > 0) {
@@ -177,7 +177,7 @@ static void setup_terminal(void)
 }
 #endif
 
-bool comstime_host_input_ready(void)
+bool pocc_host_input_ready(void)
 {
     if (input_byte >= 0) return true;
     if (input_eof) return false;
@@ -206,18 +206,18 @@ bool comstime_host_input_ready(void)
     return input_byte >= 0;
 }
 
-uint8_t comstime_host_getchar(void)
+uint8_t pocc_host_getchar(void)
 {
-    while (!comstime_host_input_ready()) {
+    while (!pocc_host_input_ready()) {
         if (input_eof) return 0;
-        comstime_host_sleep(1);
+        pocc_host_sleep(1);
     }
     uint8_t byte = (uint8_t)input_byte;
     input_byte = -1;
     return byte;
 }
 
-void comstime_host_putchar(uint8_t byte)
+void pocc_host_putchar(uint8_t byte)
 {
 #ifdef _WIN32
     static bool initialized;
@@ -231,7 +231,7 @@ void comstime_host_putchar(uint8_t byte)
     fflush(stdout);
 }
 
-ocg_real_t comstime_float32_from_bits(ocg_int word)
+ocg_real_t pocc_float32_from_bits(ocg_int word)
 {
     uint32_t bits = (uint32_t)word;
     float value;
@@ -239,7 +239,7 @@ ocg_real_t comstime_float32_from_bits(ocg_int word)
     return (ocg_real_t)value;
 }
 
-ocg_int comstime_float32_bits(ocg_real_t value)
+ocg_int pocc_float32_bits(ocg_real_t value)
 {
     float single = (float)value;
     int32_t bits;
@@ -247,14 +247,14 @@ ocg_int comstime_float32_bits(ocg_real_t value)
     return bits;
 }
 
-ocg_int comstime_host_ror32(ocg_int value, ocg_int bits)
+ocg_int pocc_host_ror32(ocg_int value, ocg_int bits)
 {
     uint32_t word = (uint32_t)value;
     unsigned shift = (unsigned)bits & 31;
     return (int32_t)((word >> shift) | (word << ((32 - shift) & 31)));
 }
 
-ocg_int comstime_host_load32le(ocg_int address)
+ocg_int pocc_host_load32le(ocg_int address)
 {
     const uint8_t *p = (const uint8_t *)(uintptr_t)(ocg_uint)address;
     uint32_t word = (uint32_t)p[0] | (uint32_t)p[1] << 8 |
@@ -262,17 +262,17 @@ ocg_int comstime_host_load32le(ocg_int address)
     return (int32_t)word;
 }
 
-ocg_real_t comstime_host_sqrt(ocg_real_t x) { return sqrt(x); }
-ocg_real_t comstime_host_log(ocg_real_t x) { return log(x); }
-ocg_real_t comstime_host_exp(ocg_real_t x) { return exp(x); }
-ocg_real_t comstime_host_sin(ocg_real_t x) { return sin(x); }
-ocg_real_t comstime_host_cos(ocg_real_t x) { return cos(x); }
-ocg_real_t comstime_host_atan(ocg_real_t x) { return atan(x); }
+ocg_real_t pocc_host_sqrt(ocg_real_t x) { return sqrt(x); }
+ocg_real_t pocc_host_log(ocg_real_t x) { return log(x); }
+ocg_real_t pocc_host_exp(ocg_real_t x) { return exp(x); }
+ocg_real_t pocc_host_sin(ocg_real_t x) { return sin(x); }
+ocg_real_t pocc_host_cos(ocg_real_t x) { return cos(x); }
+ocg_real_t pocc_host_atan(ocg_real_t x) { return atan(x); }
 
 /* ORPC's REAL ABI follows pointer width. Convert at the float libm call. */
-ocg_real_t comstime_host_sqrtf(ocg_real_t x) { return sqrtf((float)x); }
-ocg_real_t comstime_host_logf(ocg_real_t x) { return logf((float)x); }
-ocg_real_t comstime_host_expf(ocg_real_t x) { return expf((float)x); }
-ocg_real_t comstime_host_sinf(ocg_real_t x) { return sinf((float)x); }
-ocg_real_t comstime_host_cosf(ocg_real_t x) { return cosf((float)x); }
-ocg_real_t comstime_host_atanf(ocg_real_t x) { return atanf((float)x); }
+ocg_real_t pocc_host_sqrtf(ocg_real_t x) { return sqrtf((float)x); }
+ocg_real_t pocc_host_logf(ocg_real_t x) { return logf((float)x); }
+ocg_real_t pocc_host_expf(ocg_real_t x) { return expf((float)x); }
+ocg_real_t pocc_host_sinf(ocg_real_t x) { return sinf((float)x); }
+ocg_real_t pocc_host_cosf(ocg_real_t x) { return cosf((float)x); }
+ocg_real_t pocc_host_atanf(ocg_real_t x) { return atanf((float)x); }

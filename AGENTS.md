@@ -1,7 +1,8 @@
 # Project
 
-This is an Oberon-07 package for the RISC5, Cortex-M0/Thumbulator and native ORPC host targets. It contains
-ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
+POCC is an Oberon-07 package for RISC5, Cortex-M0/Thumbulator and native ORPC
+host targets. It contains the coroutine scheduler in COberon, CSP channels,
+a flat filesystem,
 ESP8266 TCP/UDP networking, a serial console, a DS3234 RTC driver, an SSH
 client, an SCP server, HTTP, WebSocket,
 MQTT, JSON parsing, Modbus ASCII/RTU/TCP slaves and master, and DBF/DBT
@@ -189,8 +190,8 @@ documented in `host/README.md`.
 
 | Command | Purpose |
 | --- | --- |
-| `make all` | Compile and link ComsTime. |
-| `make host-run` / `make host HOST_APP=POShellConsole` | Run native ComsTime or build a selected host application. |
+| `make all` | Compile and link POCC. |
+| `make host-run` / `make host HOST_APP=POShellConsole` | Run native POCC or build a selected host application. |
 | `make host-test` | Check native scheduling, persisted DBF data, filesystem modes, TCP/UDP, WebSocket and crypto vectors. |
 | `make cortexm-run` / `make cortexm-test` | Build and run a Cortex-M0 application or run the Thumbulator tests. |
 | `make prom` | Compile BootLoad.Mod with ORP, convert it with ORX and enforce the 512-word PROM limit. |
@@ -249,6 +250,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   `ModuleInfo` with the two table bindings. Keep command selection in the
   compiler's declaration pass and use the generated makefile to refresh
   the tables after dependency edits. See `host/README.md` and `orpc.host.red`.
+- Keep the `pocc_` C runtime names synchronized with their Oberon external
+  bindings. ORPC also recognizes and emits `pocc_module_root` and
+  `pocc_module_command`. Apply `cortexm/toolchain/orpc-pocc-exports.patch`
+  and rebuild ORPC when using an upstream checkout with the old names.
 - Keep host-specific Oberon modules in `Lib/Host/` and native adapters in
   `host/`. ORPC uses pointer-width `INTEGER` for this target and binary64
   `REAL` on 64-bit hosts. Preserve binary32 REAL, little-endian 32-bit
@@ -277,8 +282,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Cortex-M0 and Thumbulator
 
-- Use Oberon07-tools `f328d83ee4a2` with
-  `cortexm/toolchain/orpc-command-tables.patch`, and Thumbulator
+- Use Oberon07-tools `3640930` with `cortexm/toolchain/orpc-pocc-exports.patch`,
+  or `f328d83ee4a2` with the bundled `orpc-command-tables.patch`. Use Thumbulator
   `2197afe59d1e` or later for the standalone ESP-AT UART.
   Refer to `cortexm/README.md` for the toolchain and archived patch
   bases. Build guest firmware with `arm-none-eabi-gcc` and Thumbulator with
@@ -358,7 +363,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   reading. A missing device, invalid calendar or reported oscillator stop
   also zeroes the individual getters. Older ORTool0 builds return FF for the
   unimplemented status register. Accept that value only with a valid calendar.
-- ComsTime calls RTC.SetEpoch during startup while WatchDog.Seconds is zero.
+- POCC calls RTC.SetEpoch during startup while WatchDog.Seconds is zero.
   The clock represents UTC. A failed read preserves the configured DateTime
   epoch. Filesystem timestamps still come from WatchDog.Seconds. See doc/RTC.md.
 - Standard ORTool0 supports the shared SPI map. Use TZ=UTC on POSIX. The
@@ -449,8 +454,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - Run `make sim-speed` for a standalone comparison with the 12 MHz simulation
   clock. ORTool0's `/a` option makes Timers.Time read host milliseconds while
   Timers.UTime still reads simulated microseconds. See the README for usage.
-- `ORTool0 Execute ComsTime.bin/ip` produces profiling data; /i enables interrupts.
-- `o7prof.sh ComsTime` produces an annotated address/module listing.
+- `ORTool0 Execute POCC.bin/ip` produces profiling data; /i enables interrupts.
+- `o7prof.sh POCC` produces an annotated address/module listing.
 - `o7disasm.sh <modulename>` interleaves source and disassembly with cycle data
   from profiling. Validate performance claims with the actual generated code
   and relevant benchmark; do not infer speed from source-code brevity alone.

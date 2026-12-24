@@ -29,7 +29,7 @@ def packed(t):
             t.hour << 12 | t.minute << 6 | t.second)
 
 
-with tempfile.TemporaryDirectory(prefix="comstime-rtc-") as tmp:
+with tempfile.TemporaryDirectory(prefix="pocc-rtc-") as tmp:
     work = Path(tmp)
     for pattern in ("*.smb", "*.rsc"):
         for module in ROOT.glob(pattern):

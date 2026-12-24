@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read and edit ComsTime Flat filesystem version 3 SD-card images."""
+"""Read and edit POCC Flat filesystem version 3 SD-card images."""
 
 import argparse
 from contextlib import contextmanager
@@ -77,7 +77,7 @@ class FlatImage:
             HEADER.unpack_from(self.read_sector(0))
         )
         if (magic, version, size) != (SUPER_MAGIC, FORMAT_VERSION, SECTOR_SIZE):
-            raise FlatError("expected a ComsTime Flat filesystem v3 at image offset zero")
+            raise FlatError("expected a POCC Flat filesystem v3 at image offset zero")
         if not 2 <= self.next_unused <= self.capacity or self.capacity < 3 or directory != 1:
             raise FlatError("invalid volume header")
         if self.capacity * SECTOR_SIZE > os.fstat(stream.fileno()).st_size:

@@ -19,7 +19,7 @@ def run(work, *args):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="comstime-poshell-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pocc-poshell-") as tmp:
         work = Path(tmp)
         for pattern in ("*.smb", "*.rsc"):
             for path in ROOT.glob(pattern):

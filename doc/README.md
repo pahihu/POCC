@@ -1,4 +1,4 @@
-# ComsTime documentation
+# POCC documentation
 
 Open the [HTML documentation](html/index.html) in a browser after extracting
 the package. It works offline and includes the module guides, platform setup

@@ -1,4 +1,4 @@
-MODULE Storage; (*ComsTime heap and mark/sweep collector*)
+MODULE Storage; (*POCC heap and mark/sweep collector*)
   IMPORT Main, SYSTEM;
 
   CONST Quantum = 32; PageSize = 256; Header = 8;

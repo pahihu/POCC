@@ -3,67 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Flat filesystem image tool · ComsTime</title>
+  <title>Flat filesystem image tool · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#booting">Booting</a></li></ul></details><article><h1 id="flat-filesystem-image-tool">Flat filesystem image tool</h1>
-<p><code>flatsystem.py</code> edits raw ComsTime Flat filesystem v3
-images from the host. It needs Python 3.8 or later and uses the standard
+<p><code>flatsystem.py</code> edits raw POCC Flat filesystem v3 images
+from the host. It needs Python 3.8 or later and uses the standard
 library. The image defaults to <code>risk.img</code> in the current
 working directory. To select another image, place <code>-i IMAGE</code>
 before the command.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Command</th>
 <th>Operation</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>python3 flatsystem.py ls -l 'pub.*'</code></td>
 <td>List matching names with their byte sizes and UTC modification
 times.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>python3 flatsystem.py put index.html pub.index.html</code></td>
 <td>Import a file under an exact Flat name. Omit the name to use the
 host basename.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>python3 flatsystem.py get pub.index.html saved.html</code></td>
 <td>Extract a file to a host path.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>python3 flatsystem.py rm pub.index.html pub.info.txt</code></td>
 <td>Delete exact names and reclaim their file and index sectors.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>python3 flatsystem.py cp public.dbf backup.dbf</code></td>
 <td>Copy a file inside the image.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>python3 flatsystem.py mv backup.dbf archived.dbf</code></td>
 <td>Rename a file inside the image.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>python3 flatsystem.py -i new.img mkfs</code></td>
 <td>Create an empty 384 MiB image.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>python3 flatsystem.py -i new.img mkfs 512m</code></td>
 <td>Create a 512 MiB image with a Flat volume that fills it.</td>
 </tr>
-<tr class="odd">
-<td><code>python3 flatsystem.py boot ComsTime.bin</code></td>
+<tr>
+<td><code>python3 flatsystem.py boot POCC.bin</code></td>
 <td>Install or replace the raw SD boot program.</td>
 </tr>
 </tbody>
@@ -91,7 +91,7 @@ ORX from Oberon07-tools). The build checks the 512-word limit and emits
 a padded <code>prom.mem</code>. Prepare and boot an SD image as
 follows.</p>
 <pre class="sh"><code>python3 flatsystem.py mkfs
-python3 flatsystem.py boot ComsTime.bin
+python3 flatsystem.py boot POCC.bin
 ORTool0 Execute prom.mem/s</code></pre>
 <p>An existing Flat v3 image only needs the <code>boot</code> command.
 It writes the ORL-linked, address-zero <code>.bin</code> at byte offset

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build native executables and verify ComsTime, native files and sockets."""
+"""Build native executables and verify POCC, native files and sockets."""
 import os
 from pathlib import Path
 import re
@@ -127,9 +127,9 @@ def main():
         work = Path(directory)
         env = dict(os.environ)
         env.pop("FLATDIR", None)
-        out = run(build("ComsTime", work), work, env)
+        out = run(build("POCC", work), work, env)
         assert "Channel comm" in out, out
-        print("ComsTime benchmark passed", flush=True)
+        print("POCC benchmark passed", flush=True)
 
         data = work / "native data"
         data.mkdir()
@@ -144,7 +144,7 @@ def main():
         for target, settings in ((work, env), (data, dict(env, FLATDIR=str(data)))):
             (target / "seed.bin").write_bytes(PAYLOAD)
             assert "HostFiles PASS" in run(exe, work, settings)
-            assert not any(target.glob(".comstime-*.tmp"))
+            assert not any(target.glob(".pocc-*.tmp"))
             assert not (target / "seed.bin").exists()
             assert (target / "renamed.bin").read_bytes() == (
                 struct.pack("<if", -2, 1.5) + b"\x80\x80\x80\x80\x78\xff\xff\xff\xff\x07"

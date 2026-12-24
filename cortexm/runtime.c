@@ -5,7 +5,7 @@
 
 extern char end;
 
-int32_t comstime_heap_start(void)
+int32_t pocc_heap_start(void)
 {
     return (int32_t)(uintptr_t)&end;
 }
@@ -26,7 +26,7 @@ void *_sbrk(ptrdiff_t increment)
     return (void *)current;
 }
 
-int32_t comstime_coro_current(int32_t *context)
+int32_t pocc_coro_current(int32_t *context)
 {
     coroutine_t *descriptor;
     int result = coro_current(&descriptor);
@@ -34,7 +34,7 @@ int32_t comstime_coro_current(int32_t *context)
     return result;
 }
 
-int32_t comstime_coro_new(void (*proc)(void), uint8_t *stack, int32_t bytes, int32_t *context)
+int32_t pocc_coro_new(void (*proc)(void), uint8_t *stack, int32_t bytes, int32_t *context)
 {
     coroutine_t *descriptor;
     int result = coro_new(proc, stack, bytes, &descriptor);
@@ -42,7 +42,7 @@ int32_t comstime_coro_new(void (*proc)(void), uint8_t *stack, int32_t bytes, int
     return result;
 }
 
-void comstime_coro_transfer(int32_t from, int32_t to)
+void pocc_coro_transfer(int32_t from, int32_t to)
 {
     coro_transfer((coroutine_t *)(uintptr_t)from, (coroutine_t *)(uintptr_t)to);
 }

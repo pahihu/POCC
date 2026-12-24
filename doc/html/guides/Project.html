@@ -3,37 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ComsTime with task priorities and timed ALT · ComsTime</title>
+  <title>POCC · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header><nav aria-label="Documentation">
-    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html">POCC documentation</a>
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/OutReals.html">OutReals</a>, <a href="../modules/Reals.html">Reals</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#source-layout">Source layout</a></li><li><a href="#simulator-speed">Simulator speed</a></li><li><a href="#project-oberon-origins-and-compatibility">Project Oberon origins and compatibility</a></li><li><a href="#serial-shell">Serial shell</a></li><li><a href="#task-priorities">Task priorities</a></li><li><a href="#watchdog-timekeeping">WatchDog timekeeping</a></li><li><a href="#utc-date-and-time">UTC date and time</a></li><li><a href="#flat-sd-card-filesystem">Flat SD-card filesystem</a></li><li><a href="#lz77-file-compression">LZ77 file compression</a></li><li><a href="#channels">Channels</a></li><li><a href="#build-and-run">Build and run</a></li><li><a href="#task-field-access-and-the-two-markers">Task field access and the two markers</a></li><li><a href="#validation">Validation</a></li><li><a href="#comstime-baseline-before-lopri-time-slicing">ComsTime baseline before LoPri time slicing</a></li><li><a href="#historical-comstime-measurement-before-task-priorities">Historical ComsTime measurement (before task priorities)</a></li><li><a href="#toolchain-revisions">Toolchain revisions</a></li><li><a href="#esp8266-tcp-networking">ESP8266 TCP networking</a></li><li><a href="#dbase-iii-plus-dbfdbt">dBase III Plus DBF/DBT</a></li><li><a href="#tcp-listener-and-scp-server">TCP listener and SCP server</a></li><li><a href="#modbus-slaves">Modbus slaves</a></li><li><a href="#udp-over-esp-at">UDP over ESP-AT</a></li><li><a href="#dynamic-modules-and-heap-collection">Dynamic modules and heap collection</a></li><li><a href="#json">JSON</a></li><li><a href="#real-math">REAL math</a></li></ul></details><article><h1 id="comstime-with-task-priorities-and-timed-alt">ComsTime with task
-priorities and timed ALT</h1>
-<p>The root package extends the user's suspending Channels.Mod with a
-timeout. It retains Channel = COberon.Task and implements ALT by
-registering, waiting and cleaning up. There is no polling or
-channel-descriptor allocation. The previous scheduler and Idle
-optimizations are retained.</p>
+  <main id="content"><p class="context">Module reference: <a href="../modules/OutReals.html">OutReals</a>, <a href="../modules/Reals.html">Reals</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#source-layout">Source layout</a></li><li><a href="#simulator-speed">Simulator speed</a></li><li><a href="#project-oberon-origins-and-compatibility">Project Oberon origins and compatibility</a></li><li><a href="#serial-shell">Serial shell</a></li><li><a href="#task-priorities">Task priorities</a></li><li><a href="#watchdog-timekeeping">WatchDog timekeeping</a></li><li><a href="#utc-date-and-time">UTC date and time</a></li><li><a href="#flat-sd-card-filesystem">Flat SD-card filesystem</a></li><li><a href="#lz77-file-compression">LZ77 file compression</a></li><li><a href="#channels">Channels</a></li><li><a href="#build-and-run">Build and run</a></li><li><a href="#task-field-access-and-the-two-markers">Task field access and the two markers</a></li><li><a href="#validation">Validation</a></li><li><a href="#comstime-baseline-before-lopri-time-slicing">ComsTime baseline before LoPri time slicing</a></li><li><a href="#historical-comstime-measurement-before-task-priorities">Historical ComsTime measurement (before task priorities)</a></li><li><a href="#toolchain-revisions">Toolchain revisions</a></li><li><a href="#esp8266-tcp-networking">ESP8266 TCP networking</a></li><li><a href="#dbase-iii-plus-dbfdbt">dBase III Plus DBF/DBT</a></li><li><a href="#tcp-listener-and-scp-server">TCP listener and SCP server</a></li><li><a href="#modbus-slaves">Modbus slaves</a></li><li><a href="#udp-over-esp-at">UDP over ESP-AT</a></li><li><a href="#dynamic-modules-and-heap-collection">Dynamic modules and heap collection</a></li><li><a href="#json">JSON</a></li><li><a href="#real-math">REAL math</a></li></ul></details><article><h1 id="pocc">POCC</h1>
+<p>POCC stands for Project Oberon, Coroutines, and CSP. The package was
+formerly called ComsTime. Its coroutine scheduler lives in
+<code>COberon.Mod</code>. Channels implement timed ALT by registering,
+suspending, and cleaning up.</p>
 <h2 id="source-layout">Source layout</h2>
-<p>Top-level <code>.Mod</code> files are applications. <code>Lib/</code>
-contains reusable Oberon-07 modules. <code>Lib/RISC5/</code>,
-<code>Lib/CortexM/</code> and <code>Lib/Host/</code> supply
-platform-specific modules. The RISC5 tools, tests, measurements, and
-archives are grouped under <code>orp/</code>. Module guides are in <a
+<p>Top-level <code>.Mod</code> files are applications.
+<code>POCC.Mod</code> is the default benchmark application, built as
+<code>POCC.bin</code> on RISC5. <code>Lib/</code> contains reusable
+Oberon-07 modules. <code>Lib/RISC5/</code>, <code>Lib/CortexM/</code>
+and <code>Lib/Host/</code> supply platform-specific modules. The RISC5
+tools, tests, measurements, and archives are grouped under
+<code>orp/</code>. Module guides are in <a
 href="../../README.md"><code>doc/</code></a>. Open the <a
 href="../index.html">HTML documentation</a> for the guides and
 searchable API reference. Rebuild it with <code>make docs</code>. See <a
 href="CortexM.html">Cortex-M0 and Thumbulator</a> for setup and
 verification. The root Makefile builds RISC5 by default using
 <code>orp.red</code>. Use <code>make host-run</code> with ORPC for a <a
-href="Host.html">native host build</a>.</p>
+href="Host.html">native host build</a>. The POCC C bindings use the
+<code>pocc_</code> prefix. Rebuild ORPC with the <a
+href="../../../cortexm/toolchain/orpc-pocc-exports.patch">POCC
+command-table patch</a> if your compiler still generates the old
+command-table bindings.</p>
 <h2 id="simulator-speed">Simulator speed</h2>
 <p>Run <code>make sim-speed</code> to build and execute the standalone
 <code>SimSpeed</code> benchmark. If the image is already built, run
@@ -48,7 +52,7 @@ ended on the same iteration. The result measures the timer-polling loop
 on the current host, with millisecond granularity on the host side.</p>
 <h2 id="project-oberon-origins-and-compatibility">Project Oberon origins
 and compatibility</h2>
-<p>ComsTime aims for compatibility with Project Oberon where practical.
+<p>POCC aims for compatibility with Project Oberon where practical.
 Individual module interfaces may differ. The scheduler in
 <code>COberon.Mod</code> is based on Project Oberon’s
 <code>Oberon.Mod</code>. The published copyright, permission notice, and
@@ -77,23 +81,23 @@ includes the Project Oberon notice identified in that review.</p>
 UART. At the <code>&gt; </code> prompt, enter:</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Input</th>
 <th>Action</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>ShowModules</code> or <code>Shell.ShowModules</code></td>
 <td>List all modules linked into the running image.</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>ShowCommands RS232</code> or
 <code>Shell.ShowCommands RS232</code></td>
 <td>List the exported parameterless procedures in
 <code>RS232</code>.</td>
 </tr>
-<tr class="odd">
+<tr>
 <td><code>RS232.Flush</code></td>
 <td>Call the named command.</td>
 </tr>
@@ -254,7 +258,7 @@ host-tool builds and configure the host compiler's source/symbol
 redirection.</p>
 <p>From this package directory:</p>
 <pre class="sh"><code>make ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL
-ORTool0 Execute ComsTime.bin/i
+ORTool0 Execute POCC.bin/i
 make test ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL \
   ORTOOL0=/path/to/Oberon0/ORTool0</code></pre>
 <p>Compilation uses /as, linking uses /i to initialize modules, and
@@ -327,29 +331,29 @@ measures ordinary SendInt/ReceiveInt traffic; ComsTime does not itself
 execute ALT.</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th>Version</th>
 <th style="text-align: right;">Mean iteration</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Original uploaded runtime</td>
 <td style="text-align: right;">113.955 us</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Optimized runtime before ALT</td>
 <td style="text-align: right;">91.225 us</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Previous polling ALT with shared descriptors</td>
 <td style="text-align: right;">102.920 us</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Supplied suspending ALT before timeout extension</td>
 <td style="text-align: right;">91.975 us</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Current timeout-capable ALT</td>
 <td style="text-align: right;">95.070 us</td>
 </tr>
@@ -456,7 +460,7 @@ DBFIndex.md for migration examples.</p>
 <h3 id="shared-spi-and-optional-rtc">Shared SPI and optional RTC</h3>
 <p><code>SPI.Mod</code> drives the shared SD/DS3234 bus.
 <code>RTC.Mod</code> exposes <code>GetHMS</code>, <code>GetDMY</code>,
-and the packed <code>Clock</code> value. ComsTime calls
+and the packed <code>Clock</code> value. POCC calls
 <code>RTC.SetEpoch</code> at startup. See <a href="RTC.html">RTC.md</a>
 for time conventions, absent-device behavior, and the ORTool0 patch.</p>
 <h2 id="tcp-listener-and-scp-server">TCP listener and SCP server</h2>
