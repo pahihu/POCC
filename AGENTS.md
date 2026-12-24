@@ -296,6 +296,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Profiling
 
+- Run `make sim-speed` for a standalone comparison with the 12 MHz simulation
+  clock. ORTool0's `/a` option makes Timers.Time read host milliseconds while
+  Timers.UTime still reads simulated microseconds. See the README for usage.
 - `ORTool0 Execute ComsTime.bin/ip` produces profiling data; /i enables interrupts.
 - `o7prof.sh ComsTime` produces an annotated address/module listing.
 - `o7disasm.sh <modulename>` interleaves source and disassembly with cycle data

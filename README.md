@@ -5,6 +5,20 @@ It retains Channel = COberon.Task and implements ALT by registering, waiting
 and cleaning up. There is no polling or channel-descriptor allocation. The
 previous scheduler and Idle optimizations are retained.
 
+## Simulator speed
+
+Run `make sim-speed` to build and execute the standalone `SimSpeed` benchmark.
+If the image is already built, run `ORTool0 Execute SimSpeed.bin/a`. The
+`/a` flag makes the millisecond counter use host time. The microsecond
+counter still advances by one tick per 12 simulated clock cycles.
+
+The benchmark starts both windows together and records the iteration count
+at 1000 simulated milliseconds and at 1000 host milliseconds. A smaller
+host count means the simulation ran slower than a 12 MHz clock. A larger
+host count means it ran faster. Equal counts mean both windows ended on the
+same iteration. The result measures the timer-polling loop on the current
+host, with millisecond granularity on the host side.
+
 ## Project Oberon origins and compatibility
 
 ComsTime aims for compatibility with Project Oberon where practical. Individual

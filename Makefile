@@ -91,6 +91,19 @@ DynamicConsole.bin: compile.stamp DynamicConsole.Mod
 	! grep -E 'Link error' dynamic-shell-link.log
 	test -s $@
 
+.PHONY: sim-speed
+sim-speed: SimSpeed.bin
+	$(ORTOOL0) Execute SimSpeed.bin/a
+
+SimSpeed.bin: compile.stamp SimSpeed.Mod
+	$(ORP) Compile SimSpeed.Mod/as > sim-speed-compile.log
+	cat sim-speed-compile.log
+	! grep -E 'FAILED|error|not found' sim-speed-compile.log
+	$(ORL) Link SimSpeed/i > sim-speed-link.log
+	cat sim-speed-link.log
+	! grep -E 'Link error' sim-speed-link.log
+	test -s $@
+
 run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 
