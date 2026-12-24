@@ -1,0 +1,11 @@
+ 17.11.26 22:03:57
+load ModulesTest.bin
+ModulesTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=20515
+  #instr=15995
+  #memrd=956
+  #memwr=233
+  #stack=100

@@ -2,7 +2,7 @@
 ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
-SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod \
+SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod MainDebug.Mod DateTime.Mod \
           Channels.Mod ComsTime.Mod
 

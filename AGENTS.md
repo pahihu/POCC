@@ -193,3 +193,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   Input routines must remain ordinary procedures, not PROCEDURE* leaf routines.
 - make test covers injected callbacks and delayed 256-byte input through both
   the blocking UART and coroutine-aware RS232 paths. See Input.md.
+
+# Linked module metadata
+
+- Modules.Mod mirrors ORL's 80-byte descriptor and initializes root from the
+  header at byte address 20. Keep its layout synchronized with ORL.Mod.
+- Command names are null-terminated and padded to four bytes, followed by a
+  32-bit offset relative to the owning module's code address. An empty name
+  terminates the table. Do not treat command offsets as absolute addresses.
+- ModulesTest reads the real linked metadata and invokes discovered commands;
+  see Modules.md for the format and validation details.
