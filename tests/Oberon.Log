@@ -1,0 +1,10 @@
+ 16.11.26 21:39:37
+load DateTimeRangeInvalidTest.bin
+
+LEDs=OO...OOO
+
+#clks=52129
+  #instr=40610
+  #memrd=1020
+  #memwr=471
+  #stack=196

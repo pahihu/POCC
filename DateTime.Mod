@@ -3,6 +3,8 @@ MODULE DateTime;
 
   CONST ISOSize* = 21; (*20 ISO 8601 characters plus terminating 0X*)
 
+  TYPE Date* = RECORD year*, month*, day*: INTEGER END;
+
   VAR epochDay, epochTime: INTEGER;
 
   PROCEDURE LeapYear(year: INTEGER): BOOLEAN;
@@ -29,6 +31,38 @@ MODULE DateTime;
     END
     RETURN days
   END MonthDays;
+
+  PROCEDURE ValidDate*(date: Date): BOOLEAN;
+  BEGIN
+    RETURN (date.year >= 1) & (date.year <= 9999) &
+      (date.month >= 1) & (date.month <= 12) &
+      (date.day >= 1) & (date.day <= MonthDays(date.year, date.month))
+  END ValidDate;
+
+  PROCEDURE ParseDate*(text: ARRAY OF CHAR; VAR date: Date): BOOLEAN;
+    (*Exactly eight YYYYMMDD digits; output unchanged on failure.*)
+    VAR d: Date; i, n: INTEGER; good: BOOLEAN;
+  BEGIN good := LEN(text) >= 8; n := 0; i := 0;
+    WHILE good & (i < 8) DO
+      good := (text[i] >= "0") & (text[i] <= "9");
+      IF good THEN n := n * 10 + ORD(text[i]) - ORD("0") END;
+      INC(i)
+    END;
+    d.year := n DIV 10000; d.month := n DIV 100 MOD 100; d.day := n MOD 100;
+    good := good & ValidDate(d); IF good THEN date := d END
+    RETURN good
+  END ParseDate;
+
+  PROCEDURE FormatDate*(date: Date; VAR text: ARRAY OF CHAR): BOOLEAN;
+    VAR n, i: INTEGER; good: BOOLEAN;
+  BEGIN good := (LEN(text) >= 9) & ValidDate(date);
+    IF good THEN
+      n := date.year * 10000 + date.month * 100 + date.day;
+      FOR i := 7 TO 0 BY -1 DO text[i] := CHR(ORD("0") + n MOD 10); n := n DIV 10 END;
+      text[8] := 0X
+    END
+    RETURN good
+  END FormatDate;
 
   PROCEDURE SetEpoch*(year, month, day, hour, minute, second: INTEGER);
     VAR days, m: INTEGER;

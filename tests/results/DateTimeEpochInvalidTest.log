@@ -1,7 +1,7 @@
- 16.11.26 17:05:16
+ 16.11.26 21:39:37
 load DateTimeEpochInvalidTest.bin
 
-TRAP #7 at 0000141C pos 1075:  assertion failed
+TRAP #7 at 00001778 pos 2328:  assertion failed
 LEDs=OO...OOO
 
 #clks=51202

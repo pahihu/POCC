@@ -89,3 +89,13 @@ including non-midnight bases, negative offsets, both INTEGER limits, years
 It verifies that Now uses the chosen epoch without changing the counter and
 that Unix interpretation can be restored. DateTimeEpochInvalidTest and
 DateTimeRangeInvalidTest check invalid dates and out-of-range results.
+
+## Calendar dates
+
+`DateTime.Date` holds exported INTEGER `year`, `month`, `day` fields.
+`ValidDate(date)` validates Gregorian dates from 0001-01-01 to 9999-12-31.
+`ParseDate(text, date)` reads the first eight characters as YYYYMMDD, returning
+FALSE without changing date if invalid. `FormatDate(date, text)` requires a
+nine-character output buffer and writes YYYYMMDD followed by NUL. It returns
+FALSE without changing text for invalid dates or insufficient buffer space.
+These helpers are independent of the timestamp epoch and are used by DBF.

@@ -1,7 +1,7 @@
- 16.11.26 17:05:16
+ 16.11.26 21:39:37
 load DateTimeBufferInvalidTest.bin
 
-TRAP #7 at 000015A4 pos 1751:  assertion failed
+TRAP #7 at 00001900 pos 3004:  assertion failed
 LEDs=OO...OOO
 
 #clks=51049

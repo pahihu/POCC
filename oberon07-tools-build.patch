@@ -1,0 +1,64 @@
+diff --git a/Oberon0/TCPNet.Mod b/Oberon0/TCPNet.Mod
+index 2736441..6f8153b 100644
+--- a/Oberon0/TCPNet.Mod
++++ b/Oberon0/TCPNet.Mod
+@@ -146,7 +146,7 @@ MODULE TCPNet;
+         ok := ok & (id >= 0) & (id < Links) & (mode = "TCP") & (port > 0) & joined;
+         IF ok THEN ok := ~connected[id] END;
+         IF ok THEN
+-          result := TCPSockets.Start(id, host, port);
++          result := TCPSockets.Start(SHORT(id), host, SHORT(port));
+           IF result = 0 THEN opening := id ELSE Reply(FALSE) END
+         ELSE Reply(FALSE) END
+       ELSE
+@@ -165,7 +165,7 @@ MODULE TCPNet;
+             ok := Decimal(id) & End() & (id >= 0) & (id < Links);
+             IF ok THEN ok := connected[id] END;
+             IF ok THEN
+-              TCPSockets.Close(id); connected[id] := FALSE;
++              TCPSockets.Close(SHORT(id)); connected[id] := FALSE;
+               Event(id, "CLOSED")
+             END;
+             Reply(ok)
+@@ -181,22 +181,22 @@ MODULE TCPNet;
+   BEGIN
+     IF QueueSize - count >= Reserve THEN
+       IF opening >= 0 THEN
+-        n := TCPSockets.Poll(opening);
++        n := TCPSockets.Poll(SHORT(opening));
+         IF n # 0 THEN
+           IF n = 1 THEN
+             connected[opening] := TRUE; Event(opening, "CONNECT"); Reply(TRUE)
+-          ELSE TCPSockets.Close(opening); Reply(FALSE) END;
++          ELSE TCPSockets.Close(SHORT(opening)); Reply(FALSE) END;
+           opening := -1
+         END
+       END;
+       IF (sending >= 0) & (collected = wanted) THEN
+         IF connected[sending] THEN
+-          n := TCPSockets.Send(sending, payload, sent, wanted - sent);
++          n := TCPSockets.Send(SHORT(sending), payload, SHORT(sent), SHORT(wanted - sent));
+           IF n >= 0 THEN
+             INC(sent, n);
+             IF sent = wanted THEN Line("SEND OK"); sending := -1 END
+           ELSE
+-            TCPSockets.Close(sending); connected[sending] := FALSE;
++            TCPSockets.Close(SHORT(sending)); connected[sending] := FALSE;
+             Event(sending, "CLOSED"); Line("SEND FAIL"); sending := -1
+           END
+         ELSE Line("SEND FAIL"); sending := -1 END
+@@ -204,12 +204,12 @@ MODULE TCPNet;
+     END;
+     FOR id := 0 TO Links - 1 DO
+       IF connected[id] & (QueueSize - count >= Reserve) THEN
+-        n := TCPSockets.Receive(id, received, 512);
++        n := TCPSockets.Receive(SHORT(id), received, 512);
+         IF n > 0 THEN
+           Put(0DX); Put(0AX); Text("+IPD,"); Number(id); Put(","); Number(n); Put(":");
+           FOR i := 0 TO n - 1 DO Put(received[i]) END
+         ELSIF n < 0 THEN
+-          TCPSockets.Close(id); connected[id] := FALSE; Event(id, "CLOSED")
++          TCPSockets.Close(SHORT(id)); connected[id] := FALSE; Event(id, "CLOSED")
+         END
+       END
+     END

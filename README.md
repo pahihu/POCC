@@ -222,3 +222,12 @@ Pre-priority ComsTime.bin SHA-256:
 
 See [TCPNet.md](TCPNet.md) for the static-memory cooperative TCP client, UART
 requirements, task API, example, and `make network` / `make test-tcpnet`.
+
+## dBase III Plus DBF/DBT
+
+[DBF.Mod](DBF.Mod) supports C, N, L, D and M fields over FlatFiles, with
+caller-owned static table buffers, zero-based field access, and linear
+case-insensitive field-name lookup. Numeric fields use INTEGER or REAL according
+to precision; dates use DateTime.Date; memo text uses standard 512-byte DBT
+blocks. See [DBF.md](DBF.md) for the complete API, limits and examples.
+`make filesystem` compiles it and `make test` runs DBFTest and DBFInteropTest.

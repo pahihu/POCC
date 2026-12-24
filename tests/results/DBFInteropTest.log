@@ -1,0 +1,9 @@
+ 16.11.26 21:39:34
+load DBFInteropTest.bin
+DBFInteropTest PASS
+
+#clks=4889959
+  #instr=2276750
+  #memrd=772154
+  #memwr=305997
+  #stack=1332
