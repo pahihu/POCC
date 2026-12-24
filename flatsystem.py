@@ -16,6 +16,11 @@ import tempfile
 
 
 SECTOR_SIZE = 1024
+SD_BLOCK_SIZE = 512
+BOOT_LIMIT = 112 * 1024
+BOOT_HEADER = Struct("<8I")
+BOOT_FINGERPRINT = 0x12345678
+BOOT_MARKER = 0xB007
 SUPER_MAGIC = 0x3153464F
 DIRECTORY_MAGIC = 0x32524944
 ROOT_MAGIC = 0x31584449
@@ -427,6 +432,29 @@ def format_image(path, sectors, image_sectors, force):
         target.truncate(image_sectors * SECTOR_SIZE)
 
 
+def install_boot(image, host):
+    regular_file(host)
+    with host.open("rb") as source:
+        data = source.read(BOOT_LIMIT + 1)
+    if not BOOT_HEADER.size <= len(data) <= BOOT_LIMIT or len(data) % 4:
+        raise FlatError("boot program must be word-aligned and at most 112 KiB")
+    branch, _, destination, _, length, _, _, fingerprint = BOOT_HEADER.unpack_from(data)
+    entry = ((branch & 0xFFFFFF) + 1) * 4
+    if (fingerprint != BOOT_FINGERPRINT or destination != 0 or length != len(data)
+            or branch >> 24 != 0xE7 or not BOOT_HEADER.size <= entry < length):
+        raise FlatError("expected a complete ORL-linked RISC5 .bin for address zero")
+    if image.capacity > 0x40000000 - BOOT_LIMIT // SECTOR_SIZE:
+        raise FlatError("boot area exceeds the supported SD block address range")
+    offset = image.capacity * SECTOR_SIZE
+    padded = (len(data) + SD_BLOCK_SIZE - 1) // SD_BLOCK_SIZE * SD_BLOCK_SIZE
+    image.stream.seek(offset)
+    image.stream.write(data.ljust(padded, b"\0"))
+    image.stream.flush()
+    if os.fstat(image.stream.fileno()).st_size < offset + BOOT_LIMIT:
+        image.stream.truncate(offset + BOOT_LIMIT)
+    image.set_word(0, HEADER.size, BOOT_MARKER)
+
+
 def list_files(image, pattern, long):
     for name, entry in sorted(image.entries.items()):
         display = name.decode("latin-1")
@@ -477,6 +505,9 @@ def parser():
     put.add_argument("host", type=Path)
     put.add_argument("name", nargs="?", help="Flat filename (default: host basename)")
 
+    boot = commands.add_parser("boot", help="install a linked .bin immediately after the Flat volume")
+    boot.add_argument("host", type=Path, help="ORL-linked .bin (up to 112 KiB)")
+
     get = commands.add_parser("get", help="copy a Flat file out of the image")
     get.add_argument("name")
     get.add_argument("host", type=Path, help="destination host path")
@@ -523,6 +554,10 @@ def run(args):
 
     with edit_image(path) as stream:
         image = FlatImage(stream)
+        if args.action == "boot":
+            different_files(path, args.host)
+            install_boot(image, args.host)
+            return
         if args.action == "rm":
             for name in args.names:
                 image.remove(flat_name(name))

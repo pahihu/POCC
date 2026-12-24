@@ -77,6 +77,19 @@ def host_tests(work):
     host(work, "put", text, "again")
     assert struct.unpack_from("<i", image.read_bytes(), 20) == (5,)
 
+    volume = bytearray(image.read_bytes())
+    boot = work / "boot.bin"
+    limit = 112 * 1024
+    data = struct.pack("<8I", 0xE7000007, 0, 0, 0, limit, 0, 0, 0x12345678)
+    data = data.ljust(limit - 4, b"\0") + b"tail"
+    boot.write_bytes(data)
+    host(work, "boot", boot)
+    struct.pack_into("<I", volume, 28, 0xB007)
+    assert image.read_bytes() == volume + data
+    boot.write_bytes(data + bytes(4))
+    host(work, "boot", boot, expected=1)
+    assert image.read_bytes() == volume + data
+
     with image.open("r+b") as stream:
         stream.seek(SECTOR + 4)
         stream.write(struct.pack("<i", 1))

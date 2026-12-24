@@ -14,6 +14,7 @@ image, place `-i IMAGE` before the command.
 | `python3 flatsystem.py cp public.dbf backup.dbf` | Copy a file inside the image. |
 | `python3 flatsystem.py mv backup.dbf archived.dbf` | Rename a file inside the image. |
 | `python3 flatsystem.py -i new.img mkfs` | Create an empty 384 MiB image. |
+| `python3 flatsystem.py boot ComsTime.bin` | Install or replace the raw SD boot program. |
 
 `put` and `get` copy bytes exactly by default, including plain text files,
 DBFs, and RISC5 binaries. Use `--text` on either command to normalize CRLF
@@ -26,6 +27,40 @@ modification time in the Flat directory.
 destination. `mkfs --force` replaces an entire image. `mkfs --sectors N`
 sets the volume size in 1,024-byte sectors. Add `--image-sectors M` to make
 the backing image larger than the volume.
+
+## Booting
+
+Build the combined GateMate PROM with `make prom` (ORP and ORX from
+Oberon07-tools). The build checks the 512-word limit and emits a padded
+`prom.mem`. Prepare and boot an SD image as follows.
+
+```sh
+python3 flatsystem.py mkfs
+python3 flatsystem.py boot ComsTime.bin
+ORTool0 Execute prom.mem/s
+```
+
+An existing Flat v3 image only needs the `boot` command. It writes the
+ORL-linked, address-zero `.bin` at byte offset `capacity * 1024`
+(512-byte SD block `capacity * 2`) just beyond the Flat volume. It overwrites
+the program's occupied blocks there and extends the image as needed to
+provide a 112 KiB boot area. A marker at byte offset 28 in the reserved
+portion of the Flat superblock tells the PROM that a boot area exists.
+The Flat directory and allocator use the original volume capacity.
+The PROM uses block-addressed SDHC/SDXC cards.
+
+After reset the PROM advertises the serial upload protocol for 10 seconds.
+Use `python3 upload.py PORT PROGRAM.bin` at 115200 baud during that window
+with pySerial installed.
+The PROM runs a completed upload automatically after the final ACK. If the
+serial window expires it tries the SD image. If the SD attempt fails it
+advertises serial upload again. Add `i` to the simulator flags for programs
+that require timer interrupts, for example `ORTool0 Execute prom.mem/is`.
+
+Both paths accept up to 112 KiB of image data, set the initial stack pointer
+and the boot header's memory and stack limits to `1C000H`, and enter at
+address zero. An application that uses the stack must leave room for its
+startup and runtime stack frames below that limit.
 
 Close ORTool0 before editing its image. Each image edit builds a replacement
 beside the original and publishes it atomically after success. The edit may

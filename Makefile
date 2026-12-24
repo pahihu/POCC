@@ -1,14 +1,29 @@
 # Build ORP with `make numcase` in Oberon07-tools/Oberon07 first.
 ORP ?= ORP
 ORL ?= ORL
+ORX ?= ORX
 ORTOOL0 ?= ORTool0
 PYTHON ?= python3
 SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod Shell.Mod MainDebug.Mod DateTime.Mod \
           Channels.Mod ComsTime.Mod
 
-.PHONY: all shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
+.PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 all: ComsTime.bin
+
+prom: prom.mem
+
+prom.mem: BootLoad.Mod
+	$(ORP) Compile BootLoad.Mod/as > boot-compile.log
+	cat boot-compile.log
+	! grep -E 'FAILED|error|not found' boot-compile.log
+	rm -f prom.words
+	$(ORX) WriteFile BootLoad.rsc 1 prom.words
+	# With quanta=1, ORX appends one zero word. Count the actual code words.
+	test -s prom.words
+	test "$$(wc -l < prom.words)" -le 513
+	awk 'NR <= 512 { print } END { for (n = NR; n < 512; n++) print "00000000" }' prom.words > $@
+	rm -f prom.words
 
 shell: ShellConsole.bin
 
@@ -148,7 +163,7 @@ test-flat-host: filesystem
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/sdcard/test_flatsystem.py
 
 clean:
-	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log
+	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log prom.mem prom.words
 	$(MAKE) -C tests clean
 	$(MAKE) -C tests/sdcard clean
 	$(MAKE) -C tests/tcpnet clean
