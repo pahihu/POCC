@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBFIndex · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>DBFIndex</h1>
+<p>Guide: <a href="../guides/DBFIndex.html">DBF indexes</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/DBFIndex.Mod">Lib/DBFIndex.Mod</a></p>
+<p>Imports: <a href="FlatDir.html">FlatDir</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="DBFTypes.html">DBFTypes</a>, <a href="DBF.html">DBF</a></p>
+<dl class="exports">
+<dt id="0-MaxKey"><a href="#0-MaxKey">MaxKey</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MaxKey* = T.MaxKey;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 7</span></dt><dd><pre><code>CONST OK* = T.OK;</code></pre></dd>
+<dt id="0-IOError"><a href="#0-IOError">IOError</a><span class="line">Line 7</span></dt><dd><pre><code>CONST IOError* = T.IOError;</code></pre></dd>
+<dt id="0-BadArgument"><a href="#0-BadArgument">BadArgument</a><span class="line">Line 7</span></dt><dd><pre><code>CONST BadArgument* = T.BadArgument;</code></pre></dd>
+<dt id="0-Closed"><a href="#0-Closed">Closed</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Closed* = T.Closed;</code></pre></dd>
+<dt id="0-Corrupt"><a href="#0-Corrupt">Corrupt</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Corrupt* = T.Corrupt;</code></pre></dd>
+<dt id="0-Unsupported"><a href="#0-Unsupported">Unsupported</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Unsupported* = T.Unsupported;</code></pre></dd>
+<dt id="0-WrongType"><a href="#0-WrongType">WrongType</a><span class="line">Line 8</span></dt><dd><pre><code>CONST WrongType* = T.WrongType;</code></pre></dd>
+<dt id="0-NoRecord"><a href="#0-NoRecord">NoRecord</a><span class="line">Line 8</span></dt><dd><pre><code>CONST NoRecord* = T.NoRecord;</code></pre></dd>
+<dt id="0-Empty"><a href="#0-Empty">Empty</a><span class="line">Line 9</span></dt><dd><pre><code>CONST Empty* = T.Empty;</code></pre></dd>
+<dt id="0-Overflow"><a href="#0-Overflow">Overflow</a><span class="line">Line 9</span></dt><dd><pre><code>CONST Overflow* = T.Overflow;</code></pre></dd>
+<dt id="0-BufferSmall"><a href="#0-BufferSmall">BufferSmall</a><span class="line">Line 9</span></dt><dd><pre><code>CONST BufferSmall* = T.BufferSmall;</code></pre></dd>
+<dt id="0-NotFound"><a href="#0-NotFound">NotFound</a><span class="line">Line 9</span></dt><dd><pre><code>CONST NotFound* = T.NotFound;</code></pre></dd>
+<dt id="0-StaleIndex"><a href="#0-StaleIndex">StaleIndex</a><span class="line">Line 10</span></dt><dd><pre><code>CONST StaleIndex* = T.StaleIndex;</code></pre></dd>
+<dt id="0-NoIndex"><a href="#0-NoIndex">NoIndex</a><span class="line">Line 10</span></dt><dd><pre><code>CONST NoIndex* = T.NoIndex;</code></pre></dd>
+<dt id="0-Key"><a href="#0-Key">Key</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Key* = T.Key;</code></pre></dd>
+<dt id="0-KeyProc"><a href="#0-KeyProc">KeyProc</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE KeyProc* = T.KeyProc;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 15</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 191</span></dt><dd><pre><code>PROCEDURE Close*(VAR t: Table);</code></pre></dd>
+<dt id="0-Create"><a href="#0-Create">Create</a><span class="line">Line 267</span></dt><dd><pre><code>PROCEDURE Create*(VAR t: Table; callback: KeyProc);</code></pre></dd>
+<dt id="0-Rebuild"><a href="#0-Rebuild">Rebuild</a><span class="line">Line 271</span></dt><dd><pre><code>PROCEDURE Rebuild*(VAR t: Table; callback: KeyProc);</code></pre></dd>
+<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 311</span></dt><dd><pre><code>PROCEDURE Open*(VAR t: Table; callback: KeyProc);</code></pre></dd>
+<dt id="0-Drop"><a href="#0-Drop">Drop</a><span class="line">Line 366</span></dt><dd><pre><code>PROCEDURE Drop*(VAR t: Table);</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 385</span></dt><dd><pre><code>PROCEDURE Read*(VAR t: Table; position: INTEGER);</code></pre></dd>
+<dt id="0-First"><a href="#0-First">First</a><span class="line">Line 403</span></dt><dd><pre><code>PROCEDURE First*(VAR t: Table);</code></pre></dd>
+<dt id="0-Last"><a href="#0-Last">Last</a><span class="line">Line 407</span></dt><dd><pre><code>PROCEDURE Last*(VAR t: Table);</code></pre></dd>
+<dt id="0-Next"><a href="#0-Next">Next</a><span class="line">Line 412</span></dt><dd><pre><code>PROCEDURE Next*(VAR t: Table);</code></pre></dd>
+<dt id="0-Previous"><a href="#0-Previous">Previous</a><span class="line">Line 417</span></dt><dd><pre><code>PROCEDURE Previous*(VAR t: Table);</code></pre></dd>
+<dt id="0-SeekKey"><a href="#0-SeekKey">SeekKey</a><span class="line">Line 422</span></dt><dd><pre><code>PROCEDURE SeekKey*(VAR t: Table; key: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

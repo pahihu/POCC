@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LZ77 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>LZ77</h1>
+<p>Guide: <a href="../guides/LZ77.html">LZ77 file compression</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/LZ77.Mod">Lib/LZ77.Mod</a></p>
+<p>Imports: <a href="FlatDrive.html">FlatDrive</a>, <a href="FlatDir.html">FlatDir</a>, <a href="FlatFiles.html">FlatFiles</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Closed"><a href="#0-Closed">Closed</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Closed* = 1;</code></pre></dd>
+<dt id="0-BadArgument"><a href="#0-BadArgument">BadArgument</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadArgument* = 2;</code></pre></dd>
+<dt id="0-IOError"><a href="#0-IOError">IOError</a><span class="line">Line 5</span></dt><dd><pre><code>CONST IOError* = 3;</code></pre></dd>
+<dt id="0-Corrupt"><a href="#0-Corrupt">Corrupt</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Corrupt* = 4;</code></pre></dd>
+<dt id="0-TooLarge"><a href="#0-TooLarge">TooLarge</a><span class="line">Line 6</span></dt><dd><pre><code>CONST TooLarge* = 5;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Busy* = 6;</code></pre></dd>
+<dt id="0-Window"><a href="#0-Window">Window</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Window* = 2048;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 11</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-Compress"><a href="#0-Compress">Compress</a><span class="line">Line 199</span></dt><dd><pre><code>PROCEDURE Compress*(VAR z, f: FlatFiles.File);</code></pre></dd>
+<dt id="0-Decompress"><a href="#0-Decompress">Decompress</a><span class="line">Line 249</span></dt><dd><pre><code>PROCEDURE Decompress*(VAR f, z: FlatFiles.File);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

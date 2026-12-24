@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTTP daemon · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/HTTP.html">HTTP</a>, <a href="../modules/HTTPPost.html">HTTPPost</a>, <a href="../modules/HTTPServeFiles.html">HTTPServeFiles</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#enable-optional-handlers">Enable optional handlers</a></li><li><a href="#request-routing">Request routing</a></li><li><a href="#post-bodies">POST bodies</a></li><li><a href="#protocol-and-limits">Protocol and limits</a></li><li><a href="#linked-image-sizes">Linked image sizes</a></li><li><a href="#bram-build">BRAM build</a></li></ul></details><article><h1 id="http-daemon">HTTP daemon</h1>
+<p>Build the standalone RISC5 image with <code>make http-server</code>.
+<code>HTTPDevice.Mod</code> listens on TCP port 80 and uses the
+ESP8266's existing Wi-Fi association unless <code>SSID</code> and
+<code>WiFiPassword</code> are set there. A mounted FlatDrive volume
+supplies static files. The daemon handles one request per connection and
+uses fixed buffers and a caller-owned coroutine stack.</p>
+<h2 id="enable-optional-handlers">Enable optional handlers</h2>
+<p><code>HTTP.Mod</code> provides GET and HEAD routing, replies and the
+upgrade hook. It imports COberon, TCPNet, Timers and Modules. The
+application imports and registers either of the following modules before
+starting HTTP.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Registration</th>
+<th>Without registration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FlatDrive static files</td>
+<td><code>HTTPServeFiles.Register(NIL)</code> or pass a filename
+filter</td>
+<td>Unmatched GET and HEAD return 404</td>
+</tr>
+<tr class="even">
+<td>POST with temporary FlatDir bodies</td>
+<td><code>HTTPPost.Register(HTTPPost.DefaultBodyLimit)</code></td>
+<td>POST returns 501 for a valid request head</td>
+</tr>
+</tbody>
+</table>
+<p>Mount FlatDrive before using either handler. With both imports
+omitted, HTTP links without FlatDir, FlatDrive or SDCard. Other
+application modules can independently require those dependencies. Both
+handlers reuse the core's 512-byte buffer.</p>
+<h2 id="request-routing">Request routing</h2>
+<ol type="1">
+<li><code>HTTP.Register(prefix, handler)</code> registers a
+parameterless callback. The first matching literal prefix wins,
+including when two prefixes overlap. The table holds eight prefixes of
+up to 63 characters. Registration returns <code>FALSE</code> for invalid
+arguments or a full table.</li>
+<li>If no prefix matches, <code>/Module/Command</code> looks up a linked
+Oberon module and a parameterless exported command, using case-sensitive
+names. Every linked command of this form is callable over the listener,
+including commands in infrastructure modules.</li>
+<li>With <code>HTTPServeFiles</code> registered, an unmatched GET or
+HEAD with a single path component maps to a flat filename. For example,
+<code>/index.html</code> opens <code>pub.index.html</code> by exact
+name. The prefix and filename together must fit the FlatDir limit of 19
+characters. The daemon returns 404 for unknown files and does not fall
+back to an unprefixed file. <code>HTTPServeFiles.SetFilePrefix</code>
+takes a <code>FilePrefix.Name</code>; an empty prefix selects unprefixed
+filenames explicitly.</li>
+</ol>
+<p>Callbacks and commands can read <code>HTTP.request.path</code>,
+<code>HTTP.request.parameters</code>, <code>HTTP.request.query</code>
+and <code>HTTP.request.head</code> while running. For
+<code>/Demo/Show;mode=brief?who=Ada+Lovelace</code>, the path is
+<code>/Demo/Show</code>, the parameters are <code>mode=brief</code>, and
+the query is <code>who=Ada+Lovelace</code>. Path escapes are decoded
+before routing. Parameters and query are kept in their raw form.
+<code>HTTP.Query("who", value)</code> retrieves the first matching
+decoded query value as <code>Ada Lovelace</code> and returns
+<code>FALSE</code> for a missing key or an output buffer that is too
+small.</p>
+<p><code>HTTP.Reply(body)</code> sends a plain-text response with status
+200 from a handler. A handler that returns without replying produces an
+empty 200. For HEAD, the same handler runs and only the headers are
+sent.</p>
+<h2 id="post-bodies">POST bodies</h2>
+<p>POST uses the same prefix and linked-command handlers. A POST with no
+matching handler returns 404. Set the maximum body size in bytes with
+<code>HTTPPost.SetBodyLimit(limit)</code>. The default is 12,288 bytes.
+Zero permits empty bodies only. Negative settings are ignored.</p>
+<p>A POST must have one decimal <code>Content-Length</code> header.
+Missing length returns 411, a body exceeding the configured limit
+returns 413, and malformed or duplicate lengths and transfer encodings
+return 400. The daemon allows five seconds to receive the body after its
+headers. A short body returns 400 while the connection can still carry
+the response. The body must be US-ASCII. Non-ASCII bytes return 415.
+FlatDrive must be mounted and have space for the upload.</p>
+<p>The daemon streams the body into a temporary FlatDir file, including
+for an empty POST. During the handler, <code>HTTP.request.post</code> is
+true, <code>HTTPPost.contentLength</code> is the byte count, and
+<code>HTTPPost.bodyFile</code> is the exact filename. Open it with
+<code>FlatDir.OpenExact(f, HTTPPost.bodyFile)</code> and close it before
+returning. Copy the data during the handler if it must outlive the
+request. The daemon deletes the temporary file after the handler returns
+and also cleans up incomplete uploads.</p>
+<h2 id="protocol-and-limits">Protocol and limits</h2>
+<ul>
+<li>Origin-form GET, HEAD and opt-in POST requests with HTTP/1.0 or
+HTTP/1.1 start lines and CRLF line endings. The server sends an HTTP/1.0
+response and closes TCP.</li>
+<li>Request targets have a 2,048-byte limit, including the query
+delimiter. The query itself has a 1,024-byte limit. Both limits apply
+before decoding. Overlong targets get 414.</li>
+<li>Requests and decoded URL text use US-ASCII. Invalid escapes and
+escaped path separators get 400. Static files are checked for US-ASCII
+before sending headers and streamed in bounded chunks. A non-ASCII file
+gets 415. HTML files are served as <code>text/html</code>; other files
+use <code>text/plain</code>.</li>
+<li>Request headers have a 4,096-byte limit and the entire request head
+has a five-second read deadline. Unsupported methods get 501.</li>
+</ul>
+<p>Applications can call <code>HTTP.Run(port)</code> from a task after
+<code>TCPNet.Init</code> and optional <code>TCPNet.Join</code>.
+<code>HTTP.Serve(connection)</code> handles one already accepted
+connection; its caller closes the connection.</p>
+<p><code>make test-http-server</code> runs the HTTP wire-level tests
+through ORTool0's outbound TCP emulator with disposable SPI/SD media.
+<code>make test-tcpnet</code> covers inbound AT listening, including
+data arriving before the buffered accept.</p>
+<p>The standalone device registers both optional handlers and serves <a
+href="DBFWeb.html">DBF forms</a> under <code>/dbf/</code>. Its
+static-file filter is <code>DBFWeb.StaticFile</code>. Handlers can use
+<code>HTTP.BeginHTML(status)</code> and
+<code>HTTP.WriteHTML(text)</code> to stream US-ASCII HTML. They must
+escape untrusted text for its HTML context.
+<code>HTTP.Redirect(path)</code> sends a 303 to a local path.</p>
+<h2 id="linked-image-sizes">Linked image sizes</h2>
+<p>Measured with ORP and ORL from Oberon07-tools commit
+<code>8a24cf1</code>, using <code>/as</code> and <code>Link /i</code>.
+Sizes are bytes in the linked <code>.bin</code> files. The middle two
+WebSocket variants were built with only the indicated registration and a
+FlatDrive mount added to <code>WebSocketDevice.Mod</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Image</th>
+<th>HTTP file and POST handlers</th>
+<th style="text-align: right;">Bytes</th>
+<th style="text-align: right;">Change from v67</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>WebSocketDevice</td>
+<td>Neither</td>
+<td style="text-align: right;">64,300</td>
+<td style="text-align: right;">−23,660</td>
+</tr>
+<tr class="even">
+<td>WebSocketDevice</td>
+<td>Files only</td>
+<td style="text-align: right;">85,972</td>
+<td style="text-align: right;">−1,988</td>
+</tr>
+<tr class="odd">
+<td>WebSocketDevice</td>
+<td>POST only</td>
+<td style="text-align: right;">86,800</td>
+<td style="text-align: right;">−1,160</td>
+</tr>
+<tr class="even">
+<td>WebSocketDevice</td>
+<td>Both</td>
+<td style="text-align: right;">88,800</td>
+<td style="text-align: right;">+840</td>
+</tr>
+<tr class="odd">
+<td>HTTPDevice with DBF forms</td>
+<td>Both</td>
+<td style="text-align: right;">114,224</td>
+<td style="text-align: right;">+820</td>
+</tr>
+</tbody>
+</table>
+<p>The v67 sizes were 87,960 bytes for WebSocketDevice and 113,404 bytes
+for HTTPDevice. HTTPDevice remains within the 114,688-byte build limit.
+The ORTool0 HTTP, DBF and WebSocket integration tests passed with 34, 18
+and 15 exchanges, respectively. The WebSocket test runs without an SD
+image and covers an unmatched file request and POST with both handlers
+omitted.</p>
+<h2 id="bram-build">BRAM build</h2>
+<p>The standalone <code>HTTPDevice.bin</code> is 113,696 bytes with
+numeric-case ORP and ORL from Oberon07-tools <code>8b4e0be</code>,
+leaving 992 bytes below the 112 KiB limit for the main stack and
+startup. The 1,536-byte HTTP coroutine stack is included in the
+image.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Linked change</th>
+<th style="text-align: right;">Size reduction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>TCPNet command storage, net of 184 extra code bytes</td>
+<td style="text-align: right;">1,764 bytes</td>
+</tr>
+<tr class="even">
+<td>Scalar leaf routines in HTTP, HTTPPost, DBF and DBFWeb</td>
+<td style="text-align: right;">236 bytes</td>
+</tr>
+<tr class="odd">
+<td>Total</td>
+<td style="text-align: right;">2,000 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>The largest static allocations in this image are HTTP (8,540 bytes),
+DBFWeb (7,700), FlatDrive (4,180), and TCPNet (3,740 after the change).
+The HTTP receive ring and request limits, DBF limits, and four sector
+buffers retain their capacities. ORTool0 can run the standalone image
+with <code>HTTPDevice.bin/ism</code> to place its initial stack at the
+112 KiB RAM limit. Use an unprivileged listener port when the host
+restricts port 80.</p>
+</article></main>
+</body>
+</html>

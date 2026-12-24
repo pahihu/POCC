@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SNTPClient · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SNTPClient</h1>
+<p>Guide: <a href="../guides/SNTPClient.html">SNTP client over ESP-AT</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SNTPClient.Mod">Lib/SNTPClient.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a>, <a href="UDPNet.html">UDPNet</a>, <a href="DateTime.html">DateTime</a>, <a href="WatchDog.html">WatchDog</a></p>
+<dl class="exports">
+<dt id="0-ServerPort"><a href="#0-ServerPort">ServerPort</a><span class="line">Line 5</span></dt><dd><pre><code>CONST ServerPort* = 123;</code></pre></dd>
+<dt id="0-DefaultTimeout"><a href="#0-DefaultTimeout">DefaultTimeout</a><span class="line">Line 5</span></dt><dd><pre><code>CONST DefaultTimeout* = 5000;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 6</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Invalid* = 1;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Busy* = 2;</code></pre></dd>
+<dt id="0-TimedOut"><a href="#0-TimedOut">TimedOut</a><span class="line">Line 6</span></dt><dd><pre><code>CONST TimedOut* = 3;</code></pre></dd>
+<dt id="0-Network"><a href="#0-Network">Network</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Network* = 4;</code></pre></dd>
+<dt id="0-KissOfDeath"><a href="#0-KissOfDeath">KissOfDeath</a><span class="line">Line 7</span></dt><dd><pre><code>CONST KissOfDeath* = 5;</code></pre></dd>
+<dt id="0-OutOfRange"><a href="#0-OutOfRange">OutOfRange</a><span class="line">Line 7</span></dt><dd><pre><code>CONST OutOfRange* = 6;</code></pre></dd>
+<dt id="0-networkResult"><a href="#0-networkResult">networkResult</a><span class="line">Line 16</span></dt><dd><pre><code>VAR networkResult*: INTEGER;</code></pre></dd>
+<dt id="0-Query"><a href="#0-Query">Query</a><span class="line">Line 57</span></dt><dd><pre><code>PROCEDURE Query*(host: ARRAY OF CHAR; port, timeout: INTEGER;
+                   VAR unixSeconds: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Sync"><a href="#0-Sync">Sync</a><span class="line">Line 106</span></dt><dd><pre><code>PROCEDURE Sync*(host: ARRAY OF CHAR; port, timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

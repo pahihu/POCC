@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RTC · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>RTC</h1>
+<p>Guide: <a href="../guides/RTC.html">DS3234 real-time clock</a></p>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/RTC.Mod">Lib/CortexM/RTC.Mod</a></p>
+<p>Imports: <code>SYSTEM</code>, <a href="DateTime.html">DateTime</a>, <a href="WatchDog.html">WatchDog</a></p>
+<dl class="exports">
+<dt id="0-GetHMS"><a href="#0-GetHMS">GetHMS</a><span class="line">Line 39</span></dt><dd><pre><code>PROCEDURE GetHMS*(VAR hrs, mins, secs: INTEGER);</code></pre></dd>
+<dt id="0-GetDMY"><a href="#0-GetDMY">GetDMY</a><span class="line">Line 44</span></dt><dd><pre><code>PROCEDURE GetDMY*(VAR dd, mm, yy: INTEGER);</code></pre></dd>
+<dt id="0-Clock"><a href="#0-Clock">Clock</a><span class="line">Line 49</span></dt><dd><pre><code>PROCEDURE Clock*(): INTEGER;</code></pre></dd>
+<dt id="0-SetEpoch"><a href="#0-SetEpoch">SetEpoch</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE SetEpoch*;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/RTC.Mod">Lib/Host/RTC.Mod</a></p>
+<p>Imports: <a href="DateTime.html">DateTime</a>, <a href="WatchDog.html">WatchDog</a></p>
+<dl class="exports">
+<dt id="1-GetHMS"><a href="#1-GetHMS">GetHMS</a><span class="line">Line 34</span></dt><dd><pre><code>PROCEDURE GetHMS*(VAR hrs, mins, secs: INTEGER);</code></pre></dd>
+<dt id="1-GetDMY"><a href="#1-GetDMY">GetDMY</a><span class="line">Line 39</span></dt><dd><pre><code>PROCEDURE GetDMY*(VAR dd, mm, yy: INTEGER);</code></pre></dd>
+<dt id="1-Clock"><a href="#1-Clock">Clock</a><span class="line">Line 44</span></dt><dd><pre><code>PROCEDURE Clock*(): INTEGER;</code></pre></dd>
+<dt id="1-SetEpoch"><a href="#1-SetEpoch">SetEpoch</a><span class="line">Line 50</span></dt><dd><pre><code>PROCEDURE SetEpoch*;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/RTC.Mod">Lib/RISC5/RTC.Mod</a></p>
+<p>Imports: <a href="SPI.html">SPI</a>, <a href="DateTime.html">DateTime</a></p>
+<dl class="exports">
+<dt id="2-GetHMS"><a href="#2-GetHMS">GetHMS</a><span class="line">Line 37</span></dt><dd><pre><code>PROCEDURE GetHMS*(VAR hrs, mins, secs: INTEGER);</code></pre></dd>
+<dt id="2-GetDMY"><a href="#2-GetDMY">GetDMY</a><span class="line">Line 43</span></dt><dd><pre><code>PROCEDURE GetDMY*(VAR dd, mm, yy: INTEGER);</code></pre></dd>
+<dt id="2-Clock"><a href="#2-Clock">Clock</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE Clock*(): INTEGER;</code></pre></dd>
+<dt id="2-SetEpoch"><a href="#2-SetEpoch">SetEpoch</a><span class="line">Line 61</span></dt><dd><pre><code>PROCEDURE SetEpoch*;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -18,6 +18,10 @@ SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod Fi
 .PHONY: modbus-relay test-modbus-relay
 all: ComsTime.bin
 
+.PHONY: docs
+docs:
+	$(PYTHON) doc/build.py
+
 prom: prom.mem
 
 prom.mem: BootLoad.Mod

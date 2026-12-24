@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Riders · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Riders</h1>
+<p>Guide: <a href="../guides/JSON.html">JSON on RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Riders.Mod">Lib/Riders.Mod</a></p>
+<dl class="exports">
+<dt id="0-eof"><a href="#0-eof">eof</a><span class="line">Line 2</span></dt><dd><pre><code>CONST eof* = -1;</code></pre></dd>
+<dt id="0-error"><a href="#0-error">error</a><span class="line">Line 2</span></dt><dd><pre><code>CONST error* = -2;</code></pre></dd>
+<dt id="0-Rider"><a href="#0-Rider">Rider</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Rider* = RECORD
+    pos*, length*: INTEGER;
+    failed*: BOOLEAN;
+    read: PROCEDURE (VAR r: Rider; pos: INTEGER): INTEGER
+  END;</code></pre></dd>
+<dt id="0-ReadProc"><a href="#0-ReadProc">ReadProc</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE ReadProc* = PROCEDURE (VAR r: Rider; pos: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Set"><a href="#0-Set">Set</a><span class="line">Line 11</span></dt><dd><pre><code>PROCEDURE* Set*(VAR r: Rider; pos: INTEGER);</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE Init*(VAR r: Rider; length: INTEGER; read: ReadProc);</code></pre></dd>
+<dt id="0-At"><a href="#0-At">At</a><span class="line">Line 25</span></dt><dd><pre><code>PROCEDURE At*(VAR r: Rider; pos: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 36</span></dt><dd><pre><code>PROCEDURE Read*(VAR r: Rider): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

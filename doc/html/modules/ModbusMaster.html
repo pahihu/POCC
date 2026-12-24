@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModbusMaster · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>ModbusMaster</h1>
+<p>Guide: <a href="../guides/ModbusMaster.html">Modbus master and command interface</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/ModbusMaster.Mod">Lib/ModbusMaster.Mod</a></p>
+<p>Imports: <a href="ModbusWire.html">ModbusWire</a>, <a href="Modbus.html">Modbus</a>, <a href="ModbusTCP.html">ModbusTCP</a>, <a href="COberon.html">COberon</a>, <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a></p>
+<dl class="exports">
+<dt id="0-RTU"><a href="#0-RTU">RTU</a><span class="line">Line 5</span></dt><dd><pre><code>CONST RTU* = MB.RTU;</code></pre></dd>
+<dt id="0-ASCII"><a href="#0-ASCII">ASCII</a><span class="line">Line 5</span></dt><dd><pre><code>CONST ASCII* = MB.ASCII;</code></pre></dd>
+<dt id="0-TCP"><a href="#0-TCP">TCP</a><span class="line">Line 5</span></dt><dd><pre><code>CONST TCP* = 2;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 6</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Invalid* = 1;</code></pre></dd>
+<dt id="0-Unavailable"><a href="#0-Unavailable">Unavailable</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Unavailable* = 2;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Busy* = 4;</code></pre></dd>
+<dt id="0-Timeout"><a href="#0-Timeout">Timeout</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Timeout* = 5;</code></pre></dd>
+<dt id="0-Transport"><a href="#0-Transport">Transport</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Transport* = 6;</code></pre></dd>
+<dt id="0-Protocol"><a href="#0-Protocol">Protocol</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Protocol* = 9;</code></pre></dd>
+<dt id="0-MaxPDU"><a href="#0-MaxPDU">MaxPDU</a><span class="line">Line 8</span></dt><dd><pre><code>CONST MaxPDU* = 253;</code></pre></dd>
+<dt id="0-BroadcastPause"><a href="#0-BroadcastPause">BroadcastPause</a><span class="line">Line 8</span></dt><dd><pre><code>CONST BroadcastPause* = 100;</code></pre></dd>
+<dt id="0-PDU"><a href="#0-PDU">PDU</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE PDU* = ARRAY MaxPDU OF BYTE;</code></pre></dd>
+<dt id="0-Reader"><a href="#0-Reader">Reader</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Reader* = PROCEDURE (VAR b: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-Sender"><a href="#0-Sender">Sender</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Sender* = PROCEDURE (data: ARRAY OF BYTE; length, timeout: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Master"><a href="#0-Master">Master</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Master* = RECORD
+      read: Reader; send: Sender;
+      charTime, interChar, interFrame, transaction: INTEGER;
+      busy: BOOLEAN;
+      frame: ARRAY 513 OF BYTE
+    END;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Init*(VAR m: Master);</code></pre></dd>
+<dt id="0-SetSerial"><a href="#0-SetSerial">SetSerial</a><span class="line">Line 26</span></dt><dd><pre><code>PROCEDURE SetSerial*(VAR m: Master; read: Reader; send: Sender;
+                       baud, bitsPerChar: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Exchange"><a href="#0-Exchange">Exchange</a><span class="line">Line 198</span></dt><dd><pre><code>PROCEDURE Exchange*(VAR m: Master; mode: INTEGER; host: ARRAY OF CHAR;
+                      port, unit, timeout: INTEGER; VAR data: PDU;
+                      length: INTEGER; VAR response: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

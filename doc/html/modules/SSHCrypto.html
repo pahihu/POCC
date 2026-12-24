@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSHCrypto · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SSHCrypto</h1>
+<p>Guide: <a href="../guides/SSHCrypto.html">SSH crypto primitives for RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SSHCrypto.Mod">Lib/SSHCrypto.Mod</a></p>
+<p>Imports: <a href="Word32.html">Word32</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-Bytes32"><a href="#0-Bytes32">Bytes32</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Bytes32* = ARRAY 32 OF BYTE;</code></pre></dd>
+<dt id="0-Checkpoint"><a href="#0-Checkpoint">Checkpoint</a><span class="line">Line 20</span></dt><dd><pre><code>TYPE Checkpoint* = PROCEDURE;</code></pre></dd>
+<dt id="0-Work"><a href="#0-Work">Work</a><span class="line">Line 21</span></dt><dd><pre><code>TYPE Work* = RECORD
+      u, x2, z2, x3, z3, a, b, c, d: Field;
+      checkpoint: Checkpoint;
+      wide: ARRAY 2*Limbs-1 OF INTEGER
+    END;</code></pre></dd>
+<dt id="0-Hash"><a href="#0-Hash">Hash</a><span class="line">Line 26</span></dt><dd><pre><code>TYPE Hash* = RECORD
+      h: ARRAY 8 OF INTEGER;
+      block: ARRAY 16 OF INTEGER;
+      length: INTEGER
+    END;</code></pre></dd>
+<dt id="0-KeyExchange"><a href="#0-KeyExchange">KeyExchange</a><span class="line">Line 33</span></dt><dd><pre><code>VAR KeyExchange*: ARRAY 18 OF CHAR;</code></pre></dd>
+<dt id="0-MACAlgorithm"><a href="#0-MACAlgorithm">MACAlgorithm</a><span class="line">Line 34</span></dt><dd><pre><code>VAR MACAlgorithm*: ARRAY 30 OF CHAR;</code></pre></dd>
+<dt id="0-X25519"><a href="#0-X25519">X25519</a><span class="line">Line 121</span></dt><dd><pre><code>PROCEDURE X25519*(VAR work: Work; scalar, peer: Bytes32; VAR value: Bytes32;
+                    checkpoint: Checkpoint): BOOLEAN;</code></pre></dd>
+<dt id="0-PublicKey"><a href="#0-PublicKey">PublicKey</a><span class="line">Line 164</span></dt><dd><pre><code>PROCEDURE PublicKey*(VAR work: Work; scalar: Bytes32; VAR value: Bytes32; checkpoint: Checkpoint);</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 201</span></dt><dd><pre><code>PROCEDURE Init*(VAR hash: Hash);</code></pre></dd>
+<dt id="0-Span"><a href="#0-Span">Span</a><span class="line">Line 223</span></dt><dd><pre><code>PROCEDURE Span*(VAR hash: Hash; data: ARRAY OF BYTE; start, n: INTEGER);</code></pre></dd>
+<dt id="0-Bytes"><a href="#0-Bytes">Bytes</a><span class="line">Line 230</span></dt><dd><pre><code>PROCEDURE Bytes*(VAR hash: Hash; data: ARRAY OF BYTE; n: INTEGER);</code></pre></dd>
+<dt id="0-String"><a href="#0-String">String</a><span class="line">Line 234</span></dt><dd><pre><code>PROCEDURE String*(VAR hash: Hash; data: ARRAY OF BYTE; n: INTEGER);</code></pre></dd>
+<dt id="0-Finish"><a href="#0-Finish">Finish</a><span class="line">Line 238</span></dt><dd><pre><code>PROCEDURE Finish*(VAR hash: Hash; VAR digest: Bytes32);</code></pre></dd>
+<dt id="0-Secret"><a href="#0-Secret">Secret</a><span class="line">Line 250</span></dt><dd><pre><code>PROCEDURE Secret*(VAR hash: Hash; shared: Bytes32);</code></pre></dd>
+<dt id="0-Derive"><a href="#0-Derive">Derive</a><span class="line">Line 260</span></dt><dd><pre><code>PROCEDURE Derive*(VAR hash: Hash; shared, exchangeHash, sessionID: Bytes32;
+                    letter: CHAR; VAR key: Bytes32);</code></pre></dd>
+<dt id="0-BeginMAC"><a href="#0-BeginMAC">BeginMAC</a><span class="line">Line 280</span></dt><dd><pre><code>PROCEDURE BeginMAC*(VAR hash: Hash; key: Bytes32; sequence, packetLength: INTEGER);</code></pre></dd>
+<dt id="0-FinishMAC"><a href="#0-FinishMAC">FinishMAC</a><span class="line">Line 286</span></dt><dd><pre><code>PROCEDURE FinishMAC*(VAR hash: Hash; key: Bytes32; VAR tag: Bytes32);</code></pre></dd>
+<dt id="0-EqualTag"><a href="#0-EqualTag">EqualTag</a><span class="line">Line 293</span></dt><dd><pre><code>PROCEDURE EqualTag*(a, b: Bytes32): BOOLEAN;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

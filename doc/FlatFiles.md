@@ -33,7 +33,7 @@ continues to build the benchmark.
 `make test` compiles copies of all three filesystem modules against
 `orp/tests/SDCard.Mod`. That in-memory/synthetic driver remains confined to tests.
 `make test-sdcard` builds and tests the production SDCard stack with ORTool0 `/s`.
-See [orp/tests/sdcard/README.md](orp/tests/sdcard/README.md) for coverage and results.
+See [orp/tests/sdcard/README.md](../orp/tests/sdcard/README.md) for coverage and results.
 
 FlatDrive uses exactly four statically allocated 1024-byte sector buffers.
 FlatDir.File is a caller-owned RECORD; FlatDir and FlatFiles do not allocate

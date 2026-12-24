@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEditor · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/SEditor.html">SEditor</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#build-and-run">Build and run</a></li><li><a href="#configuring-file-capacity">Configuring file capacity</a></li><li><a href="#keys">Keys</a></li><li><a href="#vt100-api">VT100 API</a></li></ul></details><article><h1 id="seditor">SEditor</h1>
+<p>SEditor is a modal full-screen editor for the DynamicConsole serial
+port. Its command set follows Webb Miller's <a
+href="https://github.com/udo-munk/s">s editor</a>.</p>
+<h2 id="build-and-run">Build and run</h2>
+<pre class="sh"><code>make dynamic-shell
+python3 flatsystem.py put VT100.rsc
+python3 flatsystem.py put SEditor.rsc
+ORTool0 Execute DynamicConsole.bin/ismu</code></pre>
+<p>Use an existing mounted Flat v3 image. At the console enter
+<code>Edit notes.txt</code>. The console loads both objects from SD on
+the first invocation. A missing text file starts with an empty buffer
+and is created when saved. Use the exact Flat filename, including
+embedded spaces, without quotes. Files can have names of up to 19
+characters. <code>Load SEditor</code> followed by
+<code>SEditor.Edit notes.txt</code> also works. Build both objects and
+the console together so their import keys match.</p>
+<p>Use an 80×24 VT100-compatible terminal with local echo and line
+buffering disabled. ORTool0's <code>m</code> flag uses the full 112 KiB
+BRAM layout for a direct binary load. DynamicConsole makes a small
+descriptor heap within that layout. For 8 MiB simulation use
+<code>/islu</code>. The 112 KiB layout is tight after the editor loads,
+so load SEditor first when also using other optional modules.</p>
+<h2 id="configuring-file-capacity">Configuring file capacity</h2>
+<p>The default supports a 4 KiB file using 12 KiB of built-in workspace.
+Call <code>SEditor.Init(VAR workspace: ARRAY OF CHAR): BOOLEAN</code>
+before opening a file to use a caller-owned array. The editor divides it
+into three equal regions for text, undo, and yank. The file capacity is
+<code>LEN(workspace) DIV 3</code> bytes. The editor borrows the array
+until the next successful <code>Init</code> or
+<code>SEditor.UseDefault</code>. Keep the array alive and reserve it
+exclusively for the editor. <code>Init</code> returns FALSE if the
+workspace is too small for one byte per region or the editor is in use.
+Switch back to the built-in workspace with
+<code>SEditor.UseDefault</code> after quitting the editor.</p>
+<p>For example, compile this module using the same
+<code>SEditor.smb</code>, put <code>EditorBuffers.rsc</code> on the Flat
+volume, and run <code>Load EditorBuffers</code> before
+<code>Edit notes.txt</code> on an 8 MiB system.</p>
+<pre class="oberon"><code>MODULE EditorBuffers;
+  IMPORT SEditor;
+  VAR workspace: ARRAY 3 * 8192 OF CHAR;
+BEGIN
+  ASSERT(SEditor.Init(workspace))
+END EditorBuffers.</code></pre>
+<h2 id="keys">Keys</h2>
+<p>Start in command mode. Press <code>i</code> to insert text, then
+press Escape to return to command mode. Type <code>:w</code> and Return
+to save, then <code>q</code> to return to the console.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Keys</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>h j k l</code>, arrows, <code>0 $</code>, Home, End</td>
+<td>Move within and between lines</td>
+</tr>
+<tr class="even">
+<td><code>b w</code>, <code>f F</code> then a character,
+<code>;</code></td>
+<td>Move by word, find a character, or repeat the character search</td>
+</tr>
+<tr class="odd">
+<td><code>1g</code>, <code>42g</code>, <code>g</code></td>
+<td>First, numbered, or last line</td>
+</tr>
+<tr class="even">
+<td><code>H M L</code>, Return, <code>-</code>, Ctrl-D, Ctrl-U, Page Up,
+Page Down</td>
+<td>Move within or scroll the viewport</td>
+</tr>
+<tr class="odd">
+<td><code>i a A o O</code>, Escape</td>
+<td>Insert, append, open a line below or above, and leave insert
+mode</td>
+</tr>
+<tr class="even">
+<td><code>x s r J</code>, Delete</td>
+<td>Delete, substitute, replace, or join</td>
+</tr>
+<tr class="odd">
+<td><code>c d y</code> followed by a motion</td>
+<td>Change, delete, or yank a range. Repeat the operator for whole
+lines, as in <code>dd</code></td>
+</tr>
+<tr class="even">
+<td><code>C D</code>, <code>p P</code></td>
+<td>Change or delete to end of line, or put yanked text after or before
+the cursor</td>
+</tr>
+<tr class="odd">
+<td><code>u .</code></td>
+<td>Toggle the last undo and repeat the last recorded edit</td>
+</tr>
+<tr class="even">
+<td><code>/text</code>, <code>\text</code>, <code>n</code></td>
+<td>Search forward, search backward, or repeat a literal search</td>
+</tr>
+<tr class="odd">
+<td><code>m</code>, apostrophe, backtick</td>
+<td>Set a mark, jump to it, or jump to the previous cursor position</td>
+</tr>
+<tr class="even">
+<td><code>*</code>, <code>#</code></td>
+<td>Repeat the last edit at search matches, or reflow lines between
+cursor and mark. Prefix <code>#</code> with the desired width</td>
+</tr>
+<tr class="odd">
+<td><code>:e file</code>, <code>:r file</code>,
+<code>:R file</code></td>
+<td>Open a file, or insert another file below or above the current
+line</td>
+</tr>
+<tr class="even">
+<td><code>:w</code>, <code>:w file</code>, <code>:w2g file</code></td>
+<td>Save, write to another file, or write from the current line through
+the addressed line</td>
+</tr>
+<tr class="odd">
+<td><code>q</code>, <code>:q!</code>, <code>ZZ</code>,
+<code>:wq</code></td>
+<td>Quit with a discard prompt, discard immediately, or save and
+exit</td>
+</tr>
+<tr class="even">
+<td><code>?</code>, Ctrl-L</td>
+<td>Show file status or redraw</td>
+</tr>
+</tbody>
+</table>
+<p>A numeric prefix applies to motions and operators. A ranged write
+accepts <code>g j k - H M L</code>, apostrophe, or backtick as its
+address, with an optional count. A write to another file prompts before
+replacing it and leaves the current filename in effect.</p>
+<p>The editor accepts printable ASCII, tabs, and CR, LF, or CRLF line
+endings. It preserves existing line endings and uses the first observed
+ending for new lines, defaulting to LF. Searches are literal. The repeat
+history holds up to 256 keystrokes, and <code>*</code> applies up to 50
+edits per invocation.</p>
+<h2 id="vt100-api">VT100 API</h2>
+<p><code>VT100.Mod</code> uses the configured <code>Input</code> and
+<code>Out</code> callbacks. <code>Move</code> uses one-based row and
+column numbers. <code>Clear</code> clears and homes the display.
+<code>EraseLine</code> erases from the cursor to the right margin.
+<code>Reverse</code>, <code>Wrap</code> and <code>Bell</code> set the
+reverse attribute, control autowrap, and ring the bell.
+<code>ReadKey</code> returns an ordinary input byte or one of the named
+key codes. It recognizes CSI and SS3 cursor sequences and allows 60 ms
+for continuation bytes after Escape. The optional Home, End, Delete, and
+paging keys use sequences sent by common VT100 emulators.</p>
+<p><code>make test-seditor</code> runs the editor through a simulated
+serial session and checks the resulting files on disposable SD
+images.</p>
+</article></main>
+</body>
+</html>

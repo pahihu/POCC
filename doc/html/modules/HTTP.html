@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTTP · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>HTTP</h1>
+<p>Guide: <a href="../guides/HTTP.html">HTTP daemon</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/HTTP.Mod">Lib/HTTP.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a>, <a href="ModuleInfo.html">ModuleInfo</a></p>
+<dl class="exports">
+<dt id="0-MaxURL"><a href="#0-MaxURL">MaxURL</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxURL* = 2048;</code></pre></dd>
+<dt id="0-MaxQuery"><a href="#0-MaxQuery">MaxQuery</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxQuery* = 1024;</code></pre></dd>
+<dt id="0-Timeout"><a href="#0-Timeout">Timeout</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Timeout* = 5000;</code></pre></dd>
+<dt id="0-MaxHeaders"><a href="#0-MaxHeaders">MaxHeaders</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxHeaders* = 4096;</code></pre></dd>
+<dt id="0-Path"><a href="#0-Path">Path</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE Path* = ARRAY MaxURL + 1 OF CHAR;</code></pre></dd>
+<dt id="0-QueryText"><a href="#0-QueryText">QueryText</a><span class="line">Line 10</span></dt><dd><pre><code>TYPE QueryText* = ARRAY MaxQuery + 1 OF CHAR;</code></pre></dd>
+<dt id="0-Request"><a href="#0-Request">Request</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Request* = RECORD
+      path*, parameters*: Path;
+      query*: QueryText;
+      head*, post*: BOOLEAN
+    END;</code></pre></dd>
+<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 16</span></dt><dd><pre><code>TYPE Handler* = PROCEDURE;</code></pre></dd>
+<dt id="0-Upgrade"><a href="#0-Upgrade">Upgrade</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Upgrade* = PROCEDURE(): BOOLEAN;</code></pre></dd>
+<dt id="0-FileHandler"><a href="#0-FileHandler">FileHandler</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE FileHandler* = PROCEDURE(VAR buffer: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-PostHandler"><a href="#0-PostHandler">PostHandler</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE PostHandler* = PROCEDURE(handler: Handler; VAR buffer: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-request"><a href="#0-request">request</a><span class="line">Line 22</span></dt><dd><pre><code>VAR request*: Request;</code></pre></dd>
+<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 37</span></dt><dd><pre><code>PROCEDURE Register*(prefix: ARRAY OF CHAR; handler: Handler): BOOLEAN;</code></pre></dd>
+<dt id="0-SetFiles"><a href="#0-SetFiles">SetFiles</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE SetFiles*(handler: FileHandler);</code></pre></dd>
+<dt id="0-SetPost"><a href="#0-SetPost">SetPost</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE SetPost*(handler: PostHandler);</code></pre></dd>
+<dt id="0-SetUpgrade"><a href="#0-SetUpgrade">SetUpgrade</a><span class="line">Line 59</span></dt><dd><pre><code>PROCEDURE SetUpgrade*(handler: Upgrade);</code></pre></dd>
+<dt id="0-SetReadTimeout"><a href="#0-SetReadTimeout">SetReadTimeout</a><span class="line">Line 63</span></dt><dd><pre><code>PROCEDURE SetReadTimeout*(timeout: INTEGER);</code></pre></dd>
+<dt id="0-ReadByte"><a href="#0-ReadByte">ReadByte</a><span class="line">Line 80</span></dt><dd><pre><code>PROCEDURE ReadByte*(): INTEGER;</code></pre></dd>
+<dt id="0-ReadBytes"><a href="#0-ReadBytes">ReadBytes</a><span class="line">Line 88</span></dt><dd><pre><code>PROCEDURE ReadBytes*(VAR data: ARRAY OF BYTE; length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Query"><a href="#0-Query">Query</a><span class="line">Line 152</span></dt><dd><pre><code>PROCEDURE Query*(name: ARRAY OF CHAR; VAR value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-HeaderChar"><a href="#0-HeaderChar">HeaderChar</a><span class="line">Line 220</span></dt><dd><pre><code>PROCEDURE HeaderChar*(VAR left: INTEGER): CHAR;</code></pre></dd>
+<dt id="0-EndHeaderLine"><a href="#0-EndHeaderLine">EndHeaderLine</a><span class="line">Line 228</span></dt><dd><pre><code>PROCEDURE EndHeaderLine*(VAR ch: CHAR; VAR left: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Error"><a href="#0-Error">Error</a><span class="line">Line 333</span></dt><dd><pre><code>PROCEDURE Error*(status: INTEGER);</code></pre></dd>
+<dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 341</span></dt><dd><pre><code>PROCEDURE Reply*(body: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-BeginHTML"><a href="#0-BeginHTML">BeginHTML</a><span class="line">Line 358</span></dt><dd><pre><code>PROCEDURE BeginHTML*(status: INTEGER);</code></pre></dd>
+<dt id="0-WriteHTML"><a href="#0-WriteHTML">WriteHTML</a><span class="line">Line 363</span></dt><dd><pre><code>PROCEDURE WriteHTML*(html: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Redirect"><a href="#0-Redirect">Redirect</a><span class="line">Line 368</span></dt><dd><pre><code>PROCEDURE Redirect*(location: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-StartRaw"><a href="#0-StartRaw">StartRaw</a><span class="line">Line 382</span></dt><dd><pre><code>PROCEDURE StartRaw*(header: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-SendRaw"><a href="#0-SendRaw">SendRaw</a><span class="line">Line 390</span></dt><dd><pre><code>PROCEDURE SendRaw*(VAR data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-BeginResponse"><a href="#0-BeginResponse">BeginResponse</a><span class="line">Line 401</span></dt><dd><pre><code>PROCEDURE BeginResponse*(length: INTEGER; mime: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Invoke"><a href="#0-Invoke">Invoke</a><span class="line">Line 430</span></dt><dd><pre><code>PROCEDURE Invoke*(handler: Handler);</code></pre></dd>
+<dt id="0-Serve"><a href="#0-Serve">Serve</a><span class="line">Line 454</span></dt><dd><pre><code>PROCEDURE Serve*(connection: TCPNet.Connection);</code></pre></dd>
+<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 471</span></dt><dd><pre><code>PROCEDURE Run*(port: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

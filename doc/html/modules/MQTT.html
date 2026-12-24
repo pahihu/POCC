@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MQTT · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>MQTT</h1>
+<p>Guide: <a href="../guides/MQTT.html">MQTT client on RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/MQTT.Mod">Lib/MQTT.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a>, <a href="UTF8.html">UTF8</a></p>
+<dl class="exports">
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Invalid* = 1;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Busy* = 2;</code></pre></dd>
+<dt id="0-Closed"><a href="#0-Closed">Closed</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Closed* = 3;</code></pre></dd>
+<dt id="0-Timeout"><a href="#0-Timeout">Timeout</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Timeout* = 4;</code></pre></dd>
+<dt id="0-Transport"><a href="#0-Transport">Transport</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Transport* = 5;</code></pre></dd>
+<dt id="0-Protocol"><a href="#0-Protocol">Protocol</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Protocol* = 6;</code></pre></dd>
+<dt id="0-TooLarge"><a href="#0-TooLarge">TooLarge</a><span class="line">Line 6</span></dt><dd><pre><code>CONST TooLarge* = 7;</code></pre></dd>
+<dt id="0-Refused"><a href="#0-Refused">Refused</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Refused* = 8;</code></pre></dd>
+<dt id="0-Rejected"><a href="#0-Rejected">Rejected</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Rejected* = 9;</code></pre></dd>
+<dt id="0-MaxTopic"><a href="#0-MaxTopic">MaxTopic</a><span class="line">Line 7</span></dt><dd><pre><code>CONST MaxTopic* = 127;</code></pre></dd>
+<dt id="0-MaxPayload"><a href="#0-MaxPayload">MaxPayload</a><span class="line">Line 7</span></dt><dd><pre><code>CONST MaxPayload* = 1024;</code></pre></dd>
+<dt id="0-MaxIncomingQoS2"><a href="#0-MaxIncomingQoS2">MaxIncomingQoS2</a><span class="line">Line 12</span></dt><dd><pre><code>CONST MaxIncomingQoS2* = 4;</code></pre></dd>
+<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 15</span></dt><dd><pre><code>TYPE Handler* = PROCEDURE(topic: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER; retained: BOOLEAN);</code></pre></dd>
+<dt id="0-connected"><a href="#0-connected">connected</a><span class="line">Line 18</span></dt><dd><pre><code>VAR connected*: BOOLEAN;</code></pre></dd>
+<dt id="0-brokerCode"><a href="#0-brokerCode">brokerCode, netResult</a><span class="line">Line 19</span></dt><dd><pre><code>VAR brokerCode*, netResult*: INTEGER;</code></pre></dd>
+<dt id="0-SetHandler"><a href="#0-SetHandler">SetHandler</a><span class="line">Line 284</span></dt><dd><pre><code>PROCEDURE SetHandler*(handler: Handler): INTEGER;</code></pre></dd>
+<dt id="0-Connect"><a href="#0-Connect">Connect</a><span class="line">Line 292</span></dt><dd><pre><code>PROCEDURE Connect*(host: ARRAY OF CHAR; port: INTEGER;
+      clientId, user, password: ARRAY OF CHAR; keepAlive, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-PublishQoS"><a href="#0-PublishQoS">PublishQoS</a><span class="line">Line 376</span></dt><dd><pre><code>PROCEDURE PublishQoS*(topicName: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER;
+      retain: BOOLEAN; qos, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Publish"><a href="#0-Publish">Publish</a><span class="line">Line 411</span></dt><dd><pre><code>PROCEDURE Publish*(topicName: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER;
+      retain: BOOLEAN; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-SubscribeQoS"><a href="#0-SubscribeQoS">SubscribeQoS</a><span class="line">Line 442</span></dt><dd><pre><code>PROCEDURE SubscribeQoS*(filter: ARRAY OF CHAR; qos, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Subscribe"><a href="#0-Subscribe">Subscribe</a><span class="line">Line 446</span></dt><dd><pre><code>PROCEDURE Subscribe*(filter: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Unsubscribe"><a href="#0-Unsubscribe">Unsubscribe</a><span class="line">Line 450</span></dt><dd><pre><code>PROCEDURE Unsubscribe*(filter: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Poll"><a href="#0-Poll">Poll</a><span class="line">Line 454</span></dt><dd><pre><code>PROCEDURE Poll*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Disconnect"><a href="#0-Disconnect">Disconnect</a><span class="line">Line 477</span></dt><dd><pre><code>PROCEDURE Disconnect*(timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

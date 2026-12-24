@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-contained SDCard validation · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><article><h1 id="self-contained-sdcard-validation">Self-contained SDCard
+validation</h1>
+<p>The replacement SDCard.Mod was compiled with ORP 84094a3 and tested
+through the production SDDrive/FlatDrive/FlatDir/FlatFiles/DBF/DBFIndex
+stack. SPI.Mod is absent from the production build and SDCardIOTest's
+linked module list.</p>
+<ul>
+<li>All 10 SD/SPI integration programs passed, including the new
+SDCardAutoInitTest, which never calls SDCard.Init.</li>
+<li>All 4 host checks passed: raw-sector bytes, filesystem
+directory/data layout, linked-root/leaf boundary append, and DBF sidecar
+index contents.</li>
+<li>Separate SD v1/SDSC and legacy MMC simulator fixtures passed
+SDCardIOTest, including initialization, byte addressing, first/last
+sectors, both 512-byte blocks, write acceptance/busy completion, and
+readback verification.</li>
+<li>All 26 normal unit tests and 7 expected-trap tests passed, along
+with 7 DBF memory checks and the isolated DBF-only build.</li>
+</ul>
+<p>The simulator was built in an isolated local copy using
+simulator-r7-ocr.patch. That patch provides complete CMD8 R7/CMD58 OCR
+replies and CardMode fixtures. The target driver does not special-case
+the emulator. Native hardware/card behavior was not tested. Default
+fixture CardMode is 0 (SDHC).</p>
+<p>See results/sd-replacement-integration.log, sd-replacement-unit.log,
+sd-replacement-build.log, sd-legacy-validation.log and
+SDCardIOTest-sdsc.log / SDCardIOTest-mmc.log. Disposable risk.img files
+are not included in the package.</p>
+</article></main>
+</body>
+</html>

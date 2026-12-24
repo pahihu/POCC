@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ComsTime with task priorities and timed ALT · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/OutReals.html">OutReals</a>, <a href="../modules/Reals.html">Reals</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#source-layout">Source layout</a></li><li><a href="#simulator-speed">Simulator speed</a></li><li><a href="#project-oberon-origins-and-compatibility">Project Oberon origins and compatibility</a></li><li><a href="#serial-shell">Serial shell</a></li><li><a href="#task-priorities">Task priorities</a></li><li><a href="#watchdog-timekeeping">WatchDog timekeeping</a></li><li><a href="#utc-date-and-time">UTC date and time</a></li><li><a href="#flat-sd-card-filesystem">Flat SD-card filesystem</a></li><li><a href="#lz77-file-compression">LZ77 file compression</a></li><li><a href="#channels">Channels</a></li><li><a href="#build-and-run">Build and run</a></li><li><a href="#task-field-access-and-the-two-markers">Task field access and the two markers</a></li><li><a href="#validation">Validation</a></li><li><a href="#comstime-baseline-before-lopri-time-slicing">ComsTime baseline before LoPri time slicing</a></li><li><a href="#historical-comstime-measurement-before-task-priorities">Historical ComsTime measurement (before task priorities)</a></li><li><a href="#toolchain-revisions">Toolchain revisions</a></li><li><a href="#esp8266-tcp-networking">ESP8266 TCP networking</a></li><li><a href="#dbase-iii-plus-dbfdbt">dBase III Plus DBF/DBT</a></li><li><a href="#tcp-listener-and-scp-server">TCP listener and SCP server</a></li><li><a href="#modbus-slaves">Modbus slaves</a></li><li><a href="#udp-over-esp-at">UDP over ESP-AT</a></li><li><a href="#dynamic-modules-and-heap-collection">Dynamic modules and heap collection</a></li><li><a href="#json">JSON</a></li><li><a href="#real-math">REAL math</a></li></ul></details><article><h1 id="comstime-with-task-priorities-and-timed-alt">ComsTime with task
+priorities and timed ALT</h1>
+<p>The root package extends the user's suspending Channels.Mod with a
+timeout. It retains Channel = COberon.Task and implements ALT by
+registering, waiting and cleaning up. There is no polling or
+channel-descriptor allocation. The previous scheduler and Idle
+optimizations are retained.</p>
+<h2 id="source-layout">Source layout</h2>
+<p>Top-level <code>.Mod</code> files are applications. <code>Lib/</code>
+contains reusable Oberon-07 modules. <code>Lib/RISC5/</code>,
+<code>Lib/CortexM/</code> and <code>Lib/Host/</code> supply
+platform-specific modules. The RISC5 tools, tests, measurements, and
+archives are grouped under <code>orp/</code>. Module guides are in <a
+href="../../README.md"><code>doc/</code></a>. Open the <a
+href="../index.html">HTML documentation</a> for the guides and
+searchable API reference. Rebuild it with <code>make docs</code>. See <a
+href="CortexM.html">Cortex-M0 and Thumbulator</a> for setup and
+verification. The root Makefile builds RISC5 by default using
+<code>orp.red</code>. Use <code>make host-run</code> with ORPC for a <a
+href="Host.html">native host build</a>.</p>
+<h2 id="simulator-speed">Simulator speed</h2>
+<p>Run <code>make sim-speed</code> to build and execute the standalone
+<code>SimSpeed</code> benchmark. If the image is already built, run
+<code>ORTool0 Execute SimSpeed.bin/a</code>. The <code>/a</code> flag
+makes the millisecond counter use host time. The microsecond counter
+still advances by one tick per 12 simulated clock cycles.</p>
+<p>The benchmark starts both windows together and records the iteration
+count at 1000 simulated milliseconds and at 1000 host milliseconds. A
+smaller host count means the simulation ran slower than a 12 MHz clock.
+A larger host count means it ran faster. Equal counts mean both windows
+ended on the same iteration. The result measures the timer-polling loop
+on the current host, with millisecond granularity on the host side.</p>
+<h2 id="project-oberon-origins-and-compatibility">Project Oberon origins
+and compatibility</h2>
+<p>ComsTime aims for compatibility with Project Oberon where practical.
+Individual module interfaces may differ. The scheduler in
+<code>COberon.Mod</code> is based on Project Oberon’s
+<code>Oberon.Mod</code>. The published copyright, permission notice, and
+disclaimer are included with this package. <a
+href="https://people.inf.ethz.ch/wirth/ProjectOberon/">Project Oberon
+sources</a> · <a href="../../../LICENSE.Project-Oberon.txt">Project
+Oberon notice</a></p>
+<p>In Oberon07-tools, the ORP compiler descends directly from Project
+Oberon. The ORL linker and ORX descend from Andreas Pirklbauer’s Oberon
+building tools, which are derived from Project Oberon. <a
+href="https://github.com/pahihu/Oberon07-tools">Oberon07-tools</a> · <a
+href="https://github.com/andreaspirklbauer/Oberon-building-tools">Oberon
+building tools</a></p>
+<p>ORTool0’s simulator core is based on Niklaus Wirth’s RISC emulator
+from <em>Compiler Construction</em> and has been extensively expanded
+and modified. <a
+href="https://people.inf.ethz.ch/wirth/CompilerConstruction/">Compiler
+Construction sources</a></p>
+<p>The <a href="../../../ComsTime_v98_license_review.md">v98 license
+review</a> records the findings for the previous archive. This release
+includes the Project Oberon notice identified in that review.</p>
+<h2 id="serial-shell">Serial shell</h2>
+<p>Build the interactive console with <code>make shell</code>. Run
+<code>ORTool0 Execute ShellConsole.bin/i</code> or load
+<code>ShellConsole.bin</code> onto the board and connect to its console
+UART. At the <code>&gt; </code> prompt, enter:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Input</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ShowModules</code> or <code>Shell.ShowModules</code></td>
+<td>List all modules linked into the running image.</td>
+</tr>
+<tr class="even">
+<td><code>ShowCommands RS232</code> or
+<code>Shell.ShowCommands RS232</code></td>
+<td>List the exported parameterless procedures in
+<code>RS232</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>RS232.Flush</code></td>
+<td>Call the named command.</td>
+</tr>
+</tbody>
+</table>
+<p>Unqualified command names resolve in <code>Shell</code>. Names are
+case-sensitive. The shell accepts CR, LF and CRLF line endings and
+supports Backspace and Delete. Commands run synchronously in the shell
+task.</p>
+<p>To add the shell to another application, import <code>Shell</code>
+and start <code>Shell.Run</code> after configuring <code>Input</code>
+and <code>Out</code>. <code>ShellConsole.Mod</code> shows how to run it
+in a low-priority task with the package's <code>RS232</code> driver. For
+a standalone blocking console, configure
+<code>Input.Init(UART.GetCh, UART.Available)</code> and
+<code>Out.Init(UART.PutCh)</code> before calling
+<code>Shell.Run</code>.</p>
+<h3 id="project-oberon-style-command-parameters-and-log">Project
+Oberon-style command parameters and log</h3>
+<p>Build <code>POShellConsole.bin</code> with <code>make poshell</code>.
+Run <code>ORTool0 Execute POShellConsole.bin/is</code> with a Flat SD
+image named <code>risk.img</code>. The console accepts
+<code>Module.Command arg1 arg2 arg3/opt</code>,
+<code>ShowModules</code>, and <code>ShowCommands Module</code>. Embedded
+applications can install a loader with <code>POShell.SetLoader</code>
+and dispatch a command string with <code>POShell.ExecuteLine</code>.
+With a loader installed, <code>Load Module</code> or
+<code>Shell.Load Module</code> calls it.</p>
+<p>A parameterless command can read its arguments with
+<code>Texts.OpenScanner(s, POShell.Par.text, POShell.Par.pos)</code>.
+The text contains the command line. The zero-based position points to
+the first argument, or to the end of the text when there are no
+arguments. The next dispatched command replaces this context.</p>
+<p><code>POShell.Log</code> is a <code>Texts.Text</code>. Call
+<code>POShell.Init(put)</code> to log <code>Out</code> output and
+forward it to a console or viewer callback.
+<code>POShell.SetLog(text)</code> attaches a file-backed or array-backed
+text and starts at its current end. Keep its descriptor and backing
+alive while attached. <code>POShell.ResetLog</code> returns to the empty
+built-in 2 KiB log. A full array log stops accumulating bytes while
+console output continues.</p>
+<p>Commands can also write to their own <code>Texts.Writer</code> and
+call <code>Texts.Append(POShell.Log, W.buf)</code> to append the buffer
+to the log backing. Subsequent <code>Out</code> output resumes at the
+new end. Run <code>make test-poshell</code> for the argument, dispatch,
+and log tests.</p>
+<h2 id="task-priorities">Task priorities</h2>
+<p><code>COberon</code> now has <code>HiPri</code> and
+<code>LoPri</code> tasks with independent runnable and timer queues.
+<code>InstallHi</code> and <code>InstallLo</code> choose a priority;
+<code>Install</code> inherits the running task's priority, defaulting to
+low before scheduling starts. Both priorities use private coroutine
+stacks. High tasks can block on channels, and resume when communication
+completes. High <code>AltReceive</code> requires a positive timeout;
+channels may connect different priorities. LoPri Pause calls retain
+execution for up to two millisecond ticks before rotating on the next
+Pause; blocking and ready HiPri work still schedule immediately. See <a
+href="Priorities.html">Priorities.md</a> for dispatch, timers and
+blocking rules.</p>
+<h2 id="watchdog-timekeeping">WatchDog timekeeping</h2>
+<p><code>WatchDog.Seconds</code> starts at zero and increments every
+1,000 millisecond interrupts. <code>WatchDog.Milliseconds</code> exposes
+the fractional count, from 0 to 999, and resets to zero at each second
+rollover. Both counters continue while the watchdog is disabled;
+watchdog resets and task slices do not set the clock.</p>
+<p>Use <code>WatchDog.SetSeconds(value)</code> to set the seconds
+counter. This performs one atomic integer store, preserves the
+millisecond fraction, and leaves interrupt state unchanged. The value
+can also be moved backwards.</p>
+<pre class="oberon"><code>WatchDog.SetSeconds(12345);
+now := WatchDog.Seconds</code></pre>
+<p><code>orp/tests/WatchDogTimeTest.Mod</code> checks rollover,
+fractional counting against the hardware timer, setting seconds
+mid-second and backwards, and independence from watchdog/slice
+control.</p>
+<h2 id="utc-date-and-time">UTC date and time</h2>
+<p><code>DateTime.Now(text)</code> defaults to interpreting
+WatchDog.Seconds as Unix time and produces the UTC ISO 8601 string
+<code>YYYY-MM-DDTHH:MM:SSZ</code>.
+<code>DateTime.SetEpoch(year, month, day, hour, minute, second)</code>
+selects another UTC base, without changing the WatchDog counter.
+Allocate <code>ARRAY DateTime.ISOSize OF CHAR</code> (21 characters
+including the terminator). <code>DateTime.Format(unix, text)</code>
+formats an explicit seconds offset relative to the selected base. See <a
+href="DateTime.html">DateTime.md</a> for examples, the signed 32-bit
+range, and tests.</p>
+<h2 id="flat-sd-card-filesystem">Flat SD-card filesystem</h2>
+<p>Use <a href="FlatSystem.html">flatsystem.py</a> to list, import,
+extract, rename, copy, or delete files in a raw Flat filesystem image
+from the host. For paired SD boot and application updates over TCP, see
+<a href="BootUpdate.html">BootUpdate.md</a>.</p>
+<p>The single-directory filesystem is split into
+<code>FlatDrive.Mod</code> (volume and cache and common Get32/Put32
+codecs), <code>FlatDir.Mod</code> (directory, caller-owned File records,
+index lists and raw file I/O), and <code>FlatFiles.Mod</code> (typed
+I/O). FlatDrive calls SDCard directly. The filesystem supports
+19-character names in 20-byte name fields, byte sizes, WatchDog
+timestamps, seekable File records, basic typed I/O, opaque byte buffers,
+linked directory and two-level linked index pages, a reusable
+free-sector list, and four statically allocated cached sectors. Cache
+housekeeping (sector, dirty, idx) is separate from the SDCard.Sector
+buffer array; idx selects each buffer. FlatDrive exports mounted,
+capacity and directory directly as read-only module variables. Volume
+headers and directories use native RECORDs in the shared cache, without
+metadata serialization. Volume operations and shared status are accessed
+through FlatDrive; raw file I/O uses FlatDir and typed I/O uses
+FlatFiles. Files are limited to 2,147,483,647 bytes. Directory entries
+are 32 bytes (31 per sector), using filesystem format version 2; old
+version-1 volumes are rejected. See <a
+href="FlatFiles.html">FlatFiles.md</a> for the API, format and
+integration instructions. SDCard initializes automatically.
+<code>make filesystem</code> builds the production stack.
+<code>make test</code> uses the matching in-memory/synthetic driver in
+orp/tests/. <code>make test-sdcard</code> exercises the real driver in
+ORTool0 with <code>/s</code>; see <a href="SDCard-tests.html">SD-card
+integration tests</a>.</p>
+<p><code>Texts.Mod</code> provides raw character streams with readers,
+token scanners, and formatted writers over <code>Files.File</code> or
+caller-owned character arrays. See <a href="Texts.html">Texts.md</a> for
+the API and <code>make test-texts</code> for the ORTool0 tests.</p>
+<h2 id="lz77-file-compression">LZ77 file compression</h2>
+<p>Build the optional compressor with <code>make lz77</code>. See <a
+href="LZ77.html">LZ77.md</a> for the file interface and stream
+format.</p>
+<h2 id="channels">Channels</h2>
+<p><a href="Channels.html">Channels.md</a> describes the record
+rendezvous API and the required ORP <code>/h</code> option for modules
+that define message record types.</p>
+<pre class="oberon"><code>selected := Channels.AltReceive(inputs, 100);
+IF selected # NIL THEN value := Channels.ReceiveInt(selected) END</code></pre>
+<p>Use the actual array entries as channel variables: each sender sends
+through its corresponding inputs[i]. Channels are unidirectional,
+connect exactly one sender and one receiver, and there is at most one
+channel per direction between each pair of tasks. NIL means an empty
+channel, not a disabled input. For low tasks, timeout 0 waits
+indefinitely when no sender is ready. High tasks must supply a positive
+timeout, even when a sender is already ready. With a positive timeout in
+milliseconds, it enters WaitQ in state waiting. Expiry returns NIL if
+adr still contains AltWait when the receiver resumes. A sender changes
+the marker to AltReady; Wake removes a receiver that is still waiting
+from WaitQ before enqueueing it. Multiple arriving senders do not wake
+an already-runnable receiver again. Negative timeouts assert. A sender
+that arrives after expiry but before receiver resumption wins if it
+changes the marker; this follows the requested adr-based rule. The
+selected sender is detached from its slot, so ReceiveInt(selected)
+completes without suspension and other ready senders remain available.
+See Channels.md and orp/tests/AltReceiveTest.Mod for the full contract
+and example. The returned value is a one-shot selected sender, not a
+persistent shared handle.</p>
+<h2 id="build-and-run">Build and run</h2>
+<p>Build the Oberon-2 compiler from the feature-64bit-port branch of <a
+href="https://github.com/pahihu/o2c">https://github.com/pahihu/o2c</a>.
+Build the numeric-case RISC5 compiler using <code>make numcase</code> in
+Oberon07-tools/Oberon07, and the simulator using
+<code>make ORTool0</code> in Oberon07-tools/Oberon0. On Linux, pass
+<code>DYNEXPORT="--ldflags -Wl,--export-dynamic"</code> to these
+host-tool builds and configure the host compiler's source/symbol
+redirection.</p>
+<p>From this package directory:</p>
+<pre class="sh"><code>make ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL
+ORTool0 Execute ComsTime.bin/i
+make test ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL \
+  ORTOOL0=/path/to/Oberon0/ORTool0</code></pre>
+<p>Compilation uses /as, linking uses /i to initialize modules, and
+execution uses /i to enable timer interrupts. <code>make run</code> uses
+that exact simulator command. orp/tests/AltReceiveTest.bin is an
+additional standalone ALT example.</p>
+<h2 id="task-field-access-and-the-two-markers">Task field access and the
+two markers</h2>
+<p>Channels only reads exported Task fields. The current receiver's
+AltWait marker is set through COberon.Submit(AltWait). A sender calls
+COberon.WakeWithAdr(receiver, AltReady), which updates Task.adr inside
+its owning module and conditionally wakes a sleeping/waiting task. It
+also permits an already-runnable receiver, updating its marker without
+enqueueing it twice.</p>
+<p>The receiver and sender are different Task records. After notifying
+the receiver, SendInt assigns C := COberon.CurTask and then calls
+Suspend(dataAdr). That Suspend writes the SENDER's adr. The RECEIVER's
+adr remains AltReady. AltReceive tests that receiver marker on
+resumption to distinguish sender arrival from unchanged AltWait after
+timer expiry. Other registered input slots also still point to the
+receiver and must recognize AltReady when more senders arrive before it
+resumes. The second marker implements this adr-based timeout decision;
+it is not a data address.</p>
+<h2 id="validation">Validation</h2>
+<p><code>make test</code> builds the runtime in the package directory
+and runs the suite in <code>orp/tests/</code>. All current test sources
+live there; historical copies remain in their existing orp/history/ and
+orp/experiments/ subdirectories.</p>
+<p>AltSkipTest checks repeated empty polls without receiver registration
+or scheduling, a ready final entry, selection in array order despite
+reverse arrival order, preservation of unselected senders, channel
+reuse, a detached sender remaining asleep until ReceiveInt, received
+values, and a one-element array. A probe task checks that polling and
+immediate receives do not yield.</p>
+<p>All current tests pass: SchedulerTest, SequenceTest (4,000 checked
+values), WatchDogTest, AltReceiveTest (unlimited ALT), AltTimeoutTest,
+and AltSkipTest. The priority-specific tests are described in
+Priorities.md. AltTimeoutInvalidTest deliberately produces trap #7 for a
+negative timeout. Timed tests cover expiry and cleanup, observed waiting
+state, timer queue removal at its head/middle/tail, no later duplicate
+timer wake-up, two arriving senders, and sender arrival after timer
+expiry has queued the receiver. WakePreconditionTest must deliberately
+produce assertion trap #7. The former AltInvalidTest, which rejected an
+all-NIL input array, is removed because that is a valid waiting ALT
+here.</p>
+<p>The ALT test verifies immediate readiness in the last entry; cleanup
+of empty entries before it; actual receiver suspension; two senders
+arriving before receiver resumption without double Wake; selection and
+detachment; retention of the other ready sender; repeated channel use;
+timer-delayed arrival; and non-suspending consumption, including after
+one deliberate receiver yield.</p>
+<h2 id="comstime-baseline-before-lopri-time-slicing">ComsTime baseline
+before LoPri time slicing</h2>
+<p>The pre-slicing runtime measured <strong>122.105 us per
+iteration</strong>, approximately 30.526 us per channel communication
+plus context switch. Moving the TimerCheck queue guard to its call sites
+and reversing AltReceive's selection condition produced the same
+iteration mean as the immediately preceding version. See <a
+href="Performance.html">Performance.md</a> for that comparison, settings
+and raw logs. Those measurements predate LoPri time slicing; this
+revision has not been benchmarked again.</p>
+<h2
+id="historical-comstime-measurement-before-task-priorities">Historical
+ComsTime measurement (before task priorities)</h2>
+<p>The original benchmark source is unchanged: ten runs of 20,000
+iterations. All optimized runs use the same compiler/settings and
+simulated 12 MHz clock, with cache disabled and timer interrupts
+enabled. Times are simulated CPU times, not host wall time. This
+measures ordinary SendInt/ReceiveInt traffic; ComsTime does not itself
+execute ALT.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Version</th>
+<th style="text-align: right;">Mean iteration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Original uploaded runtime</td>
+<td style="text-align: right;">113.955 us</td>
+</tr>
+<tr class="even">
+<td>Optimized runtime before ALT</td>
+<td style="text-align: right;">91.225 us</td>
+</tr>
+<tr class="odd">
+<td>Previous polling ALT with shared descriptors</td>
+<td style="text-align: right;">102.920 us</td>
+</tr>
+<tr class="even">
+<td>Supplied suspending ALT before timeout extension</td>
+<td style="text-align: right;">91.975 us</td>
+</tr>
+<tr class="odd">
+<td>Current timeout-capable ALT</td>
+<td style="text-align: right;">95.070 us</td>
+</tr>
+</tbody>
+</table>
+<p>The pre-priority version was 7.63% less time than the prior
+polling/shared-descriptor version and 3.37% more than the untimed
+suspending ALT version. The ordinary message path now checks both ALT
+markers, and Wake supports waiting-task cancellation. ComsTime itself
+still does not execute ALT. This is not an ALT latency measurement.</p>
+<p>Pre-priority timed total: 19,014 ms over 200,000 iterations; mean
+95.070 us. Whole-program clocks: 240,216,267; instructions: 148,713,310.
+Counters include startup, output and the final one-second wait. Means
+are computed from ten millisecond measurements, not the benchmark's
+truncated integer-microsecond display. All runs enable timer
+interrupts.</p>
+<p>Current test sources, build outputs and logs are in orp/tests/ (logs
+in orp/tests/results/). Archived benchmark output remains in
+orp/results/. orp/tests/AltTimeoutTest.bin is built as a standalone
+timed-ALT example. orp/history/untimed-alt/ preserves the previous API
+and sources. orp/history/polling-alt/ and orp/history/before-alt/
+preserve older variants. Their measurements apply to their own sources,
+not this default. channels.patch shows the Channels change from the
+upload; scheduler.patch contains all three modified runtime modules.</p>
+<h2 id="toolchain-revisions">Toolchain revisions</h2>
+<ul>
+<li>Oberon07-tools: 58f934c8abb47ac525abbc02eeda66e026fab10f</li>
+<li>o2c feature-64bit-port:
+8c8f1960fa11e2b8c0e41e4631bc1648efae1704</li>
+</ul>
+<p>No compiler/simulator code was modified for measurement. The uploaded
+baseline used /ip for interrupts and profiling; profiling does not
+change simulated clock accounting. The current run used exactly /i.</p>
+<p>Pre-priority ComsTime.bin SHA-256:
+<code>57ab112f5182cc62ad6da58c523c018ed286df1f02dedd87eaccf2cb7a1ba958</code></p>
+<h2 id="esp8266-tcp-networking">ESP8266 TCP networking</h2>
+<p>See <a href="TCPNet.html">TCPNet.md</a> for the static-memory
+cooperative TCP client, UART requirements, task API, example, and
+<code>make network</code> / <code>make test-tcpnet</code>.</p>
+<h2 id="dbase-iii-plus-dbfdbt">dBase III Plus DBF/DBT</h2>
+<p><a href="../../../Lib/DBF.Mod">DBF.Mod</a> supports C, N, L, D and M
+fields over FlatFiles, with caller-owned static table buffers,
+zero-based field access, and linear case-insensitive field-name lookup.
+Numeric fields use INTEGER or REAL according to precision; dates use
+DateTime.Date; memo text uses standard 512-byte DBT blocks. See <a
+href="DBF.html">DBF.md</a> for the complete API, limits and examples. <a
+href="../../../Lib/DBFIndex.Mod">DBFIndex.Mod</a> provides one optional
+<code>.IDX</code> sidecar with callback-calculated keys up to 100
+characters, exact lookup, ordered traversal and automatic updates on
+record writes. See <a href="DBFIndex.html">DBFIndex.md</a> for the API
+and module migration. <code>make filesystem</code> builds core DBF
+without DBFIndex; <code>make dbf-index</code> adds the optional index
+module. DBFIndex.Open/Create inject housekeeping hooks into the specific
+table; DBFIndex.Close removes them. <code>make test</code> includes
+DBFTest, DBFInteropTest and DBFIndexTest, generic-hook and
+optional-index tests, plus an isolated DBF-only compile/link/run with
+all DBFIndex files absent. <code>make test-sdcard</code> also tests
+index persistence across emulator processes and independently checks the
+index bytes from the SD image.</p>
+<p>DBF index build tools: Oberon07-tools
+<code>61512d6787b9dd6a78792ccba31a29ba9d91492b</code>, refreshed from
+upstream with no local source patches. See <a
+href="DBF-validation.html">DBF-validation.md</a>.</p>
+<p>File I/O uses caller-owned FlatDir.File records passed by VAR. Open
+calls Init internally; first Create requires explicit FlatDir.Init.
+Open/Create fill the supplied record and report status in FlatDrive.res;
+f.open replaces NIL checks. Close an active record before calling Open.
+FlatDir has no file-handle allocation, pointer lists, pools or lease
+tracking.</p>
+<h3 id="flatdir-seek-index-and-filesystem-version-3">FlatDir seek index
+and filesystem version 3</h3>
+<p>Open files retain the current root/leaf sector and page indices. Seek
+resumes from the cached root using its next/previous links. RootPage and
+LeafPage records overlay cached sectors; no heap allocation is added.
+Root pages now contain 253 leaf pointers and a previous link, so
+FlatDrive.FormatVersion is 3. Older volumes must be recreated or
+migrated using the previous implementation. See FlatFiles.md for the
+layout and FlatDirIndexTest for cache-eviction and bidirectional-seek
+regression checks.</p>
+<h3 id="filesystem-status-commands">Filesystem status commands</h3>
+<p>FlatDrive.Sync/Format/Mount/Unmount and
+FlatDir.Create/Open/Remove/Seek/Delete are commands; check FlatDrive.res
+after each call. Predicate BOOLEANs and raw byte counts are retained.
+FlatFiles exports res, copied from FlatDrive.res after every typed
+read/write; typed transfer BOOLEAN results are retained. All DBF/index
+callers and filesystem tests use the new command API. The disk format
+remains version 3.</p>
+<h3 id="record-and-array-assignments">Record and array assignments</h3>
+<p>DBF.Create copies whole Field records directly using
+<code>t.fields[i] := definition[i]</code>. Use Oberon07-tools commit
+84094a3 or later, which fixes ORP's record-array-element type-test bug.
+The CopyField workaround has been removed. DBFIndex saves/restores its
+record buffers with whole-array assignment. See DBF-validation.md for
+the assignment audit and validation.</p>
+<h3 id="dbf-and-dbfindex-status-commands">DBF and DBFIndex status
+commands</h3>
+<p>Table, record, field, index and navigation operations are commands.
+Check DBF.res or DBFIndex.res immediately after the call. Their private
+status helpers and forwarding wrappers follow the same convention.
+FieldIndex still returns an INTEGER, hooks return INTEGER status codes,
+and key callbacks fill their VAR output. Examples and tests use explicit
+module-status checks. The disk formats are unchanged; see DBF.md and
+DBFIndex.md for migration examples.</p>
+<h3 id="shared-spi-and-optional-rtc">Shared SPI and optional RTC</h3>
+<p><code>SPI.Mod</code> drives the shared SD/DS3234 bus.
+<code>RTC.Mod</code> exposes <code>GetHMS</code>, <code>GetDMY</code>,
+and the packed <code>Clock</code> value. ComsTime calls
+<code>RTC.SetEpoch</code> at startup. See <a href="RTC.html">RTC.md</a>
+for time conventions, absent-device behavior, and the ORTool0 patch.</p>
+<h2 id="tcp-listener-and-scp-server">TCP listener and SCP server</h2>
+<p><code>TCPNet.Listen</code> and <code>TCPNet.Accept</code> provide one
+inbound TCP connection at a time. See <a
+href="TCPNet.html">TCPNet.md</a> for listener lifecycle and timeout
+semantics. <a href="SSHCrypto.html">SSHCrypto.md</a> covers the
+Curve25519 exchange, HMAC-SHA-256 packet MAC, footprint, and simulator
+tests.</p>
+<p>Build the SCP endpoint with <code>make ssh-server</code>. It
+authenticates passwords from <code>ssh.users</code> on FlatDrive and
+transfers one file per connection using legacy SCP
+(<code>scp -O</code>). See <a href="SSHServer.html">SSHServer.md</a> for
+provisioning and tests.</p>
+<p>Build the interactive SSH client with <code>make ssh-client</code>.
+It opens a VT100 shell over TCPNet using a pinned Ed25519 host key and
+password authentication. See <a href="SSHClient.html">SSHClient.md</a>
+for the serial companion and integration API.</p>
+<h3 id="http-daemon">HTTP daemon</h3>
+<p><code>make http-server</code> builds <code>HTTPDevice.bin</code>. The
+HTTP/1.0 endpoint supports registered path prefixes, linked Oberon
+commands, and US-ASCII static files with the <code>pub</code> prefix.
+POST bodies are streamed to temporary FlatDir files with a configurable
+12 KiB default limit. Applications can enable files and POST
+independently. See <a href="HTTP.html">HTTP.md</a> for registration,
+sizes and tests.</p>
+<p>The <a href="DBFWeb.html">DBF web handler</a> browses and edits
+catalog-listed tables at <code>/dbf/</code>, using the exact FlatDir
+catalog filename <code>pub.tables.dbf</code>.</p>
+<p>The <a href="WebSocket.html">WebSocket build</a> provides a version
+13 echo endpoint at <code>/ws</code> and omits the static-file and POST
+handlers. Build it with <code>make websocket-server</code> and test it
+with <code>make test-websocket-server</code>. The guide includes a TLS
+proxy configuration.</p>
+<p>The <a href="MQTT.html">MQTT client</a> supports QoS 0, 1 and 2 over
+TCPNet. Build its example with <code>make mqtt-client</code> and run the
+wire tests with <code>make test-mqtt-client</code>.</p>
+<h2 id="modbus-slaves">Modbus slaves</h2>
+<p><a href="Modbus.html">Modbus.md</a> documents the common callbacks
+and the ASCII, RTU, and TCP transports. Build the examples with
+<code>make modbus-slave</code> and <code>make modbus-tcp-slave</code>.
+Validate them with <code>make test-modbus</code> and
+<code>make test-modbus-tcp</code>.</p>
+<h2 id="udp-over-esp-at">UDP over ESP-AT</h2>
+<p><a href="UDPNet.html">UDPNet.md</a> describes the standalone UDP
+driver, its datagram API, and the ORTool0 patch for host UDP sockets.
+Build with <code>make udpnet</code> and test with
+<code>make test-udpnet</code> against the rebuilt simulator.</p>
+<p><a href="SNTPClient.html">SNTPClient.md</a> covers the optional SNTP
+client and one-shot UTC clock sync over UDPNet. Build the example with
+<code>make sntp-device</code> and exercise it over loopback UDP with
+<code>make test-sntp</code>.</p>
+<h3 id="modbus-master">Modbus master</h3>
+<p><a href="ModbusMaster.html">ModbusMaster.md</a> documents the serial
+and TCP command interfaces and ASCII, RTU, and TCP downstream routing.
+Build the example with <code>make modbus-master</code> and test it with
+<code>make test-modbus-master</code>.</p>
+<h3 id="modbus-relay-network">Modbus relay network</h3>
+<p><a href="ModbusRelay.html">ModbusRelay.md</a> documents dotted slave
+addresses, the <code>RELAY</code> and <code>TREE</code> commands, TCP
+and indexed UART child links, and heartbeat reconnection. Build the
+example with <code>make modbus-relay</code>.</p>
+<h2 id="dynamic-modules-and-heap-collection">Dynamic modules and heap
+collection</h2>
+<p>Run <code>make dynamic-shell</code> for the SD-backed console. Use
+<code>Load Module</code> to load an ORP object, then
+<code>Module.Command</code> to invoke an exported command. Applications
+can call <code>Modules.Load</code> directly. <a
+href="Modules.html">Modules.md</a> covers media setup, memory limits,
+and collection. Run <code>make test-dynamic</code> for the loader,
+collector, and Files wrapper regression tests.</p>
+<p>DynamicConsole also accepts <code>Edit &lt;filename&gt;</code>. It
+loads the VT100 terminal interface and SEditor from SD on the first use.
+See <a href="SEditor.html">SEditor.md</a> for setup and key
+bindings.</p>
+<h2 id="json">JSON</h2>
+<p><a href="../../../Lib/JSON.Mod">JSON.Mod</a> validates JSON and
+returns byte spans for values and object keys. See <a
+href="JSON.html">JSON.md</a> for path syntax and iteration. Run
+<code>make test-json</code> for the ORTool0 tests.</p>
+<h2 id="real-math">REAL math</h2>
+<p>Import <code>Math</code> on RISC5, Cortex-M, or the native host for
+<code>sqrt</code>, <code>exp</code>, <code>ln</code>, <code>sin</code>,
+<code>cos</code>, and <code>arctan</code> at native REAL precision.
+<code>MathConst</code> supplies the seven constants exported by
+<code>Math</code> in binary32 or binary64 as appropriate. Cortex-M and
+the host offer <code>MathLib</code> for single-precision C math. The
+host also offers <code>MathLibL</code> for double-precision C math.
+Trigonometric arguments and the result of <code>arctan</code> use
+radians. See <a href="Math.html">Math.md</a> for supported domains and
+precision measurements. Run <code>make test-math</code> to reproduce the
+ORTool0 check.</p>
+<h3 id="real-formatting">REAL formatting</h3>
+<p><code>Reals.RealToStrF(x, digits, s)</code> writes fixed-point text.
+<code>Reals.RealToStrE(x, digits, s)</code> writes engineering notation
+with an exponent that is a multiple of three. For example,
+<code>12500.0</code> with two fractional digits formats as
+<code>+12500.00</code> or <code>+12.50E+03</code>, respectively.</p>
+<p><code>digits</code> is the number of fractional places, clamped to
+0–149 for binary32 and 0–1074 for binary64. RISC5 and Cortex-M use
+binary32. The 64-bit ORPC host uses binary64. Both routines round the
+exact native REAL value to the nearest result, with ties away from zero.
+Engineering exponents have at least two digits. A buffer of
+<code>Machine.RealTextSize</code> characters holds any result, including
+the sign and <code>0X</code> terminator. A shorter buffer receives an
+empty string when the complete result will not fit and the buffer has
+room for the terminator. Special values format as <code>+Inf</code>,
+<code>-Inf</code>, or <code>NaN</code>.</p>
+<p><code>OutReals.Fixed(x, digits, width)</code> and
+<code>OutReals.Real(x, digits, width)</code> format through
+<code>Reals</code> and print through the configured <code>Out</code>
+callback. <code>width</code> is a minimum field width with padding on
+the left. The formatting tests compare both <code>OutReals</code>
+outputs against exact decimal reference strings. They cover rounding,
+signed zero, subnormals, infinities, NaN, and fields narrower than,
+equal to, or wider than the output. Run <code>make test-reals</code> for
+ORTool0, <code>make cortexm-test</code> for Thumbulator, or
+<code>make host-test</code> for the native host.</p>
+</article></main>
+</body>
+</html>

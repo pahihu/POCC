@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus relay tree · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ModbusRelay.html">ModbusRelay</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#commands">Commands</a></li><li><a href="#configure-a-master">Configure a master</a></li><li><a href="#heartbeats-and-reconnects">Heartbeats and reconnects</a></li></ul></details><article><h1 id="modbus-relay-tree">Modbus relay tree</h1>
+<p>Each master has an ID from 1 to 255. A global slave address is a
+dotted path of master IDs followed by a slave tag. In
+<code>1.2.3.4</code>, master 1 forwards to its child 2, master 2
+forwards to its child 3, and master 3 exchanges the Modbus PDU with
+local slave 4. The response travels back on the same chain. The
+controller connects to the first master in the path.</p>
+<h2 id="commands">Commands</h2>
+<p>Send one line at a time and wait for its reply. The relay commands
+work over the same TCP or serial command channel as the direct commands
+in <a href="ModbusMaster.html">ModbusMaster.md</a>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Command</th>
+<th>Example reply</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RELAY 1.2.3.4 0300000001</code></td>
+<td><code>OK 03021234</code></td>
+<td>Send the hex PDU and return the slave's PDU. Modbus exception PDUs
+are returned unchanged.</td>
+</tr>
+<tr class="even">
+<td><code>TREE 1.2</code></td>
+<td><code>OK 1.2 1.2.3 1.2.3.5@ 1.2.6!</code></td>
+<td>List the selected master and its downstream paths.</td>
+</tr>
+<tr class="odd">
+<td><code>PING</code></td>
+<td><code>PONG 1</code></td>
+<td>Report the receiving master's ID.</td>
+</tr>
+</tbody>
+</table>
+<p>In a tree listing, <code>!</code> marks a child whose subtree could
+not be read, and <code>@</code> marks a configured slave tag. The
+listing does not probe every Modbus unit on a serial bus. It includes
+the targets registered with <code>AddTarget</code>. <code>ERR 7</code>
+means the route is missing or its next hop is offline.
+<code>ERR 8</code> means the listing exceeds the 511-byte command reply
+buffer. The tree traversal and routed request paths are bounded to 12
+master hops. Serial write broadcasts can use zero as the final tag and
+return a bare <code>OK</code> after turnaround.</p>
+<h2 id="configure-a-master">Configure a master</h2>
+<p><code>make modbus-relay</code> builds
+<code>ModbusRelayDevice.bin</code>. Set <code>MasterID</code>,
+<code>ControlPort</code>, and the heartbeat settings in
+<code>ModbusRelayDevice.Mod</code>. The example uses TCP control on port
+1502 and waits indefinitely for the upstream connection. Add each
+immediate child in <code>Configure</code> before starting the monitor.
+For example, on master 1:</p>
+<pre class="oberon"><code>ok := ok &amp; ModbusRelay.AddTCP(2, &quot;192.168.1.22&quot;, 1502);</code></pre>
+<p>The listener on master 2 waits for master 1. A child may itself
+register other children. Configure a tree with one parent per node and
+distinct IDs among siblings. Each master accepts one upstream TCP peer
+and can configure up to four immediate children. Persistent TCP children
+and outbound TCP slave requests share the ESP's five TCP link slots.</p>
+<p>Use <code>SetUART</code> to register the board's open, close, read,
+and write callbacks for indexed serial ports, then register a child with
+<code>AddUART(childID, uartNumber)</code>. The child listens on that
+serial command channel using <code>ModbusControl.ServeSerial</code>. The
+example maps <code>uart0</code> to the console UART. Set
+<code>UARTChild</code> on the upstream example to use <code>uart0</code>
+for that child, and set <code>TCPControl = FALSE</code> on the
+downstream example to receive upstream commands on its console UART.
+These example configurations use the console UART for relay messages, so
+a separate UART is needed to attach a local serial Modbus bus at those
+nodes.</p>
+<p>A final tag defaults to the Modbus unit number on the local serial
+bus, using the mode passed to <code>ModbusRelay.Init</code>. Use
+<code>AddTarget(tag, mode, host, port, unit)</code> to map a tag to
+another unit, select ASCII or RTU per slave, or name a TCP slave
+endpoint. Up to 16 explicit targets can be configured per master.</p>
+<h2 id="heartbeats-and-reconnects">Heartbeats and reconnects</h2>
+<p>Call <code>ModbusRelay.Poll</code> in a scheduler task. The example
+starts its monitor at startup. It connects to children in the table and
+sends <code>PING</code> at the configured interval. A child becomes
+routable after its <code>PONG</code> matches the configured ID. A lost
+connection, failed heartbeat, or failed downstream exchange marks that
+child offline. The monitor closes the child link and tries it again
+after the interval. The TCP connection timeout is separate from the
+heartbeat timeout. If ESP-AT itself becomes desynchronized, use the
+existing TCPNet modem reset and recovery procedure. The relay does not
+retry a forwarded Modbus request after an uncertain delivery.</p>
+<p>Use <code>make test-modbus-relay</code> with the ORTool0 UDP and TCP
+listener patches applied in that order. The test covers a three-master
+TCP tree, an RTU slave, a mapped TCP slave, exception replies, a
+downstream restart, and an indexed UART relay link. The command channel
+is plain text and provides no authentication or encryption.</p>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word32 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Word32</h1>
+<p class="context">Source variants: <a href="#source-0">Native host</a> · <a href="#source-1">Shared library</a></p>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/Word32.Mod">Lib/Host/Word32.Mod</a></p>
+<dl class="exports">
+<dt id="0-Rotate"><a href="#0-Rotate">Rotate</a><span class="line">Line 2</span></dt><dd><pre><code>PROCEDURE Rotate* [&quot;comstime_host_ror32&quot;](value, bits: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-LoadLE"><a href="#0-LoadLE">LoadLE</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE LoadLE* [&quot;comstime_host_load32le&quot;](address: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Shared library</h2><p><a href="../../../Lib/Word32.Mod">Lib/Word32.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="1-Rotate"><a href="#1-Rotate">Rotate</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE* Rotate*(value, bits: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-LoadLE"><a href="#1-LoadLE">LoadLE</a><span class="line">Line 6</span></dt><dd><pre><code>PROCEDURE* LoadLE*(address: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

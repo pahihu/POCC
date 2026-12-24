@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UTC date and time · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/DateTime.html">DateTime</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#api">API</a></li><li><a href="#custom-epoch">Custom epoch</a></li><li><a href="#range-and-tests">Range and tests</a></li><li><a href="#calendar-dates">Calendar dates</a></li></ul></details><article><h1 id="utc-date-and-time">UTC date and time</h1>
+<p><code>DateTime</code> defaults to Unix time: seconds since
+1970-01-01T00:00:00Z. <code>SetEpoch</code> can select another UTC base
+datetime. <code>WatchDog.Seconds</code> and explicit Format inputs are
+interpreted as seconds relative to that base. It formats UTC timestamps
+as <code>YYYY-MM-DDTHH:MM:SSZ</code>, using Gregorian leap-year rules
+and whole seconds. No local-time or daylight saving adjustment is
+applied. ComsTime can seed this epoch at startup with
+<code>RTC.SetEpoch</code>. See <a href="RTC.html">RTC.md</a> for clock
+validity and UTC configuration.</p>
+<pre class="oberon"><code>VAR stamp: ARRAY DateTime.ISOSize OF CHAR;
+
+DateTime.Now(stamp);
+Out.String(stamp)</code></pre>
+<h2 id="api">API</h2>
+<ul>
+<li><code>ISOSize = 21</code>: buffer size including the terminating 0X
+character.</li>
+<li><code>Now(VAR text: ARRAY OF CHAR)</code>: reads WatchDog.Seconds
+once and formats that snapshot, without changing the clock or interrupt
+state.</li>
+<li><code>Format(seconds: INTEGER; VAR text: ARRAY OF CHAR)</code>:
+formats an explicit offset in seconds relative to the configured
+epoch.</li>
+<li><code>SetEpoch(year, month, day, hour, minute, second: INTEGER)</code>:
+sets the UTC base datetime. All components are validated before changing
+the base; invalid Gregorian dates or time components cause assertion
+trap #7.</li>
+</ul>
+<p>Both formatting procedures require at least 21 characters of buffer
+space. A shorter buffer causes assertion trap #7 before writing. Larger
+buffers are accepted; characters beyond the terminating 0X at index 20
+remain unchanged.</p>
+<p>With the default Unix epoch:</p>
+<pre class="oberon"><code>DateTime.Format(0, stamp);          (*1970-01-01T00:00:00Z*)
+DateTime.Format(951827696, stamp);  (*2000-02-29T12:34:56Z*)</code></pre>
+<h2 id="custom-epoch">Custom epoch</h2>
+<pre class="oberon"><code>DateTime.SetEpoch(2000, 1, 1, 0, 0, 0);
+DateTime.Format(0, stamp);      (*2000-01-01T00:00:00Z*)
+DateTime.Format(86400, stamp);  (*2000-01-02T00:00:00Z*)
+DateTime.Format(-1, stamp);     (*1999-12-31T23:59:59Z*)</code></pre>
+<p>Epoch years can be 1 through 9999, with valid month/day values. Hours
+are 0..23 and minutes/seconds are 0..59. A non-midnight epoch is
+supported. Restore Unix interpretation with
+<code>SetEpoch(1970, 1, 1, 0, 0, 0)</code>.</p>
+<p><code>SetEpoch</code> changes only DateTime's base; it does not alter
+WatchDog.Seconds, WatchDog.Milliseconds, or interrupt state. Set the
+underlying seconds offset with <code>WatchDog.SetSeconds(value)</code>.
+Now formats that counter relative to the selected base. Configuration
+and conversion do not yield to other tasks; configure the epoch outside
+interrupt handlers.</p>
+<h2 id="range-and-tests">Range and tests</h2>
+<p>The RISC5 INTEGER is signed 32-bit. With the default Unix epoch, its
+range is:</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Unix seconds</th>
+<th>UTC timestamp</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">-2147483648</td>
+<td>1901-12-13T20:45:52Z</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td>1970-01-01T00:00:00Z</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2147483647</td>
+<td>2038-01-19T03:14:07Z</td>
+</tr>
+</tbody>
+</table>
+<p>Negative offsets are supported. Epoch dates are kept as a day number
+and time of day rather than a Unix-seconds offset, so custom bases
+beyond 2038 do not cause integer overflow. Conversion splits the signed
+seconds offset before adding the base and uses a bounded calendar
+search.</p>
+<p>The formatted result must be within 0001-01-01T00:00:00Z through
+9999-12-31T23:59:59Z; a result outside this four-digit-year range causes
+assertion trap #7 before any buffer writes. Unix time uses 86400 seconds
+per day; leap seconds are not represented.</p>
+<p><code>orp/tests/DateTimeTest.Mod</code> contains 96 fixtures
+generated independently using Python datetime. They cover negative
+values, epoch and time-of-day boundaries, month/year transitions, leap
+days including 2000, and both INTEGER limits. It also checks Now against
+WatchDog.Seconds, NUL termination, and preservation of a larger buffer's
+tail. DateTimeBufferInvalidTest checks the expected assertion for a
+20-character buffer. Run the suite with <code>make test</code>.</p>
+<p>DateTimeEpochTest adds 89 independently generated custom-epoch cases,
+including non-midnight bases, negative offsets, both INTEGER limits,
+years 0001 and 9999, and leap/non-leap centuries 1900, 2000, 2100 and
+2400. It verifies that Now uses the chosen epoch without changing the
+counter and that Unix interpretation can be restored.
+DateTimeEpochInvalidTest and DateTimeRangeInvalidTest check invalid
+dates and out-of-range results.</p>
+<h2 id="calendar-dates">Calendar dates</h2>
+<p><code>DateTime.Date</code> holds exported INTEGER <code>year</code>,
+<code>month</code>, <code>day</code> fields.
+<code>ValidDate(date)</code> validates Gregorian dates from 0001-01-01
+to 9999-12-31. <code>ParseDate(text, date)</code> accepts a
+0X-terminated string and reads its first eight characters as YYYYMMDD,
+returning FALSE without changing date if invalid.
+<code>FormatDate(date, text)</code> requires a nine-character output
+buffer and writes YYYYMMDD followed by NUL. It returns FALSE without
+changing text for invalid dates or insufficient buffer space. These
+helpers are independent of the timestamp epoch and are used by DBF.</p>
+</article></main>
+</body>
+</html>

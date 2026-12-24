@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModbusControl · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>ModbusControl</h1>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/ModbusControl.Mod">Lib/ModbusControl.Mod</a></p>
+<p>Imports: <a href="ModbusMaster.html">ModbusMaster</a>, <a href="ModbusWire.html">ModbusWire</a>, <a href="TCPNet.html">TCPNet</a></p>
+<dl class="exports">
+<dt id="0-ReadByte"><a href="#0-ReadByte">ReadByte</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE ReadByte* = PROCEDURE (VAR b: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteBytes"><a href="#0-WriteBytes">WriteBytes</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE WriteBytes* = PROCEDURE (data: ARRAY OF BYTE; length: INTEGER);</code></pre></dd>
+<dt id="0-Extension"><a href="#0-Extension">Extension</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Extension* = PROCEDURE (VAR master: M.Master; line: ARRAY OF CHAR;
+                            VAR response: ARRAY OF BYTE; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-SetExtension"><a href="#0-SetExtension">SetExtension</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE SetExtension*(handler: Extension);</code></pre></dd>
+<dt id="0-ServeSerial"><a href="#0-ServeSerial">ServeSerial</a><span class="line">Line 117</span></dt><dd><pre><code>PROCEDURE ServeSerial*(VAR master: M.Master; read: ReadByte; write: WriteBytes; timeout: INTEGER;
+                         idle: PROCEDURE);</code></pre></dd>
+<dt id="0-ServeTCP"><a href="#0-ServeTCP">ServeTCP</a><span class="line">Line 132</span></dt><dd><pre><code>PROCEDURE ServeTCP*(VAR master: M.Master; c: TCPNet.Connection; idleTimeout, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Listen"><a href="#0-Listen">Listen</a><span class="line">Line 148</span></dt><dd><pre><code>PROCEDURE Listen*(VAR master: M.Master; port, idleTimeout, timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

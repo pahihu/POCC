@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Files wrapper for the ComsTime flat filesystem · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Files.html">Files</a></p><article><h1 id="files-wrapper-for-the-comstime-flat-filesystem">Files wrapper
+for the ComsTime flat filesystem</h1>
+<p>The production package builds the wrapper with <code>make all</code>
+and links it when an application imports <code>Files</code>. Link with
+module initialization enabled. <code>Files.Old</code> and
+<code>Files.New</code> allocate descriptors through
+<code>Storage</code>. Use a heap-enabled configuration for these
+operations, such as ORTool0 <code>/ls</code>. Both return NIL with
+<code>FlatDrive.NoSpace</code> when the heap is exhausted.</p>
+<ul>
+<li><code>Files.Init</code> mounts the existing Flat volume if it is not
+already mounted. Format new media separately.</li>
+<li><code>Old</code> opens a registered file by its exact Flat name.
+Flat names are case-sensitive and have at most 19 characters.</li>
+<li><code>New(name)</code> creates a staged file. Riders can use it
+immediately after the volume is mounted. <code>Old(name)</code>
+continues to see the previous registered version until
+<code>Register</code> publishes the new one. <code>New("")</code>
+creates a scratch file. <code>DiscardStaged</code> releases an abandoned
+staging file and invalidates its handle. It preserves the preceding
+operation's result and leaves registered files intact if publication
+already completed. An interrupted session can leave unregistered sectors
+allocated.</li>
+<li><code>Close</code> flushes pending writes and releases a registered
+file's SD lease. Its handle and Riders can resume I/O.
+<code>Register</code> also flushes and closes the backing file.
+<code>Purge</code> truncates a file to zero bytes.</li>
+<li><code>Rename</code> replaces an existing destination and keeps the
+source handle usable under the new name. Delete and replacement
+invalidate handles to the deleted or replaced file. Use the wrapper for
+mutations to names managed by the wrapper.</li>
+<li>Each Rider has its own position. <code>Set</code> clamps the
+position to the file bounds. <code>eof</code> reports an attempt to read
+past the end, and <code>res</code> reports the bytes not transferred for
+bulk and fixed-width I/O. <code>FlatDrive.res</code> carries the
+underlying status, including for <code>Register</code>,
+<code>Close</code> and <code>Purge</code>.</li>
+<li>Integers, sets, and reals use little-endian 32-bit values. Strings
+are zero-terminated. <code>ReadNum</code> and <code>WriteNum</code> use
+Oberon's signed variable-length encoding. <code>Date</code> returns the
+packed Oberon timestamp converted from the Flat timestamp through
+<code>DateTime</code>.</li>
+<li><code>OpenReader(desc, name)</code> opens an exact read-only file
+using a caller-owned descriptor. Use <code>CloseReader(desc)</code> when
+finished to release the volume lease and invalidate its riders. Module
+loading uses this API and can run with the heap disabled.</li>
+<li>The registered list retains cached file handles.
+<code>RestoreList</code> remains a compatibility hook. Close or purge
+open handles before discarding them to release volume leases and staged
+data.</li>
+</ul>
+<p><code>make test-dynamic</code> runs the wrapper regression against a
+disposable Flat SD image, alongside the loader and collector tests.</p>
+</article></main>
+</body>
+</html>

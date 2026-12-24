@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH crypto primitives for RISC5 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/AESCTR.html">AESCTR</a>, <a href="../modules/SSHCrypto.html">SSHCrypto</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#key-exchange">Key exchange</a></li><li><a href="#packet-mac">Packet MAC</a></li><li><a href="#build-and-footprint">Build and footprint</a></li></ul></details><article><h1 id="ssh-crypto-primitives-for-risc5">SSH crypto primitives for
+RISC5</h1>
+<p><code>SSHCrypto.Mod</code> implements the cryptographic portion of
+<code>curve25519-sha256</code> and
+<code>hmac-sha2-256-etm@openssh.com</code>. The code shares a single
+SHA-256 implementation between SSH exchange hashing, key derivation and
+packet HMAC.</p>
+<h2 id="key-exchange">Key exchange</h2>
+<ol type="1">
+<li>Supply a fresh 32-byte private scalar from a cryptographically
+secure random source. Call <code>PublicKey</code> to form the local
+ephemeral public key.</li>
+<li>Call <code>X25519</code> with the peer's exact 32-byte public key.
+Abort the exchange if the call returns FALSE, which indicates an
+all-zero shared result.</li>
+<li>Call <code>Init</code> and append seven SSH strings with
+<code>String</code> in this order: client and server identification
+strings without CRLF, client and server KEXINIT payloads including the
+message type byte, server host-key blob, client ephemeral public key and
+server ephemeral public key. Append the shared result with
+<code>Secret</code>, then use <code>Finish</code> to obtain the exchange
+hash.</li>
+<li>The transport signs or verifies that exchange hash with the server
+host key. Use the first exchange hash as the session ID, including on
+rekey. <code>Derive</code> produces 32 bytes per RFC 4253 label A–F:
+client-to-server and server-to-client IVs, encryption keys, and MAC keys
+in that order. For AES-128-CTR, take the first 16 bytes of each IV and
+encryption key.</li>
+</ol>
+<p>The scalar multiplication uses a Montgomery ladder and 13-bit field
+limbs so the convolution fits signed 32-bit RISC5 arithmetic. Use a
+dedicated <code>Work</code> record per invocation. A non-NIL checkpoint
+is called between field multiplications and can yield to the scheduler.
+Keep scalar and peer buffers unchanged across yields. <code>Work</code>
+is cleared before return. The caller owns the private scalar, shared
+secret, and derived keys and clears them when finished. The exchange
+encoding follows RFC 8731's SSH mpint byte order.</p>
+<h2 id="packet-mac">Packet MAC</h2>
+<p>Call <code>BeginMAC</code> with the 32-byte directional MAC key,
+sequence number and unencrypted packet length. Append exactly that many
+ciphertext bytes with one or more <code>Bytes</code> calls, then call
+<code>FinishMAC</code> with the same key. The result is a 32-byte tag.
+Use <code>EqualTag</code> to check it before processing plaintext. The
+transport supplies packet length validation, AES-CTR, sequence counters,
+rekey handling, and disconnects on authentication failure.</p>
+<p>See <a href="SSHServer.html">SSHServer.md</a> for the server, AES-CTR
+and host-key provider. The primitives have simulated RISC5 test coverage
+and have not undergone a side-channel audit.</p>
+<h2 id="build-and-footprint">Build and footprint</h2>
+<p>Use <code>make ssh-crypto</code> to compile and
+<code>make test-ssh-crypto</code> to compile and execute the vectors in
+ORTool0. The test exercises RFC 7748 public keys and shared secret,
+rejection of zero, non-canonical public-key input, exchange hashing, key
+derivation, and a packet MAC with a high sequence-number bit. The
+cooperative test checks an independent OpenSSL 3 X25519 vector while a
+high-priority task continues to run. The MAC vector independently
+matches OpenSSL 3 HMAC-SHA-256.</p>
+<p>With numeric-case ORP 00ffda58 and runtime checks enabled, SSHCrypto
+has 1,758 RISC5 instruction words (7,032 bytes). Its global mutable data
+is zero bytes. Each caller supplies 880 bytes for a curve workspace and
+100 bytes for a hash context. The module allocates no heap storage. The
+cooperative ORTool0 test takes approximately 117 million simulated RISC5
+cycles for one scalar multiplication and scheduler activity, or about 10
+seconds at a 12 MHz clock under that model. One key exchange needs two
+scalar multiplications. Actual board latency was not measured.</p>
+<p>References: RFC 7748 section 5, RFC 8731 section 3, RFC 5656 section
+4, RFC 4253 section 7.2, and OpenSSH PROTOCOL section 1.5.</p>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Files · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Files</h1>
+<p>Guide: <a href="../guides/Files.html">Files wrapper for the ComsTime flat filesystem</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Files.Mod">Lib/Files.Mod</a></p>
+<p>Imports: <a href="Float32.html">Float32</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="FlatDir.html">FlatDir</a>, <a href="FlatFiles.html">FlatFiles</a>, <a href="WatchDog.html">WatchDog</a>, <a href="DateTime.html">DateTime</a>, <a href="Storage.html">Storage</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-File"><a href="#0-File">File</a><span class="line">Line 5</span></dt><dd><pre><code>TYPE File* = POINTER TO FileDesc;</code></pre></dd>
+<dt id="0-Rider"><a href="#0-Rider">Rider</a><span class="line">Line 6</span></dt><dd><pre><code>TYPE Rider* = RECORD
+      eof*: BOOLEAN;
+      res*: INTEGER; (*bytes not transferred*)
+      file: File;
+      pos: INTEGER
+    END;</code></pre></dd>
+<dt id="0-FileDesc"><a href="#0-FileDesc">FileDesc</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE FileDesc* = RECORD
+      next: File;
+      name: FlatFiles.Name;
+      disk: FlatFiles.File;
+      created: INTEGER;
+      registered, valid: BOOLEAN
+    END;</code></pre></dd>
+<dt id="0-Old"><a href="#0-Old">Old</a><span class="line">Line 61</span></dt><dd><pre><code>PROCEDURE Old*(name: ARRAY OF CHAR): File;</code></pre></dd>
+<dt id="0-New"><a href="#0-New">New</a><span class="line">Line 84</span></dt><dd><pre><code>PROCEDURE New*(name: ARRAY OF CHAR): File;</code></pre></dd>
+<dt id="0-OpenReader"><a href="#0-OpenReader">OpenReader</a><span class="line">Line 98</span></dt><dd><pre><code>PROCEDURE OpenReader*(VAR desc: FileDesc; name: ARRAY OF CHAR): File;</code></pre></dd>
+<dt id="0-CloseReader"><a href="#0-CloseReader">CloseReader</a><span class="line">Line 111</span></dt><dd><pre><code>PROCEDURE CloseReader*(VAR desc: FileDesc);</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 116</span></dt><dd><pre><code>PROCEDURE Close*(f: File);</code></pre></dd>
+<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 138</span></dt><dd><pre><code>PROCEDURE Register*(f: File);</code></pre></dd>
+<dt id="0-Purge"><a href="#0-Purge">Purge</a><span class="line">Line 157</span></dt><dd><pre><code>PROCEDURE Purge*(f: File);</code></pre></dd>
+<dt id="0-DiscardStaged"><a href="#0-DiscardStaged">DiscardStaged</a><span class="line">Line 168</span></dt><dd><pre><code>PROCEDURE DiscardStaged*(f: File);</code></pre></dd>
+<dt id="0-Delete"><a href="#0-Delete">Delete</a><span class="line">Line 179</span></dt><dd><pre><code>PROCEDURE Delete*(name: ARRAY OF CHAR; VAR res: INTEGER);</code></pre></dd>
+<dt id="0-Rename"><a href="#0-Rename">Rename</a><span class="line">Line 193</span></dt><dd><pre><code>PROCEDURE Rename*(old, new: ARRAY OF CHAR; VAR res: INTEGER);</code></pre></dd>
+<dt id="0-Length"><a href="#0-Length">Length</a><span class="line">Line 216</span></dt><dd><pre><code>PROCEDURE Length*(f: File): INTEGER;</code></pre></dd>
+<dt id="0-Date"><a href="#0-Date">Date</a><span class="line">Line 227</span></dt><dd><pre><code>PROCEDURE Date*(f: File): INTEGER;</code></pre></dd>
+<dt id="0-Set"><a href="#0-Set">Set</a><span class="line">Line 242</span></dt><dd><pre><code>PROCEDURE Set*(VAR r: Rider; f: File; pos: INTEGER);</code></pre></dd>
+<dt id="0-Pos"><a href="#0-Pos">Pos</a><span class="line">Line 249</span></dt><dd><pre><code>PROCEDURE Pos*(VAR r: Rider): INTEGER;</code></pre></dd>
+<dt id="0-Base"><a href="#0-Base">Base</a><span class="line">Line 252</span></dt><dd><pre><code>PROCEDURE Base*(VAR r: Rider): File;</code></pre></dd>
+<dt id="0-ReadByte"><a href="#0-ReadByte">ReadByte</a><span class="line">Line 264</span></dt><dd><pre><code>PROCEDURE ReadByte*(VAR r: Rider; VAR x: BYTE);</code></pre></dd>
+<dt id="0-ReadBytes"><a href="#0-ReadBytes">ReadBytes</a><span class="line">Line 273</span></dt><dd><pre><code>PROCEDURE ReadBytes*(VAR r: Rider; VAR x: ARRAY OF BYTE; n: INTEGER);</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 285</span></dt><dd><pre><code>PROCEDURE Read*(VAR r: Rider; VAR ch: CHAR);</code></pre></dd>
+<dt id="0-ReadInt"><a href="#0-ReadInt">ReadInt</a><span class="line">Line 290</span></dt><dd><pre><code>PROCEDURE ReadInt*(VAR r: Rider; VAR x: INTEGER);</code></pre></dd>
+<dt id="0-ReadSet"><a href="#0-ReadSet">ReadSet</a><span class="line">Line 295</span></dt><dd><pre><code>PROCEDURE ReadSet*(VAR r: Rider; VAR s: SET);</code></pre></dd>
+<dt id="0-ReadReal"><a href="#0-ReadReal">ReadReal</a><span class="line">Line 300</span></dt><dd><pre><code>PROCEDURE ReadReal*(VAR r: Rider; VAR x: REAL);</code></pre></dd>
+<dt id="0-ReadString"><a href="#0-ReadString">ReadString</a><span class="line">Line 305</span></dt><dd><pre><code>PROCEDURE ReadString*(VAR r: Rider; VAR x: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-ReadNum"><a href="#0-ReadNum">ReadNum</a><span class="line">Line 315</span></dt><dd><pre><code>PROCEDURE ReadNum*(VAR r: Rider; VAR x: INTEGER);</code></pre></dd>
+<dt id="0-WriteByte"><a href="#0-WriteByte">WriteByte</a><span class="line">Line 333</span></dt><dd><pre><code>PROCEDURE WriteByte*(VAR r: Rider; x: BYTE);</code></pre></dd>
+<dt id="0-WriteBytes"><a href="#0-WriteBytes">WriteBytes</a><span class="line">Line 340</span></dt><dd><pre><code>PROCEDURE WriteBytes*(VAR r: Rider; x: ARRAY OF BYTE; n: INTEGER);</code></pre></dd>
+<dt id="0-Write"><a href="#0-Write">Write</a><span class="line">Line 349</span></dt><dd><pre><code>PROCEDURE Write*(VAR r: Rider; ch: CHAR);</code></pre></dd>
+<dt id="0-WriteInt"><a href="#0-WriteInt">WriteInt</a><span class="line">Line 352</span></dt><dd><pre><code>PROCEDURE WriteInt*(VAR r: Rider; x: INTEGER);</code></pre></dd>
+<dt id="0-WriteSet"><a href="#0-WriteSet">WriteSet</a><span class="line">Line 362</span></dt><dd><pre><code>PROCEDURE WriteSet*(VAR r: Rider; s: SET);</code></pre></dd>
+<dt id="0-WriteReal"><a href="#0-WriteReal">WriteReal</a><span class="line">Line 365</span></dt><dd><pre><code>PROCEDURE WriteReal*(VAR r: Rider; x: REAL);</code></pre></dd>
+<dt id="0-WriteString"><a href="#0-WriteString">WriteString</a><span class="line">Line 368</span></dt><dd><pre><code>PROCEDURE WriteString*(VAR r: Rider; x: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-WriteNum"><a href="#0-WriteNum">WriteNum</a><span class="line">Line 377</span></dt><dd><pre><code>PROCEDURE WriteNum*(VAR r: Rider; x: INTEGER);</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 386</span></dt><dd><pre><code>PROCEDURE Init*;</code></pre></dd>
+<dt id="0-RestoreList"><a href="#0-RestoreList">RestoreList</a><span class="line">Line 391</span></dt><dd><pre><code>PROCEDURE RestoreList*;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlatDrive · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>FlatDrive</h1>
+<p>Guide: <a href="../guides/FlatFiles.html">FlatFiles</a></p>
+<p class="context">Source variants: <a href="#source-0">Shared library</a> · <a href="#source-1">Native host</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/FlatDrive.Mod">Lib/FlatDrive.Mod</a></p>
+<p>Imports: <a href="SDCard.html">SDCard</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-SectorSize"><a href="#0-SectorSize">SectorSize</a><span class="line">Line 4</span></dt><dd><pre><code>CONST SectorSize* = SDCard.SectorSize;</code></pre></dd>
+<dt id="0-MaxCache"><a href="#0-MaxCache">MaxCache</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxCache* = 4;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-NotMounted"><a href="#0-NotMounted">NotMounted</a><span class="line">Line 5</span></dt><dd><pre><code>CONST NotMounted* = 1;</code></pre></dd>
+<dt id="0-NotFound"><a href="#0-NotFound">NotFound</a><span class="line">Line 5</span></dt><dd><pre><code>CONST NotFound* = 2;</code></pre></dd>
+<dt id="0-Exists"><a href="#0-Exists">Exists</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Exists* = 3;</code></pre></dd>
+<dt id="0-BadName"><a href="#0-BadName">BadName</a><span class="line">Line 6</span></dt><dd><pre><code>CONST BadName* = 4;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Busy* = 5;</code></pre></dd>
+<dt id="0-NoSpace"><a href="#0-NoSpace">NoSpace</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NoSpace* = 6;</code></pre></dd>
+<dt id="0-BadArgument"><a href="#0-BadArgument">BadArgument</a><span class="line">Line 6</span></dt><dd><pre><code>CONST BadArgument* = 7;</code></pre></dd>
+<dt id="0-EndOfFile"><a href="#0-EndOfFile">EndOfFile</a><span class="line">Line 7</span></dt><dd><pre><code>CONST EndOfFile* = 8;</code></pre></dd>
+<dt id="0-Corrupt"><a href="#0-Corrupt">Corrupt</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Corrupt* = 9;</code></pre></dd>
+<dt id="0-Closed"><a href="#0-Closed">Closed</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Closed* = 10;</code></pre></dd>
+<dt id="0-TooLarge"><a href="#0-TooLarge">TooLarge</a><span class="line">Line 7</span></dt><dd><pre><code>CONST TooLarge* = 11;</code></pre></dd>
+<dt id="0-FormatVersion"><a href="#0-FormatVersion">FormatVersion</a><span class="line">Line 8</span></dt><dd><pre><code>CONST FormatVersion* = 3;</code></pre></dd>
+<dt id="0-DirectoryMagic"><a href="#0-DirectoryMagic">DirectoryMagic</a><span class="line">Line 8</span></dt><dd><pre><code>CONST DirectoryMagic* = 32524944H;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 12</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-mounted"><a href="#0-mounted">mounted</a><span class="line">Line 13</span></dt><dd><pre><code>VAR mounted*: BOOLEAN;</code></pre></dd>
+<dt id="0-capacity"><a href="#0-capacity">capacity, directory</a><span class="line">Line 14</span></dt><dd><pre><code>VAR capacity*, directory*: INTEGER;</code></pre></dd>
+<dt id="0-SetResult"><a href="#0-SetResult">SetResult</a><span class="line">Line 20</span></dt><dd><pre><code>PROCEDURE SetResult*(code: INTEGER);</code></pre></dd>
+<dt id="0-Retain"><a href="#0-Retain">Retain</a><span class="line">Line 23</span></dt><dd><pre><code>PROCEDURE Retain*;</code></pre></dd>
+<dt id="0-Release"><a href="#0-Release">Release</a><span class="line">Line 26</span></dt><dd><pre><code>PROCEDURE Release*;</code></pre></dd>
+<dt id="0-Get32"><a href="#0-Get32">Get32</a><span class="line">Line 29</span></dt><dd><pre><code>PROCEDURE Get32*(data: ARRAY OF BYTE; off: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Put32"><a href="#0-Put32">Put32</a><span class="line">Line 36</span></dt><dd><pre><code>PROCEDURE Put32*(VAR data: ARRAY OF BYTE; off, value: INTEGER);</code></pre></dd>
+<dt id="0-Address"><a href="#0-Address">Address</a><span class="line">Line 72</span></dt><dd><pre><code>PROCEDURE Address*(sector: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Dirty"><a href="#0-Dirty">Dirty</a><span class="line">Line 79</span></dt><dd><pre><code>PROCEDURE Dirty*(sector: INTEGER);</code></pre></dd>
+<dt id="0-Word"><a href="#0-Word">Word</a><span class="line">Line 83</span></dt><dd><pre><code>PROCEDURE Word*(sector, off: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-SetWord"><a href="#0-SetWord">SetWord</a><span class="line">Line 89</span></dt><dd><pre><code>PROCEDURE SetWord*(sector, off, value: INTEGER);</code></pre></dd>
+<dt id="0-Clear"><a href="#0-Clear">Clear</a><span class="line">Line 94</span></dt><dd><pre><code>PROCEDURE Clear*(sector: INTEGER);</code></pre></dd>
+<dt id="0-ReadBytes"><a href="#0-ReadBytes">ReadBytes</a><span class="line">Line 98</span></dt><dd><pre><code>PROCEDURE ReadBytes*(sector, off: INTEGER; VAR data: ARRAY OF BYTE; start, count: INTEGER);</code></pre></dd>
+<dt id="0-WriteBytes"><a href="#0-WriteBytes">WriteBytes</a><span class="line">Line 104</span></dt><dd><pre><code>PROCEDURE WriteBytes*(sector, off: INTEGER; data: ARRAY OF BYTE; start, count: INTEGER);</code></pre></dd>
+<dt id="0-Valid"><a href="#0-Valid">Valid</a><span class="line">Line 111</span></dt><dd><pre><code>PROCEDURE Valid*(sector: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-CheckPage"><a href="#0-CheckPage">CheckPage</a><span class="line">Line 114</span></dt><dd><pre><code>PROCEDURE CheckPage*(sector, magic: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Allocate"><a href="#0-Allocate">Allocate</a><span class="line">Line 122</span></dt><dd><pre><code>PROCEDURE Allocate*(): INTEGER;</code></pre></dd>
+<dt id="0-Free"><a href="#0-Free">Free</a><span class="line">Line 141</span></dt><dd><pre><code>PROCEDURE Free*(sector: INTEGER);</code></pre></dd>
+<dt id="0-Sync"><a href="#0-Sync">Sync</a><span class="line">Line 144</span></dt><dd><pre><code>PROCEDURE Sync*();</code></pre></dd>
+<dt id="0-Format"><a href="#0-Format">Format</a><span class="line">Line 164</span></dt><dd><pre><code>PROCEDURE Format*(sectors: INTEGER);</code></pre></dd>
+<dt id="0-Mount"><a href="#0-Mount">Mount</a><span class="line">Line 176</span></dt><dd><pre><code>PROCEDURE Mount*();</code></pre></dd>
+<dt id="0-Unmount"><a href="#0-Unmount">Unmount</a><span class="line">Line 193</span></dt><dd><pre><code>PROCEDURE Unmount*();</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/FlatDrive.Mod">Lib/Host/FlatDrive.Mod</a></p>
+<dl class="exports">
+<dt id="1-SectorSize"><a href="#1-SectorSize">SectorSize</a><span class="line">Line 3</span></dt><dd><pre><code>CONST SectorSize* = 1024;</code></pre></dd>
+<dt id="1-OK"><a href="#1-OK">OK</a><span class="line">Line 4</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="1-NotMounted"><a href="#1-NotMounted">NotMounted</a><span class="line">Line 4</span></dt><dd><pre><code>CONST NotMounted* = 1;</code></pre></dd>
+<dt id="1-NotFound"><a href="#1-NotFound">NotFound</a><span class="line">Line 4</span></dt><dd><pre><code>CONST NotFound* = 2;</code></pre></dd>
+<dt id="1-Exists"><a href="#1-Exists">Exists</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Exists* = 3;</code></pre></dd>
+<dt id="1-BadName"><a href="#1-BadName">BadName</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadName* = 4;</code></pre></dd>
+<dt id="1-Busy"><a href="#1-Busy">Busy</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Busy* = 5;</code></pre></dd>
+<dt id="1-NoSpace"><a href="#1-NoSpace">NoSpace</a><span class="line">Line 5</span></dt><dd><pre><code>CONST NoSpace* = 6;</code></pre></dd>
+<dt id="1-BadArgument"><a href="#1-BadArgument">BadArgument</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadArgument* = 7;</code></pre></dd>
+<dt id="1-EndOfFile"><a href="#1-EndOfFile">EndOfFile</a><span class="line">Line 6</span></dt><dd><pre><code>CONST EndOfFile* = 8;</code></pre></dd>
+<dt id="1-Corrupt"><a href="#1-Corrupt">Corrupt</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Corrupt* = 9;</code></pre></dd>
+<dt id="1-Closed"><a href="#1-Closed">Closed</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Closed* = 10;</code></pre></dd>
+<dt id="1-TooLarge"><a href="#1-TooLarge">TooLarge</a><span class="line">Line 6</span></dt><dd><pre><code>CONST TooLarge* = 11;</code></pre></dd>
+<dt id="1-res"><a href="#1-res">res</a><span class="line">Line 7</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="1-mounted"><a href="#1-mounted">mounted</a><span class="line">Line 7</span></dt><dd><pre><code>VAR mounted*: BOOLEAN;</code></pre></dd>
+<dt id="1-SetResult"><a href="#1-SetResult">SetResult</a><span class="line">Line 12</span></dt><dd><pre><code>PROCEDURE SetResult*(code: INTEGER);</code></pre></dd>
+<dt id="1-Retain"><a href="#1-Retain">Retain</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Retain*;</code></pre></dd>
+<dt id="1-Release"><a href="#1-Release">Release</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE Release*;</code></pre></dd>
+<dt id="1-Get32"><a href="#1-Get32">Get32</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Get32*(data: ARRAY OF BYTE; off: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Put32"><a href="#1-Put32">Put32</a><span class="line">Line 26</span></dt><dd><pre><code>PROCEDURE Put32*(VAR data: ARRAY OF BYTE; off, value: INTEGER);</code></pre></dd>
+<dt id="1-Mount"><a href="#1-Mount">Mount</a><span class="line">Line 30</span></dt><dd><pre><code>PROCEDURE Mount*;</code></pre></dd>
+<dt id="1-Sync"><a href="#1-Sync">Sync</a><span class="line">Line 36</span></dt><dd><pre><code>PROCEDURE Sync*;</code></pre></dd>
+<dt id="1-Unmount"><a href="#1-Unmount">Unmount</a><span class="line">Line 40</span></dt><dd><pre><code>PROCEDURE Unmount*;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

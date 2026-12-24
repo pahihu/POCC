@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StringRiders · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>StringRiders</h1>
+<p>Guide: <a href="../guides/JSON.html">JSON on RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/StringRiders.Mod">Lib/StringRiders.Mod</a></p>
+<p>Imports: <a href="Riders.html">Riders</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-Rider"><a href="#0-Rider">Rider</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Rider* = RECORD (Riders.Rider)
+    data: INTEGER
+  END;</code></pre></dd>
+<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Open*(VAR r: Rider; text: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

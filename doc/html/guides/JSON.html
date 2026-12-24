@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON on RISC5 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/FlatFileRiders.html">FlatFileRiders</a>, <a href="../modules/JSON.html">JSON</a>, <a href="../modules/JSONParser.html">JSONParser</a>, <a href="../modules/Riders.html">Riders</a>, <a href="../modules/StringRiders.html">StringRiders</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#preparing-the-input">Preparing the input</a></li><li><a href="#operations">Operations</a></li><li><a href="#token-parsing">Token parsing</a></li></ul></details><article><h1 id="json-on-risc5">JSON on RISC5</h1>
+<p>JSON reads from a caller-owned <code>Riders.Rider</code>. Position
+and length values are byte offsets and counts, including for UTF-8. The
+parser uses no heap or token table and supports up to 32 nested arrays
+or objects.</p>
+<h2 id="preparing-the-input">Preparing the input</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Initialization</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>String or <code>ARRAY OF CHAR</code></td>
+<td>Declare a <code>StringRiders.Rider</code> and call
+<code>StringRiders.Open(r, text)</code>. The rider borrows the array up
+to its first <code>0X</code> or its declared end. Keep the array alive
+and unchanged while using it.</td>
+</tr>
+<tr class="even">
+<td>Open <code>FlatFiles.File</code></td>
+<td>Declare a <code>FlatFileRiders.Rider</code> and call
+<code>FlatFileRiders.Open(r, file)</code>. The rider starts at
+<code>file.pos</code> and reads to the file's recorded end through a
+256-byte buffer. The rider borrows the file handle. Keep the descriptor
+alive and the file open, with stable contents. The caller and rider can
+move their cursors independently.</td>
+</tr>
+</tbody>
+</table>
+<p><code>Riders.Set(r, pos)</code> moves the rider's cursor to an offset
+from zero through <code>r.length</code>. <code>Riders.Read(r)</code>
+returns the next byte as an <code>INTEGER</code> and advances the
+cursor. <code>Riders.At(r, pos)</code> reads by offset and leaves the
+cursor in place. Both return <code>Riders.eof</code> at the end or
+<code>Riders.error</code> on a read failure. <code>Riders.Set</code>
+clears a read failure on an initialized rider.</p>
+<p>For another source, extend the record and call
+<code>Riders.Init(r, length, read)</code>. Supply a module-level
+callback with the signature
+<code>PROCEDURE (VAR r: Riders.Rider; pos: INTEGER): INTEGER</code>. Use
+a type guard to access the extension's fields. Return a byte from 0
+through 255 or <code>Riders.error</code>. The callback receives in-range
+offsets and must support reads at earlier offsets for search, iteration,
+and extraction. The base module handles bounds and end of input. JSON
+treats literal NUL bytes in a byte source, such as a file, as illegal
+input.</p>
+<h2 id="operations">Operations</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Operation</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Validate(r)</code></td>
+<td>Checks a complete JSON document from <code>r.pos</code> through the
+end, including scalar roots. <code>res</code> is <code>done</code>,
+<code>partial</code> for an unfinished prefix, <code>illegal</code> for
+malformed input, or <code>maxDepth</code> at the 33rd container.</td>
+</tr>
+<tr class="even">
+<td><code>Search(r, query, pos, len, type)</code></td>
+<td>Returns the span and type of the selected value in a document
+previously validated from <code>r.pos</code>. A missing value or
+malformed query gives <code>notFound</code>. An empty query selects the
+root.</td>
+</tr>
+<tr class="odd">
+<td><code>Iterate(r, pos, pair)</code></td>
+<td>Returns the next direct child of a validated array or object. Start
+at the opening bracket or brace and reuse the updated <code>pos</code>
+on each call. The closing delimiter returns <code>notFound</code>.</td>
+</tr>
+<tr class="even">
+<td><code>Extract(r, pos, len, dest)</code></td>
+<td>Copies the specified bytes and appends <code>0X</code>. An
+out-of-range source span gives <code>illegal</code>. A short destination
+gives <code>partial</code>. In either case the destination is untouched.
+A read failure may leave a partially copied destination.</td>
+</tr>
+</tbody>
+</table>
+<p>Import <code>FlatFileRiders</code> where file-backed JSON is
+used.</p>
+<p>All four operations leave <code>r.pos</code> in place and report a
+source read failure as <code>JSON.ioError</code>. Spans are absolute
+offsets from the base of the source, including when parsing begins at a
+nonzero cursor.</p>
+<p>Validate once at the document start and check for
+<code>JSON.done</code> before searching. Reuse that validation for
+subsequent searches from the same offset while the source remains
+unchanged. Search scans the values encountered during lookup. An empty
+query determines the root span by trimming the document's surrounding
+whitespace.</p>
+<p>For example, <code>Search(r, "foo.bar[3].baz", pos, len, type)</code>
+selects <code>baz</code> from the third element of <code>bar</code>.
+Array indices are one-based. Dotted path components match decoded member
+names, so <code>name</code> also matches the JSON key
+<code>"na\u006de"</code>. Search returns the first match for duplicate
+keys. Use iteration to access empty keys and keys containing path
+separators (<code>.</code>, <code>[</code>, or <code>]</code>).</p>
+<p>On successful iteration, <code>pos</code> points to the comma or
+closing delimiter after the value. Object key spans exclude their
+surrounding quotes. An array item has <code>keyPos = -1</code> and
+<code>keyLen = 0</code>. Value spans contain the complete JSON token,
+including quotes for a string and delimiters for a container.
+Surrounding whitespace is excluded. Both kinds of spans refer to the
+original JSON bytes, so extracting a span preserves escape
+sequences.</p>
+<p>With <code>r: StringRiders.Rider</code>, the previous array-based
+calls become:</p>
+<pre class="oberon"><code>StringRiders.Open(r, text);
+JSON.Validate(r);
+IF JSON.res = JSON.done THEN
+  JSON.Search(r, &quot;items&quot;, pos, len, type);
+  IF (JSON.res = JSON.done) &amp; (type = JSON.array) THEN
+    JSON.Iterate(r, pos, pair);
+    WHILE JSON.res = JSON.done DO
+      (*Use pair.valuePos, pair.valueLen and pair.type before advancing.*)
+      JSON.Iterate(r, pos, pair)
+    END
+  END
+END</code></pre>
+<p>Run <code>make test-json</code> to exercise validation, depth limits,
+navigation, and extraction with string, file, and custom riders in
+ORTool0.</p>
+<h2 id="token-parsing">Token parsing</h2>
+<p><code>JSONParser</code> provides single-token operations over a rider
+and an explicit byte offset. Initialize the status argument to
+<code>JSONParser.done</code> and check the rider's <code>failed</code>
+flag for I/O errors. The operations advance the supplied offset and
+leave <code>r.pos</code> in place. <code>ReadString</code> decodes a
+quoted string into a caller-owned NUL-terminated buffer, reporting a
+decoded NUL, invalid surrogate, or capacity error.
+<code>ScanNumber</code> validates the number and returns the digit spans
+for exact decimal conversion.</p>
+<p><code>DBFImportJSON</code> uses these operations on its file rider as
+it imports rows. <code>JSON</code> uses the same token rules for
+document validation and search.</p>
+</article></main>
+</body>
+</html>

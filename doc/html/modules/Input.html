@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Input · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Input</h1>
+<p>Guide: <a href="../guides/Input.html">Portable Input</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Input.Mod">Lib/Input.Mod</a></p>
+<p>Imports: <a href="Out.html">Out</a></p>
+<dl class="exports">
+<dt id="0-done"><a href="#0-done">done</a><span class="line">Line 5</span></dt><dd><pre><code>CONST done* = 0;</code></pre></dd>
+<dt id="0-overflow"><a href="#0-overflow">overflow</a><span class="line">Line 5</span></dt><dd><pre><code>CONST overflow* = 1;</code></pre></dd>
+<dt id="0-Reader"><a href="#0-Reader">Reader</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Reader* = PROCEDURE(): CHAR;</code></pre></dd>
+<dt id="0-Ready"><a href="#0-Ready">Ready</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE Ready* = PROCEDURE(): BOOLEAN;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 10</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Init*(get: Reader; ready: Ready);</code></pre></dd>
+<dt id="0-Available"><a href="#0-Available">Available</a><span class="line">Line 20</span></dt><dd><pre><code>PROCEDURE Available*(): INTEGER;</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 26</span></dt><dd><pre><code>PROCEDURE Read*(VAR ch: CHAR);</code></pre></dd>
+<dt id="0-ReadLine"><a href="#0-ReadLine">ReadLine</a><span class="line">Line 30</span></dt><dd><pre><code>PROCEDURE ReadLine*(VAR s: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

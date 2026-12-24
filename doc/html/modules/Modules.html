@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modules · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Modules</h1>
+<p>Guide: <a href="../guides/Modules.html">Dynamic RISC5 modules</a></p>
+<section><h2 id="source-0">RISC5</h2><p><a href="../../../Lib/RISC5/Modules.Mod">Lib/RISC5/Modules.Mod</a></p>
+<p>Imports: <code>SYSTEM</code>, <a href="Main.html">Main</a>, <a href="Storage.html">Storage</a>, <a href="Files.html">Files</a>, <a href="ModuleInfo.html">ModuleInfo</a></p>
+<dl class="exports">
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-BadName"><a href="#0-BadName">BadName</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadName* = 1;</code></pre></dd>
+<dt id="0-NoFile"><a href="#0-NoFile">NoFile</a><span class="line">Line 5</span></dt><dd><pre><code>CONST NoFile* = 2;</code></pre></dd>
+<dt id="0-BadKey"><a href="#0-BadKey">BadKey</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadKey* = 3;</code></pre></dd>
+<dt id="0-BadVersion"><a href="#0-BadVersion">BadVersion</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadVersion* = 4;</code></pre></dd>
+<dt id="0-BadObject"><a href="#0-BadObject">BadObject</a><span class="line">Line 6</span></dt><dd><pre><code>CONST BadObject* = 5;</code></pre></dd>
+<dt id="0-ImportCycle"><a href="#0-ImportCycle">ImportCycle</a><span class="line">Line 6</span></dt><dd><pre><code>CONST ImportCycle* = 6;</code></pre></dd>
+<dt id="0-NoSpace"><a href="#0-NoSpace">NoSpace</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NoSpace* = 7;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Busy* = 8;</code></pre></dd>
+<dt id="0-Module"><a href="#0-Module">Module</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Module* = ModuleInfo.Module;</code></pre></dd>
+<dt id="0-Command"><a href="#0-Command">Command</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Command* = ModuleInfo.Command;</code></pre></dd>
+<dt id="0-ModuleName"><a href="#0-ModuleName">ModuleName</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE ModuleName* = ModuleInfo.ModuleName;</code></pre></dd>
+<dt id="0-ModDesc"><a href="#0-ModDesc">ModDesc</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE ModDesc* = ModuleInfo.ModDesc;</code></pre></dd>
+<dt id="0-root"><a href="#0-root">root</a><span class="line">Line 16</span></dt><dd><pre><code>VAR root*: Module;</code></pre></dd>
+<dt id="0-AllocPtr"><a href="#0-AllocPtr">AllocPtr, res</a><span class="line">Line 17</span></dt><dd><pre><code>VAR AllocPtr*, res*: INTEGER;</code></pre></dd>
+<dt id="0-importing"><a href="#0-importing">importing, imported</a><span class="line">Line 18</span></dt><dd><pre><code>VAR importing*, imported*: ModuleName;</code></pre></dd>
+<dt id="0-Find"><a href="#0-Find">Find</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE Find*(name: ARRAY OF CHAR): Module;</code></pre></dd>
+<dt id="0-NextCommand"><a href="#0-NextCommand">NextCommand</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE NextCommand*(m: Module; VAR pos: INTEGER; VAR name: ModuleName): Command;</code></pre></dd>
+<dt id="0-FindCommand"><a href="#0-FindCommand">FindCommand</a><span class="line">Line 32</span></dt><dd><pre><code>PROCEDURE FindCommand*(m: Module; wanted: ModuleName): Command;</code></pre></dd>
+<dt id="0-Load"><a href="#0-Load">Load</a><span class="line">Line 290</span></dt><dd><pre><code>PROCEDURE Load*(name: ARRAY OF CHAR; VAR newmod: Module);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

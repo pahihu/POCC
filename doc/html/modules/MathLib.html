@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MathLib · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>MathLib</h1>
+<p>Guide: <a href="../guides/Math.html">REAL math</a></p>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/MathLib.Mod">Lib/CortexM/MathLib.Mod</a></p>
+<p>Imports: <a href="MathConst.html">MathConst</a></p>
+<dl class="exports">
+<dt id="0-pi"><a href="#0-pi">pi</a><span class="line">Line 5</span></dt><dd><pre><code>CONST pi*        = MathConst.pi;</code></pre></dd>
+<dt id="0-twoDivPi"><a href="#0-twoDivPi">twoDivPi</a><span class="line">Line 6</span></dt><dd><pre><code>CONST twoDivPi*  = MathConst.twoDivPi;</code></pre></dd>
+<dt id="0-fourDivPi"><a href="#0-fourDivPi">fourDivPi</a><span class="line">Line 7</span></dt><dd><pre><code>CONST fourDivPi* = MathConst.fourDivPi;</code></pre></dd>
+<dt id="0-piDivTwo"><a href="#0-piDivTwo">piDivTwo</a><span class="line">Line 8</span></dt><dd><pre><code>CONST piDivTwo*  = MathConst.piDivTwo;</code></pre></dd>
+<dt id="0-piDivFour"><a href="#0-piDivFour">piDivFour</a><span class="line">Line 9</span></dt><dd><pre><code>CONST piDivFour* = MathConst.piDivFour;</code></pre></dd>
+<dt id="0-ln2"><a href="#0-ln2">ln2</a><span class="line">Line 10</span></dt><dd><pre><code>CONST ln2*       = MathConst.ln2;</code></pre></dd>
+<dt id="0-e"><a href="#0-e">e</a><span class="line">Line 11</span></dt><dd><pre><code>CONST e*         = MathConst.e;</code></pre></dd>
+<dt id="0-Sqrt"><a href="#0-Sqrt">Sqrt</a><span class="line">Line 13</span></dt><dd><pre><code>PROCEDURE Sqrt* [&quot;sqrtf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="0-Ln"><a href="#0-Ln">Ln</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Ln* [&quot;logf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="0-Exp"><a href="#0-Exp">Exp</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE Exp* [&quot;expf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="0-Sin"><a href="#0-Sin">Sin</a><span class="line">Line 19</span></dt><dd><pre><code>PROCEDURE Sin* [&quot;sinf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="0-Cos"><a href="#0-Cos">Cos</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Cos* [&quot;cosf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="0-ArcTan"><a href="#0-ArcTan">ArcTan</a><span class="line">Line 23</span></dt><dd><pre><code>PROCEDURE ArcTan* [&quot;atanf&quot;] (x: REAL): REAL;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/MathLib.Mod">Lib/Host/MathLib.Mod</a></p>
+<dl class="exports">
+<dt id="1-pi"><a href="#1-pi">pi</a><span class="line">Line 5</span></dt><dd><pre><code>CONST pi*        = 3.1415927410125732421875;</code></pre></dd>
+<dt id="1-twoDivPi"><a href="#1-twoDivPi">twoDivPi</a><span class="line">Line 6</span></dt><dd><pre><code>CONST twoDivPi*  = 0.636619746685028076171875;</code></pre></dd>
+<dt id="1-fourDivPi"><a href="#1-fourDivPi">fourDivPi</a><span class="line">Line 7</span></dt><dd><pre><code>CONST fourDivPi* = 1.27323949337005615234375;</code></pre></dd>
+<dt id="1-piDivTwo"><a href="#1-piDivTwo">piDivTwo</a><span class="line">Line 8</span></dt><dd><pre><code>CONST piDivTwo*  = 1.57079637050628662109375;</code></pre></dd>
+<dt id="1-piDivFour"><a href="#1-piDivFour">piDivFour</a><span class="line">Line 9</span></dt><dd><pre><code>CONST piDivFour* = 0.785398185253143310546875;</code></pre></dd>
+<dt id="1-ln2"><a href="#1-ln2">ln2</a><span class="line">Line 10</span></dt><dd><pre><code>CONST ln2*       = 0.693147182464599609375;</code></pre></dd>
+<dt id="1-e"><a href="#1-e">e</a><span class="line">Line 11</span></dt><dd><pre><code>CONST e*         = 2.71828174591064453125;</code></pre></dd>
+<dt id="1-Sqrt"><a href="#1-Sqrt">Sqrt</a><span class="line">Line 13</span></dt><dd><pre><code>PROCEDURE Sqrt* [&quot;comstime_host_sqrtf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="1-Ln"><a href="#1-Ln">Ln</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Ln* [&quot;comstime_host_logf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="1-Exp"><a href="#1-Exp">Exp</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE Exp* [&quot;comstime_host_expf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="1-Sin"><a href="#1-Sin">Sin</a><span class="line">Line 19</span></dt><dd><pre><code>PROCEDURE Sin* [&quot;comstime_host_sinf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="1-Cos"><a href="#1-Cos">Cos</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Cos* [&quot;comstime_host_cosf&quot;] (x: REAL): REAL;</code></pre></dd>
+<dt id="1-ArcTan"><a href="#1-ArcTan">ArcTan</a><span class="line">Line 23</span></dt><dd><pre><code>PROCEDURE ArcTan* [&quot;comstime_host_atanf&quot;] (x: REAL): REAL;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

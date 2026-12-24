@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MathCore · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>MathCore</h1>
+<p>Guide: <a href="../guides/Math.html">REAL math</a></p>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/MathCore.Mod">Lib/CortexM/MathCore.Mod</a></p>
+<dl class="exports">
+<dt id="0-sqrt"><a href="#0-sqrt">sqrt</a><span class="line">Line 2</span></dt><dd><pre><code>PROCEDURE sqrt* [&quot;sqrtf&quot;](x: REAL): REAL;</code></pre></dd>
+<dt id="0-ln"><a href="#0-ln">ln</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE ln* [&quot;logf&quot;](x: REAL): REAL;</code></pre></dd>
+<dt id="0-exp"><a href="#0-exp">exp</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE exp* [&quot;expf&quot;](x: REAL): REAL;</code></pre></dd>
+<dt id="0-sin"><a href="#0-sin">sin</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE sin* [&quot;sinf&quot;](x: REAL): REAL;</code></pre></dd>
+<dt id="0-cos"><a href="#0-cos">cos</a><span class="line">Line 6</span></dt><dd><pre><code>PROCEDURE cos* [&quot;cosf&quot;](x: REAL): REAL;</code></pre></dd>
+<dt id="0-arctan"><a href="#0-arctan">arctan</a><span class="line">Line 7</span></dt><dd><pre><code>PROCEDURE arctan* [&quot;atanf&quot;](x: REAL): REAL;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/MathCore.Mod">Lib/Host/MathCore.Mod</a></p>
+<p>Imports: <a href="Machine.html">Machine</a>, <a href="MathLib.html">MathLib</a>, <a href="MathLibL.html">MathLibL</a></p>
+<dl class="exports">
+<dt id="1-sqrt"><a href="#1-sqrt">sqrt</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE sqrt*(x: REAL): REAL;</code></pre></dd>
+<dt id="1-ln"><a href="#1-ln">ln</a><span class="line">Line 10</span></dt><dd><pre><code>PROCEDURE ln*(x: REAL): REAL;</code></pre></dd>
+<dt id="1-exp"><a href="#1-exp">exp</a><span class="line">Line 16</span></dt><dd><pre><code>PROCEDURE exp*(x: REAL): REAL;</code></pre></dd>
+<dt id="1-sin"><a href="#1-sin">sin</a><span class="line">Line 22</span></dt><dd><pre><code>PROCEDURE sin*(x: REAL): REAL;</code></pre></dd>
+<dt id="1-cos"><a href="#1-cos">cos</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE cos*(x: REAL): REAL;</code></pre></dd>
+<dt id="1-arctan"><a href="#1-arctan">arctan</a><span class="line">Line 34</span></dt><dd><pre><code>PROCEDURE arctan*(x: REAL): REAL;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/MathCore.Mod">Lib/RISC5/MathCore.Mod</a></p>
+<p>Imports: <a href="MathConst.html">MathConst</a></p>
+<dl class="exports">
+<dt id="2-sqrt"><a href="#2-sqrt">sqrt</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE sqrt*(x: REAL): REAL;</code></pre></dd>
+<dt id="2-exp"><a href="#2-exp">exp</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE exp*(x: REAL): REAL;</code></pre></dd>
+<dt id="2-ln"><a href="#2-ln">ln</a><span class="line">Line 40</span></dt><dd><pre><code>PROCEDURE ln*(x: REAL): REAL;</code></pre></dd>
+<dt id="2-sin"><a href="#2-sin">sin</a><span class="line">Line 91</span></dt><dd><pre><code>PROCEDURE sin*(x: REAL): REAL;</code></pre></dd>
+<dt id="2-cos"><a href="#2-cos">cos</a><span class="line">Line 95</span></dt><dd><pre><code>PROCEDURE cos*(x: REAL): REAL;</code></pre></dd>
+<dt id="2-arctan"><a href="#2-arctan">arctan</a><span class="line">Line 99</span></dt><dd><pre><code>PROCEDURE arctan*(x: REAL): REAL;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

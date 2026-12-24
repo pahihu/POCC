@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timers · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Timers</h1>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/Timers.Mod">Lib/CortexM/Timers.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-TickHandler"><a href="#0-TickHandler">TickHandler</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE TickHandler* = PROCEDURE;</code></pre></dd>
+<dt id="0-SetTickHandler"><a href="#0-SetTickHandler">SetTickHandler</a><span class="line">Line 10</span></dt><dd><pre><code>PROCEDURE SetTickHandler*(handler: TickHandler);</code></pre></dd>
+<dt id="0-Time"><a href="#0-Time">Time</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE Time*(): INTEGER;</code></pre></dd>
+<dt id="0-UTime"><a href="#0-UTime">UTime</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE UTime*(): INTEGER;</code></pre></dd>
+<dt id="0-MSecDelay"><a href="#0-MSecDelay">MSecDelay</a><span class="line">Line 31</span></dt><dd><pre><code>PROCEDURE MSecDelay*(ms: INTEGER);</code></pre></dd>
+<dt id="0-USecDelay"><a href="#0-USecDelay">USecDelay</a><span class="line">Line 36</span></dt><dd><pre><code>PROCEDURE USecDelay*(us: INTEGER);</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/Timers.Mod">Lib/Host/Timers.Mod</a></p>
+<dl class="exports">
+<dt id="1-Time"><a href="#1-Time">Time</a><span class="line">Line 2</span></dt><dd><pre><code>PROCEDURE Time* [&quot;host_time&quot;](): INTEGER;</code></pre></dd>
+<dt id="1-UTime"><a href="#1-UTime">UTime</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE UTime* [&quot;host_utime&quot;](): INTEGER;</code></pre></dd>
+<dt id="1-MSecDelay"><a href="#1-MSecDelay">MSecDelay</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE MSecDelay*(ms: INTEGER);</code></pre></dd>
+<dt id="1-USecDelay"><a href="#1-USecDelay">USecDelay</a><span class="line">Line 8</span></dt><dd><pre><code>PROCEDURE USecDelay*(us: INTEGER);</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/Timers.Mod">Lib/RISC5/Timers.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="2-Time"><a href="#2-Time">Time</a><span class="line">Line 7</span></dt><dd><pre><code>PROCEDURE* Time*(): INTEGER;</code></pre></dd>
+<dt id="2-UTime"><a href="#2-UTime">UTime</a><span class="line">Line 14</span></dt><dd><pre><code>PROCEDURE* UTime*(): INTEGER;</code></pre></dd>
+<dt id="2-MSecDelay"><a href="#2-MSecDelay">MSecDelay</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE MSecDelay*(ms: INTEGER);</code></pre></dd>
+<dt id="2-USecDelay"><a href="#2-USecDelay">USecDelay</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE* USecDelay*(us: INTEGER);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

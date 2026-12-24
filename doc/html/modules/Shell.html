@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shell · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Shell</h1>
+<p>Guide: <a href="../guides/Modules.html">Dynamic RISC5 modules</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Shell.Mod">Lib/Shell.Mod</a></p>
+<p>Imports: <a href="Input.html">Input</a>, <a href="Out.html">Out</a>, <a href="ModuleInfo.html">ModuleInfo</a></p>
+<dl class="exports">
+<dt id="0-Loader"><a href="#0-Loader">Loader</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Loader* = PROCEDURE(name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Parameters"><a href="#0-Parameters">Parameters</a><span class="line">Line 5</span></dt><dd><pre><code>TYPE Parameters* = PROCEDURE(text: ARRAY OF CHAR; pos: INTEGER);</code></pre></dd>
+<dt id="0-SetLoader"><a href="#0-SetLoader">SetLoader</a><span class="line">Line 13</span></dt><dd><pre><code>PROCEDURE SetLoader*(proc: Loader);</code></pre></dd>
+<dt id="0-GetArgument"><a href="#0-GetArgument">GetArgument</a><span class="line">Line 25</span></dt><dd><pre><code>PROCEDURE GetArgument*(VAR value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ShowModules"><a href="#0-ShowModules">ShowModules</a><span class="line">Line 52</span></dt><dd><pre><code>PROCEDURE ShowModules*;</code></pre></dd>
+<dt id="0-ShowCommands"><a href="#0-ShowCommands">ShowCommands</a><span class="line">Line 77</span></dt><dd><pre><code>PROCEDURE ShowCommands*;</code></pre></dd>
+<dt id="0-Load"><a href="#0-Load">Load</a><span class="line">Line 95</span></dt><dd><pre><code>PROCEDURE Load*;</code></pre></dd>
+<dt id="0-ExecuteLineAs"><a href="#0-ExecuteLineAs">ExecuteLineAs</a><span class="line">Line 154</span></dt><dd><pre><code>PROCEDURE ExecuteLineAs*(text, home: ARRAY OF CHAR; parameters: Parameters);</code></pre></dd>
+<dt id="0-ExecuteLine"><a href="#0-ExecuteLine">ExecuteLine</a><span class="line">Line 168</span></dt><dd><pre><code>PROCEDURE ExecuteLine*(text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-RunAs"><a href="#0-RunAs">RunAs</a><span class="line">Line 186</span></dt><dd><pre><code>PROCEDURE RunAs*(home: ARRAY OF CHAR; parameters: Parameters);</code></pre></dd>
+<dt id="0-RunWithArguments"><a href="#0-RunWithArguments">RunWithArguments</a><span class="line">Line 193</span></dt><dd><pre><code>PROCEDURE RunWithArguments*(home: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 197</span></dt><dd><pre><code>PROCEDURE Run*;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

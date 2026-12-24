@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Machine</h1>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Machine.Mod">Lib/Machine.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-WordSize"><a href="#0-WordSize">WordSize</a><span class="line">Line 5</span></dt><dd><pre><code>CONST WordSize* = SYSTEM.SIZE(INTEGER);</code></pre></dd>
+<dt id="0-BitsPerWord"><a href="#0-BitsPerWord">BitsPerWord</a><span class="line">Line 6</span></dt><dd><pre><code>CONST BitsPerWord* = 8 * WordSize;</code></pre></dd>
+<dt id="0-MSB"><a href="#0-MSB">MSB</a><span class="line">Line 7</span></dt><dd><pre><code>CONST MSB* = BitsPerWord - 1;</code></pre></dd>
+<dt id="0-MostNeg"><a href="#0-MostNeg">MostNeg</a><span class="line">Line 8</span></dt><dd><pre><code>CONST MostNeg* = LSL(1, BitsPerWord - 1);</code></pre></dd>
+<dt id="0-MostPos"><a href="#0-MostPos">MostPos</a><span class="line">Line 9</span></dt><dd><pre><code>CONST MostPos* = -(MostNeg + 1);</code></pre></dd>
+<dt id="0-RecordOverhead"><a href="#0-RecordOverhead">RecordOverhead</a><span class="line">Line 10</span></dt><dd><pre><code>CONST RecordOverhead* = 8;</code></pre></dd>
+<dt id="0-RealSize"><a href="#0-RealSize">RealSize</a><span class="line">Line 12</span></dt><dd><pre><code>CONST RealSize* = SYSTEM.SIZE(REAL);</code></pre></dd>
+<dt id="0-RealFractionBits"><a href="#0-RealFractionBits">RealFractionBits</a><span class="line">Line 14</span></dt><dd><pre><code>CONST RealFractionBits* = 23 + 29 * DoubleReal;</code></pre></dd>
+<dt id="0-RealFractionBase"><a href="#0-RealFractionBase">RealFractionBase</a><span class="line">Line 16</span></dt><dd><pre><code>CONST RealFractionBase* = LSL(1, RealFractionBits);</code></pre></dd>
+<dt id="0-RealSpecialExponent"><a href="#0-RealSpecialExponent">RealSpecialExponent</a><span class="line">Line 17</span></dt><dd><pre><code>CONST RealSpecialExponent* = LSL(1, RealExponentBits) - 1;</code></pre></dd>
+<dt id="0-RealExponentBias"><a href="#0-RealExponentBias">RealExponentBias</a><span class="line">Line 18</span></dt><dd><pre><code>CONST RealExponentBias* = RealSpecialExponent DIV 2;</code></pre></dd>
+<dt id="0-RealMaxPlaces"><a href="#0-RealMaxPlaces">RealMaxPlaces</a><span class="line">Line 19</span></dt><dd><pre><code>CONST RealMaxPlaces* = RealExponentBias + RealFractionBits - 1;</code></pre></dd>
+<dt id="0-RealDecimalDigits"><a href="#0-RealDecimalDigits">RealDecimalDigits</a><span class="line">Line 21</span></dt><dd><pre><code>CONST RealDecimalDigits* = 113 + 655 * DoubleReal;</code></pre></dd>
+<dt id="0-RealTextSize"><a href="#0-RealTextSize">RealTextSize</a><span class="line">Line 23</span></dt><dd><pre><code>CONST RealTextSize* = 3 + RealMaxIntegerDigits + RealMaxPlaces;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MQTT client on RISC5 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/MQTT.html">MQTT</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#api">API</a></li></ul></details><article><h1 id="mqtt-client-on-risc5">MQTT client on RISC5</h1>
+<p><code>make mqtt-client</code> builds <code>MQTTDevice.bin</code>. In
+the example, set the broker address in <code>MQTTDevice.Mod</code>,
+choose a unique client ID, and set the Wi-Fi credentials if the ESP8266
+is not already associated. The example subscribes to
+<code>risc5/demo</code>, publishes <code>hello</code> to it and prints
+incoming messages to UART. The example starts with port 1883 and
+<code>QoS = 0</code>. Set <code>QoS</code> to 1 or 2 to exercise the
+corresponding acknowledgments.</p>
+<p><code>MQTT.Mod</code> uses MQTT 3.1.1 over plain TCP. It supports one
+Clean Session connection, optional username and password, QoS 0, 1 and 2
+for publishing and subscribing, retained messages, unsubscribe, and
+keepalive. TCP carries both credentials and application data in
+plaintext. Every buffer is statically allocated. Payloads can contain up
+to 1,024 arbitrary bytes. Topic names and filters can contain up to 127
+bytes of UTF-8. A filter can use the MQTT <code>+</code> and
+<code>#</code> wildcards.</p>
+<h2 id="api">API</h2>
+<p>Call the client from a COberon task after <code>TCPNet.Init</code>
+and optionally <code>TCPNet.Join</code>. Operations return one of the
+exported <code>MQTT</code> status codes.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Operation</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Connect(host, port, clientId, user, password, keepAlive, timeout)</code></td>
+<td>Open TCP and wait for CONNACK. Use empty credential strings for
+anonymous access. Keepalive is in seconds. Zero disables it.</td>
+</tr>
+<tr class="even">
+<td><code>SetHandler(handler)</code></td>
+<td>Register a callback, or pass NIL to discard incoming
+publications.</td>
+</tr>
+<tr class="odd">
+<td><code>Subscribe(filter, timeout)</code></td>
+<td>Subscribe at QoS 0 and wait for SUBACK. Retained messages can reach
+the handler first.</td>
+</tr>
+<tr class="even">
+<td><code>SubscribeQoS(filter, qos, timeout)</code></td>
+<td>Request QoS 0, 1 or 2 and wait for SUBACK. A lower granted QoS is
+accepted.</td>
+</tr>
+<tr class="odd">
+<td><code>Unsubscribe(filter, timeout)</code></td>
+<td>Remove a subscription and wait for UNSUBACK.</td>
+</tr>
+<tr class="even">
+<td><code>Publish(topic, data, length, retain, timeout)</code></td>
+<td>Send a QoS 0 publication. Success means TCPNet accepted the
+send.</td>
+</tr>
+<tr class="odd">
+<td><code>PublishQoS(topic, data, length, retain, qos, timeout)</code></td>
+<td>Send at the requested QoS. For QoS 1 wait for PUBACK, and for QoS 2
+complete the PUBREC, PUBREL, PUBCOMP exchange.</td>
+</tr>
+<tr class="even">
+<td><code>Poll(timeout)</code></td>
+<td>Process one incoming packet and service keepalive. Zero checks
+current input and can send a due heartbeat or an acknowledgment.</td>
+</tr>
+<tr class="odd">
+<td><code>Disconnect(timeout)</code></td>
+<td>Send DISCONNECT when connected and release the TCP connection.</td>
+</tr>
+</tbody>
+</table>
+<p>Operation timeouts are in milliseconds. Call <code>Poll</code>
+regularly when connected, including when there is no expected inbound
+traffic. For short cycles, <code>Poll(1000)</code> is a reasonable
+starting point with a 30-second keepalive. <code>Poll</code> can return
+<code>MQTT.Timeout</code> with <code>MQTT.connected</code> still true. A
+keepalive failure closes the connection. Reconnect and resubscribe
+explicitly after a disconnect. A publish handshake timeout closes the
+connection. The broker may already have accepted the message. Clean
+sessions discard in-flight state on disconnect, and the application
+controls any retry.</p>
+<p>Only one outgoing publish can be in flight. During an acknowledgment
+wait the client can receive and acknowledge broker publications. QoS 1
+can deliver duplicate messages to the handler. For QoS 2, the handler
+runs on the first PUBLISH and the client tracks that packet ID until it
+answers PUBREL. This reuses the existing payload buffer and suppresses
+repeat delivery for that ID during the exchange. Up to
+<code>MaxIncomingQoS2</code> (four) incoming QoS 2 exchanges can be open
+at once. A fifth in-flight PUBLISH closes the connection with
+<code>TooLarge</code>.</p>
+<p>A callback receives an open topic array, an open byte array, the
+number of valid payload bytes, and the retained flag. Copy data needed
+after it returns. It runs synchronously inside the active MQTT call.
+Save any work for later if it requires another MQTT operation.</p>
+<p>On <code>MQTT.Refused</code>, <code>MQTT.brokerCode</code> gives the
+CONNACK code. For transport diagnostics, <code>MQTT.netResult</code>
+contains the underlying TCPNet status. The MQTT client uses TCPNet's one
+optional larger receive ring until disconnect.</p>
+<p><code>make test-mqtt-client</code> runs the client against a loopback
+MQTT wire fixture through ORTool0. It covers fragmented packets, binary
+payloads, rejected operations, heartbeat timeouts and reconnects. It
+checks QoS 1 and QoS 2 in both directions, interleaved acknowledgments,
+duplicate QoS 2 packets, packet ID reuse, and exhausted receive
+slots.</p>
+<ul>
+<li><a
+href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html">OASIS
+MQTT 3.1.1 specification</a></li>
+</ul>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModuleInfo · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>ModuleInfo</h1>
+<p>Guide: <a href="../guides/Modules.html">Dynamic RISC5 modules</a></p>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/ModuleInfo.Mod">Lib/CortexM/ModuleInfo.Mod</a></p>
+<dl class="exports">
+<dt id="0-Module"><a href="#0-Module">Module</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Module* = POINTER TO ModDesc;</code></pre></dd>
+<dt id="0-Command"><a href="#0-Command">Command</a><span class="line">Line 5</span></dt><dd><pre><code>TYPE Command* = PROCEDURE;</code></pre></dd>
+<dt id="0-ModuleName"><a href="#0-ModuleName">ModuleName</a><span class="line">Line 6</span></dt><dd><pre><code>TYPE ModuleName* = ARRAY 32 OF CHAR;</code></pre></dd>
+<dt id="0-ModDesc"><a href="#0-ModDesc">ModDesc</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE ModDesc* = RECORD
+      name*: ModuleName;
+      next*: Module;
+      cmd*, ent*: INTEGER
+    END;</code></pre></dd>
+<dt id="0-root"><a href="#0-root">root</a><span class="line">Line 12</span></dt><dd><pre><code>VAR root*: Module;</code></pre></dd>
+<dt id="0-Publish"><a href="#0-Publish">Publish</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE Publish*(m: Module);</code></pre></dd>
+<dt id="0-Find"><a href="#0-Find">Find</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Find*(name: ARRAY OF CHAR): Module;</code></pre></dd>
+<dt id="0-NextCommand"><a href="#0-NextCommand">NextCommand</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE NextCommand*(m: Module; VAR pos: INTEGER; VAR name: ModuleName): Command;</code></pre></dd>
+<dt id="0-FindCommand"><a href="#0-FindCommand">FindCommand</a><span class="line">Line 38</span></dt><dd><pre><code>PROCEDURE FindCommand*(m: Module; wanted: ModuleName): Command;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/ModuleInfo.Mod">Lib/Host/ModuleInfo.Mod</a></p>
+<dl class="exports">
+<dt id="1-Module"><a href="#1-Module">Module</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Module* = POINTER TO ModDesc;</code></pre></dd>
+<dt id="1-Command"><a href="#1-Command">Command</a><span class="line">Line 5</span></dt><dd><pre><code>TYPE Command* = PROCEDURE;</code></pre></dd>
+<dt id="1-ModuleName"><a href="#1-ModuleName">ModuleName</a><span class="line">Line 6</span></dt><dd><pre><code>TYPE ModuleName* = ARRAY 32 OF CHAR;</code></pre></dd>
+<dt id="1-ModDesc"><a href="#1-ModDesc">ModDesc</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE ModDesc* = RECORD
+      name*: ModuleName;
+      next*: Module;
+      cmd*, ent*: INTEGER
+    END;</code></pre></dd>
+<dt id="1-root"><a href="#1-root">root</a><span class="line">Line 12</span></dt><dd><pre><code>VAR root*: Module;</code></pre></dd>
+<dt id="1-Publish"><a href="#1-Publish">Publish</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE Publish*(m: Module);</code></pre></dd>
+<dt id="1-Find"><a href="#1-Find">Find</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Find*(name: ARRAY OF CHAR): Module;</code></pre></dd>
+<dt id="1-NextCommand"><a href="#1-NextCommand">NextCommand</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE NextCommand*(m: Module; VAR pos: INTEGER; VAR name: ModuleName): Command;</code></pre></dd>
+<dt id="1-FindCommand"><a href="#1-FindCommand">FindCommand</a><span class="line">Line 38</span></dt><dd><pre><code>PROCEDURE FindCommand*(m: Module; wanted: ModuleName): Command;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/ModuleInfo.Mod">Lib/RISC5/ModuleInfo.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="2-Module"><a href="#2-Module">Module</a><span class="line">Line 5</span></dt><dd><pre><code>TYPE Module* = POINTER TO ModDesc;</code></pre></dd>
+<dt id="2-Command"><a href="#2-Command">Command</a><span class="line">Line 6</span></dt><dd><pre><code>TYPE Command* = PROCEDURE;</code></pre></dd>
+<dt id="2-ModuleName"><a href="#2-ModuleName">ModuleName</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE ModuleName* = ARRAY 32 OF CHAR;</code></pre></dd>
+<dt id="2-ModDesc"><a href="#2-ModDesc">ModDesc</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE ModDesc* = RECORD
+      name*: ModuleName;
+      next*: Module;
+      key*, num*, size*, refcnt*: INTEGER;
+      data*, code*, imp*, cmd*, ent*, ptr*, unused*: INTEGER (*addresses*)
+    END;</code></pre></dd>
+<dt id="2-root"><a href="#2-root">root</a><span class="line">Line 16</span></dt><dd><pre><code>VAR root*: Module;</code></pre></dd>
+<dt id="2-Publish"><a href="#2-Publish">Publish</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE Publish*(m: Module);</code></pre></dd>
+<dt id="2-Find"><a href="#2-Find">Find</a><span class="line">Line 22</span></dt><dd><pre><code>PROCEDURE Find*(name: ARRAY OF CHAR): Module;</code></pre></dd>
+<dt id="2-NextCommand"><a href="#2-NextCommand">NextCommand</a><span class="line">Line 30</span></dt><dd><pre><code>PROCEDURE NextCommand*(m: Module; VAR pos: INTEGER;
+                        VAR name: ModuleName): Command;</code></pre></dd>
+<dt id="2-FindCommand"><a href="#2-FindCommand">FindCommand</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE FindCommand*(m: Module; wanted: ModuleName): Command;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

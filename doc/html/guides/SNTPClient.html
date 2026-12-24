@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SNTP client over ESP-AT · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/SNTPClient.html">SNTPClient</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#build-and-run">Build and run</a></li><li><a href="#api">API</a></li></ul></details><article><h1 id="sntp-client-over-esp-at">SNTP client over ESP-AT</h1>
+<p>SNTPClient is an optional, heap-free SNTP client for ComsTime. It
+sends one NTPv4 unicast request and accepts a matching version 3 or 4
+server reply. Use a trusted IPv4 time server. The exchange is
+unauthenticated, and the clock is set at whole-second precision using
+the server transmit timestamp. The client performs no delay correction,
+polling, or automatic retries.</p>
+<h2 id="build-and-run">Build and run</h2>
+<p>Set <code>Host</code> in <code>SNTPDevice.Mod</code> to the server's
+dotted-decimal IPv4 address. The default remote port is 123. Set
+<code>LocalPort</code> to a free client UDP port. Set <code>SSID</code>
+and <code>WiFiPassword</code> if the ESP8266 needs to join Wi-Fi at
+startup. The example binds the UDP endpoint, synchronizes the clock
+once, and prints UTC on the console UART.</p>
+<pre class="sh"><code>make sntp-device
+ORTool0 Execute SNTPDevice.bin/i
+make test-sntp</code></pre>
+<p>The recorded Oberon07-tools revision includes ORTool0 UDP support.
+For a local simulator test, use <code>127.0.0.1</code> and the UDP port
+of a host NTP server or run <code>make test-sntp</code>, which starts a
+loopback responder on a free port.</p>
+<h2 id="api">API</h2>
+<p>Call from a COberon task after <code>UDPNet.Init</code>, optional
+<code>UDPNet.Join</code>, and <code>UDPNet.Bind</code>. Reserve the
+UDPNet endpoint for the client during the call, since it consumes queued
+datagrams while waiting for the reply. The caller controls when to close
+or reuse that endpoint. The timeout is in milliseconds (1–30,000) and
+covers send and receive.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Operation</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Query(host, port, timeout, VAR unixSeconds)</code></td>
+<td>Returns the server's UTC time as signed 32-bit Unix seconds on
+success. The output and local clock are preserved on failure.</td>
+</tr>
+<tr class="even">
+<td><code>Sync(host, port, timeout)</code></td>
+<td>Queries the server and sets the DateTime epoch to Unix and
+WatchDog.Seconds to the returned time on success. It preserves the
+watchdog's millisecond phase.</td>
+</tr>
+<tr class="odd">
+<td><code>ServerPort</code>, <code>DefaultTimeout</code></td>
+<td>Defaults of 123 and 5,000 ms.</td>
+</tr>
+<tr class="even">
+<td><code>networkResult</code></td>
+<td>UDPNet status for a call that returns <code>Network</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The reply must match the request's address, port and eight-byte
+transmit token. Malformed or unsynchronized replies are discarded. A
+matching stratum-zero reply returns <code>KissOfDeath</code>. Other
+results are <code>OK</code>, <code>Invalid</code>, <code>Busy</code>,
+<code>TimedOut</code>, <code>Network</code> and
+<code>OutOfRange</code>.</p>
+<p>Unix seconds cover 1970-01-01T00:00:00Z through 2038-01-19T03:14:07Z.
+The decoder handles the February 2036 NTP era rollover within that
+window. If the application previously used <code>RTC.SetEpoch</code> or
+another custom epoch, <code>Sync</code> changes the interpretation of
+offsets previously stored under that epoch. Use <code>Query</code> to
+read server time without changing the clock.</p>
+</article></main>
+</body>
+</html>

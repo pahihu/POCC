@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dBase III Plus tables · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/DBF.html">DBF</a>, <a href="../modules/DBFExportCSV.html">DBFExportCSV</a>, <a href="../modules/DBFExportIO.html">DBFExportIO</a>, <a href="../modules/DBFExportJSON.html">DBFExportJSON</a>, <a href="../modules/DBFImportCSV.html">DBFImportCSV</a>, <a href="../modules/DBFImportJSON.html">DBFImportJSON</a>, <a href="../modules/DBFText.html">DBFText</a>, <a href="../modules/DBFTypes.html">DBFTypes</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#definition-and-indices">Definition and indices</a></li><li><a href="#lifecycle-and-record-buffer">Lifecycle and record buffer</a></li><li><a href="#csv-export">CSV export</a></li><li><a href="#csv-import">CSV import</a></li><li><a href="#json-export">JSON export</a></li><li><a href="#json-import">JSON import</a></li><li><a href="#value-representation">Value representation</a></li><li><a href="#persistent-index">Persistent index</a></li><li><a href="#results-and-limitations">Results and limitations</a></li><li><a href="#toolchain-checkout">Toolchain checkout</a></li><li><a href="#status-command-api-migration">Status-command API migration</a></li><li><a href="#shared-array-filling">Shared array filling</a></li></ul></details><article><h1 id="dbase-iii-plus-tables">dBase III Plus tables</h1>
+<p>DBF.Mod layers standard DBF/DBT file contents on FlatDir/FlatFiles.
+It supports only C, N, L, D and M fields (DBF versions 03H and 83H),
+with an optional DBFIndex extension and no heap allocations in DBF
+itself. Each caller owns a fixed Table record, approximately 7.6 KB on
+RISC5. Table embeds its FlatDir.File records; no file-handle heap
+allocation is needed.</p>
+<p>Build with <code>make filesystem</code>; run <code>make test</code>
+for the scheduler, filesystem, DBF and independent-format fixture tests.
+<code>python3 orp/tests/check_dbf.py</code> additionally checks the
+emitted DBF/DBT bytes using the independent <code>dbfread</code> Python
+package (<code>python3 -m pip install dbfread</code>). The Python
+package is optional and is not needed on the target.</p>
+<h2 id="definition-and-indices">Definition and indices</h2>
+<p>Declare an ARRAY OF DBF.Field, in the desired on-disk field order.
+Each Field has <code>name: ARRAY 11 OF CHAR</code>,
+<code>type: CHAR</code>, <code>length: INTEGER</code>, and
+<code>precision: INTEGER</code>. Names contain 1–10 ASCII letters,
+digits or underscores, start with a letter or underscore, and are unique
+ignoring ASCII case. Create copies and uppercases the definition.
+Non-numeric precision must be zero. Entries in an open table's
+<code>fields</code> array are 16-byte <code>DBF.FieldDesc</code>
+records. Their lengths and precisions are stored as <code>BYTE</code>
+after validation.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Type</th>
+<th>Length</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C</td>
+<td>1–254</td>
+<td>ReadString / WriteString, ARRAY OF CHAR</td>
+</tr>
+<tr class="even">
+<td>N, precision = 0</td>
+<td>1–20</td>
+<td>ReadInteger / WriteInteger, signed 32-bit INTEGER</td>
+</tr>
+<tr class="odd">
+<td>N, precision &gt; 0</td>
+<td>3–20</td>
+<td>ReadReal / WriteReal, RISC5 REAL</td>
+</tr>
+<tr class="even">
+<td>L</td>
+<td>1</td>
+<td>ReadBoolean / WriteBoolean, BOOLEAN</td>
+</tr>
+<tr class="odd">
+<td>D</td>
+<td>8</td>
+<td>ReadDate / WriteDate, DateTime.Date</td>
+</tr>
+<tr class="even">
+<td>M</td>
+<td>10</td>
+<td>ReadMemo / WriteMemo, ARRAY OF CHAR</td>
+</tr>
+</tbody>
+</table>
+<p>Fractional N precision is 1–15 and must leave at least two characters
+for a whole digit and decimal point. A negative value additionally needs
+sign space. The module supports up to 128 fields and 4,000 bytes per
+record, including the deletion flag. These are deliberate static buffer
+limits; larger tables are rejected. RISC5 REAL is single precision:
+specifying more decimal places does not increase its approximately 6–7
+significant decimal digits of accuracy. Integer fields preserve the full
+signed 32-bit range when their width permits.</p>
+<p>All field indices are <strong>zero-based</strong>.
+<code>FieldIndex(t, name)</code> scans linearly, ignoring ASCII case,
+and returns -1 with <code>res = NotFound</code> if absent. Definition
+order is preserved. Table metadata (<code>fields</code>,
+<code>fieldCount</code>, <code>recordCount</code>,
+<code>recordSize</code>, <code>recordNo</code>, <code>flags</code>) is
+exported directly for read-only access. Test the current record with
+<code>DBF.LoadedBit IN t.flags</code> and
+<code>DBF.DeletedBit IN t.flags</code>.
+<code>DBF.IndexValidBit IN t.flags</code> tests whether the attached
+index is valid. Use <code>SetDeleted</code> to change the deletion flag.
+Do not copy an active Table or reinitialize it while open.</p>
+<h2 id="lifecycle-and-record-buffer">Lifecycle and record buffer</h2>
+<p>Call <code>Init(t)</code> once before first use; Oberon module
+variables are not assumed to start zeroed.
+<code>Create(t, base, definition)</code> creates <code>base.DBF</code>
+and, when needed, <code>base.DBT</code>. <code>Open(t, base)</code>
+reads the schema from disk. Pass a basename without an extension, at
+most 15 bytes. The flat filesystem is case-sensitive; this API uses
+uppercase <code>.DBF</code> and <code>.DBT</code> suffixes. Rename
+externally supplied files accordingly. Existing files are never
+overwritten by Create.</p>
+<p><code>ReadRecord(t, number)</code> selects a zero-based existing
+record, including deleted records. <code>Blank(t)</code> selects a blank
+append buffer at <code>recordNo = recordCount</code>. Typed writes
+modify that buffer; <code>WriteRecord(t)</code> saves it and appends if
+needed, updates the count and last-update date, and maintains the DBF
+EOF byte. <code>SetDeleted(t, boolean)</code> changes the buffer's
+deletion flag; save with WriteRecord. <code>ClearField(t, index)</code>
+sets a field to spaces.</p>
+<p><code>Sync(t)</code> flushes the shared volume cache;
+<code>Close(t)</code> closes all table/index handles and flushes through
+FlatDir. Neither saves an edited record buffer automatically.
+ReadRecord, Blank and Close discard unsaved buffer edits. Check DBF.res
+after each operation and stop when it is not DBF.OK. Reuse the
+initialized Table after a successful Close. Open and Create reject
+already-open handles. Failed Open releases handles; failed Create
+attempts to remove only files created by that call.</p>
+<pre class="oberon"><code>IMPORT DateTime, DBF;
+VAR table: DBF.Table;
+    definition: ARRAY 2 OF DBF.Field;
+    noteIndex: INTEGER;
+    text: ARRAY 1024 OF CHAR;
+BEGIN
+  DBF.Init(table);
+  definition[0].name := &quot;NAME&quot;; definition[0].type := &quot;C&quot;;
+  definition[0].length := 40; definition[0].precision := 0;
+  definition[1].name := &quot;NOTE&quot;; definition[1].type := &quot;M&quot;;
+  definition[1].length := 10; definition[1].precision := 0;
+  DBF.Create(table, &quot;contacts&quot;, definition); ASSERT(DBF.res = DBF.OK);
+  DBF.Blank(table); ASSERT(DBF.res = DBF.OK);
+  DBF.WriteString(table, 0, &quot;Alice&quot;); ASSERT(DBF.res = DBF.OK);
+  noteIndex := DBF.FieldIndex(table, &quot;note&quot;);
+  DBF.WriteMemo(table, noteIndex, &quot;First contact&quot;); ASSERT(DBF.res = DBF.OK);
+  DBF.WriteRecord(table); ASSERT(DBF.res = DBF.OK);
+  DBF.Close(table); ASSERT(DBF.res = DBF.OK);
+  DBF.Open(table, &quot;contacts&quot;); ASSERT(DBF.res = DBF.OK);
+  DBF.ReadRecord(table, 0); ASSERT(DBF.res = DBF.OK);
+  DBF.ReadMemo(table, noteIndex, text); ASSERT(DBF.res = DBF.OK);
+  DBF.Close(table); ASSERT(DBF.res = DBF.OK)</code></pre>
+<p>Mount/format FlatDrive before opening a table. Set DateTime's epoch
+and WatchDog.Seconds to the intended current time for DBF update dates;
+the default epoch remains Unix time. DBF's one-byte year stores year
+minus 1900 and wraps outside 1900–2155; date field values themselves
+support 0001–9999.</p>
+<h2 id="csv-export">CSV export</h2>
+<p>Build the optional exporter with <code>make dbf-export-csv</code>.
+Pass an open DBF table and an empty, open <code>FlatFiles.File</code> at
+position zero.</p>
+<pre class="oberon"><code>PROCEDURE Export*(VAR csv: FlatFiles.File; VAR t: DBF.Table);</code></pre>
+<p>For example, initialize the output handle with
+<code>FlatDir.Init(csv)</code>, create it with
+<code>FlatDir.Create(csv, "export.csv")</code>, and check
+<code>FlatDrive.res</code> before calling
+<code>DBFExportCSV.Export(csv, t)</code>. Check
+<code>DBFExportCSV.res</code> for <code>DBFExportCSV.OK</code>. Close
+the output with <code>FlatDir.Close(csv)</code> and check
+<code>FlatDrive.res</code> again.</p>
+<p>The first row contains the field names in definition order. Each
+stored record, including a deleted record, contributes one CSV row in
+physical record order. Rows end with CRLF. Fields containing commas,
+double quotes, CR or LF are enclosed in double quotes, with any embedded
+double quote written twice. Multiline fields retain their line
+breaks.</p>
+<p>Character fields keep leading spaces and drop trailing DBF padding.
+Numeric fields use their stored decimal text, including trailing zeroes.
+Dates use YYYYMMDD, logical values use T or F, and blank values give
+empty fields. Memo text is streamed through bounded buffers.</p>
+<p>Export reads stored records through <code>DBF.ReadRecord</code>. Save
+any pending edits first. Both handles stay open, and a nonempty table is
+left on the last record after a successful export. On failure, the
+result contains the DBF read status or an exporter error such as
+<code>IOError</code>. The output may contain a partial export. Use a
+fresh empty file when retrying.</p>
+<h2 id="csv-import">CSV import</h2>
+<p>Build with <code>make dbf-import-csv</code>.</p>
+<pre class="oberon"><code>PROCEDURE Import*(VAR t: DBF.Table; VAR csv: FlatFiles.File);</code></pre>
+<p>Open the existing destination table and the CSV source. Set the
+source position to the start of the CSV header, then call
+<code>DBFImportCSV.Import(t, csv)</code>. Both handles stay open. A
+successful import leaves the CSV position at end of file. The importer
+uses a <code>FlatFileRiders.Rider</code> for buffered reads and updates
+the caller's cursor to the parser's position, including on error. If the
+final seek fails, the caller's cursor stays at the initial position.</p>
+<p>The header must name every destination field exactly once. Matching
+is case-insensitive and the header controls column order. An optional
+UTF-8 BOM is accepted before the header. The importer accepts CRLF, LF
+and CR record endings, quoted commas and line breaks, doubled quotes,
+and a final record without a line ending. Empty cells produce blank DBF
+values. Numeric, date and logical values use the same text formats as
+CSV export.</p>
+<p>The call appends stored rows as active records. Save any pending
+edits in the table buffer before importing. The importer stops at the
+first error. Earlier records remain appended. It checks a complete row
+before writing its memo blocks, then saves it through
+<code>DBF.WriteRecord</code>.</p>
+<p>Check <code>DBFImportCSV.res</code> for <code>DBFImportCSV.OK</code>.
+A header mismatch gives <code>BadArgument</code>, malformed CSV gives
+<code>Corrupt</code>, and a field exceeding <code>MaxField</code> bytes
+gives <code>BufferSmall</code>. The fixed field buffer holds up to 4,095
+decoded bytes, including for memos. Values must also fit their
+destination field. The module uses one shared buffer and returns
+<code>Busy</code> for a concurrent import. Use <code>DBF.Sync</code> or
+close the table after import to flush storage.</p>
+<h2 id="json-export">JSON export</h2>
+<p>Build the optional exporter with <code>make dbf-export-json</code>.
+Open the DBF table, then create an empty output file with
+<code>FlatDir.Create</code> and check <code>FlatDrive.res</code> before
+exporting.</p>
+<pre class="oberon"><code>PROCEDURE Export*(VAR json: FlatFiles.File; VAR t: DBF.Table);</code></pre>
+<p><code>DBFExportJSON.Export(json, t)</code> writes a UTF-8 JSON array.
+Each stored record, including a deleted record, becomes one object with
+field names as keys in definition order. An empty table produces an
+empty array.</p>
+<table>
+<thead>
+<tr class="header">
+<th>DBF field</th>
+<th>JSON representation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C, M</td>
+<td>String. Empty values produce the empty string. Memo text streams
+through fixed-size buffers.</td>
+</tr>
+<tr class="even">
+<td>N</td>
+<td>Number. Formatting preserves stored decimal digits without
+converting through REAL. Blank values become null.</td>
+</tr>
+<tr class="odd">
+<td>L</td>
+<td>Boolean. Blank or unknown values become null.</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>YYYY-MM-DD string. Blank values become null.</td>
+</tr>
+</tbody>
+</table>
+<p>String escaping covers quotes, backslashes and control bytes. Valid
+UTF-8 passes through. Bytes outside valid UTF-8 sequences use U+00xx
+escapes. The exporter uses no DBF code-page conversion table.</p>
+<p>Check <code>DBFExportJSON.res</code> for
+<code>DBFExportJSON.OK</code>. The same file and record lifecycle as CSV
+export applies. Both handles stay open, the destination must be empty
+and positioned at zero, and a successful export leaves a nonempty table
+on its last stored record. Save pending edits first. A failed export may
+leave a partial file. Close the output with <code>FlatDir.Close</code>
+and check <code>FlatDrive.res</code>.</p>
+<h2 id="json-import">JSON import</h2>
+<p>Build with <code>make dbf-import-json</code>.</p>
+<pre class="oberon"><code>PROCEDURE Import*(VAR t: DBF.Table; VAR json: FlatFiles.File);</code></pre>
+<p>Open the destination table and source JSON file. Starting at the
+source's current position, the importer reads one UTF-8 JSON array
+through EOF. It appends each object as an active DBF record. Each object
+must name every destination field exactly once. Names are
+case-insensitive and can appear in any order. Both handles stay
+open.</p>
+<table>
+<thead>
+<tr class="header">
+<th>DBF field</th>
+<th>Accepted JSON value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C, M</td>
+<td>String or null. Quotes, backslashes, control escapes, and Unicode
+escapes are decoded. Embedded NUL cannot be represented by the DBF text
+API.</td>
+</tr>
+<tr class="even">
+<td>N</td>
+<td>Number or null. Decimal and exponent notation are converted exactly
+to the destination width and precision. An unrepresentable number
+returns <code>DBF.Overflow</code>.</td>
+</tr>
+<tr class="odd">
+<td>L</td>
+<td>Boolean or null.</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>A valid YYYY-MM-DD string or null.</td>
+</tr>
+</tbody>
+</table>
+<p>Null produces a blank field. A fixed buffer holds up to 4,095 decoded
+bytes per string and up to 4,095 mantissa digits per number. DBF field
+widths also apply. A concurrent import returns <code>Busy</code>.</p>
+<p>Check <code>DBFImportJSON.res</code> after the call. Success leaves
+the source at EOF. The importer stops at the first error and rewinds
+unread buffered bytes to the parsing position, provided the seek
+succeeds. Earlier records remain appended. It validates each object
+before writing its memo blocks. Save pending destination edits before
+importing, then use <code>DBF.Sync</code> or close the table to flush
+storage.</p>
+<h2 id="value-representation">Value representation</h2>
+<p>C values are padded right with spaces; reads strip trailing spaces,
+preserving leading spaces. String and memo outputs are NUL terminated
+and need a spare character for the terminator. String inputs are
+0X-terminated and end at that terminator. Oversize C writes fail without
+truncation or alteration of the buffer.</p>
+<p>N values are right-aligned decimal text. INTEGER reads accept an
+optional sign and reject fractions and overflow. REAL uses a decimal
+point, never a locale separator or exponent; writes round to the
+declared precision, half away from zero subject to REAL precision. Width
+overflow fails without filling a field with asterisks. Readers reject
+malformed numeric text.</p>
+<p>L writes use T/F; reads also accept Y/N and lowercase variants. Blank
+or <code>?</code> is unknown and returns Empty without assigning a
+BOOLEAN.</p>
+<p>DateTime.Date has exported INTEGER fields <code>year</code>,
+<code>month</code>, <code>day</code>. The new
+<code>DateTime.ValidDate</code>, <code>ParseDate</code> and
+<code>FormatDate</code> helpers validate Gregorian calendar dates,
+including century leap rules. DBF stores exactly YYYYMMDD. Blank D/N
+fields return Empty rather than inventing a date or numeric zero. Use
+ClearField to represent an empty value. Typed scalar read outputs remain
+unchanged on failure. A failed memo read can leave a NUL-terminated
+prefix.</p>
+<p>M values contain a space-padded, right-aligned ten-character decimal
+block pointer. Empty values use blanks; reading pointer zero also yields
+empty text. DBT uses 512-byte blocks, a little-endian next-free-block
+header, version byte 03H at offset 16, and contiguous text terminated by
+<strong>two 1AH bytes</strong>, including when the pair crosses a block
+boundary. The final block is zero padded. Memo reads reject invalid
+pointers and missing terminators. BufferSmall is an error, not silent
+truncation. Payloads containing 1AH 1AH or ending in 1AH are rejected
+because they conflict with the format's terminator.</p>
+<p>Updates always append fresh memo blocks and replace the pointer in
+the record buffer only after writing the memo and allocation header. Old
+blocks are not reclaimed. Writing a memo, then discarding its record
+buffer, leaves unused blocks; there is no PACK operation. Sync or Close
+after WriteRecord when durable storage is required. Multiple tables may
+be open; callers coordinate access and avoid simultaneous modification
+of the same underlying file. FlatDir no longer tracks per-name exclusive
+opens. Operations do not yield voluntarily; serialize access to any
+Table shared between coroutines. The exported <code>res</code> variable
+follows the package's shared-status convention.</p>
+<h2 id="persistent-index">Persistent index</h2>
+<p>Index creation, lookup, traversal, rebuild and removal are provided
+by <a href="../../../Lib/DBFIndex.Mod">DBFIndex.Mod</a>. See <a
+href="DBFIndex.html">DBFIndex.md</a> for its API, callback, on-disk
+format and migration table. DBF has no import of DBFIndex.
+DBFIndex.Open/Create/Rebuild attach per-table hooks that make record
+writes and table close maintain/close the index automatically. A table
+without hooks performs ordinary DBF operations without index I/O.
+DBFIndex is not linked into DBF-only programs.</p>
+<h2 id="results-and-limitations">Results and limitations</h2>
+<p>DBF table/record/field operations are commands with no BOOLEAN
+result. Call the operation, then check <code>DBF.res = DBF.OK</code>
+before continuing. <code>ReadBoolean</code> writes the stored logical
+value to its VAR output; it does not return a success BOOLEAN.
+<code>FieldIndex</code> retains its INTEGER result. Init, SetResult and
+DetachHooks remain commands. Status codes and error propagation are
+unchanged. Index operations set DBFIndex.res; DBF.WriteRecord propagates
+automatic index maintenance failures through DBF.res. Codes: OK,
+IOError, BadArgument, Closed, Corrupt, Unsupported, WrongType, NoRecord,
+Empty, Overflow, BufferSmall, NotFound, StaleIndex, NoIndex. Underlying
+I/O uses FlatDrive; its status is available there immediately, but
+cleanup may change it.</p>
+<p>This is a table reader/writer, not a transactional database.
+WriteRecord and memo updates are not power-failure atomic, and an I/O
+error can leave partial files. Stop and recover the volume/table after a
+failed write; no automatic retry or crash recovery is promised. There is
+no locking across machines, code-page conversion, automatic record
+skipping or memo compaction. Text is stored as supplied single-byte
+characters. Other DBF/DBT variants, including FoxPro FPT and dBase IV
+memo blocks, are unsupported.</p>
+<p>Format reference: Borland's dBASE III PLUS Appendix C transcription,
+<a
+href="https://blogs.embarcadero.com/dbase-dbf-file-structure/">https://blogs.embarcadero.com/dbase-dbf-file-structure/</a>
+. The DBT terminator and block layout are also recorded in the xBase
+format reference included with JavaDBF: <a
+href="https://github.com/albfernandez/javadbf/blob/main/doc/specs/xbase.txt">https://github.com/albfernandez/javadbf/blob/main/doc/specs/xbase.txt</a>
+.</p>
+<h2 id="toolchain-checkout">Toolchain checkout</h2>
+<p>The checkout was refreshed from <a
+href="https://github.com/pahihu/Oberon07-tools">https://github.com/pahihu/Oberon07-tools</a>
+to 84094a353a7f1705fa1686d99d8cfe67f84b6e03 (also recorded in
+oberon07-tools-revision.txt). ORP/ORL were rebuilt with
+<code>make numcase</code>. The ORTool0 source is unchanged from the
+preceding checkout. No local source patches were needed. The upstream
+TCPNet now uses System.INT32 counters and the matching LONGINT
+increment. The obsolete oberon07-tools-build.patch has been removed.
+Testing used Linux x86-64; no native 32-bit, macOS or Windows execution
+was performed.</p>
+<h2 id="status-command-api-migration">Status-command API migration</h2>
+<p>Replace success-BOOLEAN expressions with a call followed by a check
+of the owning module's res. For example:</p>
+<pre class="oberon"><code>DBF.ReadRecord(table, 0);
+IF DBF.res = DBF.OK THEN
+  DBFIndex.SeekKey(table, &quot;Alice&quot;);
+  IF DBFIndex.res = DBFIndex.OK THEN
+    DBF.ReadString(table, 0, text)
+  END
+END</code></pre>
+<p>Check status immediately; another operation may overwrite it. In
+particular, a failed index lookup need not change DBF.res, so inspect
+DBFIndex.res for index calls. FieldIndex still returns an INTEGER;
+extension hooks still return INTEGER status codes and KeyProc still
+fills its VAR key output. The filesystem, DBF/DBT and IDX formats are
+unchanged.</p>
+<h2 id="shared-array-filling">Shared array filling</h2>
+<p><code>DBF.Fill(VAR data: ARRAY OF BYTE; value: BYTE)</code> fills the
+complete array, using LEN(data) internally. DBFIndex uses it for
+header/entry zeroing and key initialization. This memory utility leaves
+DBF.res unchanged and returns no value. It allocates no storage.</p>
+<p>DBF's private FillRange shares the fill loop while supporting
+start/count ranges for descriptor headers, active record bytes,
+individual fields and field-name suffixes. Fixed CHAR arrays use
+equal-size BYTE views checked by SYSTEM.SIZE assertions. These views
+reference the original array without a copy. Conversion loops and mixed
+memo payload/terminator encoding are retained.</p>
+</article></main>
+</body>
+</html>

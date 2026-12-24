@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlatFiles · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>FlatFiles</h1>
+<p>Guide: <a href="../guides/FlatFiles.html">FlatFiles</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/FlatFiles.Mod">Lib/FlatFiles.Mod</a></p>
+<p>Imports: <a href="Float32.html">Float32</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="FlatDir.html">FlatDir</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-MaxName"><a href="#0-MaxName">MaxName</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxName* = Dir.MaxName;</code></pre></dd>
+<dt id="0-MaxFileSize"><a href="#0-MaxFileSize">MaxFileSize</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxFileSize* = Dir.MaxFileSize;</code></pre></dd>
+<dt id="0-Name"><a href="#0-Name">Name</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Name* = Dir.Name;</code></pre></dd>
+<dt id="0-File"><a href="#0-File">File</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE File* = Dir.File;</code></pre></dd>
+<dt id="0-FilePtr"><a href="#0-FilePtr">FilePtr</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE FilePtr* = POINTER TO File;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 5</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-FileView"><a href="#0-FileView">FileView</a><span class="line">Line 7</span></dt><dd><pre><code>PROCEDURE FileView*(VAR f: File): FilePtr;</code></pre></dd>
+<dt id="0-ReadByte"><a href="#0-ReadByte">ReadByte</a><span class="line">Line 12</span></dt><dd><pre><code>PROCEDURE ReadByte*(VAR f: File; VAR value: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteByte"><a href="#0-WriteByte">WriteByte</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE WriteByte*(VAR f: File; value: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadInt"><a href="#0-ReadInt">ReadInt</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE ReadInt*(VAR f: File; VAR value: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteInt"><a href="#0-WriteInt">WriteInt</a><span class="line">Line 36</span></dt><dd><pre><code>PROCEDURE WriteInt*(VAR f: File; value: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadChar"><a href="#0-ReadChar">ReadChar</a><span class="line">Line 42</span></dt><dd><pre><code>PROCEDURE ReadChar*(VAR f: File; VAR value: CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteChar"><a href="#0-WriteChar">WriteChar</a><span class="line">Line 48</span></dt><dd><pre><code>PROCEDURE WriteChar*(VAR f: File; value: CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadBoolean"><a href="#0-ReadBoolean">ReadBoolean</a><span class="line">Line 54</span></dt><dd><pre><code>PROCEDURE ReadBoolean*(VAR f: File; VAR value: BOOLEAN): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteBoolean"><a href="#0-WriteBoolean">WriteBoolean</a><span class="line">Line 63</span></dt><dd><pre><code>PROCEDURE WriteBoolean*(VAR f: File; value: BOOLEAN): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadReal"><a href="#0-ReadReal">ReadReal</a><span class="line">Line 69</span></dt><dd><pre><code>PROCEDURE ReadReal*(VAR f: File; VAR value: REAL): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteReal"><a href="#0-WriteReal">WriteReal</a><span class="line">Line 75</span></dt><dd><pre><code>PROCEDURE WriteReal*(VAR f: File; value: REAL): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadSet"><a href="#0-ReadSet">ReadSet</a><span class="line">Line 78</span></dt><dd><pre><code>PROCEDURE ReadSet*(VAR f: File; VAR value: SET): BOOLEAN;</code></pre></dd>
+<dt id="0-WriteSet"><a href="#0-WriteSet">WriteSet</a><span class="line">Line 84</span></dt><dd><pre><code>PROCEDURE WriteSet*(VAR f: File; value: SET): BOOLEAN;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

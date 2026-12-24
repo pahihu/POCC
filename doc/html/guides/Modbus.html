@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus slaves · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Modbus.html">Modbus</a>, <a href="../modules/ModbusTCP.html">ModbusTCP</a>, <a href="../modules/ModbusWire.html">ModbusWire</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#callbacks">Callbacks</a></li><li><a href="#serial-integration">Serial integration</a></li><li><a href="#example-and-tests">Example and tests</a></li><li><a href="#modbus-tcp">Modbus TCP</a></li></ul></details><article><h1 id="modbus-slaves">Modbus slaves</h1>
+<p><code>Modbus.Mod</code> implements the shared request handling and
+the ASCII and RTU serial transports in Oberon-07.
+<code>ModbusTCP.Mod</code> adds the TCP transport over TCPNet. An
+application owns a <code>Modbus.Slave</code> record with fixed buffers.
+All three transports use the same callback types and function codes.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Data area</th>
+<th style="text-align: right;">Limit per request</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>01</td>
+<td>Read coils</td>
+<td style="text-align: right;">2,000 bits</td>
+</tr>
+<tr class="even">
+<td>02</td>
+<td>Read discrete inputs</td>
+<td style="text-align: right;">2,000 bits</td>
+</tr>
+<tr class="odd">
+<td>03</td>
+<td>Read holding registers</td>
+<td style="text-align: right;">125 registers</td>
+</tr>
+<tr class="even">
+<td>04</td>
+<td>Read input registers</td>
+<td style="text-align: right;">125 registers</td>
+</tr>
+<tr class="odd">
+<td>05</td>
+<td>Write a single coil</td>
+<td style="text-align: right;">1 bit</td>
+</tr>
+<tr class="even">
+<td>06</td>
+<td>Write a single holding register</td>
+<td style="text-align: right;">1 register</td>
+</tr>
+<tr class="odd">
+<td>0F</td>
+<td>Write multiple coils</td>
+<td style="text-align: right;">1,968 bits</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>Write multiple holding registers</td>
+<td style="text-align: right;">123 registers</td>
+</tr>
+</tbody>
+</table>
+<p>Function codes in the table are hexadecimal. Serial unit addresses
+are 1–247. A write addressed to unit 0 calls the same writer and sends
+no reply. Broadcast reads and frames for other units are ignored.
+Invalid checksums, invalid ASCII framing and incomplete RTU frames are
+discarded. A valid addressed request with an unsupported function or
+invalid parameters receives a Modbus exception.</p>
+<h2 id="callbacks">Callbacks</h2>
+<p>Call <code>Init(slave, unit, mode, baud, bitsPerChar, send)</code>
+for serial or <code>InitTCP(slave, unit)</code> for TCP, and check its
+BOOLEAN result. Then install the callbacks with <code>SetCoils</code>,
+<code>SetDiscreteInputs</code>, <code>SetHoldingRegisters</code> and
+<code>SetInputRegisters</code>. Initialization clears the previous
+callbacks. Setting one to <code>NIL</code> disables the corresponding
+operation.</p>
+<pre class="oberon"><code>Modbus.Reader = PROCEDURE(address, count: INTEGER;
+                          VAR data: ARRAY OF BYTE): INTEGER;
+Modbus.Writer = PROCEDURE(address, count: INTEGER;
+                          data: ARRAY OF BYTE): INTEGER;
+Modbus.Sender = PROCEDURE(frame: ARRAY OF BYTE; length: INTEGER);</code></pre>
+<p>Addresses are the zero-based values on the wire. The callback
+receives one entire request range. Index zero in the callback buffer
+represents its first point. Use <code>GetBit</code> and
+<code>PutBit</code> for bits packed least-significant bit first, and
+<code>GetRegister</code> and <code>PutRegister</code> for unsigned
+16-bit values in big-endian order. Access only the bytes covered by
+<code>count</code>. The library zeros the active bytes before calling a
+reader. A writer should validate the entire requested range and values
+before changing application state.</p>
+<p>Return <code>OK</code>, <code>IllegalAddress</code>,
+<code>IllegalValue</code>, <code>DeviceFailure</code>,
+<code>Busy</code>, or <code>IllegalFunction</code>. The serial sender
+gets the fully encoded wire reply and its valid byte count. Transmit
+those bytes in order or copy them into an owned TX queue before
+returning. Callback buffers are temporary. Do not call
+<code>Feed</code>, <code>Poll</code>, or a TCP request processor on the
+same slave from a callback.</p>
+<h2 id="serial-integration">Serial integration</h2>
+<p>Give each byte to <code>Feed(slave, ch, receivedAtUS)</code> with its
+completion timestamp from a monotonic microsecond counter. When there is
+no byte ready, call <code>Poll(slave, nowUS)</code>. On RISC5,
+<code>Timers.UTime()</code> reads the microsecond counter at byte
+address <code>-12</code>. This also works in ORTool0.</p>
+<p>Configure the physical port separately and pass its actual baud rate
+and total bits per character, including start, parity, and stop bits.
+For reliable RTU framing, service RX promptly or capture timestamps in
+the UART driver. Polling waits one additional character time after the
+RTU t3.5 interval because a byte may have started arriving without
+completing yet. RTU uses baud-derived t1.5 and t3.5 through 19,200 baud
+and 750 µs and 1,750 µs above it. ASCII uses a colon, hex pairs, CRLF,
+LRC and a one-second character timeout. It accepts lowercase hex and
+transmits uppercase hex.</p>
+<p>On half-duplex RS-485, manage driver enable in the send callback or
+the UART driver. Keep the transmitter enabled through the last stop bit
+and suppress local transmit echo at the receiver.</p>
+<h2 id="example-and-tests">Example and tests</h2>
+<p><code>make modbus-slave</code> builds <code>ModbusDevice.bin</code>,
+a standalone UART example with 16 points in each area and unit address
+1. It defaults to RTU at 115200 baud using 8N1 to match the example UART
+setup. Select <code>MB.ASCII</code> in <code>ModbusDevice.Mod</code> for
+ASCII and match the settings on the master. The example uses the console
+UART at <code>-56/-52</code> exclusively for Modbus.</p>
+<p><code>make test-modbus</code> runs the UART interoperability tests
+and timestamped framing tests in ORTool0. The tests cover both
+encodings, reads and writes across all four data areas, broadcasts,
+exception replies, checksums, RTU gap thresholds, and the largest
+supported read responses.</p>
+<h2 id="modbus-tcp">Modbus TCP</h2>
+<p>Call <code>Modbus.InitTCP(slave, Modbus.AnyUnit)</code> for a
+directly connected device with a single data map. It accepts any Unit
+Identifier and echoes it in the reply. Pass a specific byte value
+instead to accept only that unit. Unit 0 receives a normal reply when
+accepted. It has no serial broadcast semantics on this TCP endpoint.</p>
+<p>From a COberon task, initialize TCPNet, optionally join Wi-Fi,
+register the callbacks, and call
+<code>ModbusTCP.Run(slave, ModbusTCP.Port, timeout)</code>. The default
+port is 502. The ESP-AT listener serves one client at a time, and the
+server processes multiple requests on each connection. Alternatively,
+<code>ModbusTCP.Serve(slave, connection, timeout)</code> handles a
+connection opened or accepted by the application. Its caller closes the
+connection. Keep one task per <code>Slave</code> record. A caller
+handling pipelined traffic can attach a larger TCPNet receive ring, as
+<code>Run</code> does.</p>
+<p>The TCP transport accumulates an MBAP header and the advertised
+request body across TCP reads. It accepts Protocol Identifier zero and
+Length values 2–254, echoes the Transaction Identifier and Unit
+Identifier, and sets the response length from the encoded PDU. Invalid
+headers cause the connection to close. The timeout is in milliseconds
+and covers the whole request including idle time at the start. Responses
+have their own send timeout.</p>
+<p><code>make modbus-tcp-slave</code> builds
+<code>ModbusTCPDevice.bin</code>, using the same 16-point data map as
+the serial example. <code>make test-modbus-tcp</code> tests real TCP
+byte streams, including fragmented requests, pipelined requests,
+exceptions, length limits and connection recovery. ORTool0 opens an
+outbound connection to the host harness, which then sends Modbus
+requests over that connection. A separate test drives the production
+<code>Run</code> path through the mock ESP-AT listener.</p>
+<p><a href="https://www.modbus.org/modbus-specifications">Modbus
+Organization specifications</a></p>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBF · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>DBF</h1>
+<p>Guide: <a href="../guides/DBF.html">dBase III Plus tables</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/DBF.Mod">Lib/DBF.Mod</a></p>
+<p>Imports: <a href="FlatDir.html">FlatDir</a>, <a href="FlatFiles.html">FlatFiles</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="DateTime.html">DateTime</a>, <a href="DBFTypes.html">DBFTypes</a></p>
+<dl class="exports">
+<dt id="0-MaxFields"><a href="#0-MaxFields">MaxFields</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxFields* = T.MaxFields;</code></pre></dd>
+<dt id="0-MaxRecord"><a href="#0-MaxRecord">MaxRecord</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxRecord* = T.MaxRecord;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = T.OK;</code></pre></dd>
+<dt id="0-IOError"><a href="#0-IOError">IOError</a><span class="line">Line 5</span></dt><dd><pre><code>CONST IOError* = T.IOError;</code></pre></dd>
+<dt id="0-BadArgument"><a href="#0-BadArgument">BadArgument</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadArgument* = T.BadArgument;</code></pre></dd>
+<dt id="0-Closed"><a href="#0-Closed">Closed</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Closed* = T.Closed;</code></pre></dd>
+<dt id="0-Corrupt"><a href="#0-Corrupt">Corrupt</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Corrupt* = T.Corrupt;</code></pre></dd>
+<dt id="0-Unsupported"><a href="#0-Unsupported">Unsupported</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Unsupported* = T.Unsupported;</code></pre></dd>
+<dt id="0-WrongType"><a href="#0-WrongType">WrongType</a><span class="line">Line 6</span></dt><dd><pre><code>CONST WrongType* = T.WrongType;</code></pre></dd>
+<dt id="0-NoRecord"><a href="#0-NoRecord">NoRecord</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NoRecord* = T.NoRecord;</code></pre></dd>
+<dt id="0-Empty"><a href="#0-Empty">Empty</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Empty* = T.Empty;</code></pre></dd>
+<dt id="0-Overflow"><a href="#0-Overflow">Overflow</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Overflow* = T.Overflow;</code></pre></dd>
+<dt id="0-BufferSmall"><a href="#0-BufferSmall">BufferSmall</a><span class="line">Line 7</span></dt><dd><pre><code>CONST BufferSmall* = T.BufferSmall;</code></pre></dd>
+<dt id="0-NotFound"><a href="#0-NotFound">NotFound</a><span class="line">Line 7</span></dt><dd><pre><code>CONST NotFound* = T.NotFound;</code></pre></dd>
+<dt id="0-StaleIndex"><a href="#0-StaleIndex">StaleIndex</a><span class="line">Line 8</span></dt><dd><pre><code>CONST StaleIndex* = T.StaleIndex;</code></pre></dd>
+<dt id="0-NoIndex"><a href="#0-NoIndex">NoIndex</a><span class="line">Line 8</span></dt><dd><pre><code>CONST NoIndex* = T.NoIndex;</code></pre></dd>
+<dt id="0-LoadedBit"><a href="#0-LoadedBit">LoadedBit</a><span class="line">Line 9</span></dt><dd><pre><code>CONST LoadedBit* = T.LoadedBit;</code></pre></dd>
+<dt id="0-DeletedBit"><a href="#0-DeletedBit">DeletedBit</a><span class="line">Line 9</span></dt><dd><pre><code>CONST DeletedBit* = T.DeletedBit;</code></pre></dd>
+<dt id="0-IndexValidBit"><a href="#0-IndexValidBit">IndexValidBit</a><span class="line">Line 9</span></dt><dd><pre><code>CONST IndexValidBit* = T.IndexValidBit;</code></pre></dd>
+<dt id="0-FieldName"><a href="#0-FieldName">FieldName</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE FieldName* = T.FieldName;</code></pre></dd>
+<dt id="0-Field"><a href="#0-Field">Field</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Field* = T.Field;</code></pre></dd>
+<dt id="0-Definition"><a href="#0-Definition">Definition</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Definition* = T.Definition;</code></pre></dd>
+<dt id="0-FieldDesc"><a href="#0-FieldDesc">FieldDesc</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE FieldDesc* = T.FieldDesc;</code></pre></dd>
+<dt id="0-Table"><a href="#0-Table">Table</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Table* = T.Table;</code></pre></dd>
+<dt id="0-Hook"><a href="#0-Hook">Hook</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Hook* = T.Hook;</code></pre></dd>
+<dt id="0-Notification"><a href="#0-Notification">Notification</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Notification* = T.Notification;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 14</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-Fill"><a href="#0-Fill">Fill</a><span class="line">Line 22</span></dt><dd><pre><code>PROCEDURE Fill*(VAR data: ARRAY OF BYTE; value: BYTE);</code></pre></dd>
+<dt id="0-FieldIndex"><a href="#0-FieldIndex">FieldIndex</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE FieldIndex*(VAR t: Table; name: ARRAY OF CHAR): INTEGER;</code></pre></dd>
+<dt id="0-ReadRecord"><a href="#0-ReadRecord">ReadRecord</a><span class="line">Line 157</span></dt><dd><pre><code>PROCEDURE ReadRecord*(VAR t: Table; number: INTEGER);</code></pre></dd>
+<dt id="0-SetResult"><a href="#0-SetResult">SetResult</a><span class="line">Line 176</span></dt><dd><pre><code>PROCEDURE SetResult*(code: INTEGER);</code></pre></dd>
+<dt id="0-AttachHooks"><a href="#0-AttachHooks">AttachHooks</a><span class="line">Line 179</span></dt><dd><pre><code>PROCEDURE AttachHooks*(VAR t: Table; beforeWrite, afterWrite, onClose: Hook;
+      onSelect: Notification);</code></pre></dd>
+<dt id="0-DetachHooks"><a href="#0-DetachHooks">DetachHooks</a><span class="line">Line 191</span></dt><dd><pre><code>PROCEDURE DetachHooks*(VAR t: Table);</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 195</span></dt><dd><pre><code>PROCEDURE Init*(VAR t: Table);</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 203</span></dt><dd><pre><code>PROCEDURE Close*(VAR t: Table);</code></pre></dd>
+<dt id="0-Create"><a href="#0-Create">Create</a><span class="line">Line 218</span></dt><dd><pre><code>PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field);</code></pre></dd>
+<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 349</span></dt><dd><pre><code>PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-OpenFile"><a href="#0-OpenFile">OpenFile</a><span class="line">Line 356</span></dt><dd><pre><code>PROCEDURE OpenFile*(VAR t: Table; name: Raw.Name);</code></pre></dd>
+<dt id="0-Blank"><a href="#0-Blank">Blank</a><span class="line">Line 369</span></dt><dd><pre><code>PROCEDURE Blank*(VAR t: Table);</code></pre></dd>
+<dt id="0-SetDeleted"><a href="#0-SetDeleted">SetDeleted</a><span class="line">Line 378</span></dt><dd><pre><code>PROCEDURE SetDeleted*(VAR t: Table; deleted: BOOLEAN);</code></pre></dd>
+<dt id="0-WriteRecord"><a href="#0-WriteRecord">WriteRecord</a><span class="line">Line 388</span></dt><dd><pre><code>PROCEDURE WriteRecord*(VAR t: Table);</code></pre></dd>
+<dt id="0-Sync"><a href="#0-Sync">Sync</a><span class="line">Line 413</span></dt><dd><pre><code>PROCEDURE Sync*(VAR t: Table);</code></pre></dd>
+<dt id="0-ClearField"><a href="#0-ClearField">ClearField</a><span class="line">Line 419</span></dt><dd><pre><code>PROCEDURE ClearField*(VAR t: Table; index: INTEGER);</code></pre></dd>
+<dt id="0-ReadString"><a href="#0-ReadString">ReadString</a><span class="line">Line 435</span></dt><dd><pre><code>PROCEDURE ReadString*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-WriteString"><a href="#0-WriteString">WriteString</a><span class="line">Line 452</span></dt><dd><pre><code>PROCEDURE WriteString*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-ReadBoolean"><a href="#0-ReadBoolean">ReadBoolean</a><span class="line">Line 464</span></dt><dd><pre><code>PROCEDURE ReadBoolean*(VAR t: Table; index: INTEGER; VAR value: BOOLEAN);</code></pre></dd>
+<dt id="0-WriteBoolean"><a href="#0-WriteBoolean">WriteBoolean</a><span class="line">Line 475</span></dt><dd><pre><code>PROCEDURE WriteBoolean*(VAR t: Table; index: INTEGER; value: BOOLEAN);</code></pre></dd>
+<dt id="0-ReadDate"><a href="#0-ReadDate">ReadDate</a><span class="line">Line 482</span></dt><dd><pre><code>PROCEDURE ReadDate*(VAR t: Table; index: INTEGER; VAR date: DateTime.Date);</code></pre></dd>
+<dt id="0-WriteDate"><a href="#0-WriteDate">WriteDate</a><span class="line">Line 494</span></dt><dd><pre><code>PROCEDURE WriteDate*(VAR t: Table; index: INTEGER; date: DateTime.Date);</code></pre></dd>
+<dt id="0-ReadInteger"><a href="#0-ReadInteger">ReadInteger</a><span class="line">Line 525</span></dt><dd><pre><code>PROCEDURE ReadInteger*(VAR t: Table; index: INTEGER; VAR value: INTEGER);</code></pre></dd>
+<dt id="0-WriteInteger"><a href="#0-WriteInteger">WriteInteger</a><span class="line">Line 553</span></dt><dd><pre><code>PROCEDURE WriteInteger*(VAR t: Table; index, value: INTEGER);</code></pre></dd>
+<dt id="0-ReadReal"><a href="#0-ReadReal">ReadReal</a><span class="line">Line 562</span></dt><dd><pre><code>PROCEDURE ReadReal*(VAR t: Table; index: INTEGER; VAR value: REAL);</code></pre></dd>
+<dt id="0-WriteReal"><a href="#0-WriteReal">WriteReal</a><span class="line">Line 588</span></dt><dd><pre><code>PROCEDURE WriteReal*(VAR t: Table; index: INTEGER; value: REAL);</code></pre></dd>
+<dt id="0-ReadMemo"><a href="#0-ReadMemo">ReadMemo</a><span class="line">Line 619</span></dt><dd><pre><code>PROCEDURE ReadMemo*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-WriteMemo"><a href="#0-WriteMemo">WriteMemo</a><span class="line">Line 655</span></dt><dd><pre><code>PROCEDURE WriteMemo*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

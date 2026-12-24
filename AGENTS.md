@@ -17,6 +17,19 @@ directory holds RISC5 tests, results, and simulator material. Cortex-M builds
 and tests are documented in `cortexm/README.md`. Native builds and tests are
 documented in `host/README.md`.
 
+# Documentation
+
+- Put current module descriptions and related notes in `doc/`. Keep the
+  package overview and license material at the root. Keep platform setup
+  readmes and historical snapshots alongside their sources.
+- Update relative Markdown links when moving guides. `make docs` uses Python
+  and Pandoc to regenerate the offline site at `doc/html/index.html`.
+  Update the Markdown or Oberon source and regenerate the HTML after API
+  changes.
+- The reference covers top-level applications and `Lib/`, including
+  platform variants. Keep cross-module guide mappings in `doc/build.py`
+  when a guide covers more than its namesake module.
+
 # Oberon-07 language and compiler usage
 
 - Use whole-record assignment when the source and target have the same record
@@ -103,7 +116,7 @@ documented in `host/README.md`.
 - Run `make test-math` and `make test-reals` for RISC5. `make cortexm-test`
   and `make host-test` also run both checks at native REAL precision. The
   tests compare Math and OutReals outputs with decimal reference values.
-  See Math.md for domains and accuracy.
+  See doc/Math.md for domains and accuracy.
 
 # JSON
 
@@ -141,7 +154,7 @@ documented in `host/README.md`.
 - Run make test-json after parser changes. The tests cover 32- and 33-level
   nesting, incomplete and illegal input, UTF-8 and escaped keys, span
   boundaries, iteration and extraction. They also exercise file buffering
-  and a custom reader's errors. See JSON.md for the caller API.
+  and a custom reader's errors. See doc/JSON.md for the caller API.
 
 # Toolchain and build
 
@@ -344,7 +357,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   unimplemented status register. Accept that value only with a valid calendar.
 - ComsTime calls RTC.SetEpoch during startup while WatchDog.Seconds is zero.
   The clock represents UTC. A failed read preserves the configured DateTime
-  epoch. Filesystem timestamps still come from WatchDog.Seconds. See RTC.md.
+  epoch. Filesystem timestamps still come from WatchDog.Seconds. See doc/RTC.md.
 - Standard ORTool0 supports the shared SPI map. Use TZ=UTC on POSIX. The
   optional orp/simulator/ORTool0-spi-rtc.patch adds status emulation and the `r`
   flag for absent hardware. With that patch, RTC_TEST_ABSENT=1 make test-rtc
@@ -387,7 +400,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   `ORTool0 Execute prom.mem/s`. Add `i` for timer interrupts if the
   application needs them. Exercise serial checksums and a zero-length final
   chunk, the 112 KiB boundary on both paths, and serial fallback on an
-  unmarked volume. See `FlatSystem.md` for the host workflow.
+  unmarked volume. See `doc/FlatSystem.md` for the host workflow.
 
 # Paired SD updates
 
@@ -403,7 +416,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   112 KiB RAM. The two CRC-checked journal sectors, configuration sector
   and four image slots sit beyond the fixed 112 KiB PROM load area, outside
   the Flat volume. Keep the layout and application name in sync across
-  BootSlots.Mod, BootManager.Mod, `sd_update.py` and `BootUpdate.md`.
+  BootSlots.Mod, BootManager.Mod, `sd_update.py` and `doc/BootUpdate.md`.
 - Invalidate the temporary slot in the journal before writing its bytes.
   Publish it after verifying the ORL header and SHA-256 digest from SD.
   Select the newest valid journal generation and verify the alternate record
@@ -441,7 +454,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Code-size measurements
 
-- DBF-size.md records the v46 same-toolchain baseline and reductions. Count
+- doc/DBF-size.md records the v46 same-toolchain baseline and reductions. Count
   instruction words from ORP output separately from loaded descriptor data.
 - Keep the DBF/DBT/IDX typed disk records at their asserted sizes. RISC5 uses
   32-bit little-endian INTEGERs; compiler alignment supplies reserved padding.
@@ -466,11 +479,11 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - Flush RS232 explicitly when queued output must drain before termination.
   Out formatting routines have no device-specific flush policy.
 - make test includes callback capture and interactive UART RX/TX regressions.
-  See Out.md for the v47 review, behavior and validation results.
+  See doc/Out.md for the v47 review, behavior and validation results.
 
 # ESP-AT TCPNet size and invariants
 
-- TCPNet-size.md records the v48 code-size measurements and networking tests.
+- doc/TCPNet-size.md records the v48 code-size measurements and networking tests.
 - TCPNet link pointers always refer to their statically allocated linkStore
   entries; reservation and generation identify whether a public handle is valid.
   Never clear those internal pointers when closing/recovering a connection.
@@ -515,7 +528,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   legacy patches and their base revision, see `orp/simulator/README.md`.
 - SNTPClient uses the caller's bound UDPNet endpoint exclusively during a
   query. `Query` reports whole Unix seconds and `Sync` sets the DateTime
-  epoch and WatchDog.Seconds. See `SNTPClient.md` before syncing an application
+  epoch and WatchDog.Seconds. See `doc/SNTPClient.md` before syncing an application
   that stores timestamps as offsets from a custom epoch.
 - Preserve quoted argument escaping/length checks, protocol state, request
   deadlines and wake behavior when sharing command-construction helpers.
@@ -533,7 +546,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   terminated prefix and set Input.res to Input.overflow. Successful reads
   set Input.res to Input.done. Input.Init resets CRLF state and result.
 - make test covers injected callbacks, line editing and overflow, and delayed
-  256-byte input through the blocking UART and coroutine-aware RS232. See Input.md.
+  256-byte input through the blocking UART and coroutine-aware RS232. See doc/Input.md.
 
 # Linked module metadata
 
@@ -554,7 +567,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   VT100. Recheck both direct and PROM boot with make test-seditor when their
   memory footprint changes. ShellConsole uses metadata only.
 - Run `make test-dynamic` for RSC loading, heap collection and Files
-  compatibility on disposable SD media. See Modules.md for the memory layout
+  compatibility on disposable SD media. See doc/Modules.md for the memory layout
   and use of ORTool0 `/u` during collection.
 
 # Text streams and shells
@@ -602,7 +615,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - Preserve host-key pinning and signature verification before password
   authentication. SSHClientDevice uses ssh_client_host.py over a trusted UART
   for configuration, entropy and signature verification. TCPUART handles
-  ESP-AT traffic. See SSHClient.md for host setup and the simulator workflow.
+  ESP-AT traffic. See doc/SSHClient.md for host setup and the simulator workflow.
 - make test-ssh-client uses Paramiko and disposable loopback credentials.
   Check the 108 KiB image limit after changing buffers, dependencies or stacks.
 
@@ -618,7 +631,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   Use disposable keys and credentials for tests.
 - SSHPasswd reads the FlatDrive file `ssh.users` for each attempt. Preserve
   byte-exact `user:password` records, splitting only at the first colon.
-  Missing or unreadable credential data denies access. See SSHServer.md
+  Missing or unreadable credential data denies access. See doc/SSHServer.md
   for the plaintext format and provisioning.
 - SSHServer negotiates one suite with strict KEX and supports peer-initiated
   rekey. Keep directional keys and sequence counters separate. Reset each
@@ -644,7 +657,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   the shared buffer and temporary POST-file cleanup.
 - HTTPDevice registers `DBFWeb` under `/dbf/` and uses its static-file
   filter. Preserve the `pub.tables.dbf` allowlist and the HTML escaping of
-  DBF values. See `HTTP.md` and `DBFWeb.md`.
+  DBF values. See `doc/HTTP.md` and `doc/DBFWeb.md`.
 - `WebSocket.Register` installs the HTTP upgrade handler. Keep the standalone
   WebSocket image buildable without the file and POST handlers or an SD image.
   Recheck the HTTP and WebSocket linked sizes after changing shared code.
@@ -655,7 +668,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   the explicit QoS calls for levels 1 and 2. Keep outgoing IDs separate from
   the incoming QoS 2 IDs that suppress duplicate callbacks until PUBREL.
   Reuse the receive buffer and clear in-flight state on each clean session.
-  Run `make test-mqtt-client` for all three QoS levels. See `MQTT.md`.
+  Run `make test-mqtt-client` for all three QoS levels. See `doc/MQTT.md`.
 
 # Modbus
 
@@ -667,7 +680,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   and the distinction between bad frames and exception replies.
 - The UART example owns the console UART while running. Use
   `make test-modbus` for both serial modes and the RTU timing boundaries.
-  See `Modbus.md` for callback data layout and RS-485 integration.
+  See `doc/Modbus.md` for callback data layout and RS-485 integration.
 - Keep TCP and serial request dispatch in `Modbus.Mod` so the function
   codes and callback exception handling stay consistent. Modbus TCP echoes
   the MBAP transaction and unit identifiers. Unit 0 on TCP has no serial
@@ -682,7 +695,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   both transports. Commands select `ASCII`, `RTU`, or `TCP` and carry
   a hex PDU. Preserve the `OK <hex PDU>` and `ERR <number>` replies,
   including a bare `OK` after the serial write-broadcast turnaround.
-  See `ModbusMaster.md` for the protocol and API.
+  See `doc/ModbusMaster.md` for the protocol and API.
 - The default master example uses the ESP-AT UART at `-24/-20` for the
   TCP controller and downstream TCP connections. The console UART at
   `-56/-52` carries downstream serial Modbus. With serial control on the
@@ -698,5 +711,5 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - `ModbusRelay` routes the remaining dotted path to the next configured
   child. Keep the PONG identity check, separate ping and connect deadlines,
   and persistent child handles independent of the upstream caller. Preserve
-  `TREE` path prefixes and its `!` and `@` markers. See `ModbusRelay.md`
+  `TREE` path prefixes and its `!` and `@` markers. See `doc/ModbusRelay.md`
   for configuration and the tree protocol.

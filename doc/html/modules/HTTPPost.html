@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTTPPost · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>HTTPPost</h1>
+<p>Guide: <a href="../guides/HTTP.html">HTTP daemon</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/HTTPPost.Mod">Lib/HTTPPost.Mod</a></p>
+<p>Imports: <a href="HTTP.html">HTTP</a>, <a href="COberon.html">COberon</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="FlatDir.html">FlatDir</a></p>
+<dl class="exports">
+<dt id="0-DefaultBodyLimit"><a href="#0-DefaultBodyLimit">DefaultBodyLimit</a><span class="line">Line 4</span></dt><dd><pre><code>CONST DefaultBodyLimit* = 12 * 1024;</code></pre></dd>
+<dt id="0-bodyLimit"><a href="#0-bodyLimit">bodyLimit, contentLength</a><span class="line">Line 5</span></dt><dd><pre><code>VAR bodyLimit*, contentLength*: INTEGER;</code></pre></dd>
+<dt id="0-bodyFile"><a href="#0-bodyFile">bodyFile</a><span class="line">Line 6</span></dt><dd><pre><code>VAR bodyFile*: Dir.Name;</code></pre></dd>
+<dt id="0-SetBodyLimit"><a href="#0-SetBodyLimit">SetBodyLimit</a><span class="line">Line 11</span></dt><dd><pre><code>PROCEDURE SetBodyLimit*(limit: INTEGER);</code></pre></dd>
+<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 158</span></dt><dd><pre><code>PROCEDURE Register*(limit: INTEGER);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

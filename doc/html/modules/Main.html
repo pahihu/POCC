@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Main · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Main</h1>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/Main.Mod">Lib/CortexM/Main.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-memoryBusy"><a href="#0-memoryBusy">memoryBusy</a><span class="line">Line 4</span></dt><dd><pre><code>VAR memoryBusy*: INTEGER;</code></pre></dd>
+<dt id="0-Abort"><a href="#0-Abort">Abort</a><span class="line">Line 6</span></dt><dd><pre><code>PROCEDURE Abort*;</code></pre></dd>
+<dt id="0-EnterMemory"><a href="#0-EnterMemory">EnterMemory</a><span class="line">Line 10</span></dt><dd><pre><code>PROCEDURE EnterMemory*;</code></pre></dd>
+<dt id="0-LeaveMemory"><a href="#0-LeaveMemory">LeaveMemory</a><span class="line">Line 14</span></dt><dd><pre><code>PROCEDURE LeaveMemory*;</code></pre></dd>
+<dt id="0-EnableINT"><a href="#0-EnableINT">EnableINT</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE EnableINT*;</code></pre></dd>
+<dt id="0-DisableINT"><a href="#0-DisableINT">DisableINT</a><span class="line">Line 22</span></dt><dd><pre><code>PROCEDURE DisableINT*;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/Main.Mod">Lib/Host/Main.Mod</a></p>
+<dl class="exports">
+<dt id="1-memoryBusy"><a href="#1-memoryBusy">memoryBusy</a><span class="line">Line 2</span></dt><dd><pre><code>VAR memoryBusy*: INTEGER;</code></pre></dd>
+<dt id="1-Abort"><a href="#1-Abort">Abort</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE Abort*;</code></pre></dd>
+<dt id="1-EnterMemory"><a href="#1-EnterMemory">EnterMemory</a><span class="line">Line 7</span></dt><dd><pre><code>PROCEDURE EnterMemory*;</code></pre></dd>
+<dt id="1-LeaveMemory"><a href="#1-LeaveMemory">LeaveMemory</a><span class="line">Line 10</span></dt><dd><pre><code>PROCEDURE LeaveMemory*;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/Main.Mod">Lib/RISC5/Main.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="2-Proc"><a href="#2-Proc">Proc</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE Proc* = PROCEDURE;</code></pre></dd>
+<dt id="2-AllocProc"><a href="#2-AllocProc">AllocProc</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE AllocProc* = PROCEDURE(VAR ptr: LONGINT; tag: LONGINT);</code></pre></dd>
+<dt id="2-ErrorProc"><a href="#2-ErrorProc">ErrorProc</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE ErrorProc* = PROCEDURE(trapno, adr, pos: LONGINT);</code></pre></dd>
+<dt id="2-memoryBusy"><a href="#2-memoryBusy">memoryBusy</a><span class="line">Line 13</span></dt><dd><pre><code>VAR memoryBusy*: INTEGER;</code></pre></dd>
+<dt id="2-stackOrg"><a href="#2-stackOrg">stackOrg, stackSize, MemLim</a><span class="line">Line 14</span></dt><dd><pre><code>VAR stackOrg*, stackSize*, MemLim*: INTEGER;</code></pre></dd>
+<dt id="2-Install"><a href="#2-Install">Install</a><span class="line">Line 16</span></dt><dd><pre><code>PROCEDURE* Install*(Padr, at: INTEGER);</code></pre></dd>
+<dt id="2-Assign"><a href="#2-Assign">Assign</a><span class="line">Line 20</span></dt><dd><pre><code>PROCEDURE Assign*(P: Proc; at: INTEGER);</code></pre></dd>
+<dt id="2-Abort"><a href="#2-Abort">Abort</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE* Abort*;</code></pre></dd>
+<dt id="2-SetAllocFree"><a href="#2-SetAllocFree">SetAllocFree</a><span class="line">Line 48</span></dt><dd><pre><code>PROCEDURE* SetAllocFree*(A: AllocProc; F: AllocProc);</code></pre></dd>
+<dt id="2-SetErrorProc"><a href="#2-SetErrorProc">SetErrorProc</a><span class="line">Line 52</span></dt><dd><pre><code>PROCEDURE* SetErrorProc*(p: ErrorProc);</code></pre></dd>
+<dt id="2-EnterMemory"><a href="#2-EnterMemory">EnterMemory</a><span class="line">Line 56</span></dt><dd><pre><code>PROCEDURE* EnterMemory*;</code></pre></dd>
+<dt id="2-LeaveMemory"><a href="#2-LeaveMemory">LeaveMemory</a><span class="line">Line 60</span></dt><dd><pre><code>PROCEDURE* LeaveMemory*;</code></pre></dd>
+<dt id="2-EnableINT"><a href="#2-EnableINT">EnableINT</a><span class="line">Line 64</span></dt><dd><pre><code>PROCEDURE* EnableINT*;</code></pre></dd>
+<dt id="2-DisableINT"><a href="#2-DisableINT">DisableINT</a><span class="line">Line 68</span></dt><dd><pre><code>PROCEDURE* DisableINT*;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

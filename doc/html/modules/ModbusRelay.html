@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModbusRelay · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>ModbusRelay</h1>
+<p>Guide: <a href="../guides/ModbusRelay.html">Modbus relay tree</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/ModbusRelay.Mod">Lib/ModbusRelay.Mod</a></p>
+<p>Imports: <a href="ModbusMaster.html">ModbusMaster</a>, <a href="ModbusWire.html">ModbusWire</a>, <a href="COberon.html">COberon</a>, <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a></p>
+<dl class="exports">
+<dt id="0-MaxChildren"><a href="#0-MaxChildren">MaxChildren</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxChildren* = 4;</code></pre></dd>
+<dt id="0-MaxDepth"><a href="#0-MaxDepth">MaxDepth</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxDepth* = 12;</code></pre></dd>
+<dt id="0-MaxTargets"><a href="#0-MaxTargets">MaxTargets</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxTargets* = 16;</code></pre></dd>
+<dt id="0-NoRoute"><a href="#0-NoRoute">NoRoute</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NoRoute* = 7;</code></pre></dd>
+<dt id="0-TooLong"><a href="#0-TooLong">TooLong</a><span class="line">Line 6</span></dt><dd><pre><code>CONST TooLong* = 8;</code></pre></dd>
+<dt id="0-UARTOpen"><a href="#0-UARTOpen">UARTOpen</a><span class="line">Line 10</span></dt><dd><pre><code>TYPE UARTOpen* = PROCEDURE (uart, timeout: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-UARTClose"><a href="#0-UARTClose">UARTClose</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE UARTClose* = PROCEDURE (uart: INTEGER);</code></pre></dd>
+<dt id="0-UARTRead"><a href="#0-UARTRead">UARTRead</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE UARTRead* = PROCEDURE (uart: INTEGER; VAR b: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-UARTWrite"><a href="#0-UARTWrite">UARTWrite</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE UARTWrite* = PROCEDURE (uart: INTEGER; VAR data: ARRAY OF BYTE;
+                            length, timeout: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 35</span></dt><dd><pre><code>PROCEDURE Init*(masterID, pingInterval, timeout, connectTimeout, serialMode: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-SetUART"><a href="#0-SetUART">SetUART</a><span class="line">Line 47</span></dt><dd><pre><code>PROCEDURE SetUART*(open: UARTOpen; close: UARTClose; read: UARTRead; write: UARTWrite);</code></pre></dd>
+<dt id="0-AddTCP"><a href="#0-AddTCP">AddTCP</a><span class="line">Line 82</span></dt><dd><pre><code>PROCEDURE AddTCP*(childID: INTEGER; host: ARRAY OF CHAR; port: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-AddUART"><a href="#0-AddUART">AddUART</a><span class="line">Line 86</span></dt><dd><pre><code>PROCEDURE AddUART*(childID, uart: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-AddTarget"><a href="#0-AddTarget">AddTarget</a><span class="line">Line 98</span></dt><dd><pre><code>PROCEDURE AddTarget*(tag, mode: INTEGER; host: ARRAY OF CHAR; port, unit: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Poll"><a href="#0-Poll">Poll</a><span class="line">Line 209</span></dt><dd><pre><code>PROCEDURE Poll*;</code></pre></dd>
+<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 387</span></dt><dd><pre><code>PROCEDURE Handler*(VAR master: M.Master; line: ARRAY OF CHAR;
+                     VAR response: ARRAY OF BYTE; timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

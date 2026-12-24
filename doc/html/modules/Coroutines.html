@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coroutines · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Coroutines</h1>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/Coroutines.Mod">Lib/CortexM/Coroutines.Mod</a></p>
+<p>Imports: <a href="Main.html">Main</a></p>
+<dl class="exports">
+<dt id="0-MinStkSize"><a href="#0-MinStkSize">MinStkSize</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MinStkSize* = 1024;</code></pre></dd>
+<dt id="0-StackScale"><a href="#0-StackScale">StackScale</a><span class="line">Line 5</span></dt><dd><pre><code>CONST StackScale* = 4;</code></pre></dd>
+<dt id="0-Coroutine"><a href="#0-Coroutine">Coroutine</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE Coroutine* = INTEGER;</code></pre></dd>
+<dt id="0-Proc"><a href="#0-Proc">Proc</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Proc* = PROCEDURE;</code></pre></dd>
+<dt id="0-TransferProc"><a href="#0-TransferProc">TransferProc</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE TransferProc* = PROCEDURE(VAR from: Coroutine; to: Coroutine);</code></pre></dd>
+<dt id="0-Current"><a href="#0-Current">Current</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Current*(): Coroutine;</code></pre></dd>
+<dt id="0-New"><a href="#0-New">New</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE New*(proc: Proc; VAR stk: ARRAY OF BYTE; VAR coro: Coroutine);</code></pre></dd>
+<dt id="0-FastTransfer"><a href="#0-FastTransfer">FastTransfer</a><span class="line">Line 27</span></dt><dd><pre><code>PROCEDURE FastTransfer*(VAR from: Coroutine; to: Coroutine);</code></pre></dd>
+<dt id="0-Restart"><a href="#0-Restart">Restart</a><span class="line">Line 31</span></dt><dd><pre><code>PROCEDURE Restart*(entry: Proc);</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/Coroutines.Mod">Lib/Host/Coroutines.Mod</a></p>
+<dl class="exports">
+<dt id="1-MinStkSize"><a href="#1-MinStkSize">MinStkSize</a><span class="line">Line 2</span></dt><dd><pre><code>CONST MinStkSize* = 32768;</code></pre></dd>
+<dt id="1-StackScale"><a href="#1-StackScale">StackScale</a><span class="line">Line 2</span></dt><dd><pre><code>CONST StackScale* = 128;</code></pre></dd>
+<dt id="1-Coroutine"><a href="#1-Coroutine">Coroutine</a><span class="line">Line 3</span></dt><dd><pre><code>TYPE Coroutine* = INTEGER;</code></pre></dd>
+<dt id="1-Proc"><a href="#1-Proc">Proc</a><span class="line">Line 3</span></dt><dd><pre><code>TYPE Proc* = PROCEDURE;</code></pre></dd>
+<dt id="1-Current"><a href="#1-Current">Current</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE Current* [&quot;host_coro_current_value&quot;](): Coroutine;</code></pre></dd>
+<dt id="1-New"><a href="#1-New">New</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE New* [&quot;host_coro_make&quot;](proc: Proc; VAR stk: ARRAY OF BYTE; VAR coro: Coroutine);</code></pre></dd>
+<dt id="1-FastTransfer"><a href="#1-FastTransfer">FastTransfer</a><span class="line">Line 6</span></dt><dd><pre><code>PROCEDURE FastTransfer* [&quot;host_coro_transfer&quot;](VAR from: Coroutine; to: Coroutine);</code></pre></dd>
+<dt id="1-Transfer"><a href="#1-Transfer">Transfer</a><span class="line">Line 7</span></dt><dd><pre><code>PROCEDURE Transfer*(VAR from: Coroutine; to: Coroutine);</code></pre></dd>
+<dt id="1-Restart"><a href="#1-Restart">Restart</a><span class="line">Line 11</span></dt><dd><pre><code>PROCEDURE Restart* (entry: Proc);</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/Coroutines.Mod">Lib/RISC5/Coroutines.Mod</a></p>
+<p>Imports: <code>SYSTEM</code>, <a href="Main.html">Main</a></p>
+<dl class="exports">
+<dt id="2-MinStkSize"><a href="#2-MinStkSize">MinStkSize</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MinStkSize* = 256;</code></pre></dd>
+<dt id="2-StackScale"><a href="#2-StackScale">StackScale</a><span class="line">Line 7</span></dt><dd><pre><code>CONST StackScale* = 1;</code></pre></dd>
+<dt id="2-Coroutine"><a href="#2-Coroutine">Coroutine</a><span class="line">Line 10</span></dt><dd><pre><code>TYPE Coroutine* = INTEGER;</code></pre></dd>
+<dt id="2-Proc"><a href="#2-Proc">Proc</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Proc* = PROCEDURE;</code></pre></dd>
+<dt id="2-TransferProc"><a href="#2-TransferProc">TransferProc</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE TransferProc* = PROCEDURE(VAR from: Coroutine; to: Coroutine);</code></pre></dd>
+<dt id="2-FastTransfer"><a href="#2-FastTransfer">FastTransfer</a><span class="line">Line 17</span></dt><dd><pre><code>VAR FastTransfer*: TransferProc;</code></pre></dd>
+<dt id="2-Current"><a href="#2-Current">Current</a><span class="line">Line 19</span></dt><dd><pre><code>PROCEDURE Current*(): Coroutine;</code></pre></dd>
+<dt id="2-New"><a href="#2-New">New</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE New*(proc: Proc; VAR stk: ARRAY OF BYTE; VAR coro: Coroutine);</code></pre></dd>
+<dt id="2-Transfer"><a href="#2-Transfer">Transfer</a><span class="line">Line 30</span></dt><dd><pre><code>PROCEDURE Transfer*(VAR from: Coroutine; to: Coroutine);</code></pre></dd>
+<dt id="2-Restart"><a href="#2-Restart">Restart</a><span class="line">Line 36</span></dt><dd><pre><code>PROCEDURE* Restart*(entry: Proc);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

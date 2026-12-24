@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModbusWire · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>ModbusWire</h1>
+<p>Guide: <a href="../guides/Modbus.html">Modbus slaves</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/ModbusWire.Mod">Lib/ModbusWire.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-CRC"><a href="#0-CRC">CRC</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE CRC*(data: ARRAY OF BYTE; length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-LRC"><a href="#0-LRC">LRC</a><span class="line">Line 20</span></dt><dd><pre><code>PROCEDURE LRC*(data: ARRAY OF BYTE; length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Hex"><a href="#0-Hex">Hex</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE Hex*(digit: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Unhex"><a href="#0-Unhex">Unhex</a><span class="line">Line 34</span></dt><dd><pre><code>PROCEDURE Unhex*(ch: CHAR): INTEGER;</code></pre></dd>
+<dt id="0-Encode"><a href="#0-Encode">Encode</a><span class="line">Line 45</span></dt><dd><pre><code>PROCEDURE Encode*(VAR frame: ARRAY OF BYTE; length: INTEGER; rtu: BOOLEAN): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

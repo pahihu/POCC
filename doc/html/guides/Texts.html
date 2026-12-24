@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text streams · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/POShell.html">POShell</a>, <a href="../modules/Texts.html">Texts</a></p><article><h1 id="text-streams">Text streams</h1>
+<p>Import <code>Texts</code> for plain character input and output. The
+module is built with the package and links into applications that import
+it.</p>
+<p><code>Text</code> is a pointer to a <code>TextDesc</code> record.
+<code>Buffer</code> is an alias for <code>Text</code>. For heap-free
+use, declare a <code>TextDesc</code>, call <code>TextView(desc)</code>,
+and initialize the resulting handle with <code>Open</code> or
+<code>OpenArray</code>. Copies of the handle share the same descriptor.
+Keep both the descriptor and its backing storage alive for as long as
+any handle, reader, or writer uses them.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Procedure</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>TextView(desc)</code></td>
+<td>Return a <code>Text</code> handle for a caller-owned
+descriptor.</td>
+</tr>
+<tr class="even">
+<td><code>Open(T, f)</code></td>
+<td>Bind a <code>Text</code> to an existing <code>Files.File</code>.
+Keep the file open for the stream and use <code>Files</code> to register
+or close it.</td>
+</tr>
+<tr class="odd">
+<td><code>OpenArray(T, buffer, length)</code></td>
+<td>Borrow a caller-owned <code>ARRAY OF CHAR</code> with an initial
+character count between 0 and <code>LEN(buffer)</code>. The whole array
+is available for writing.</td>
+</tr>
+<tr class="even">
+<td><code>Length(T)</code></td>
+<td>Get the current stream length in characters.</td>
+</tr>
+<tr class="odd">
+<td><code>OpenReader(R, T, pos)</code>, <code>Read(R, ch)</code>,
+<code>Pos(R)</code></td>
+<td>Read one character and track the zero-based position of the next
+read.</td>
+</tr>
+<tr class="even">
+<td><code>OpenScanner(S, T, pos)</code>, <code>Scan(S)</code></td>
+<td>Read tokens using a reader with one character of lookahead.</td>
+</tr>
+<tr class="odd">
+<td><code>OpenWriter(W, T, pos)</code>, <code>Write(W, ch)</code></td>
+<td>Write at the current position, replacing existing characters or
+extending the stream.</td>
+</tr>
+<tr class="even">
+<td><code>Append(T, W.buf)</code></td>
+<td>Copy the writer’s buffered text to the end of <code>T</code>,
+including an exported text such as <code>POShell.Log</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>WriteString</code>, <code>WriteLn</code>,
+<code>WriteInt</code>, <code>WriteHex</code>, <code>WriteReal</code>,
+<code>WriteRealFix</code>, <code>WriteClock</code></td>
+<td>Write formatted text. <code>WriteLn</code> emits CR.
+<code>WriteHex</code> emits a leading space and eight hex digits.</td>
+</tr>
+</tbody>
+</table>
+<p>Positions passed to the open procedures are clamped to the current
+stream length. Readers and writers have independent cursors. Keep the
+array alive while its stream or any reader uses it. Keep the writer's
+<code>Text</code> descriptor bound to the same backing storage for the
+lifetime of the writer. Array readers and scanners take a snapshot of
+the length when opened. Reopen them to see characters appended
+later.</p>
+<p><code>Read</code> reports an unsuccessful read through
+<code>R.eot</code> and returns <code>0X</code>. Inspect
+<code>R.res</code> to distinguish ordinary EOF (<code>Texts.OK</code>)
+from a file I/O error (<code>Texts.IOError</code>). The stream can
+contain embedded <code>0X</code> characters. Writers report the next
+position in <code>W.pos</code> and preserve the first error in
+<code>W.res</code> until reopened. Errors include a full array
+(<code>Texts.Full</code>), file I/O failure, and an unrepresentable
+fixed-point format (<code>Texts.Range</code>). <code>WriteString</code>
+stops at <code>0X</code> or the end of the input array. A writer extends
+the stream by the characters it writes. Use <code>Write(W, 0X)</code>
+when a separate consumer requires a terminated string.</p>
+<p>To build a buffer for <code>Append</code>, open an empty text with
+<code>OpenArray</code> and bind a writer to it with
+<code>OpenWriter</code>. <code>W.buf</code> refers to the entire backing
+text. <code>Append</code> consumes the bytes it successfully writes from
+an array-backed source. A complete append empties the source, and a
+partial append leaves the unwritten suffix ready for retry. The next
+write with the same writer resumes at the shortened end if its old
+position is past it. Reopen a writer with a latched error before writing
+with it again. A file-backed source keeps its contents. Appending a text
+to itself keeps the appended result. A direct append updates the backing
+text without sending bytes through the <code>Out</code> callback.</p>
+<p>The scanner recognizes ASCII names (leading letter, then letters,
+digits or dots), quoted strings, signed decimal integers, hexadecimal
+integers with uppercase <code>H</code> starting with a decimal digit,
+REALs with a decimal point and an optional uppercase <code>E</code>
+exponent, and individual punctuation characters. Its fields
+<code>class</code>, <code>s</code>, <code>i</code>, <code>x</code>, and
+<code>c</code> contain the token class and its corresponding value.
+Names and strings have room for 31 characters plus a terminator.
+<code>S.len</code> counts the terminator for strings and counts only the
+characters for names. <code>S.line</code> starts at 0 and counts CR, LF,
+and CRLF. <code>Inval</code> signals end of input, malformed tokens or
+file I/O failure. A valid final token can set <code>S.eot</code> while
+reading lookahead, so handle <code>S.class</code> before checking
+<code>S.eot</code>.</p>
+<p>REAL scanning and scientific output use roughly seven significant
+digits. Results below the normal REAL range round to zero.
+<code>WriteRealFix</code> clamps the number of fractional digits to 0–7
+and requires the scaled, rounded magnitude to fit in a nonnegative
+32-bit INTEGER.</p>
+<pre class="oberon"><code>VAR desc: Texts.TextDesc; text: Texts.Text;
+    w: Texts.Writer; s: Texts.Scanner;
+    buffer: ARRAY 64 OF CHAR;
+
+(*Inside a procedure or module body*)
+text := Texts.TextView(desc);
+Texts.OpenArray(text, buffer, 0);
+Texts.OpenWriter(w, text, 0);
+Texts.WriteString(w, &quot;count &quot;);
+Texts.WriteInt(w, 42, 0);
+Texts.OpenScanner(s, text, 0);
+Texts.Scan(s); (*s.class = Texts.Name, s.s = &quot;count&quot;*)
+Texts.Scan(s); (*s.class = Texts.Int, s.i = 42*)</code></pre>
+<p><code>make test-texts</code> runs the stream tests on a disposable
+Flat SD image in ORTool0.</p>
+</article></main>
+</body>
+</html>

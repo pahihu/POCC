@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REAL math · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Math.html">Math</a>, <a href="../modules/MathConst.html">MathConst</a>, <a href="../modules/MathCore.html">MathCore</a>, <a href="../modules/MathLib.html">MathLib</a>, <a href="../modules/MathLibL.html">MathLibL</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#risc5-software-backend">RISC5 software backend</a></li><li><a href="#tests">Tests</a></li></ul></details><article><h1 id="real-math">REAL math</h1>
+<p>The shared <code>Lib/Math.Mod</code> exports <code>sqrt</code>,
+<code>exp</code>, <code>ln</code>, <code>sin</code>, <code>cos</code>,
+and <code>arctan</code> on RISC5, Cortex-M, and the native host.
+Trigonometric inputs and the result of <code>arctan</code> are in
+radians. <code>MathConst</code> provides <code>pi</code>,
+<code>twoDivPi</code>, <code>fourDivPi</code>, <code>piDivTwo</code>,
+<code>piDivFour</code>, <code>ln2</code>, and <code>e</code> for the
+target's native <code>REAL</code>. The binary32 module also holds the
+RISC5 software backend's split constants and range limits.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th>Target</th>
+<th>Precision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Math</code></td>
+<td>RISC5</td>
+<td>Binary32 software math</td>
+</tr>
+<tr class="even">
+<td><code>Math</code></td>
+<td>Cortex-M and 32-bit host</td>
+<td>Binary32 C math</td>
+</tr>
+<tr class="odd">
+<td><code>Math</code></td>
+<td>64-bit host</td>
+<td>Binary64 C math</td>
+</tr>
+<tr class="even">
+<td><code>MathLib</code></td>
+<td>Cortex-M and host</td>
+<td>Binary32 constants and C <code>*f</code> routines</td>
+</tr>
+<tr class="odd">
+<td><code>MathLibL</code></td>
+<td>Host</td>
+<td>C double routines and binary64 constants on 64-bit hosts</td>
+</tr>
+</tbody>
+</table>
+<p>On a 64-bit host, <code>MathLib</code> takes <code>REAL</code>
+arguments, narrows them to <code>float</code> at the C call, and widens
+the <code>float</code> result exactly. The 32-bit ORPC <code>REAL</code>
+ABI exposes only binary32 values, including the constants and return
+values from <code>MathLibL</code>. On C targets, <code>Math</code>
+follows the C math library's input domains and special-value
+behavior.</p>
+<h2 id="risc5-software-backend">RISC5 software backend</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Supported inputs</th>
+<th style="text-align: right;">Maximum observed error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sqrt(x)</code></td>
+<td>Zero or positive normal values</td>
+<td style="text-align: right;">2 ULP</td>
+</tr>
+<tr class="even">
+<td><code>exp(x)</code></td>
+<td>Finite values up to 88.72283172607422</td>
+<td style="text-align: right;">1 ULP</td>
+</tr>
+<tr class="odd">
+<td><code>ln(x)</code></td>
+<td>Positive normal values</td>
+<td style="text-align: right;">1 ULP</td>
+</tr>
+<tr class="even">
+<td><code>sin(x)</code></td>
+<td>Finite angles with <code>ABS(x) &lt;= 1.0E6</code></td>
+<td style="text-align: right;">1 ULP</td>
+</tr>
+<tr class="odd">
+<td><code>cos(x)</code></td>
+<td>Finite angles with <code>ABS(x) &lt;= 1.0E6</code></td>
+<td style="text-align: right;">1 ULP</td>
+</tr>
+<tr class="even">
+<td><code>arctan(x)</code></td>
+<td>Zero and finite normal values of either sign</td>
+<td style="text-align: right;">1 ULP</td>
+</tr>
+</tbody>
+</table>
+<p><code>exp</code> returns zero below −87.33654022216797. The module
+has no contract for NaN, infinity, or subnormal inputs.
+<code>arctan</code> uses odd symmetry and reduces the polynomial
+argument with the <code>pi/4</code> and reciprocal identities.
+<code>sin</code> and <code>cos</code> share the same quadrant reduction.
+<code>ln</code> normalizes the mantissa before evaluating the odd
+series. Exact hexadecimal constants keep the split values for
+<code>ln(2)</code> and <code>pi/2</code> stable across decimal literal
+conversion.</p>
+<h2 id="tests">Tests</h2>
+<p>Run <code>make test-math</code> for RISC5,
+<code>make cortexm-test</code> for Thumbulator, or
+<code>make host-test</code> for the native host. The same test drives
+all six functions with exact target input bits and compares the results
+against 90-digit decimal reference calculations. The comparison counts
+representable steps between the rounded reference and the result. The
+tests cover exponent ranges, arguments near one for logarithms, angles
+near quadrant boundaries, and exponential underflow. Cortex-M and host
+also check subnormals, signed zero, infinities, and NaN. The test checks
+exported constant bits and the float and double wrappers where
+available.</p>
+<p>The default RISC5 build compiles <code>MathConst.Mod</code>,
+<code>MathCore.Mod</code>, and <code>Math.Mod</code>. An application
+links them by importing <code>Math</code>.</p>
+</article></main>
+</body>
+</html>

@@ -276,7 +276,7 @@ variable follows the package's shared-status convention.
 ## Persistent index
 
 Index creation, lookup, traversal, rebuild and removal are provided by
-[DBFIndex.Mod](DBFIndex.Mod). See [DBFIndex.md](DBFIndex.md) for its API,
+[DBFIndex.Mod](../Lib/DBFIndex.Mod). See [DBFIndex.md](DBFIndex.md) for its API,
 callback, on-disk format and migration table. DBF has no import of DBFIndex.
 DBFIndex.Open/Create/Rebuild attach per-table hooks that make record
 writes and table close maintain/close the index automatically. A table without

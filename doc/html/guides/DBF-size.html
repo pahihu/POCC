@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBF / DBFIndex code-size reduction — 2026-11-17 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#changes">Changes</a></li><li><a href="#validation">Validation</a></li></ul></details><article><h1 id="dbf--dbfindex-code-size-reduction--2026-11-17">DBF / DBFIndex
+code-size reduction — 2026-11-17</h1>
+<p>Both versions were rebuilt with numeric-case ORP from upstream
+Oberon07-tools <code>00ffda58db63fd5fd70a0c4acca2a21902e6f462</code>,
+using <code>Compile /as</code>. The host compiler is o2c
+feature-64bit-port
+<code>8c8f1960fa11e2b8c0e41e4631bc1648efae1704</code>, Linux x86-64. The
+baseline is the attached v45 package. All figures compare the same
+updated toolchain and compiler options. Code means RISC5 instruction
+bytes (4 per word), not the compressed object-file length.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th style="text-align: right;">Before words</th>
+<th style="text-align: right;">After words</th>
+<th style="text-align: right;">Before code bytes</th>
+<th style="text-align: right;">After code bytes</th>
+<th style="text-align: right;">Saved bytes</th>
+<th style="text-align: right;">Reduction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DBF</td>
+<td style="text-align: right;">3,845</td>
+<td style="text-align: right;">3,743</td>
+<td style="text-align: right;">15,380</td>
+<td style="text-align: right;">14,972</td>
+<td style="text-align: right;">408</td>
+<td style="text-align: right;">2.65%</td>
+</tr>
+<tr class="even">
+<td>DBFIndex</td>
+<td style="text-align: right;">1,997</td>
+<td style="text-align: right;">1,853</td>
+<td style="text-align: right;">7,988</td>
+<td style="text-align: right;">7,412</td>
+<td style="text-align: right;">576</td>
+<td style="text-align: right;">7.21%</td>
+</tr>
+<tr class="odd">
+<td>Total</td>
+<td style="text-align: right;">5,842</td>
+<td style="text-align: right;">5,596</td>
+<td style="text-align: right;">23,368</td>
+<td style="text-align: right;">22,384</td>
+<td style="text-align: right;">984</td>
+<td style="text-align: right;">4.21%</td>
+</tr>
+</tbody>
+</table>
+<p>Private record type descriptors add 40 bytes per module. Including
+those, DBF's loaded code/data shrinks by 368 bytes and DBFIndex's by 536
+bytes: 904 bytes combined. The .rsc files change from 15,666 to 15,298
+bytes for DBF, and 8,189 to 7,653 bytes for DBFIndex. These include
+object metadata.</p>
+<h2 id="changes">Changes</h2>
+<ul>
+<li>DBF shares checked CHAR/BYTE copying for field descriptors, strings,
+dates and numeric text. Each call retains its exact span and
+null-termination rules.</li>
+<li>Schema validation binds a private FieldPtr from the checked
+<code>SYSTEM.ADR(t.fields[i])</code> expression once per iteration.</li>
+<li>DBF uses a typed 32-byte header and a typed four-byte DBT allocation
+prefix. Aligned INTEGER loads/stores replace generic little-endian
+packing loops; DBF's 16-bit lengths still use explicit low/high
+bytes.</li>
+<li>DBFIndex uses typed 32-byte headers and 108-byte entries, with
+direct INTEGER fields and named Key arrays. Whole-array assignment
+replaces key-copy loops. Only byte 4 is the dirty flag; reserved bytes
+5..7 remain ignored on reads.</li>
+<li>SYSTEM.SIZE assertions check disk-record sizes. The layout uses the
+existing RISC5 32-bit little-endian convention and compiler alignment.
+No format version, public signature, Table layout or heap allocation
+changes were made.</li>
+</ul>
+<p>All final procedures are ordinary checked procedures. Experimental
+PROCEDURE* conversions were discarded: this compiler disables runtime
+checks inside leaf procedures, and some record/string conversions also
+failed regressions.</p>
+<h2 id="validation">Validation</h2>
+<ul>
+<li>Production <code>make dbf-index</code> PASS.</li>
+<li>Full <code>make test</code> PASS: 26 positive programs, 7 expected
+assertion traps, DBF code/data/stack budget checks, and isolated
+DBF-only compile/link/run.</li>
+<li><code>make test-sdcard</code> PASS: 10 simulator programs and 4
+independent host checks, including persistent index header/key/record
+layout.</li>
+<li><code>orp/tests/check_dbf.py</code> with dbfread 2.0.7 PASS.</li>
+<li>DBFTest's exported people.DBF and people.DBT dumps are
+byte-identical between rebuilt baseline and optimized versions.</li>
+<li>Baseline <code>make dbf-index test</code> also PASS with the same
+toolchain.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>Linked test</th>
+<th style="text-align: right;">Before program bytes</th>
+<th style="text-align: right;">After program bytes</th>
+<th style="text-align: right;">Before peak stack</th>
+<th style="text-align: right;">After peak stack</th>
+<th style="text-align: right;">After free bytes within 96 KiB</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DBFTest</td>
+<td style="text-align: right;">86,484</td>
+<td style="text-align: right;">86,116</td>
+<td style="text-align: right;">1,916</td>
+<td style="text-align: right;">1,896</td>
+<td style="text-align: right;">10,292</td>
+</tr>
+<tr class="even">
+<td>DBFInteropTest</td>
+<td style="text-align: right;">79,864</td>
+<td style="text-align: right;">79,496</td>
+<td style="text-align: right;">1,348</td>
+<td style="text-align: right;">1,352</td>
+<td style="text-align: right;">17,456</td>
+</tr>
+<tr class="odd">
+<td>DBFIndexTest</td>
+<td style="text-align: right;">90,284</td>
+<td style="text-align: right;">89,380</td>
+<td style="text-align: right;">5,944</td>
+<td style="text-align: right;">5,940</td>
+<td style="text-align: right;">2,984</td>
+</tr>
+<tr class="even">
+<td>DBFIndexFullTest</td>
+<td style="text-align: right;">85,708</td>
+<td style="text-align: right;">84,804</td>
+<td style="text-align: right;">5,772</td>
+<td style="text-align: right;">5,768</td>
+<td style="text-align: right;">7,732</td>
+</tr>
+<tr class="odd">
+<td>DBFHooksTest</td>
+<td style="text-align: right;">86,476</td>
+<td style="text-align: right;">86,108</td>
+<td style="text-align: right;">1,900</td>
+<td style="text-align: right;">1,896</td>
+<td style="text-align: right;">10,300</td>
+</tr>
+<tr class="even">
+<td>DBFOptionalIndexTest</td>
+<td style="text-align: right;">87,612</td>
+<td style="text-align: right;">86,708</td>
+<td style="text-align: right;">5,944</td>
+<td style="text-align: right;">5,940</td>
+<td style="text-align: right;">5,656</td>
+</tr>
+<tr class="odd">
+<td>DBFIndexIsolationTest</td>
+<td style="text-align: right;">85,592</td>
+<td style="text-align: right;">84,688</td>
+<td style="text-align: right;">9,856</td>
+<td style="text-align: right;">9,852</td>
+<td style="text-align: right;">3,764</td>
+</tr>
+</tbody>
+</table>
+<p>The updated upstream simulator already includes the R7/OCR fixes; no
+local source patch was needed. Networking sources were unchanged, and
+TCPNet tests were not rerun for this revision. No physical-board test or
+speed claim is made. Rebuilt sources, objects, symbols, test binaries
+and results are included; disposable risk.img files are excluded.</p>
+</article></main>
+</body>
+</html>

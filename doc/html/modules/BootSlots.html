@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BootSlots · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>BootSlots</h1>
+<p>Guide: <a href="../guides/BootUpdate.html">Paired SD boot and application updates</a></p>
+<section><h2 id="source-0">RISC5</h2><p><a href="../../../Lib/RISC5/BootSlots.Mod">Lib/RISC5/BootSlots.Mod</a></p>
+<p>Imports: <a href="SDCard.html">SDCard</a>, <a href="BootChain.html">BootChain</a>, <a href="SSHCrypto.html">SSHCrypto</a></p>
+<dl class="exports">
+<dt id="0-Boot"><a href="#0-Boot">Boot</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Boot* = 0;</code></pre></dd>
+<dt id="0-Application"><a href="#0-Application">Application</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Application* = 1;</code></pre></dd>
+<dt id="0-Idle"><a href="#0-Idle">Idle</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Idle* = 0;</code></pre></dd>
+<dt id="0-Armed"><a href="#0-Armed">Armed</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Armed* = 1;</code></pre></dd>
+<dt id="0-Attempted"><a href="#0-Attempted">Attempted</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Attempted* = 2;</code></pre></dd>
+<dt id="0-Healthy"><a href="#0-Healthy">Healthy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Healthy* = 3;</code></pre></dd>
+<dt id="0-Failed"><a href="#0-Failed">Failed</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Failed* = 4;</code></pre></dd>
+<dt id="0-Limit"><a href="#0-Limit">Limit</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Limit* = BootChain.Limit;</code></pre></dd>
+<dt id="0-SectorSize"><a href="#0-SectorSize">SectorSize</a><span class="line">Line 7</span></dt><dd><pre><code>CONST SectorSize* = SDCard.SectorSize;</code></pre></dd>
+<dt id="0-Checkpoint"><a href="#0-Checkpoint">Checkpoint</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Checkpoint* = PROCEDURE;</code></pre></dd>
+<dt id="0-Sector"><a href="#0-Sector">Sector</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Sector* = SDCard.Sector;</code></pre></dd>
+<dt id="0-Digest"><a href="#0-Digest">Digest</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE Digest* = SHA.Bytes32;</code></pre></dd>
+<dt id="0-State"><a href="#0-State">State</a><span class="line">Line 20</span></dt><dd><pre><code>TYPE State* = RECORD
+      magic, generation*, permanent*, phase*, staged*: INTEGER;
+      length*: ARRAY Slots OF INTEGER;
+      digest*: ARRAY Slots OF Digest
+    END;</code></pre></dd>
+<dt id="0-state"><a href="#0-state">state</a><span class="line">Line 26</span></dt><dd><pre><code>VAR state*: State;</code></pre></dd>
+<dt id="0-loaded"><a href="#0-loaded">loaded</a><span class="line">Line 26</span></dt><dd><pre><code>VAR loaded*: BOOLEAN;</code></pre></dd>
+<dt id="0-SetCheckpoint"><a href="#0-SetCheckpoint">SetCheckpoint</a><span class="line">Line 29</span></dt><dd><pre><code>PROCEDURE SetCheckpoint*(p: Checkpoint);</code></pre></dd>
+<dt id="0-Word"><a href="#0-Word">Word</a><span class="line">Line 37</span></dt><dd><pre><code>PROCEDURE Word*(b: ARRAY OF BYTE; at: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ValidHeader"><a href="#0-ValidHeader">ValidHeader</a><span class="line">Line 72</span></dt><dd><pre><code>PROCEDURE ValidHeader*(data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 103</span></dt><dd><pre><code>PROCEDURE Read*(): BOOLEAN;</code></pre></dd>
+<dt id="0-GetKey"><a href="#0-GetKey">GetKey</a><span class="line">Line 165</span></dt><dd><pre><code>PROCEDURE GetKey*(VAR key: Digest): BOOLEAN;</code></pre></dd>
+<dt id="0-BeginStage"><a href="#0-BeginStage">BeginStage</a><span class="line">Line 199</span></dt><dd><pre><code>PROCEDURE BeginStage*(kind: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Write"><a href="#0-Write">Write</a><span class="line">Line 213</span></dt><dd><pre><code>PROCEDURE Write*(kind, index: INTEGER; VAR data: Sector);</code></pre></dd>
+<dt id="0-EndStage"><a href="#0-EndStage">EndStage</a><span class="line">Line 220</span></dt><dd><pre><code>PROCEDURE EndStage*(kind, length: INTEGER; expected: Digest): BOOLEAN;</code></pre></dd>
+<dt id="0-Arm"><a href="#0-Arm">Arm</a><span class="line">Line 235</span></dt><dd><pre><code>PROCEDURE Arm*(): BOOLEAN;</code></pre></dd>
+<dt id="0-Confirm"><a href="#0-Confirm">Confirm</a><span class="line">Line 260</span></dt><dd><pre><code>PROCEDURE Confirm*(): BOOLEAN;</code></pre></dd>
+<dt id="0-Swap"><a href="#0-Swap">Swap</a><span class="line">Line 268</span></dt><dd><pre><code>PROCEDURE Swap*(): BOOLEAN;</code></pre></dd>
+<dt id="0-StartBoot"><a href="#0-StartBoot">StartBoot</a><span class="line">Line 282</span></dt><dd><pre><code>PROCEDURE StartBoot*;</code></pre></dd>
+<dt id="0-StartApplication"><a href="#0-StartApplication">StartApplication</a><span class="line">Line 306</span></dt><dd><pre><code>PROCEDURE StartApplication*(name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Reboot"><a href="#0-Reboot">Reboot</a><span class="line">Line 319</span></dt><dd><pre><code>PROCEDURE Reboot*;</code></pre></dd>
+<dt id="0-Advance"><a href="#0-Advance">Advance</a><span class="line">Line 323</span></dt><dd><pre><code>PROCEDURE Advance*(): BOOLEAN;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

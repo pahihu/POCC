@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynamic RISC5 modules · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ModuleInfo.html">ModuleInfo</a>, <a href="../modules/Modules.html">Modules</a>, <a href="../modules/Shell.html">Shell</a>, <a href="../modules/Storage.html">Storage</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#ram-layout">RAM layout</a></li><li><a href="#descriptor-abi">Descriptor ABI</a></li></ul></details><article><h1 id="dynamic-risc5-modules">Dynamic RISC5 modules</h1>
+<p>Build the SD-backed console with <code>make dynamic-shell</code>.
+Compile loadable modules with ORP and the same symbol files used to
+build the console. Copy each resulting regular (version 1)
+<code>.rsc</code> object onto the Flat v3 volume.</p>
+<pre class="sh"><code>make dynamic-shell
+ORP Compile MyModule.Mod/as
+python3 flatsystem.py put MyModule.rsc
+ORTool0 Execute DynamicConsole.bin/isu</code></pre>
+<p>At the console, type <code>Load MyModule</code>, then use
+<code>ShowCommands MyModule</code> or invoke a command with
+<code>MyModule.Command</code>. Use <code>Storage.Collect</code> for an
+explicit collection. <code>make shell</code> builds the metadata-only
+serial console. To use <code>Edit &lt;filename&gt;</code>, install both
+objects built by <code>make dynamic-shell</code> as described in <a
+href="SEditor.html">SEditor.md</a>.</p>
+<p>Applications can import <code>Modules</code> and call
+<code>Modules.Load(name, module)</code>. <code>Modules.res</code> gives
+the result and <code>Modules.importing</code> and
+<code>Modules.imported</code> identify the relevant module names on an
+import key mismatch. <code>ModuleInfo</code> provides command lookup for
+applications that only need linked metadata.</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;"><code>Modules.res</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td>Loaded successfully or already resident</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1</td>
+<td>Invalid module name or name too long for the Flat filename</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td>Object unavailable on the volume</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td>Import symbol key mismatch</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>Unsupported object version</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>Malformed object, including invalid relocation metadata</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>Import cycle</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>Module arena, table, or dependency depth exhausted</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td>A load is already in progress</td>
+</tr>
+</tbody>
+</table>
+<p>The loader first looks up resident modules. It recursively stages
+missing imports from exact, case-sensitive names ending in
+<code>.rsc</code>. Flat filenames can hold up to 15 characters before
+that suffix. ORL reserves table slots for at most 55 modules total,
+including the statically linked modules. A load can descend through at
+most 16 new modules. Allow approximately 6 KiB of stack for the loader
+when calling it from a coroutine, plus whatever stack the module
+initializer itself needs.</p>
+<p>After validating the object graph, the loader installs module table
+entries and initializes new modules in dependency order. A read, format,
+key or space failure before initialization leaves the published module
+list and allocation pointer unchanged. Initializers execute native RISC5
+code with the application's privileges. Load objects you built or trust.
+Loaded modules remain resident until restart, so command addresses and
+heap type tags remain valid.</p>
+<h2 id="ram-layout">RAM layout</h2>
+<p>On an address-zero ORL image, the word at byte 16 records the end of
+the static image. The runtime appends module descriptors and objects
+from there, stopping below the reserved main stack or any heap below
+that stack. The default reservation is 32 KiB. DynamicConsole reserves 4
+KiB for its main stack on 112 KiB systems and 16 KiB on larger systems.
+Its console and loader share a separate 6 KiB coroutine stack.</p>
+<p>A directly loaded ORTool0 binary can receive a heap above the initial
+SP from the simulator. The PROM starts with SP at the physical RAM
+limit. In that configuration, DynamicConsole reserves a below-stack heap
+at startup. The reservation uses at most half the free space above the
+image and below the stack. Its cap is 3.75 KiB on 112 KiB systems and 1
+MiB on larger systems. An application that only loads code through the
+Files reader can run without a heap.</p>
+<p><code>Storage</code> installs the allocator via Main's NEW/DISPOSE
+trap hooks. It preserves the type tag and two-word object header, reuses
+free blocks, and runs mark-and-sweep on allocation pressure or
+<code>Storage.Collect</code>. The mark phase scans the main stack and
+module data, including static and dynamic globals and caller-owned
+coroutine stacks. It follows reachable heap data conservatively,
+including interior pointers from VAR parameters. An integer or stale
+stack word that happens to address a live allocation can delay
+reclamation. Sweep coalesces adjacent free blocks. The heap page index
+uses about 1.6% of the reserved heap. When allocation still cannot fit,
+NEW returns NIL.</p>
+<p>Use ORTool0's <code>u</code> flag when running the collector. Its
+stack and memory scans can read ORL's uninitialized-memory sentinel,
+which ORTool0 flags in its default diagnostic mode. Use <code>s</code>
+for SD and <code>i</code> for the console scheduler.
+<code>make test-dynamic</code> uses disposable SD media. The tests use
+numeric-case ORP and ORTool0 from Oberon07-tools
+<code>8b4e0bea867ad07d60d33d712ca25fd544f9ac16</code>, with
+<code>orp/simulator/ORTool0-large-ram.patch</code> applied.</p>
+<h2 id="descriptor-abi">Descriptor ABI</h2>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Byte offset</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td>name, 32 CHARs</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">32</td>
+<td>next</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">36</td>
+<td>key</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">40</td>
+<td>num</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">44</td>
+<td>size</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">48</td>
+<td>refcnt</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">52</td>
+<td>data</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">56</td>
+<td>code</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">60</td>
+<td>imp</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">64</td>
+<td>cmd</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">68</td>
+<td>ent</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">72</td>
+<td>ptr</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">76</td>
+<td>unused</td>
+</tr>
+</tbody>
+</table>
+<p>ORL writes the descriptor-list head at byte 20. The module table
+starts at byte 32. Module numbers descend when walking from the head
+through <code>next</code>. The command table contains zero-terminated
+names aligned to four bytes and 32-bit offsets relative to each module's
+<code>code</code> address. A blank name ends the table.</p>
+</article></main>
+</body>
+</html>

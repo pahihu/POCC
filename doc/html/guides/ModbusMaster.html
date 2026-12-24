@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus master and command interface · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ModbusMaster.html">ModbusMaster</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#command-protocol">Command protocol</a></li><li><a href="#device-and-wiring">Device and wiring</a></li><li><a href="#ortool0">ORTool0</a></li></ul></details><article><h1 id="modbus-master-and-command-interface">Modbus master and command
+interface</h1>
+<p><code>ModbusMaster.Mod</code> sends Modbus ASCII, RTU, and TCP
+requests. It accepts a raw Modbus PDU beginning with the function code
+and returns the response PDU. The master adds the serial address and
+checksum or the TCP MBAP header, then checks the response checksum,
+unit, function, and TCP transaction identifier as applicable. It
+forwards Modbus exception PDUs to the caller. Each master record uses
+fixed storage and processes one transaction at a time.</p>
+<h2 id="command-protocol">Command protocol</h2>
+<p><code>ModbusControl.Mod</code> accepts the same plain-text commands
+over a serial byte stream and a TCP connection. Terminate each command
+with LF or CRLF. Hostnames and IPv4 addresses are accepted for TCP
+targets. Unit and port are decimal. Send PDU bytes as contiguous
+hexadecimal digits, up to 253 bytes. Send one command at a time and read
+its reply before sending the next.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Command</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RTU 7 0300000001</code></td>
+<td>Read one holding register at offset zero from serial RTU unit
+7.</td>
+</tr>
+<tr class="even">
+<td><code>ASCII 8 0100000001</code></td>
+<td>Read one coil at offset zero from serial ASCII unit 8.</td>
+</tr>
+<tr class="odd">
+<td><code>TCP 192.168.1.50 502 255 0400000001</code></td>
+<td>Read one input register at offset zero from TCP unit 255.</td>
+</tr>
+<tr class="even">
+<td><code>RTU 0 060000002A</code></td>
+<td>Broadcast a write of 42 to holding register offset zero.</td>
+</tr>
+</tbody>
+</table>
+<p>The reply is <code>OK &lt;hex PDU&gt;\r\n</code> or
+<code>ERR &lt;number&gt;\r\n</code>. For example,
+<code>OK 03021234</code> contains a holding register value of
+<code>1234H</code>. <code>OK 8302</code> forwards the slave's illegal
+data address exception. A serial broadcast returns <code>OK</code> with
+no PDU after a 100 ms turnaround delay. Broadcasts accept write
+functions 05, 06, 0F, and 10. TCP unit zero receives normal response
+handling. The master does not retry requests automatically.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Error</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Invalid command, target, or input length.</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>The selected transport is unavailable.</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>The master or TCP transport is busy.</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>The request or response timed out.</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>A transport operation failed.</td>
+</tr>
+<tr class="even">
+<td>9</td>
+<td>Invalid checksum, frame, or response identifiers.</td>
+</tr>
+</tbody>
+</table>
+<p>The command interface provides no authentication or encryption. The
+example ships with TCP control on port <strong>1502</strong> and uses a
+30-second controller idle timeout and a 3-second Modbus transaction
+timeout.</p>
+<h2 id="device-and-wiring">Device and wiring</h2>
+<p><code>make modbus-master</code> builds
+<code>ModbusMasterDevice.bin</code>. The default example uses the ESP-AT
+UART at <code>-24/-20</code> for the TCP controller and TCP slaves. It
+uses the console UART at <code>-56/-52</code> for downstream serial
+Modbus. The TCP controller uses one accepted ESP-AT link, and each TCP
+request opens and closes an outbound link to its target.</p>
+<p>Set <code>TCPControl = FALSE</code> to put the command interface on
+the console UART. This example still reaches TCP slaves through the ESP.
+To reach ASCII or RTU slaves from a serial controller, supply a
+physically separate serial port for the downstream bus by configuring
+<code>SetSerial</code> in the application. Never mix command lines and
+downstream Modbus frames on the same UART. The example assumes that its
+UART is already configured for 115200 8N1. Configure the downstream
+baud, parity, and stop bits to match the attached slaves. Use a
+bidirectional transceiver and manage RS-485 direction and local echo in
+the serial callbacks where required.</p>
+<p>For applications, call <code>ModbusMaster.Init</code>, optionally
+<code>SetSerial</code>, and <code>Exchange</code>. The serial reader
+must be nonblocking and preserve arrival timing. The sender transmits a
+complete frame within its timeout and handles transmitter drain and
+return to RX. For TCP, initialize TCPNet in a COberon task. The command
+layer offers <code>ServeSerial</code>, <code>ServeTCP</code> for an
+existing connection, and <code>Listen</code> for the ESP-AT
+listener.</p>
+<h2 id="ortool0">ORTool0</h2>
+<p>Apply the packaged UDP patch first, then the TCP listener patch, and
+rebuild ORTool0 from the Oberon07-tools checkout.</p>
+<pre class="sh"><code>git apply /path/to/ComsTime/simulator/ORTool0-udp.patch
+git apply /path/to/ComsTime/simulator/ORTool0-tcp-listener.patch
+make -C Oberon0 ORTool0</code></pre>
+<p>The simulator listener binds to host IPv4 loopback. Run
+<code>make test-modbus-master ORTOOL0=/path/to/Oberon0/ORTool0</code> to
+test real controller and downstream TCP sockets plus ASCII and RTU over
+the simulated UART.</p>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Modbus</h1>
+<p>Guide: <a href="../guides/Modbus.html">Modbus slaves</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Modbus.Mod">Lib/Modbus.Mod</a></p>
+<p>Imports: <a href="ModbusWire.html">ModbusWire</a></p>
+<dl class="exports">
+<dt id="0-RTU"><a href="#0-RTU">RTU</a><span class="line">Line 5</span></dt><dd><pre><code>CONST RTU* = 0;</code></pre></dd>
+<dt id="0-ASCII"><a href="#0-ASCII">ASCII</a><span class="line">Line 5</span></dt><dd><pre><code>CONST ASCII* = 1;</code></pre></dd>
+<dt id="0-AnyUnit"><a href="#0-AnyUnit">AnyUnit</a><span class="line">Line 6</span></dt><dd><pre><code>CONST AnyUnit* = -1;</code></pre></dd>
+<dt id="0-MaxTCPBody"><a href="#0-MaxTCPBody">MaxTCPBody</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MaxTCPBody* = 254;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 7</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-IllegalFunction"><a href="#0-IllegalFunction">IllegalFunction</a><span class="line">Line 7</span></dt><dd><pre><code>CONST IllegalFunction* = 1;</code></pre></dd>
+<dt id="0-IllegalAddress"><a href="#0-IllegalAddress">IllegalAddress</a><span class="line">Line 7</span></dt><dd><pre><code>CONST IllegalAddress* = 2;</code></pre></dd>
+<dt id="0-IllegalValue"><a href="#0-IllegalValue">IllegalValue</a><span class="line">Line 8</span></dt><dd><pre><code>CONST IllegalValue* = 3;</code></pre></dd>
+<dt id="0-DeviceFailure"><a href="#0-DeviceFailure">DeviceFailure</a><span class="line">Line 8</span></dt><dd><pre><code>CONST DeviceFailure* = 4;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Busy* = 6;</code></pre></dd>
+<dt id="0-Reader"><a href="#0-Reader">Reader</a><span class="line">Line 16</span></dt><dd><pre><code>TYPE Reader* = PROCEDURE (address, count: INTEGER; VAR data: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-Writer"><a href="#0-Writer">Writer</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Writer* = PROCEDURE (address, count: INTEGER; data: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-Sender"><a href="#0-Sender">Sender</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Sender* = PROCEDURE (frame: ARRAY OF BYTE; length: INTEGER);</code></pre></dd>
+<dt id="0-Slave"><a href="#0-Slave">Slave</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE Slave* = RECORD
+      send: Sender;
+      coils, discrete, holding, inputs: Reader;
+      setCoils, setHolding: Writer;
+      unit, mode, state, length, high, last, charTime, interChar, interFrame: INTEGER;
+      frame: ARRAY MaxASCII OF BYTE;
+      data: ARRAY MaxData OF BYTE
+    END;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 35</span></dt><dd><pre><code>PROCEDURE Init*(VAR s: Slave; unit, mode, baud, bitsPerChar: INTEGER;
+                  send: Sender): BOOLEAN;</code></pre></dd>
+<dt id="0-InitTCP"><a href="#0-InitTCP">InitTCP</a><span class="line">Line 56</span></dt><dd><pre><code>PROCEDURE InitTCP*(VAR s: Slave; unit: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-SetCoils"><a href="#0-SetCoils">SetCoils</a><span class="line">Line 65</span></dt><dd><pre><code>PROCEDURE SetCoils*(VAR s: Slave; read: Reader; write: Writer);</code></pre></dd>
+<dt id="0-SetDiscreteInputs"><a href="#0-SetDiscreteInputs">SetDiscreteInputs</a><span class="line">Line 69</span></dt><dd><pre><code>PROCEDURE SetDiscreteInputs*(VAR s: Slave; read: Reader);</code></pre></dd>
+<dt id="0-SetHoldingRegisters"><a href="#0-SetHoldingRegisters">SetHoldingRegisters</a><span class="line">Line 73</span></dt><dd><pre><code>PROCEDURE SetHoldingRegisters*(VAR s: Slave; read: Reader; write: Writer);</code></pre></dd>
+<dt id="0-SetInputRegisters"><a href="#0-SetInputRegisters">SetInputRegisters</a><span class="line">Line 77</span></dt><dd><pre><code>PROCEDURE SetInputRegisters*(VAR s: Slave; read: Reader);</code></pre></dd>
+<dt id="0-GetBit"><a href="#0-GetBit">GetBit</a><span class="line">Line 81</span></dt><dd><pre><code>PROCEDURE GetBit*(data: ARRAY OF BYTE; index: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-PutBit"><a href="#0-PutBit">PutBit</a><span class="line">Line 85</span></dt><dd><pre><code>PROCEDURE PutBit*(VAR data: ARRAY OF BYTE; index: INTEGER; value: BOOLEAN);</code></pre></dd>
+<dt id="0-GetRegister"><a href="#0-GetRegister">GetRegister</a><span class="line">Line 95</span></dt><dd><pre><code>PROCEDURE GetRegister*(data: ARRAY OF BYTE; index: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-PutRegister"><a href="#0-PutRegister">PutRegister</a><span class="line">Line 101</span></dt><dd><pre><code>PROCEDURE PutRegister*(VAR data: ARRAY OF BYTE; index, value: INTEGER);</code></pre></dd>
+<dt id="0-ProcessTCP"><a href="#0-ProcessTCP">ProcessTCP</a><span class="line">Line 229</span></dt><dd><pre><code>PROCEDURE ProcessTCP*(VAR s: Slave; VAR data: ARRAY OF BYTE; start, length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Feed"><a href="#0-Feed">Feed</a><span class="line">Line 296</span></dt><dd><pre><code>PROCEDURE Feed*(VAR s: Slave; ch: CHAR; receivedAtUS: INTEGER);</code></pre></dd>
+<dt id="0-Poll"><a href="#0-Poll">Poll</a><span class="line">Line 305</span></dt><dd><pre><code>PROCEDURE Poll*(VAR s: Slave; nowUS: INTEGER);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

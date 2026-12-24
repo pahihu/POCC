@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UDP networking over ESP-AT · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/UDPNet.html">UDPNet</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#api">API</a></li><li><a href="#ortool0">ORTool0</a></li></ul></details><article><h1 id="udp-networking-over-esp-at">UDP networking over ESP-AT</h1>
+<p><code>UDPNet.Mod</code> is a separate, heap-free Oberon-07 driver for
+one IPv4 UDP endpoint. It uses the ESP8266EX UART at byte addresses
+<code>-24/-20</code> and a periodic COberon receive task. Build it with
+<code>make udpnet</code>.</p>
+<p>The ESP-AT UART has one owner for the lifetime of the application.
+The first driver to initialize claims it, and the other driver's
+<code>Init</code> returns <code>Busy</code>. <code>UDPNet.Close</code>
+closes the UDP endpoint so it can be bound again. The UART remains
+claimed. Applications that need concurrent TCP and UDP on one ESP will
+need a shared AT dispatcher.</p>
+<h2 id="api">API</h2>
+<p>Call the command procedures from a COberon task. Timeouts are in
+milliseconds and apply to the entire call. <code>Init</code> sets up the
+ESP-AT UART protocol. If Wi-Fi was already configured on the ESP, call
+<code>Bind</code> directly after <code>Init</code>. Otherwise call
+<code>Join</code> first.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Call</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Init(timeout)</code></td>
+<td>Claim the UART and configure normal AT mode with active receive and
+sender metadata.</td>
+</tr>
+<tr class="even">
+<td><code>Join(ssid, password, timeout)</code></td>
+<td>Join an access point before binding.</td>
+</tr>
+<tr class="odd">
+<td><code>Bind(port, timeout)</code></td>
+<td>Bind the endpoint to a local UDP port in the range 1–65535.</td>
+</tr>
+<tr class="even">
+<td><code>SendTo(host, port, data, length, timeout)</code></td>
+<td>Send one datagram of 1–1,460 bytes to a dotted-decimal IPv4
+address.</td>
+</tr>
+<tr class="odd">
+<td><code>ReceiveFrom(VAR data, VAR host, VAR port, VAR length)</code></td>
+<td>Return one queued datagram and its source. Returns
+<code>WouldBlock</code> immediately when the queue is empty.</td>
+</tr>
+<tr class="even">
+<td><code>Close(timeout)</code></td>
+<td>Close the endpoint and discard queued data.</td>
+</tr>
+<tr class="odd">
+<td><code>Recover(timeout)</code></td>
+<td>Reinitialize the driver after an external ESP reset, once the ESP is
+ready and stale UART data has been drained. Bind again afterward.</td>
+</tr>
+</tbody>
+</table>
+<p>Receive buffers have type <code>ARRAY OF BYTE</code>, and the source
+address output has type <code>UDPNet.Host</code>, an
+<code>ARRAY 16 OF CHAR</code>. A short receive buffer consumes the
+entire datagram, copies its prefix, and returns <code>Truncated</code>
+with the copied length. An empty incoming datagram returns
+<code>OK</code> and length zero. The two-packet receive queue preserves
+boundaries and drops a new packet when full. Incoming packets exceeding
+1,460 bytes are also discarded. <code>UDPNet.dropped</code> counts
+packets the guest driver discards. Host OS, ESP firmware, and UART
+losses cannot be counted there.</p>
+<p>For an echo service, pass the returned <code>host</code> and
+<code>port</code> to <code>SendTo</code>. The driver supplies both on
+every <code>AT+CIPSEND</code>, so the destination stays correct even if
+another peer sends a packet before the reply. <code>OK</code> from
+<code>SendTo</code> means the ESP accepted the send.</p>
+<p>The driver uses the same UART timing assumptions as TCPNet. Match the
+baud rate and provision enough RX buffering for the 1 ms receive task.
+See <a href="TCPNet.html">TCPNet.md</a> for the UART requirements. A
+timeout or parser fault can leave a partial AT transfer, so reset the
+ESP externally before calling <code>Recover</code>.</p>
+<h2 id="ortool0">ORTool0</h2>
+<p>Build <code>Oberon0/ORTool0</code> from the Oberon07-tools revision
+recorded in <code>oberon07-tools-revision.txt</code>. It already
+includes UDP support. For the legacy patch and its base revision, see <a
+href="ORTool0.html">orp/simulator/README.md</a>.</p>
+<p>The ESP-AT emulator opens real nonblocking IPv4 UDP sockets on the
+host. The bound port is a host UDP port. Use a free port, and send to
+<code>127.0.0.1</code> for a local test. The emulator handles UDP
+<code>CIPSTART</code>, per-send destinations, <code>+IPD</code> sender
+metadata and <code>CIPCLOSE</code>.</p>
+<pre class="sh"><code>make test-udpnet ORTOOL0=/path/to/Oberon0/ORTool0</code></pre>
+<p>The integration test uses two host peers to check packet boundaries,
+sender addresses and ports, explicit reply destinations, queue overflow,
+empty incoming datagrams, receive truncation, close and rebind, and
+1,460-byte transfers. It also checks UART ownership.</p>
+</article></main>
+</body>
+</html>

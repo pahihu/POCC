@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flat filesystem image tool · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#booting">Booting</a></li></ul></details><article><h1 id="flat-filesystem-image-tool">Flat filesystem image tool</h1>
+<p><code>flatsystem.py</code> edits raw ComsTime Flat filesystem v3
+images from the host. It needs Python 3.8 or later and uses the standard
+library. The image defaults to <code>risk.img</code> in the current
+working directory. To select another image, place <code>-i IMAGE</code>
+before the command.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Command</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>python3 flatsystem.py ls -l 'pub.*'</code></td>
+<td>List matching names with their byte sizes and UTC modification
+times.</td>
+</tr>
+<tr class="even">
+<td><code>python3 flatsystem.py put index.html pub.index.html</code></td>
+<td>Import a file under an exact Flat name. Omit the name to use the
+host basename.</td>
+</tr>
+<tr class="odd">
+<td><code>python3 flatsystem.py get pub.index.html saved.html</code></td>
+<td>Extract a file to a host path.</td>
+</tr>
+<tr class="even">
+<td><code>python3 flatsystem.py rm pub.index.html pub.info.txt</code></td>
+<td>Delete exact names and reclaim their file and index sectors.</td>
+</tr>
+<tr class="odd">
+<td><code>python3 flatsystem.py cp public.dbf backup.dbf</code></td>
+<td>Copy a file inside the image.</td>
+</tr>
+<tr class="even">
+<td><code>python3 flatsystem.py mv backup.dbf archived.dbf</code></td>
+<td>Rename a file inside the image.</td>
+</tr>
+<tr class="odd">
+<td><code>python3 flatsystem.py -i new.img mkfs</code></td>
+<td>Create an empty 384 MiB image.</td>
+</tr>
+<tr class="even">
+<td><code>python3 flatsystem.py -i new.img mkfs 512m</code></td>
+<td>Create a 512 MiB image with a Flat volume that fills it.</td>
+</tr>
+<tr class="odd">
+<td><code>python3 flatsystem.py boot ComsTime.bin</code></td>
+<td>Install or replace the raw SD boot program.</td>
+</tr>
+</tbody>
+</table>
+<p><code>put</code> and <code>get</code> copy bytes exactly by default,
+including plain text files, DBFs, and RISC5 binaries. Use
+<code>--text</code> on either command to normalize CRLF and bare CR to
+LF without changing the encoding. Flat files store raw bytes. Flat names
+are case-sensitive and contain 1–19 Latin-1 bytes. They have no
+directory components or implicit task prefix. Imports record the host
+file's modification time in the Flat directory.</p>
+<p><code>put</code>, <code>get</code>, <code>cp</code>, and
+<code>mv</code> require <code>--force</code> to replace an existing
+destination. <code>mkfs --force</code> replaces an entire image.
+<code>mkfs --sectors N</code> sets the volume size in 1,024-byte
+sectors. Add <code>--image-sectors M</code> to make the backing image
+larger than the volume. The optional positional size accepts whole
+numbers with <code>m</code> for MiB or <code>g</code> for GiB, so
+<code>mkfs 1g</code> creates a 1,073,741,824-byte image. With a
+positional size, use <code>--sectors N</code> if you want a smaller Flat
+volume within that image.</p>
+<h2 id="booting">Booting</h2>
+<p>Build the combined GateMate PROM with <code>make prom</code> (ORP and
+ORX from Oberon07-tools). The build checks the 512-word limit and emits
+a padded <code>prom.mem</code>. Prepare and boot an SD image as
+follows.</p>
+<pre class="sh"><code>python3 flatsystem.py mkfs
+python3 flatsystem.py boot ComsTime.bin
+ORTool0 Execute prom.mem/s</code></pre>
+<p>An existing Flat v3 image only needs the <code>boot</code> command.
+It writes the ORL-linked, address-zero <code>.bin</code> at byte offset
+<code>capacity * 1024</code> (512-byte SD block
+<code>capacity * 2</code>) just beyond the Flat volume. It overwrites
+the program's occupied blocks there and extends the image as needed to
+provide a 112 KiB boot area. A marker at byte offset 28 in the reserved
+portion of the Flat superblock tells the PROM that a boot area exists.
+The Flat directory and allocator use the original volume capacity. The
+PROM uses block-addressed SDHC/SDXC cards.</p>
+<p>After reset the PROM advertises the serial upload protocol for 10
+seconds. Use <code>python3 upload.py PORT PROGRAM.bin</code> at 115200
+baud during that window with pySerial installed. The PROM runs a
+completed upload automatically after the final ACK. If the serial window
+expires it tries the SD image. If the SD attempt fails it advertises
+serial upload again. Add <code>i</code> to the simulator flags for
+programs that require timer interrupts, for example
+<code>ORTool0 Execute prom.mem/is</code>.</p>
+<p>Both paths accept up to 112 KiB of image data. The PROM detects 112
+KiB or 8 MiB of RAM, writes that limit to the boot header at offsets 12
+and 24, sets SP to that limit, and enters at address zero. Leave room
+for startup and runtime stack frames below SP. To emulate the 8 MiB
+board, add <code>l</code>, for example
+<code>ORTool0 Execute prom.mem/ils</code>.</p>
+<p>Close ORTool0 before editing its image. Each image edit builds a
+replacement beside the original and publishes it atomically after
+success. The edit may need temporary disk space comparable to the
+image's allocated space. Concurrent host edits use an exclusive
+<code>.flatsystem.lock</code> sidecar. If a process is killed and leaves
+that sidecar, remove it after confirming that no editor is still
+running.</p>
+<p>Run <code>make test-flat-host</code> with the normal ORP, ORL, and
+ORTool0 toolchain to verify host commands and bidirectional I/O across
+the second FlatDir index root using a disposable image.</p>
+</article></main>
+</body>
+</html>

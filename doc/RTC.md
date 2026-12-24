@@ -35,7 +35,7 @@ drivers from interrupt handlers.
 Run ORTool0 with `TZ=UTC` on POSIX so its host-clock emulation supplies UTC.
 Existing versions that return FF for the unimplemented status register can
 still supply time when the calendar snapshot validates. The optional
-[ORTool0 patch](orp/simulator/README.md) adds status emulation and the `r` flag
+[ORTool0 patch](../orp/simulator/README.md) adds status emulation and the `r` flag
 for testing an absent RTC. `make test-rtc` checks the RTC against host time
 with SD reads and writes surrounding it. With the patch applied, run
 `RTC_TEST_ABSENT=1 make test-rtc` to also test the absent-device fallback.

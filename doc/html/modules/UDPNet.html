@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UDPNet · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>UDPNet</h1>
+<p>Guide: <a href="../guides/UDPNet.html">UDP networking over ESP-AT</a></p>
+<p class="context">Source variants: <a href="#source-0">Native host</a> · <a href="#source-1">Shared library</a></p>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/UDPNet.Mod">Lib/Host/UDPNet.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a></p>
+<dl class="exports">
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 4</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Invalid* = 1;</code></pre></dd>
+<dt id="0-NotReady"><a href="#0-NotReady">NotReady</a><span class="line">Line 4</span></dt><dd><pre><code>CONST NotReady* = 2;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Busy* = 4;</code></pre></dd>
+<dt id="0-Timeout"><a href="#0-Timeout">Timeout</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Timeout* = 5;</code></pre></dd>
+<dt id="0-ATError"><a href="#0-ATError">ATError</a><span class="line">Line 5</span></dt><dd><pre><code>CONST ATError* = 6;</code></pre></dd>
+<dt id="0-Closed"><a href="#0-Closed">Closed</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Closed* = 7;</code></pre></dd>
+<dt id="0-Protocol"><a href="#0-Protocol">Protocol</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Protocol* = 9;</code></pre></dd>
+<dt id="0-Disconnected"><a href="#0-Disconnected">Disconnected</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Disconnected* = 10;</code></pre></dd>
+<dt id="0-WouldBlock"><a href="#0-WouldBlock">WouldBlock</a><span class="line">Line 6</span></dt><dd><pre><code>CONST WouldBlock* = 11;</code></pre></dd>
+<dt id="0-Truncated"><a href="#0-Truncated">Truncated</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Truncated* = 12;</code></pre></dd>
+<dt id="0-MaxDatagram"><a href="#0-MaxDatagram">MaxDatagram</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MaxDatagram* = 1460;</code></pre></dd>
+<dt id="0-QueueSize"><a href="#0-QueueSize">QueueSize</a><span class="line">Line 6</span></dt><dd><pre><code>CONST QueueSize* = 2;</code></pre></dd>
+<dt id="0-Host"><a href="#0-Host">Host</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE Host* = ARRAY 16 OF CHAR;</code></pre></dd>
+<dt id="0-dropped"><a href="#0-dropped">dropped</a><span class="line">Line 8</span></dt><dd><pre><code>VAR dropped*: INTEGER;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE Init*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Join"><a href="#0-Join">Join</a><span class="line">Line 27</span></dt><dd><pre><code>PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Bind"><a href="#0-Bind">Bind</a><span class="line">Line 35</span></dt><dd><pre><code>PROCEDURE Bind*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 45</span></dt><dd><pre><code>PROCEDURE Close*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-SendTo"><a href="#0-SendTo">SendTo</a><span class="line">Line 54</span></dt><dd><pre><code>PROCEDURE SendTo*(host: ARRAY OF CHAR; port: INTEGER; data: ARRAY OF BYTE; length, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ReceiveFrom"><a href="#0-ReceiveFrom">ReceiveFrom</a><span class="line">Line 74</span></dt><dd><pre><code>PROCEDURE ReceiveFrom*(VAR data: ARRAY OF BYTE; VAR host: Host; VAR port, length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Recover"><a href="#0-Recover">Recover</a><span class="line">Line 81</span></dt><dd><pre><code>PROCEDURE Recover*(timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Shared library</h2><p><a href="../../../Lib/UDPNet.Mod">Lib/UDPNet.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a>, <a href="TCPUART.html">TCPUART</a></p>
+<dl class="exports">
+<dt id="1-OK"><a href="#1-OK">OK</a><span class="line">Line 6</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="1-Invalid"><a href="#1-Invalid">Invalid</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Invalid* = 1;</code></pre></dd>
+<dt id="1-NotReady"><a href="#1-NotReady">NotReady</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NotReady* = 2;</code></pre></dd>
+<dt id="1-Busy"><a href="#1-Busy">Busy</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Busy* = 4;</code></pre></dd>
+<dt id="1-Timeout"><a href="#1-Timeout">Timeout</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Timeout* = 5;</code></pre></dd>
+<dt id="1-ATError"><a href="#1-ATError">ATError</a><span class="line">Line 7</span></dt><dd><pre><code>CONST ATError* = 6;</code></pre></dd>
+<dt id="1-Closed"><a href="#1-Closed">Closed</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Closed* = 7;</code></pre></dd>
+<dt id="1-Protocol"><a href="#1-Protocol">Protocol</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Protocol* = 9;</code></pre></dd>
+<dt id="1-Disconnected"><a href="#1-Disconnected">Disconnected</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Disconnected* = 10;</code></pre></dd>
+<dt id="1-WouldBlock"><a href="#1-WouldBlock">WouldBlock</a><span class="line">Line 8</span></dt><dd><pre><code>CONST WouldBlock* = 11;</code></pre></dd>
+<dt id="1-Truncated"><a href="#1-Truncated">Truncated</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Truncated* = 12;</code></pre></dd>
+<dt id="1-MaxDatagram"><a href="#1-MaxDatagram">MaxDatagram</a><span class="line">Line 9</span></dt><dd><pre><code>CONST MaxDatagram* = 1460;</code></pre></dd>
+<dt id="1-QueueSize"><a href="#1-QueueSize">QueueSize</a><span class="line">Line 9</span></dt><dd><pre><code>CONST QueueSize* = 2;</code></pre></dd>
+<dt id="1-Host"><a href="#1-Host">Host</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Host* = ARRAY 16 OF CHAR;</code></pre></dd>
+<dt id="1-dropped"><a href="#1-dropped">dropped</a><span class="line">Line 22</span></dt><dd><pre><code>VAR dropped*: INTEGER;</code></pre></dd>
+<dt id="1-Init"><a href="#1-Init">Init</a><span class="line">Line 234</span></dt><dd><pre><code>PROCEDURE Init*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Join"><a href="#1-Join">Join</a><span class="line">Line 259</span></dt><dd><pre><code>PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Bind"><a href="#1-Bind">Bind</a><span class="line">Line 279</span></dt><dd><pre><code>PROCEDURE Bind*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Close"><a href="#1-Close">Close</a><span class="line">Line 302</span></dt><dd><pre><code>PROCEDURE Close*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-SendTo"><a href="#1-SendTo">SendTo</a><span class="line">Line 317</span></dt><dd><pre><code>PROCEDURE SendTo*(host: ARRAY OF CHAR; port: INTEGER; data: ARRAY OF BYTE;
+                    length, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-ReceiveFrom"><a href="#1-ReceiveFrom">ReceiveFrom</a><span class="line">Line 344</span></dt><dd><pre><code>PROCEDURE ReceiveFrom*(VAR data: ARRAY OF BYTE; VAR host: Host;
+                         VAR port, length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Recover"><a href="#1-Recover">Recover</a><span class="line">Line 362</span></dt><dd><pre><code>PROCEDURE Recover*(timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

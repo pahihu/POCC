@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AESCTR · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>AESCTR</h1>
+<p>Guide: <a href="../guides/SSHCrypto.html">SSH crypto primitives for RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/AESCTR.Mod">Lib/AESCTR.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-State"><a href="#0-State">State</a><span class="line">Line 23</span></dt><dd><pre><code>TYPE State* = RECORD
+      key: ARRAY 176 OF BYTE;
+      counter, stream: Block;
+      used: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Cipher"><a href="#0-Cipher">Cipher</a><span class="line">Line 29</span></dt><dd><pre><code>VAR Cipher*: ARRAY 11 OF CHAR;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 45</span></dt><dd><pre><code>PROCEDURE Init*(VAR s: State; key, iv: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-Apply"><a href="#0-Apply">Apply</a><span class="line">Line 93</span></dt><dd><pre><code>PROCEDURE Apply*(VAR s: State; VAR data: ARRAY OF BYTE; start, n: INTEGER);</code></pre></dd>
+<dt id="0-Clear"><a href="#0-Clear">Clear</a><span class="line">Line 102</span></dt><dd><pre><code>PROCEDURE Clear*(VAR s: State);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

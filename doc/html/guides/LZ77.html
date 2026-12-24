@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LZ77 file compression · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/LZ77.html">LZ77</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#member-format">Member format</a></li></ul></details><article><h1 id="lz77-file-compression">LZ77 file compression</h1>
+<p>Build the optional module with <code>make lz77</code>.</p>
+<pre class="oberon"><code>PROCEDURE Compress*(VAR z, f: FlatFiles.File);
+PROCEDURE Decompress*(VAR f, z: FlatFiles.File);</code></pre>
+<p>Open both files first. In both calls <code>f</code> is the
+uncompressed file and <code>z</code> is the compressed file. The
+destination must be positioned at its end. An empty file works for a
+standalone output. The source and destination must be distinct. Both
+handles stay open.</p>
+<p>Compress reads from the source position to EOF and appends one member
+to the destination. Decompress reads one member from the source position
+and leaves the source at the first byte after it. Call Decompress
+repeatedly to process concatenated members. Successful calls advance the
+destination by the bytes written. Close the output to flush the
+filesystem cache.</p>
+<p>Check <code>LZ77.res</code> after each call. <code>Corrupt</code>
+covers an invalid header, truncation, invalid matches, and a mismatched
+checksum. An error can leave a partial member or partial decompressed
+data in the destination. The module uses a shared workspace, with a
+2,048-byte history window and 3,968 bytes of buffers and match-table
+storage. It allocates no heap.</p>
+<h2 id="member-format">Member format</h2>
+<p>All multibyte integers are little-endian. The header contains the
+four ASCII bytes <code>LZ77</code>, a version byte of 1, and the
+uncompressed length in four bytes. The length must be in the range 0
+through 2,147,483,647.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Control byte</th>
+<th>Item</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0–127</td>
+<td>Copy the following control-byte value plus one literal bytes.</td>
+</tr>
+<tr class="even">
+<td>128–255</td>
+<td>Copy the control-byte value minus 125 bytes from the history. The
+next two bytes give a backward distance of 1–2,048. The match can
+overlap the output it produces.</td>
+</tr>
+</tbody>
+</table>
+<p>After the items produce the declared number of bytes, a four-byte
+Adler-32 of the uncompressed data ends the member. An empty member
+contains only the header and checksum. This is the ComsTime LZ77 format
+and has its own version byte.</p>
+<p><code>make test</code> exercises byte-for-byte round trips,
+concatenated members, the maximum match distance, and corrupt members in
+ORTool0.</p>
+</article></main>
+</body>
+</html>

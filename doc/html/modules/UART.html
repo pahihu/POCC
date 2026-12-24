@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UART · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>UART</h1>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">Native host</a> · <a href="#source-2">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/UART.Mod">Lib/CortexM/UART.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 6</span></dt><dd><pre><code>PROCEDURE Send*(b: BYTE);</code></pre></dd>
+<dt id="0-TrySend"><a href="#0-TrySend">TrySend</a><span class="line">Line 11</span></dt><dd><pre><code>PROCEDURE TrySend*(b: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-PutCh"><a href="#0-PutCh">PutCh</a><span class="line">Line 16</span></dt><dd><pre><code>PROCEDURE PutCh*(ch: CHAR);</code></pre></dd>
+<dt id="0-Available"><a href="#0-Available">Available</a><span class="line">Line 20</span></dt><dd><pre><code>PROCEDURE Available*(): BOOLEAN;</code></pre></dd>
+<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 26</span></dt><dd><pre><code>PROCEDURE Receive*(): BYTE;</code></pre></dd>
+<dt id="0-GetCh"><a href="#0-GetCh">GetCh</a><span class="line">Line 33</span></dt><dd><pre><code>PROCEDURE GetCh*(): CHAR;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/UART.Mod">Lib/Host/UART.Mod</a></p>
+<dl class="exports">
+<dt id="1-Send"><a href="#1-Send">Send</a><span class="line">Line 2</span></dt><dd><pre><code>PROCEDURE Send* [&quot;comstime_host_putchar&quot;](b: BYTE);</code></pre></dd>
+<dt id="1-Receive"><a href="#1-Receive">Receive</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE Receive* [&quot;comstime_host_getchar&quot;](): BYTE;</code></pre></dd>
+<dt id="1-Available"><a href="#1-Available">Available</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE Available* [&quot;comstime_host_input_ready&quot;](): BOOLEAN;</code></pre></dd>
+<dt id="1-TrySend"><a href="#1-TrySend">TrySend</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE TrySend*(b: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="1-PutCh"><a href="#1-PutCh">PutCh</a><span class="line">Line 9</span></dt><dd><pre><code>PROCEDURE PutCh*(ch: CHAR);</code></pre></dd>
+<dt id="1-GetCh"><a href="#1-GetCh">GetCh</a><span class="line">Line 12</span></dt><dd><pre><code>PROCEDURE GetCh*(): CHAR;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-2">RISC5</h2><p><a href="../../../Lib/RISC5/UART.Mod">Lib/RISC5/UART.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="2-Send"><a href="#2-Send">Send</a><span class="line">Line 7</span></dt><dd><pre><code>PROCEDURE* Send*(b: BYTE);</code></pre></dd>
+<dt id="2-TrySend"><a href="#2-TrySend">TrySend</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE* TrySend*(b: BYTE): BOOLEAN;</code></pre></dd>
+<dt id="2-PutCh"><a href="#2-PutCh">PutCh</a><span class="line">Line 22</span></dt><dd><pre><code>PROCEDURE PutCh*(ch: CHAR);</code></pre></dd>
+<dt id="2-Receive"><a href="#2-Receive">Receive</a><span class="line">Line 27</span></dt><dd><pre><code>PROCEDURE Receive*(): BYTE;</code></pre></dd>
+<dt id="2-GetCh"><a href="#2-GetCh">GetCh</a><span class="line">Line 34</span></dt><dd><pre><code>PROCEDURE GetCh*(): CHAR;</code></pre></dd>
+<dt id="2-Available"><a href="#2-Available">Available</a><span class="line">Line 39</span></dt><dd><pre><code>PROCEDURE Available*(): BOOLEAN;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VT100 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>VT100</h1>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/VT100.Mod">Lib/VT100.Mod</a></p>
+<p>Imports: <a href="Input.html">Input</a>, <a href="Out.html">Out</a>, <a href="Timers.html">Timers</a>, <a href="COberon.html">COberon</a></p>
+<dl class="exports">
+<dt id="0-Escape"><a href="#0-Escape">Escape</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Escape* = 27;</code></pre></dd>
+<dt id="0-Up"><a href="#0-Up">Up</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Up* = 256;</code></pre></dd>
+<dt id="0-Down"><a href="#0-Down">Down</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Down* = 257;</code></pre></dd>
+<dt id="0-Right"><a href="#0-Right">Right</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Right* = 258;</code></pre></dd>
+<dt id="0-Left"><a href="#0-Left">Left</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Left* = 259;</code></pre></dd>
+<dt id="0-Home"><a href="#0-Home">Home</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Home* = 260;</code></pre></dd>
+<dt id="0-End"><a href="#0-End">End</a><span class="line">Line 6</span></dt><dd><pre><code>CONST End* = 261;</code></pre></dd>
+<dt id="0-PageUp"><a href="#0-PageUp">PageUp</a><span class="line">Line 6</span></dt><dd><pre><code>CONST PageUp* = 262;</code></pre></dd>
+<dt id="0-PageDown"><a href="#0-PageDown">PageDown</a><span class="line">Line 6</span></dt><dd><pre><code>CONST PageDown* = 263;</code></pre></dd>
+<dt id="0-Delete"><a href="#0-Delete">Delete</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Delete* = 264;</code></pre></dd>
+<dt id="0-Unknown"><a href="#0-Unknown">Unknown</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Unknown* = 265;</code></pre></dd>
+<dt id="0-Rows"><a href="#0-Rows">Rows</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Rows* = 24;</code></pre></dd>
+<dt id="0-Columns"><a href="#0-Columns">Columns</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Columns* = 80;</code></pre></dd>
+<dt id="0-Move"><a href="#0-Move">Move</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE Move*(row, col: INTEGER);</code></pre></dd>
+<dt id="0-Clear"><a href="#0-Clear">Clear</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Clear*;</code></pre></dd>
+<dt id="0-EraseLine"><a href="#0-EraseLine">EraseLine</a><span class="line">Line 25</span></dt><dd><pre><code>PROCEDURE EraseLine*;</code></pre></dd>
+<dt id="0-Reverse"><a href="#0-Reverse">Reverse</a><span class="line">Line 29</span></dt><dd><pre><code>PROCEDURE Reverse*(on: BOOLEAN);</code></pre></dd>
+<dt id="0-Wrap"><a href="#0-Wrap">Wrap</a><span class="line">Line 33</span></dt><dd><pre><code>PROCEDURE Wrap*(on: BOOLEAN);</code></pre></dd>
+<dt id="0-Bell"><a href="#0-Bell">Bell</a><span class="line">Line 37</span></dt><dd><pre><code>PROCEDURE Bell*;</code></pre></dd>
+<dt id="0-ReadKey"><a href="#0-ReadKey">ReadKey</a><span class="line">Line 91</span></dt><dd><pre><code>PROCEDURE ReadKey*(): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSHServer · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SSHServer</h1>
+<p>Guide: <a href="../guides/SSHServer.html">SCP server on RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SSHServer.Mod">Lib/SSHServer.Mod</a></p>
+<p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a>, <a href="SSHCrypto.html">SSHCrypto</a>, <a href="AESCTR.html">AESCTR</a>, <a href="FlatDir.html">FlatDir</a>, <a href="FlatDrive.html">FlatDrive</a></p>
+<dl class="exports">
+<dt id="0-Ready"><a href="#0-Ready">Ready</a><span class="line">Line 15</span></dt><dd><pre><code>CONST Ready* = 0;</code></pre></dd>
+<dt id="0-NetworkError"><a href="#0-NetworkError">NetworkError</a><span class="line">Line 15</span></dt><dd><pre><code>CONST NetworkError* = 1;</code></pre></dd>
+<dt id="0-ProtocolError"><a href="#0-ProtocolError">ProtocolError</a><span class="line">Line 15</span></dt><dd><pre><code>CONST ProtocolError* = 2;</code></pre></dd>
+<dt id="0-HostError"><a href="#0-HostError">HostError</a><span class="line">Line 15</span></dt><dd><pre><code>CONST HostError* = 3;</code></pre></dd>
+<dt id="0-AuthError"><a href="#0-AuthError">AuthError</a><span class="line">Line 16</span></dt><dd><pre><code>CONST AuthError* = 4;</code></pre></dd>
+<dt id="0-Random"><a href="#0-Random">Random</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Random* = PROCEDURE(VAR bytes: C.Bytes32): BOOLEAN;</code></pre></dd>
+<dt id="0-Sign"><a href="#0-Sign">Sign</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE Sign* = PROCEDURE(hash: C.Bytes32; VAR signature: ARRAY OF BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-Auth"><a href="#0-Auth">Auth</a><span class="line">Line 20</span></dt><dd><pre><code>TYPE Auth* = PROCEDURE(user, password: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-result"><a href="#0-result">result</a><span class="line">Line 48</span></dt><dd><pre><code>VAR result*: INTEGER;</code></pre></dd>
+<dt id="0-Serve"><a href="#0-Serve">Serve</a><span class="line">Line 676</span></dt><dd><pre><code>PROCEDURE Serve*(connection: TCPNet.Connection; public: C.Bytes32;
+                   entropy: Random; signer: Sign; passwordOK: Auth);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

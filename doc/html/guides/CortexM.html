@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ComsTime on Cortex-M0 and Thumbulator · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#toolchains">Toolchains</a></li><li><a href="#build-and-run">Build and run</a></li><li><a href="#thumbulator-io">Thumbulator I/O</a></li></ul></details><article><h1 id="comstime-on-cortex-m0-and-thumbulator">ComsTime on Cortex-M0 and
+Thumbulator</h1>
+<p>Shared modules live in <code>Lib/</code>. The redirection files
+select <code>Lib/RISC5/</code> for ORP and <code>Lib/CortexM/</code> for
+ORPC ahead of the shared library. Direct ORP use from the package root
+can set <code>ORPRED=$PWD/orp.red</code>. The Cortex-M driver makes an
+equivalent redirection file with absolute source paths so that generated
+C, symbols, ELF and binary files live under
+<code>build/cortexm/Module/</code>.</p>
+<h2 id="toolchains">Toolchains</h2>
+<p>The build uses Oberon07-tools commit <code>f328d83ee4a2</code> with
+the <a href="../../../cortexm/toolchain/orpc-command-tables.patch">ORPC
+command-table patch</a>. Use Thumbulator commit
+<code>2197afe59d1e</code> or later for the standalone ESP-AT UART. <a
+href="https://github.com/pahihu/Oberon07-tools">Oberon07-tools</a> · <a
+href="https://github.com/pahihu/thumbulator">Thumbulator</a></p>
+<p>Build ORPC with the host <code>o2c</code> toolchain. Build
+Thumbulator with the Cosmopolitan compiler or a native POSIX C compiler.
+Use the ARM GNU Toolchain or a compatible <code>arm-none-eabi-gcc</code>
+to build the firmware.</p>
+<pre class="sh"><code>tools=/path/to/Oberon07-tools
+thumb=/path/to/thumbulator
+git -C &quot;$tools&quot; apply &quot;$PWD/cortexm/toolchain/orpc-command-tables.patch&quot;
+# Rebuild ORPC after applying the patch.
+make -C &quot;$thumb&quot; CC=cosmocc        # use CC=cc for a native POSIX executable
+export THUMBULATOR=&quot;$thumb/thumbulator&quot;
+export OCG_RUNTIME_DIR=&quot;$tools/ORPC&quot;
+export PATH=&quot;/path/to/arm-gnu-toolchain/bin:$PATH&quot;</code></pre>
+<p>The archived patches were made for Oberon07-tools
+<code>d15dc7b35148ce2d4ad57ced9589d95e218867ba</code> and Thumbulator
+<code>9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8</code>. The current
+Thumbulator build has the network transport in its single C source.</p>
+<h2 id="build-and-run">Build and run</h2>
+<pre class="sh"><code>make cortexm-run
+make cortexm-run CORTEXM_APP=ShellConsole
+python3 flatsystem.py -i flat.img mkfs --sectors 96
+make cortexm-run CORTEXM_APP=CollatzBench CORTEXM_RUN_ARGS=&quot;-h flat.img&quot;
+make cortexm-test</code></pre>
+<p>The driver runs <code>ORPC Compile Module.Mod/albsm0</code>, invokes
+the generated <code>Module.mk</code> with the startup and coroutine
+objects, and calls ORPC's <code>elf2bin.sh</code> to produce the ROM and
+symbol map. Like ORPC's <code>mkthul.sh</code>, it uses the runtime
+linker script. It detects indirect imports of Timers and MainDebug from
+the generated import graph. <code>cortexm/run.sh</code> accepts
+additional Thumbulator options and defaults to 12 MHz. Set
+<code>THUMBULATOR_HZ</code> to change it. Use
+<code>cortexm/build.sh path/to/Module.Mod [output-directory]</code> for
+a top-level module outside the package root.</p>
+<p>ORPC writes the shell's static command tables into the main module's
+generated C. Commands come from exported parameterless procedures in the
+linked modules. RISC5 PROM boot, slot updates, and dynamic
+<code>.rsc</code> loading use the RISC5 ABI. Their applications are
+built with ORP. Cortex-M watchdog expiry halts the simulator, avoiding a
+context switch out of Handler mode. Cortex-M coroutine stacks use four
+times the RISC5 allocation.</p>
+<h2 id="thumbulator-io">Thumbulator I/O</h2>
+<p>Use aligned word accesses. The console remains on its original UART.
+The guest TCPNet and UDPNet use the independent ESP-AT UART through
+<code>Lib/CortexM/TCPUART.Mod</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Address</th>
+<th>Access</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>0xE0000040</code></td>
+<td>Write</td>
+<td>ESP-AT UART TX. Write the low byte when TX-ready is set.</td>
+</tr>
+<tr class="even">
+<td><code>0xE0000044</code></td>
+<td>Read</td>
+<td>ESP-AT UART RX. Consume one byte when RX-ready is set.</td>
+</tr>
+<tr class="odd">
+<td><code>0xE0000048</code></td>
+<td>Read</td>
+<td>Bit 0 is RX-ready. Bit 1 is TX-ready.</td>
+</tr>
+<tr class="even">
+<td><code>0xE000004C</code></td>
+<td>Read</td>
+<td>Host Unix time in whole seconds, represented in a 32-bit word.</td>
+</tr>
+</tbody>
+</table>
+<p>The Flat v3 image uses the existing Thumbulator IDE interface. Supply
+it with <code>-h image</code> in slot 0. The Cortex-M SDCard adapter
+transfers each 1,024-byte logical sector as two 512-byte blocks using
+the existing <code>0xE3000000</code> control registers and
+<code>0xE3004000</code> buffer. The simulator patch permits a transfer
+at the last complete block. Both architectures share the same byte-level
+filesystem and DBF formats.</p>
+<p>The cipher, key exchange, and MAC names exported by AESCTR and
+SSHCrypto are read-only character arrays. ORPC's symbol format does not
+carry string constants, so callers should use these names as values at
+runtime.</p>
+</article></main>
+</body>
+</html>

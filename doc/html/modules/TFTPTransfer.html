@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TFTPTransfer · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>TFTPTransfer</h1>
+<p>Guide: <a href="../guides/TFTP.html">TFTP client</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/TFTPTransfer.Mod">Lib/TFTPTransfer.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a>, <a href="UDPNet.html">UDPNet</a>, <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-ServerPort"><a href="#0-ServerPort">ServerPort</a><span class="line">Line 4</span></dt><dd><pre><code>CONST ServerPort* = 69;</code></pre></dd>
+<dt id="0-BlockSize"><a href="#0-BlockSize">BlockSize</a><span class="line">Line 4</span></dt><dd><pre><code>CONST BlockSize* = 512;</code></pre></dd>
+<dt id="0-DefaultTimeout"><a href="#0-DefaultTimeout">DefaultTimeout</a><span class="line">Line 4</span></dt><dd><pre><code>CONST DefaultTimeout* = 3000;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Invalid* = 1;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Busy* = 2;</code></pre></dd>
+<dt id="0-TimedOut"><a href="#0-TimedOut">TimedOut</a><span class="line">Line 5</span></dt><dd><pre><code>CONST TimedOut* = 3;</code></pre></dd>
+<dt id="0-Network"><a href="#0-Network">Network</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Network* = 4;</code></pre></dd>
+<dt id="0-RemoteError"><a href="#0-RemoteError">RemoteError</a><span class="line">Line 6</span></dt><dd><pre><code>CONST RemoteError* = 5;</code></pre></dd>
+<dt id="0-LocalIO"><a href="#0-LocalIO">LocalIO</a><span class="line">Line 6</span></dt><dd><pre><code>CONST LocalIO* = 6;</code></pre></dd>
+<dt id="0-RRQ"><a href="#0-RRQ">RRQ</a><span class="line">Line 7</span></dt><dd><pre><code>CONST RRQ* = 1;</code></pre></dd>
+<dt id="0-WRQ"><a href="#0-WRQ">WRQ</a><span class="line">Line 7</span></dt><dd><pre><code>CONST WRQ* = 2;</code></pre></dd>
+<dt id="0-HeaderSize"><a href="#0-HeaderSize">HeaderSize</a><span class="line">Line 8</span></dt><dd><pre><code>CONST HeaderSize* = 4;</code></pre></dd>
+<dt id="0-Sink"><a href="#0-Sink">Sink</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Sink* = PROCEDURE (data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Source"><a href="#0-Source">Source</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Source* = PROCEDURE (VAR data: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-Message"><a href="#0-Message">Message</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Message* = ARRAY 80 OF CHAR;</code></pre></dd>
+<dt id="0-networkResult"><a href="#0-networkResult">networkResult, remoteCode</a><span class="line">Line 22</span></dt><dd><pre><code>VAR networkResult*, remoteCode*: INTEGER;</code></pre></dd>
+<dt id="0-remoteMessage"><a href="#0-remoteMessage">remoteMessage</a><span class="line">Line 23</span></dt><dd><pre><code>VAR remoteMessage*: Message;</code></pre></dd>
+<dt id="0-Request"><a href="#0-Request">Request</a><span class="line">Line 33</span></dt><dd><pre><code>PROCEDURE Request*(opcode: INTEGER; filename: ARRAY OF CHAR): INTEGER;</code></pre></dd>
+<dt id="0-SendError"><a href="#0-SendError">SendError</a><span class="line">Line 58</span></dt><dd><pre><code>PROCEDURE SendError*(host: ARRAY OF CHAR; port, code, timeout: INTEGER;
+                      message: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Claim"><a href="#0-Claim">Claim</a><span class="line">Line 154</span></dt><dd><pre><code>PROCEDURE Claim*(): BOOLEAN;</code></pre></dd>
+<dt id="0-Release"><a href="#0-Release">Release</a><span class="line">Line 162</span></dt><dd><pre><code>PROCEDURE Release*;</code></pre></dd>
+<dt id="0-Reset"><a href="#0-Reset">Reset</a><span class="line">Line 166</span></dt><dd><pre><code>PROCEDURE Reset*;</code></pre></dd>
+<dt id="0-Bind"><a href="#0-Bind">Bind</a><span class="line">Line 171</span></dt><dd><pre><code>PROCEDURE Bind*(reserved, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 184</span></dt><dd><pre><code>PROCEDURE Close*(timeout, result: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-SendFile"><a href="#0-SendFile">SendFile</a><span class="line">Line 218</span></dt><dd><pre><code>PROCEDURE SendFile*(host: ARRAY OF CHAR; peer, timeout: INTEGER;
+                      source: Source): INTEGER;</code></pre></dd>
+<dt id="0-Get"><a href="#0-Get">Get</a><span class="line">Line 237</span></dt><dd><pre><code>PROCEDURE Get*(host: ARRAY OF CHAR; port, requestLength, timeout: INTEGER;
+                 sink: Sink): INTEGER;</code></pre></dd>
+<dt id="0-Put"><a href="#0-Put">Put</a><span class="line">Line 242</span></dt><dd><pre><code>PROCEDURE Put*(host: ARRAY OF CHAR; port, requestLength, timeout: INTEGER;
+                 source: Source): INTEGER;</code></pre></dd>
+<dt id="0-AcceptUpload"><a href="#0-AcceptUpload">AcceptUpload</a><span class="line">Line 252</span></dt><dd><pre><code>PROCEDURE AcceptUpload*(host: ARRAY OF CHAR; peer, timeout: INTEGER;
+                          sink: Sink): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

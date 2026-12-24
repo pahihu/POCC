@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>JSON</h1>
+<p>Guide: <a href="../guides/JSON.html">JSON on RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/JSON.Mod">Lib/JSON.Mod</a></p>
+<p>Imports: <a href="Riders.html">Riders</a>, <a href="StringRiders.html">StringRiders</a>, <a href="JSONParser.html">JSONParser</a></p>
+<dl class="exports">
+<dt id="0-done"><a href="#0-done">done</a><span class="line">Line 3</span></dt><dd><pre><code>CONST done* = P.done;</code></pre></dd>
+<dt id="0-partial"><a href="#0-partial">partial</a><span class="line">Line 3</span></dt><dd><pre><code>CONST partial* = P.partial;</code></pre></dd>
+<dt id="0-maxDepth"><a href="#0-maxDepth">maxDepth</a><span class="line">Line 3</span></dt><dd><pre><code>CONST maxDepth* = 2;</code></pre></dd>
+<dt id="0-illegal"><a href="#0-illegal">illegal</a><span class="line">Line 3</span></dt><dd><pre><code>CONST illegal* = P.illegal;</code></pre></dd>
+<dt id="0-notFound"><a href="#0-notFound">notFound</a><span class="line">Line 3</span></dt><dd><pre><code>CONST notFound* = 4;</code></pre></dd>
+<dt id="0-ioError"><a href="#0-ioError">ioError</a><span class="line">Line 3</span></dt><dd><pre><code>CONST ioError* = 5;</code></pre></dd>
+<dt id="0-invalid"><a href="#0-invalid">invalid</a><span class="line">Line 4</span></dt><dd><pre><code>CONST invalid* = P.invalid;</code></pre></dd>
+<dt id="0-string"><a href="#0-string">string</a><span class="line">Line 4</span></dt><dd><pre><code>CONST string* = P.string;</code></pre></dd>
+<dt id="0-number"><a href="#0-number">number</a><span class="line">Line 4</span></dt><dd><pre><code>CONST number* = P.number;</code></pre></dd>
+<dt id="0-true"><a href="#0-true">true</a><span class="line">Line 4</span></dt><dd><pre><code>CONST true* = P.true;</code></pre></dd>
+<dt id="0-false"><a href="#0-false">false</a><span class="line">Line 4</span></dt><dd><pre><code>CONST false* = P.false;</code></pre></dd>
+<dt id="0-null"><a href="#0-null">null</a><span class="line">Line 4</span></dt><dd><pre><code>CONST null* = P.null;</code></pre></dd>
+<dt id="0-object"><a href="#0-object">object</a><span class="line">Line 5</span></dt><dd><pre><code>CONST object* = P.object;</code></pre></dd>
+<dt id="0-array"><a href="#0-array">array</a><span class="line">Line 5</span></dt><dd><pre><code>CONST array* = P.array;</code></pre></dd>
+<dt id="0-Pair"><a href="#0-Pair">Pair</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Pair* = RECORD
+    keyPos*, keyLen*, valuePos*, valueLen*, type*: INTEGER
+  END;</code></pre></dd>
+<dt id="0-res"><a href="#0-res">res</a><span class="line">Line 12</span></dt><dd><pre><code>VAR res*: INTEGER;</code></pre></dd>
+<dt id="0-Validate"><a href="#0-Validate">Validate</a><span class="line">Line 68</span></dt><dd><pre><code>PROCEDURE Validate*(VAR json: Riders.Rider);</code></pre></dd>
+<dt id="0-Iterate"><a href="#0-Iterate">Iterate</a><span class="line">Line 127</span></dt><dd><pre><code>PROCEDURE Iterate*(VAR json: Riders.Rider; VAR pos: INTEGER; VAR pair: Pair);</code></pre></dd>
+<dt id="0-Search"><a href="#0-Search">Search</a><span class="line">Line 194</span></dt><dd><pre><code>PROCEDURE Search*(VAR json: Riders.Rider; query: ARRAY OF CHAR; VAR pos, len, type: INTEGER);</code></pre></dd>
+<dt id="0-Extract"><a href="#0-Extract">Extract</a><span class="line">Line 230</span></dt><dd><pre><code>PROCEDURE Extract*(VAR json: Riders.Rider; pos, len: INTEGER; VAR dest: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

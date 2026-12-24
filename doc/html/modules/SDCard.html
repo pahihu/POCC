@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDCard · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SDCard</h1>
+<p>Guide: <a href="../guides/SDCard.html">SPI SD/MMC driver</a></p>
+<p class="context">Source variants: <a href="#source-0">Cortex-M</a> · <a href="#source-1">RISC5</a></p>
+<section><h2 id="source-0">Cortex-M</h2><p><a href="../../../Lib/CortexM/SDCard.Mod">Lib/CortexM/SDCard.Mod</a></p>
+<p>Imports: <code>SYSTEM</code></p>
+<dl class="exports">
+<dt id="0-SectorLength"><a href="#0-SectorLength">SectorLength</a><span class="line">Line 3</span></dt><dd><pre><code>CONST SectorLength* = 2 * BlockSize;</code></pre></dd>
+<dt id="0-SectorSize"><a href="#0-SectorSize">SectorSize</a><span class="line">Line 3</span></dt><dd><pre><code>CONST SectorSize* = SectorLength;</code></pre></dd>
+<dt id="0-Sector"><a href="#0-Sector">Sector</a><span class="line">Line 6</span></dt><dd><pre><code>TYPE Sector* = ARRAY SectorSize OF BYTE;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 9</span></dt><dd><pre><code>PROCEDURE Init*;</code></pre></dd>
+<dt id="0-SetVerify"><a href="#0-SetVerify">SetVerify</a><span class="line">Line 13</span></dt><dd><pre><code>PROCEDURE SetVerify*(enabled: BOOLEAN);</code></pre></dd>
+<dt id="0-SizeToSectors"><a href="#0-SizeToSectors">SizeToSectors</a><span class="line">Line 17</span></dt><dd><pre><code>PROCEDURE SizeToSectors*(size: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-GetSector"><a href="#0-GetSector">GetSector</a><span class="line">Line 35</span></dt><dd><pre><code>PROCEDURE GetSector*(src: INTEGER; VAR dst: Sector);</code></pre></dd>
+<dt id="0-PutSector"><a href="#0-PutSector">PutSector</a><span class="line">Line 48</span></dt><dd><pre><code>PROCEDURE PutSector*(dst: INTEGER; VAR src: Sector);</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">RISC5</h2><p><a href="../../../Lib/RISC5/SDCard.Mod">Lib/RISC5/SDCard.Mod</a></p>
+<p>Imports: <code>SYSTEM</code>, <a href="SPI.html">SPI</a></p>
+<dl class="exports">
+<dt id="1-SectorLength"><a href="#1-SectorLength">SectorLength</a><span class="line">Line 5</span></dt><dd><pre><code>CONST SectorLength* = 1024;</code></pre></dd>
+<dt id="1-SectorSize"><a href="#1-SectorSize">SectorSize</a><span class="line">Line 5</span></dt><dd><pre><code>CONST SectorSize* = SectorLength;</code></pre></dd>
+<dt id="1-Sector"><a href="#1-Sector">Sector</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE Sector* = ARRAY SectorLength OF BYTE;</code></pre></dd>
+<dt id="1-Init"><a href="#1-Init">Init</a><span class="line">Line 75</span></dt><dd><pre><code>PROCEDURE Init*;</code></pre></dd>
+<dt id="1-SetVerify"><a href="#1-SetVerify">SetVerify</a><span class="line">Line 79</span></dt><dd><pre><code>PROCEDURE SetVerify*(enabled: BOOLEAN);</code></pre></dd>
+<dt id="1-SizeToSectors"><a href="#1-SizeToSectors">SizeToSectors</a><span class="line">Line 82</span></dt><dd><pre><code>PROCEDURE SizeToSectors*(size: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-GetSector"><a href="#1-GetSector">GetSector</a><span class="line">Line 125</span></dt><dd><pre><code>PROCEDURE GetSector*(src: INTEGER; VAR dst: Sector);</code></pre></dd>
+<dt id="1-PutSector"><a href="#1-PutSector">PutSector</a><span class="line">Line 132</span></dt><dd><pre><code>PROCEDURE PutSector*(dst: INTEGER; VAR src: Sector);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paired SD boot and application updates · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/BootLoad.html">BootLoad</a>, <a href="../modules/BootManager.html">BootManager</a>, <a href="../modules/BootSelector.html">BootSelector</a>, <a href="../modules/BootSlots.html">BootSlots</a>, <a href="../modules/BootUpdate.html">BootUpdate</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#provision-an-image">Provision an image</a></li><li><a href="#start-a-dynamic-application">Start a dynamic application</a></li><li><a href="#update-and-promote">Update and promote</a></li><li><a href="#on-card-layout">On-card layout</a></li></ul></details><article><h1 id="paired-sd-boot-and-application-updates">Paired SD boot and
+application updates</h1>
+<p>The fixed PROM loads <code>BootSelector.bin</code> from the existing
+Flat v3 boot sector. The selector reads the SD journal and starts the
+selected <code>BootManager.bin</code>. The manager offers TCP updates on
+port 1503 for eight seconds of inactivity and then starts the selected
+application. <code>AppName</code> in <code>BootManager.Mod</code>
+defines the application name the manager loads. If you change it, use
+the same name with <code>provision --app-name</code>. Application images
+occupy the paired application slots on the card.</p>
+<h2 id="provision-an-image">Provision an image</h2>
+<p>Build with <code>make boot-update</code>. Compile and link your
+application with ORP and <code>ORL Link YourApplication/i</code>. Each
+boot and application image must be an ORL-linked, address-zero RISC5
+binary of at most 110 KiB. The handoff runs from the 2 KiB region at
+<code>1B800H</code> and passes the detected RAM limit to the incoming
+image as its memory ceiling and initial SP. Interrupts are disabled
+during the handoff. The example and the boot manager enable interrupts
+through their normal startup.</p>
+<pre class="sh"><code>umask 077
+python3 -c &#39;import secrets, sys; sys.stdout.buffer.write(secrets.token_bytes(32))&#39; &gt; update.key
+python3 flatsystem.py -i risk.img mkfs 512m
+python3 sd_update.py provision risk.img --selector BootSelector.bin \
+  --boot BootManager.bin --app BootAppExample.bin --key-file update.key
+ORTool0 Execute prom.mem/ims</code></pre>
+<p>Provisioning can also use an existing Flat v3 image and preserves its
+directory and files. It extends the image as needed. When copying the
+resulting image to a card, ensure the card has room for the complete
+image. The manager uses the ESP8266's existing Wi-Fi configuration by
+default. To join a network explicitly, set <code>SSID</code> and
+<code>WiFiPassword</code> in <code>BootManager.Mod</code> before
+building.</p>
+<h2 id="start-a-dynamic-application">Start a dynamic application</h2>
+<p>Set <code>AppName</code> in <code>BootManager.Mod</code> to
+<code>MyApp.rsc</code> and rebuild with <code>make boot-update</code>.
+Compile <code>MyApp.Mod</code> with
+<code>ORP Compile MyApp.Mod/as</code> using the same symbol files as the
+boot manager. Copy the object and each dependency that is absent from
+the manager to the Flat volume:</p>
+<pre class="sh"><code>python3 flatsystem.py -i risk.img put MyApp.rsc</code></pre>
+<p>The <code>.rsc</code> suffix is case-sensitive. Use the module's
+exact name, up to 15 characters before the suffix.
+<code>Modules.Load</code> initializes the imports and runs the
+application body in the boot manager's low-priority task. The body can
+install its own tasks with <code>COberon.InstallLo</code> or
+<code>COberon.InstallHi</code> and return. The scheduler is already
+running. See <a href="Modules.html">Modules.md</a> for object
+compatibility and RAM limits.</p>
+<p>Paired provisioning still takes a linked <code>.bin</code> for the
+application slot. The manager reads <code>.rsc</code> applications from
+the Flat volume, so <code>stage-app</code> and <code>swap</code> govern
+the binary slots only. Use <code>--app-name MyApp.rsc</code> when
+provisioning to match the manager. If a dynamic application fails to
+load during a trial, the board reboots so the selector can restore the
+permanent pair. A permanent manager with a failed load enters the
+recovery window if TCP is available.</p>
+<h2 id="update-and-promote">Update and promote</h2>
+<pre class="sh"><code>python3 sd_update.py status device
+python3 sd_update.py stage-boot device NewBoot.bin --key-file update.key
+python3 sd_update.py stage-app device NewApp.bin --key-file update.key
+python3 sd_update.py trial device --key-file update.key
+python3 sd_update.py status device
+python3 sd_update.py swap device --key-file update.key</code></pre>
+<p>Stage either image or both. The trial command fills an unstaged slot
+by copying its permanent counterpart, verifies the pair, and restarts
+the board. The selector records the trial attempt before launching it.
+The new application calls <code>BootSlots.Confirm()</code> after its
+startup checks pass. This marks the pair healthy. The remote
+<code>swap</code> command promotes both images together only after
+confirmation and retains the former permanent pair on the other side.
+The next update can overwrite that side.</p>
+<p>A trial that resets before confirmation is marked failed and the
+permanent pair boots. A hang requires a board reset or an independent
+watchdog that resets the board. A confirmed trial that reboots before
+promotion also returns to the permanent pair and remains eligible for
+promotion.</p>
+<p><code>BootAppExample.Mod</code> illustrates exposing the updater from
+a running application. Call
+<code>BootUpdate.Window(port, 0, AppName)</code> from a dedicated
+low-priority COberon task after confirming health to keep TCP management
+available during normal operation. An application that leaves TCP port
+1503 to the boot manager can be managed during the next boot window. The
+<code>reboot</code> command is also available. Allow the PROM's serial
+wait and the update window to complete when checking which application
+started.</p>
+<p>Update operations use a 32-byte shared key and authenticate commands
+with HMAC-SHA256. The binary digest is covered by the command and
+checked against the bytes read back from SD. TCP payloads and status are
+visible to peers that can observe the connection. Use a unique key for
+each card and keep a copy with the host tools.</p>
+<h2 id="on-card-layout">On-card layout</h2>
+<p>Addresses below use Flat v3 logical sectors of 1024 bytes relative to
+the volume capacity. Flat filesystem operations stop at the capacity
+boundary.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Relative sectors</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0–111</td>
+<td>Fixed selector loaded by the existing PROM</td>
+</tr>
+<tr class="even">
+<td>112–113</td>
+<td>Alternating journal records with generation and CRC-32</td>
+</tr>
+<tr class="odd">
+<td>114</td>
+<td>Per-card update key and application name</td>
+</tr>
+<tr class="even">
+<td>115–224</td>
+<td>A boot</td>
+</tr>
+<tr class="odd">
+<td>225–334</td>
+<td>A application</td>
+</tr>
+<tr class="even">
+<td>335–444</td>
+<td>B boot</td>
+</tr>
+<tr class="odd">
+<td>445–554</td>
+<td>B application</td>
+</tr>
+</tbody>
+</table>
+<p>Staging invalidates a temporary slot in the journal before
+overwriting it. Journal updates preserve a previously valid record and
+promotion changes one pointer for both images. Avoid replacing the fixed
+selector with the standalone <code>flatsystem.py boot</code> command on
+a provisioned card.</p>
+</article></main>
+</body>
+</html>

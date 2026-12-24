@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCP server on RISC5 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/SSHServer.html">SSHServer</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#password-file">Password file</a></li><li><a href="#host-key-and-entropy">Host key and entropy</a></li><li><a href="#use">Use</a></li><li><a href="#transport-profile-and-validation">Transport profile and validation</a></li></ul></details><article><h1 id="scp-server-on-risc5">SCP server on RISC5</h1>
+<p>Build the standalone image with <code>make ssh-server</code>. It
+links <code>SSHDevice.bin</code> with the normal ESP8266 TCP listener
+and FlatDrive. The example listens on TCP port 2222 after mounting the
+volume. It uses the modem's existing Wi-Fi association when
+<code>SSID</code> in <code>SSHDevice.Mod</code> is empty. Set
+<code>SSID</code> and <code>WiFiPassword</code> there to join a network
+during startup.</p>
+<h2 id="password-file">Password file</h2>
+<p>Create <code>ssh.users</code> on the FlatDrive volume using the
+filesystem's usual provisioning path. It is a byte stream with one
+<code>user:password</code> entry per line.</p>
+<pre class="text"><code>operator:example-change-this-value</code></pre>
+<p>The first colon is the separator. Further colons and spaces are part
+of the password. Matching is case-sensitive and byte-exact. The parser
+accepts LF, CRLF and a final line without a newline. Empty users and
+passwords are denied. Limits are 64 username bytes and 128 password
+bytes. The server opens the file for each password attempt so edits take
+effect at the next login. A missing file, unmounted volume or read error
+denies access. Leave one entry per username. The file stores passwords
+in plaintext.</p>
+<h2 id="host-key-and-entropy">Host key and entropy</h2>
+<p>The RISC5 image uses the first UART as a dedicated trusted connection
+to <code>ssh_host.py</code>. ESP8266 TCP traffic still uses the second
+UART. The provider keeps an Ed25519 private key on the attached host and
+uses the host operating system's random source. Use a stable, per-device
+key.</p>
+<pre class="sh"><code>umask 077
+openssl genpkey -algorithm ED25519 -out hostkey.pem
+python3 ssh_host.py hostkey.pem --device /dev/ttyUSB0 --baud 115200</code></pre>
+<p>Keep the provider running while the image runs. Configure the serial
+baud rate to match the board. The provider writes one response byte
+after each board acknowledgement, which works with a single-byte UART
+receive register. A provider error latches until the image restarts. Use
+a key with no interactive passphrase for this provider. For a native
+source of entropy and Ed25519 signing, pass its callbacks to
+<code>SSHServer.Serve</code> in place of <code>SSHUART.Random</code> and
+<code>SSHUART.Sign</code>. The server verifies the packet MAC before
+decrypting inbound ciphertext. Confirm the host key from a trusted copy
+on the first client connection.</p>
+<h2 id="use">Use</h2>
+<pre class="sh"><code>scp -O -P 2222 -o PreferredAuthentications=password local.bin operator@BOARD_IP:board.bin
+scp -O -P 2222 -o PreferredAuthentications=password operator@BOARD_IP:board.bin copy.bin</code></pre>
+<p>The endpoint accepts one explicit file per connection. Use remote
+names of 1 to 19 ASCII characters. Start with a letter, digit or
+underscore. Dots and hyphens are also allowed after the first character.
+Uploads use the explicit remote name and fail if it already exists. The
+server attempts to remove incomplete files when a failed session ends. A
+power loss or reset during upload can leave a partial file. The
+credential file <code>ssh.users</code> is protected from transfers. The
+server streams file data in a fixed 512-byte buffer.</p>
+<p>Use <code>-O</code> to select legacy SCP. The endpoint handles the
+SCP upload and download commands. Interactive shell sessions, SFTP,
+recursive copies, wildcards and metadata preservation are outside this
+profile. The standalone serial console is available through
+<code>make shell</code>.</p>
+<h2 id="transport-profile-and-validation">Transport profile and
+validation</h2>
+<p>The implementation negotiates one suite: Curve25519/SHA-256, Ed25519
+host signatures, AES-128-CTR and HMAC-SHA-256 encrypt-then-MAC. It
+requires a client advertising the OpenSSH strict key-exchange extension
+and uses strict sequence resets when switching keys. Compression is
+disabled. The server accepts one session channel per connection and
+handles peer-initiated rekey. Forwarding, subsystems and password
+changes are outside this profile.</p>
+<p>Each received SSH packet is capped at 8 KiB including framing and tag
+to fit the GateMateA1 image limit. That cap is below the general SSH
+transport packet-size requirement. The linked image includes the
+dedicated 2 KiB session stack. The SCP server advertises a 1 KiB channel
+window and packet limit. The SSH connection attaches a 3 KiB TCP receive
+ring. TCPNet retains its active receive mode and fails on a ring
+overflow. Expect approximately 20 seconds for the two Curve25519 scalar
+multiplications at 12 MHz, based on the ORTool0 cycle model.</p>
+<p><code>make test-ssh-crypto</code> includes the NIST AES-CTR
+known-answer test and the key exchange and MAC vectors.
+<code>make test-ssh-server</code> also uses a disposable emulated SD
+card, a real OpenSSH client and an OpenSSL 3 key provider. The test uses
+only OpenSSH <code>scp -O</code>. It covers a binary upload and download
+across separate sessions on the same emulated disk, client-initiated
+rekey, empty files, overwrite rejection, invalid passwords and
+credential-file protection. The interop test connects the guest to the
+loopback relay using TCPNet.Open because the supplied host-side ESP-AT
+emulator supports outgoing sockets only. <code>make test-tcpnet</code>
+exercises the firmware listener protocol against its AT test double.</p>
+</article></main>
+</body>
+</html>

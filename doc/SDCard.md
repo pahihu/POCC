@@ -33,5 +33,5 @@ and dummy CRC otherwise, with the normal SPI-mode default of CRC disabled.
 Existing logical sector data/file formats are unchanged.
 
 `make test-sdcard` verifies the production SDCard/FlatDrive/FlatDir/FlatFiles
-and DBF stack. See [orp/simulator/README.md](orp/simulator/README.md) for the matching
+and DBF stack. See [orp/simulator/README.md](../orp/simulator/README.md) for the matching
 SPI control encoding in ORTool0.

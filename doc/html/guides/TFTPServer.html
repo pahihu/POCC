@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TFTP server · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/TFTPServer.html">TFTPServer</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#transfer-behavior">Transfer behavior</a></li><li><a href="#using-another-storage-backend">Using another storage backend</a></li></ul></details><article><h1 id="tftp-server">TFTP server</h1>
+<p><code>TFTPServerDevice.Mod</code> serves files on a Flat v3 SD volume
+over the ESP8266. It accepts binary reads and writes on UDP port 69 by
+default. Set <code>SSID</code> and <code>WiFiPassword</code> if the ESP
+needs to join Wi-Fi at startup. Disable uploads by setting
+<code>AllowUploads = FALSE</code>.</p>
+<p>Remote names map to the Flat filesystem's <code>tftp.</code>
+namespace. For example, a request for <code>config.bin</code> refers to
+the Flat file <code>tftp.config.bin</code>. With the default prefix,
+remote names can be up to 14 characters and may use letters, digits,
+dots, underscores, and hyphens. A whole name of <code>.</code> or
+<code>..</code> is rejected. Uploads create new files and refuse to
+overwrite existing names. The server flushes a finished upload before
+acknowledging its final block and attempts to remove the partial file if
+a transfer fails.</p>
+<pre class="sh"><code>make tftp-server
+python3 flatsystem.py put config.bin tftp.config.bin
+ORTool0 Execute TFTPServerDevice.bin/ims</code></pre>
+<p>For the simulator, set <code>Port</code> above 1023 on hosts that
+restrict low ports and configure the TFTP client to use that port. Use
+the ESP's IPv4 address with a physical board. TFTP carries file contents
+without authentication or encryption. Use it on a trusted network.</p>
+<h2 id="transfer-behavior">Transfer behavior</h2>
+<p>The server uses octet mode with 512-byte blocks, as described in <a
+href="https://www.rfc-editor.org/rfc/rfc1350.html">RFC 1350</a>. It
+accepts requests with extra options using the base protocol's DATA or
+ACK response. See <a
+href="https://www.rfc-editor.org/rfc/rfc2347.html">RFC 2347</a>.</p>
+<p>UDPNet has one bound endpoint. The server monitors the request port
+while idle, then closes it and binds a separate high-numbered UDP port
+for each transfer. Requests from other clients can be retried after the
+listener reopens. The transfer port remains bound for twice
+<code>Timeout</code> after acknowledging the last upload block so
+duplicate final blocks can be acknowledged without being stored twice.
+<code>Timeout</code> defaults to 3,000 ms. The client and server share
+<code>TFTPTransfer.Mod</code> and its two fixed packet buffers. They use
+the same UDPNet binding and therefore run separately.</p>
+<h2 id="using-another-storage-backend">Using another storage
+backend</h2>
+<p>Call <code>TFTPServer.Run(listenPort, timeout, handler)</code> from a
+COberon task. The timeout is in milliseconds and must be in the range
+1–30,000. <code>Run</code> returns a UDPNet status if it cannot keep
+listening.</p>
+<ul>
+<li><code>open(filename, upload)</code> reserves the file or stream.
+Return <code>TFTPServer.OK</code> or a wire error such as
+<code>NotFound</code>, <code>Access</code>, <code>DiskFull</code>, or
+<code>Exists</code>.</li>
+<li><code>source</code> supplies up to 512 bytes for a read and returns
+the count, or a negative value on failure. A short block signifies EOF.
+The sender caches each block until its ACK arrives.</li>
+<li><code>sink</code> consumes each data block for a write. A length
+below 512 signifies the last block. Finalize the file before returning
+TRUE for this block. Return FALSE on storage failure.</li>
+<li><code>finish(upload, result)</code> is called once after a
+successful open, including when binding the transfer port or
+transferring data fails. Release any resources and clean up incomplete
+writes.</li>
+<li>A NIL <code>source</code> or <code>sink</code> disables the
+corresponding operation.</li>
+</ul>
+<p><code>make test-tftp-server</code> covers reads, uploads, retries,
+transfer port checks, partial upload cleanup, namespace restrictions,
+and read-only mode. It also connects the bundled RISC5 client and server
+in separate ORTool0 instances.</p>
+</article></main>
+</body>
+</html>

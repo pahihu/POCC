@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collatz benchmark · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/CollatzBench.html">CollatzBench</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#build-and-run">Build and run</a></li></ul></details><article><h1 id="collatz-benchmark">Collatz benchmark</h1>
+<p><code>CollatzBench.Mod</code> defaults to four workers, starts 1
+through 100, and slices of eight starts. Set <code>Workers</code>,
+<code>Maximum</code>, and <code>SliceSize</code> in the module and
+rebuild to change the workload.</p>
+<p>The master hands out another slice whenever a worker requests one. A
+worker queries the storage task before each Collatz transition. On a
+cache hit it adds the stored tail length, then replays the uncached
+prefix to publish the step count for every visited number. The table
+starts with <code>1, 0</code>. It can also contain intermediate numbers
+above <code>Maximum</code>.</p>
+<p>The storage task owns the DBF handle and serializes every lookup and
+write. The two numeric columns in <code>collatz.DBF</code> are
+<code>NUMBER</code> and <code>STEPS</code> on disk. An in-memory hash
+index maps numbers to DBF record positions. Step counts are read from
+the DBF on a hit. Raise <code>IndexSlots</code> if a larger workload
+uses more distinct numbers than the index can hold, and account for
+eight bytes of RAM per slot. Odd transitions that would exceed signed
+INTEGER range trap.</p>
+<p>The output reports the worker count, starts completed, slice size,
+sum of steps, cached row count, and elapsed simulated milliseconds from
+the first work request through closing the table and unmounting.</p>
+<h2 id="build-and-run">Build and run</h2>
+<p>Build with the package's usual ORP and ORL tools.</p>
+<pre class="sh"><code>make collatz-bench</code></pre>
+<p>For ORTool0, create a fresh directory, copy
+<code>CollatzBench.bin</code> into it, and run these commands in that
+directory. Use the path to <code>flatsystem.py</code> from the package.
+A repeat run needs a fresh image or removal of the old
+<code>collatz.DBF</code> file.</p>
+<pre class="sh"><code>python3 path/to/flatsystem.py mkfs
+ORTool0 Execute CollatzBench.bin/ims</code></pre>
+<p><code>make test-collatz</code> runs the benchmark on a disposable SD
+image and verifies every saved row against a host calculation.</p>
+<p>The benchmark uses <a href="Channels.html">record rendezvous</a> for
+work distribution, lookups, and writes. The Makefile compiles
+<code>CollatzBench.Mod</code> with <code>/ash</code> so its message
+types have unrounded ORP type descriptors.</p>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORTool0 RAM sizes · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#udp-through-the-esp-at-uart">UDP through the ESP-AT UART</a></li><li><a href="#tcp-listener-through-the-esp-at-uart">TCP listener through the ESP-AT UART</a></li><li><a href="#optional-ds3234-test-support">Optional DS3234 test support</a></li></ul></details><article><h1 id="ortool0-ram-sizes">ORTool0 RAM sizes</h1>
+<p>Apply <code>ORTool0-large-ram.patch</code> at the root of
+Oberon07-tools and rebuild ORTool0. The patch targets commit
+<code>8b4e0bea867ad07d60d33d712ca25fd544f9ac16</code>, which uses LF
+line endings in <code>ORTool0.Mod</code> and <code>WAddress.Mod</code>.
+That checkout already includes 8 MiB RAM support, UDP, and the TCP
+listener. The patch adds the heap layout and the <code>/n</code>
+alias.</p>
+<pre class="sh"><code>git apply /path/to/simulator/ORTool0-large-ram.patch
+make -B -C Oberon0 ORTool0
+ORTool0 Execute ComsTime.bin/il
+ORTool0 Execute prom.mem/ls</code></pre>
+<p>The default is 112 KiB. Add <code>l</code> to the filename's flags
+for 8 MiB of RAM. For a directly loaded <code>.bin</code>, ORTool0
+writes the RAM limit at byte offset 12 and the initial SP at byte offset
+24. The heap starts at the initial SP and grows upward. The stack grows
+downward. Both <code>n</code> and <code>m</code> select no heap.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Flags for a linked binary</th>
+<th style="text-align: right;">RAM limit</th>
+<th style="text-align: right;">Initial SP</th>
+<th style="text-align: right;">Heap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Default</td>
+<td style="text-align: right;"><code>1C000H</code></td>
+<td style="text-align: right;"><code>18000H</code></td>
+<td style="text-align: right;">16 KiB</td>
+</tr>
+<tr class="even">
+<td><code>n</code> or <code>m</code></td>
+<td style="text-align: right;"><code>1C000H</code></td>
+<td style="text-align: right;"><code>1C000H</code></td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td><code>l</code></td>
+<td style="text-align: right;"><code>800000H</code></td>
+<td style="text-align: right;"><code>30000H</code></td>
+<td style="text-align: right;">8,000 KiB</td>
+</tr>
+<tr class="even">
+<td><code>ln</code> or <code>lm</code></td>
+<td style="text-align: right;"><code>800000H</code></td>
+<td style="text-align: right;"><code>800000H</code></td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>l</code> and heap enabled, ORTool0 reserves the first 128
+KiB for the statically linked image and the next 64 KiB for the stack.
+The rest of RAM is heap. The loader checks that the image fits the
+static region.</p>
+<p>When running <code>prom.mem</code>, the PROM probes the last word of
+the 8 MiB window. In the 112 KiB BRAM build that address maps to the
+unpopulated eighth bank, where reads return zero and writes have no
+effect. ORTool0 models this behavior when starting from the PROM with
+the default RAM size. On the PSRAM build the probe word is writable. The
+PROM restores the probed word, writes the detected limit at offsets 12
+and 24, and sets SP to the same limit before jumping to address zero.
+BootChain passes that RAM limit to each chained image. The serial and SD
+boot image limit is still 112 KiB, and the paired SD slot layout is
+unchanged.</p>
+<p>To verify the boot header, initial SP, heap allocation and upper RAM
+access, compile <code>simulator/MaxMemoryTest.Mod/as</code> with the
+package's module symbols, then link it with
+<code>ORL Link MaxMemoryTest/i</code>.</p>
+<pre class="sh"><code>ORTool0 Execute MaxMemoryTest.bin
+ORTool0 Execute MaxMemoryTest.bin/nw 1
+ORTool0 Execute MaxMemoryTest.bin/lw 2
+ORTool0 Execute MaxMemoryTest.bin/lcnw 3</code></pre>
+<p>Switch bit 0 expects the stack at the RAM limit. Switch bit 1 expects
+8 MiB. For SD boot of the same test image, use
+<code>prom.mem/sw 1</code> or <code>prom.mem/lsw 3</code>, with the
+image installed on a disposable <code>risk.img</code>.</p>
+<h2 id="udp-through-the-esp-at-uart">UDP through the ESP-AT UART</h2>
+<p>The tested upstream revision in
+<code>oberon07-tools-revision.txt</code> includes UDP. For a legacy
+build, apply <code>ORTool0-udp.patch</code> to Oberon07-tools commit
+<code>8a24cf1662fbeebc54625cdbade5b75c55390815</code> and rebuild
+<code>Oberon0/ORTool0</code>. See <a href="UDPNet.html">UDPNet.md</a>
+for the build and integration test.</p>
+<h2 id="tcp-listener-through-the-esp-at-uart">TCP listener through the
+ESP-AT UART</h2>
+<p>For that older checkout, apply
+<code>ORTool0-tcp-listener.patch</code> after
+<code>ORTool0-udp.patch</code> and rebuild ORTool0. The listener binds
+to IPv4 loopback and emulates one accepted ESP-AT server peer alongside
+outbound TCP links. The Modbus master test uses this path for its
+controller connection.</p>
+<h2 id="optional-ds3234-test-support">Optional DS3234 test support</h2>
+<p>The existing SPI control map uses WORD at bit 4 and FAST at bit 3.
+The RTC is selected with bit 1 and is present by default. SD uses bit 0
+and the <code>s</code> flag. Use
+<code>TZ=UTC ORTool0 Execute ComsTime.bin/i</code> on POSIX.</p>
+<p>For DS3234 status-register emulation and the <code>r</code> option to
+simulate missing hardware, apply <code>ORTool0-spi-rtc.patch</code>
+after the large-RAM patch described above, then rebuild ORTool0. This
+patch leaves the SPI control map intact.</p>
+<pre class="sh"><code>git apply /path/to/simulator/ORTool0-spi-rtc.patch
+make -B -C Oberon0 ORTool0
+TZ=UTC ORTool0 Execute ComsTime.bin/ir</code></pre>
+</article></main>
+</body>
+</html>

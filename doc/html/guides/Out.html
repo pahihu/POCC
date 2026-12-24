@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portable Out and coroutine-aware RS232 — v47, 2026-11-17 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Out.html">Out</a>, <a href="../modules/RS232.html">RS232</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#rs232-review-and-fixes">RS232 review and fixes</a></li><li><a href="#cout-removal">COut removal</a></li><li><a href="#validation">Validation</a></li></ul></details><article><h1 id="portable-out-and-coroutine-aware-rs232--v47-2026-11-17">Portable
+Out and coroutine-aware RS232 — v47, 2026-11-17</h1>
+<p>Out.Mod imports only Machine. It has no UART, RS232 or scheduler
+dependency. Every formatting routine ultimately invokes the configured
+character callback.</p>
+<pre class="oberon"><code>TYPE Writer* = PROCEDURE(ch: CHAR);
+PROCEDURE Init*(put: Writer);</code></pre>
+<p>Call Init with a non-NIL callback before using Out. Init may be
+called again to select another sink. It changes only the writer,
+preserving formatting behavior.</p>
+<p><code>Out.Field(text, width, align)</code> pads to a minimum width
+using <code>Out.Left</code>, <code>Out.Right</code>, or
+<code>Out.Center</code>. Centered fields put an odd extra space on the
+right. Use <code>Out.DefaultWidth</code> (80 columns) for a full-width
+field. A width of zero writes the value without padding, as does
+<code>Out.String(text)</code>. Integer output pads on the left of the
+entire number, including its sign.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Initialization</th>
+<th>Character writer</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Out.Init(RS232.PutCh)</code></td>
+<td>Buffered coroutine-aware UART</td>
+<td>COberon tasks</td>
+</tr>
+<tr class="even">
+<td><code>Out.Init(UART.PutCh)</code></td>
+<td>Blocking UART</td>
+<td>Standalone programs or explicit blocking output</td>
+</tr>
+<tr class="odd">
+<td><code>Out.Init(MyWriter)</code></td>
+<td>Caller procedure taking CHAR</td>
+<td>Another device or captured output</td>
+</tr>
+</tbody>
+</table>
+<p>UART.PutCh adapts the existing blocking UART.Send BYTE interface to
+CHAR. ComsTime and SequenceTest explicitly select RS232.PutCh and
+perform their output from Consume. Configuring the writer at module
+initialization does not perform output. The old startup banner is
+printed from Consume instead of before Loop. RS232 output requires a
+current task; there is no pre-Loop fallback.</p>
+<p>Out is a global console, so applications should configure it once
+during setup. MainDebug installs UART.PutCh as its default and selects
+blocking UART output for fatal diagnostics, which cannot depend on
+scheduling a transmitter task. Applications can select RS232.PutCh after
+MainDebug initialization.</p>
+<h2 id="rs232-review-and-fixes">RS232 review and fixes</h2>
+<ul>
+<li>Retains the static 80-byte transmit ring and one transmitter task,
+explicitly installed at LoPri. No additional receive task or task stack
+is allocated.</li>
+<li>Enqueues a character before waking a sleeping transmitter. Queue
+mutations and each ready-byte UART write contain no coroutine scheduling
+points.</li>
+<li>The old transmitter advanced head, then could suspend inside Send
+before decrementing count. ResetTx could invalidate that in-flight
+state. PollTx now writes/dequeues a ready byte as one operation,
+retaining no suspended local byte outside the ring.</li>
+<li>A full-buffer sender can service TX itself. RS232.Flush also drains
+in the caller, so progress does not depend exclusively on the background
+worker.</li>
+<li>LoPri hardware waits use Pause and respect COberon's current
+time-slice policy. HiPri waits use Delay(1), allowing LoPri workers to
+run while UART readiness or input is pending. Polling HiPri tasks no
+longer starve LoPri.</li>
+<li>The original RxProc was never installed, leaving Available
+permanently false and GetCh waiting forever. Available and GetCh now
+poll UART RX into the existing 80-byte receive ring. GetCh waits
+cooperatively when empty.</li>
+<li>RX is polled by those APIs, without autonomous background capture.
+Call them often enough for the hardware's receive buffering and expected
+input rate.</li>
+<li>ResetTx discards queued bytes, but cannot retract a byte accepted by
+hardware. ResetRx clears the software ring and leaves unread UART input
+available.</li>
+</ul>
+<p>RS232.Flush drains the software queue into the UART. It does not
+claim to wait for the physical serial line's final stop bit; this UART
+interface exposes transmit readiness rather than a separate
+shift-register-empty flag. ComsTime and SequenceTest explicitly Flush
+before Main.Abort. Out.Ln remains portable and has no device-specific
+flushing policy.</p>
+<p>No changes were made to COberon, its default stack size, or its
+public API. No output serialization was added: concurrent tasks can
+interleave formatted messages when PutCh waits. Applications needing
+message-level serialization can use the existing COberon resource
+mechanism.</p>
+<h2 id="cout-removal">COut removal</h2>
+<p>Removed all 12 COut.Mod copies and COut-named compiled artifacts from
+the package, replaced every COut import with Out, and removed COut from
+Makefiles. The active runtime uses the portable Out.Mod.
+Historical/experimental source variants retain their own Out
+implementations; their imports/build lists were migrated, but those
+historical variants were not rebuilt for this revision.</p>
+<h2 id="validation">Validation</h2>
+<p>Toolchain remains Oberon07-tools
+00ffda58db63fd5fd70a0c4acca2a21902e6f462, numeric-case ORP, with runtime
+checks enabled and ORTool0 on Linux x86-64.</p>
+<ul>
+<li><code>make all dbf-index</code> PASS.</li>
+<li><code>make test</code> PASS: 27 normal test programs, the separate
+interactive RS232 regression, 7 expected assertion traps, DBF memory
+checks and DBF-only build.</li>
+<li>OutSinkTest captures formatting output in a CHAR callback, checks
+exact strings/CRLF/decimal minima/hexadecimal, switches callbacks, then
+selects UART.</li>
+<li>RS232Test checks full-buffer/reset, exact 240-character TX sequences
+at both priorities, wake after sleeping, ring wrap, explicit Flush, and
+delayed input containing every byte from 0 through 255. A LoPri ticker
+advances while a HiPri reader waits; no bytes are dropped, duplicated or
+reordered in the test.</li>
+<li><code>make test-sdcard</code> PASS: 10 simulator programs and 4
+independent host checks.</li>
+<li><code>make test-tcpnet</code> PASS: all 3 programs.</li>
+<li>Independent dbfread 2.0.7 interoperability PASS.</li>
+<li>DBF linked-program/stack budget checks remain within 96 KiB. The
+production DBF/DBFIndex sources and v46 code-size reductions are
+unchanged.</li>
+</ul>
+<p>Standalone regression programs explicitly select UART.PutCh and keep
+their original execution model. Existing scheduler tests keep their
+original stacks. No physical-board or native macOS/Windows execution was
+run.</p>
+</article></main>
+</body>
+</html>

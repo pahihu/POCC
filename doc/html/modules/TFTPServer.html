@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TFTPServer · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>TFTPServer</h1>
+<p>Guide: <a href="../guides/TFTPServer.html">TFTP server</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/TFTPServer.Mod">Lib/TFTPServer.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="UDPNet.html">UDPNet</a>, <a href="TFTPTransfer.html">TFTPTransfer</a></p>
+<dl class="exports">
+<dt id="0-Port"><a href="#0-Port">Port</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Port* = T.ServerPort;</code></pre></dd>
+<dt id="0-DefaultTimeout"><a href="#0-DefaultTimeout">DefaultTimeout</a><span class="line">Line 4</span></dt><dd><pre><code>CONST DefaultTimeout* = T.DefaultTimeout;</code></pre></dd>
+<dt id="0-BlockSize"><a href="#0-BlockSize">BlockSize</a><span class="line">Line 4</span></dt><dd><pre><code>CONST BlockSize* = T.BlockSize;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = T.OK;</code></pre></dd>
+<dt id="0-TimedOut"><a href="#0-TimedOut">TimedOut</a><span class="line">Line 5</span></dt><dd><pre><code>CONST TimedOut* = T.TimedOut;</code></pre></dd>
+<dt id="0-RemoteError"><a href="#0-RemoteError">RemoteError</a><span class="line">Line 5</span></dt><dd><pre><code>CONST RemoteError* = T.RemoteError;</code></pre></dd>
+<dt id="0-NotFound"><a href="#0-NotFound">NotFound</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NotFound* = 1;</code></pre></dd>
+<dt id="0-Access"><a href="#0-Access">Access</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Access* = 2;</code></pre></dd>
+<dt id="0-DiskFull"><a href="#0-DiskFull">DiskFull</a><span class="line">Line 6</span></dt><dd><pre><code>CONST DiskFull* = 3;</code></pre></dd>
+<dt id="0-Illegal"><a href="#0-Illegal">Illegal</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Illegal* = 4;</code></pre></dd>
+<dt id="0-Exists"><a href="#0-Exists">Exists</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Exists* = 6;</code></pre></dd>
+<dt id="0-Name"><a href="#0-Name">Name</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE Name* = ARRAY 128 OF CHAR;</code></pre></dd>
+<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 10</span></dt><dd><pre><code>TYPE Open* = PROCEDURE (filename: ARRAY OF CHAR; upload: BOOLEAN): INTEGER;</code></pre></dd>
+<dt id="0-Finish"><a href="#0-Finish">Finish</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Finish* = PROCEDURE (upload: BOOLEAN; result: INTEGER);</code></pre></dd>
+<dt id="0-Source"><a href="#0-Source">Source</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Source* = T.Source;</code></pre></dd>
+<dt id="0-Sink"><a href="#0-Sink">Sink</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Sink* = T.Sink;</code></pre></dd>
+<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Handler* = RECORD
+      open*: Open; finish*: Finish;
+      source*: Source; sink*: Sink
+    END;</code></pre></dd>
+<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 71</span></dt><dd><pre><code>PROCEDURE Run*(listenPort, timeout: INTEGER; handler: Handler): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

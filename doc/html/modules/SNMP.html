@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SNMP · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SNMP</h1>
+<p>Guide: <a href="../guides/SNMP.html">SNMPv2c agent</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SNMP.Mod">Lib/SNMP.Mod</a></p>
+<dl class="exports">
+<dt id="0-MaxMessage"><a href="#0-MaxMessage">MaxMessage</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxMessage* = 512;</code></pre></dd>
+<dt id="0-MaxOID"><a href="#0-MaxOID">MaxOID</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxOID* = 32;</code></pre></dd>
+<dt id="0-MaxValue"><a href="#0-MaxValue">MaxValue</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxValue* = 96;</code></pre></dd>
+<dt id="0-Integer"><a href="#0-Integer">Integer</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Integer* = 2;</code></pre></dd>
+<dt id="0-Octets"><a href="#0-Octets">Octets</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Octets* = 4;</code></pre></dd>
+<dt id="0-ObjectID"><a href="#0-ObjectID">ObjectID</a><span class="line">Line 7</span></dt><dd><pre><code>CONST ObjectID* = 6;</code></pre></dd>
+<dt id="0-WrongType"><a href="#0-WrongType">WrongType</a><span class="line">Line 9</span></dt><dd><pre><code>CONST WrongType* = 7;</code></pre></dd>
+<dt id="0-WrongLength"><a href="#0-WrongLength">WrongLength</a><span class="line">Line 9</span></dt><dd><pre><code>CONST WrongLength* = 8;</code></pre></dd>
+<dt id="0-WrongValue"><a href="#0-WrongValue">WrongValue</a><span class="line">Line 9</span></dt><dd><pre><code>CONST WrongValue* = 10;</code></pre></dd>
+<dt id="0-Counter32"><a href="#0-Counter32">Counter32</a><span class="line">Line 10</span></dt><dd><pre><code>CONST Counter32* = 41H;</code></pre></dd>
+<dt id="0-Gauge32"><a href="#0-Gauge32">Gauge32</a><span class="line">Line 10</span></dt><dd><pre><code>CONST Gauge32* = 42H;</code></pre></dd>
+<dt id="0-TimeTicks"><a href="#0-TimeTicks">TimeTicks</a><span class="line">Line 10</span></dt><dd><pre><code>CONST TimeTicks* = 43H;</code></pre></dd>
+<dt id="0-OctetBuffer"><a href="#0-OctetBuffer">OctetBuffer</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE OctetBuffer* = ARRAY MaxValue OF BYTE;</code></pre></dd>
+<dt id="0-Value"><a href="#0-Value">Value</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Value* = RECORD
+      tag*, number*, length*: INTEGER;
+      bytes*: OctetBuffer
+    END;</code></pre></dd>
+<dt id="0-Reader"><a href="#0-Reader">Reader</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Reader* = PROCEDURE (VAR value: Value);</code></pre></dd>
+<dt id="0-Validator"><a href="#0-Validator">Validator</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Validator* = PROCEDURE (tag: INTEGER; data: ARRAY OF BYTE;
+                            first, last: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Writer"><a href="#0-Writer">Writer</a><span class="line">Line 20</span></dt><dd><pre><code>TYPE Writer* = PROCEDURE (data: ARRAY OF BYTE; first, last: INTEGER);</code></pre></dd>
+<dt id="0-Agent"><a href="#0-Agent">Agent</a><span class="line">Line 33</span></dt><dd><pre><code>TYPE Agent* = RECORD
+      objects: ARRAY MaxObjects OF Entry;
+      count: INTEGER;
+      bindings: ARRAY MaxBindings OF Binding
+    END;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 81</span></dt><dd><pre><code>PROCEDURE Init*(VAR agent: Agent);</code></pre></dd>
+<dt id="0-AddScalar"><a href="#0-AddScalar">AddScalar</a><span class="line">Line 110</span></dt><dd><pre><code>PROCEDURE AddScalar*(VAR agent: Agent; oid: ARRAY OF BYTE; length: INTEGER;
+                       read: Reader): BOOLEAN;</code></pre></dd>
+<dt id="0-AddWritableScalar"><a href="#0-AddWritableScalar">AddWritableScalar</a><span class="line">Line 115</span></dt><dd><pre><code>PROCEDURE AddWritableScalar*(VAR agent: Agent; oid: ARRAY OF BYTE; length: INTEGER;
+                               read: Reader; validate: Validator; write: Writer): BOOLEAN;</code></pre></dd>
+<dt id="0-RespondWithWrite"><a href="#0-RespondWithWrite">RespondWithWrite</a><span class="line">Line 365</span></dt><dd><pre><code>PROCEDURE RespondWithWrite*(VAR agent: Agent; request: ARRAY OF BYTE; length: INTEGER;
+                     community, writeCommunity: ARRAY OF CHAR; VAR response: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-Respond"><a href="#0-Respond">Respond</a><span class="line">Line 424</span></dt><dd><pre><code>PROCEDURE Respond*(VAR agent: Agent; request: ARRAY OF BYTE; length: INTEGER;
+                     community: ARRAY OF CHAR; VAR response: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

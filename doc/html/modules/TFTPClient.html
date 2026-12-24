@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TFTPClient · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>TFTPClient</h1>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/TFTPClient.Mod">Lib/TFTPClient.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="UDPNet.html">UDPNet</a>, <a href="TFTPTransfer.html">TFTPTransfer</a></p>
+<dl class="exports">
+<dt id="0-ServerPort"><a href="#0-ServerPort">ServerPort</a><span class="line">Line 4</span></dt><dd><pre><code>CONST ServerPort* = T.ServerPort;</code></pre></dd>
+<dt id="0-BlockSize"><a href="#0-BlockSize">BlockSize</a><span class="line">Line 4</span></dt><dd><pre><code>CONST BlockSize* = T.BlockSize;</code></pre></dd>
+<dt id="0-DefaultTimeout"><a href="#0-DefaultTimeout">DefaultTimeout</a><span class="line">Line 4</span></dt><dd><pre><code>CONST DefaultTimeout* = T.DefaultTimeout;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = T.OK;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Invalid* = T.Invalid;</code></pre></dd>
+<dt id="0-Busy"><a href="#0-Busy">Busy</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Busy* = T.Busy;</code></pre></dd>
+<dt id="0-TimedOut"><a href="#0-TimedOut">TimedOut</a><span class="line">Line 5</span></dt><dd><pre><code>CONST TimedOut* = T.TimedOut;</code></pre></dd>
+<dt id="0-Network"><a href="#0-Network">Network</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Network* = T.Network;</code></pre></dd>
+<dt id="0-RemoteError"><a href="#0-RemoteError">RemoteError</a><span class="line">Line 6</span></dt><dd><pre><code>CONST RemoteError* = T.RemoteError;</code></pre></dd>
+<dt id="0-LocalIO"><a href="#0-LocalIO">LocalIO</a><span class="line">Line 6</span></dt><dd><pre><code>CONST LocalIO* = T.LocalIO;</code></pre></dd>
+<dt id="0-Sink"><a href="#0-Sink">Sink</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Sink* = T.Sink;</code></pre></dd>
+<dt id="0-Source"><a href="#0-Source">Source</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Source* = T.Source;</code></pre></dd>
+<dt id="0-Message"><a href="#0-Message">Message</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Message* = T.Message;</code></pre></dd>
+<dt id="0-networkResult"><a href="#0-networkResult">networkResult, remoteCode</a><span class="line">Line 10</span></dt><dd><pre><code>VAR networkResult*, remoteCode*: INTEGER;</code></pre></dd>
+<dt id="0-remoteMessage"><a href="#0-remoteMessage">remoteMessage</a><span class="line">Line 11</span></dt><dd><pre><code>VAR remoteMessage*: Message;</code></pre></dd>
+<dt id="0-Get"><a href="#0-Get">Get</a><span class="line">Line 45</span></dt><dd><pre><code>PROCEDURE Get*(host: ARRAY OF CHAR; port: INTEGER; filename: ARRAY OF CHAR;
+                 timeout: INTEGER; sink: Sink): INTEGER;</code></pre></dd>
+<dt id="0-Put"><a href="#0-Put">Put</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE Put*(host: ARRAY OF CHAR; port: INTEGER; filename: ARRAY OF CHAR;
+                 timeout: INTEGER; source: Source): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

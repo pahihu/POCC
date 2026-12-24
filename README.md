@@ -10,6 +10,9 @@ previous scheduler and Idle optimizations are retained.
 Top-level `.Mod` files are applications. `Lib/` contains reusable Oberon-07
 modules. `Lib/RISC5/`, `Lib/CortexM/` and `Lib/Host/` supply platform-specific modules.
 The RISC5 tools, tests, measurements, and archives are grouped under `orp/`.
+Module guides are in [`doc/`](doc/README.md). Open the
+[HTML documentation](doc/html/index.html) for the guides and searchable API
+reference. Rebuild it with `make docs`.
 See [Cortex-M0 and Thumbulator](cortexm/README.md) for setup and verification.
 The root Makefile builds RISC5 by default using `orp.red`. Use `make host-run`
 with ORPC for a [native host build](host/README.md).
@@ -110,7 +113,7 @@ and resume when communication completes. High `AltReceive` requires a
 positive timeout; channels may connect different priorities.
 LoPri Pause calls retain execution for up to two millisecond ticks before
 rotating on the next Pause; blocking and ready HiPri work still schedule
-immediately. See [Priorities.md](Priorities.md) for dispatch, timers and
+immediately. See [Priorities.md](doc/Priorities.md) for dispatch, timers and
 blocking rules.
 
 ## WatchDog timekeeping
@@ -140,14 +143,14 @@ and produces the UTC ISO 8601 string `YYYY-MM-DDTHH:MM:SSZ`.
 `DateTime.SetEpoch(year, month, day, hour, minute, second)` selects another
 UTC base, without changing the WatchDog counter. Allocate `ARRAY DateTime.ISOSize OF CHAR`
 (21 characters including the terminator). `DateTime.Format(unix, text)` formats
-an explicit seconds offset relative to the selected base. See [DateTime.md](DateTime.md) for examples, the signed
+an explicit seconds offset relative to the selected base. See [DateTime.md](doc/DateTime.md) for examples, the signed
 32-bit range, and tests.
 
 ## Flat SD-card filesystem
 
-Use [flatsystem.py](FlatSystem.md) to list, import, extract, rename, copy, or
+Use [flatsystem.py](doc/FlatSystem.md) to list, import, extract, rename, copy, or
 delete files in a raw Flat filesystem image from the host.
-For paired SD boot and application updates over TCP, see [BootUpdate.md](BootUpdate.md).
+For paired SD boot and application updates over TCP, see [BootUpdate.md](doc/BootUpdate.md).
 
 The single-directory filesystem is split into `FlatDrive.Mod` (volume and
 cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, caller-owned File records,
@@ -163,7 +166,7 @@ are accessed through FlatDrive; raw file I/O uses FlatDir and typed I/O uses
 FlatFiles. Files are
 limited to 2,147,483,647 bytes. Directory entries are 32 bytes (31 per sector),
 using filesystem format version 2; old version-1 volumes are rejected. See
-[FlatFiles.md](FlatFiles.md) for the API, format and integration instructions.
+[FlatFiles.md](doc/FlatFiles.md) for the API, format and integration instructions.
 SDCard initializes automatically. `make filesystem` builds the production stack.
 `make test` uses the matching in-memory/synthetic driver in orp/tests/.
 `make test-sdcard` exercises the real driver in ORTool0 with `/s`; see
@@ -171,16 +174,16 @@ SDCard initializes automatically. `make filesystem` builds the production stack.
 
 `Texts.Mod` provides raw character streams with readers, token scanners, and
 formatted writers over `Files.File` or caller-owned character arrays. See
-[Texts.md](Texts.md) for the API and `make test-texts` for the ORTool0 tests.
+[Texts.md](doc/Texts.md) for the API and `make test-texts` for the ORTool0 tests.
 
 ## LZ77 file compression
 
-Build the optional compressor with `make lz77`. See [LZ77.md](LZ77.md)
+Build the optional compressor with `make lz77`. See [LZ77.md](doc/LZ77.md)
 for the file interface and stream format.
 
 ## Channels
 
-[Channels.md](Channels.md) describes the record rendezvous API and the
+[Channels.md](doc/Channels.md) describes the record rendezvous API and the
 required ORP `/h` option for modules that define message record types.
 
 ```oberon
@@ -279,7 +282,7 @@ The pre-slicing runtime measured **122.105 us per iteration**, approximately
 30.526 us per channel communication plus context switch. Moving the TimerCheck
 queue guard to its call sites and reversing AltReceive's selection condition
 produced the same iteration mean as the immediately preceding version.
-See [Performance.md](Performance.md) for that comparison, settings and raw logs.
+See [Performance.md](doc/Performance.md) for that comparison, settings and raw logs.
 Those measurements predate LoPri time slicing; this revision has not been
 benchmarked again.
 
@@ -333,19 +336,19 @@ Pre-priority ComsTime.bin SHA-256:
 
 ## ESP8266 TCP networking
 
-See [TCPNet.md](TCPNet.md) for the static-memory cooperative TCP client, UART
+See [TCPNet.md](doc/TCPNet.md) for the static-memory cooperative TCP client, UART
 requirements, task API, example, and `make network` / `make test-tcpnet`.
 
 ## dBase III Plus DBF/DBT
 
-[DBF.Mod](DBF.Mod) supports C, N, L, D and M fields over FlatFiles, with
+[DBF.Mod](Lib/DBF.Mod) supports C, N, L, D and M fields over FlatFiles, with
 caller-owned static table buffers, zero-based field access, and linear
 case-insensitive field-name lookup. Numeric fields use INTEGER or REAL according
 to precision; dates use DateTime.Date; memo text uses standard 512-byte DBT
-blocks. See [DBF.md](DBF.md) for the complete API, limits and examples.
-[DBFIndex.Mod](DBFIndex.Mod) provides one optional `.IDX` sidecar with callback-calculated keys up to 100 characters,
+blocks. See [DBF.md](doc/DBF.md) for the complete API, limits and examples.
+[DBFIndex.Mod](Lib/DBFIndex.Mod) provides one optional `.IDX` sidecar with callback-calculated keys up to 100 characters,
 exact lookup, ordered traversal and automatic updates on record writes.
-See [DBFIndex.md](DBFIndex.md) for the API and module migration.
+See [DBFIndex.md](doc/DBFIndex.md) for the API and module migration.
 `make filesystem` builds core DBF without DBFIndex; `make dbf-index` adds the
 optional index module. DBFIndex.Open/Create inject housekeeping hooks into the
 specific table; DBFIndex.Close removes them. `make test` includes DBFTest, DBFInteropTest and
@@ -354,7 +357,7 @@ compile/link/run with all DBFIndex files absent. `make test-sdcard` also tests i
 processes and independently checks the index bytes from the SD image.
 
 DBF index build tools: Oberon07-tools `61512d6787b9dd6a78792ccba31a29ba9d91492b`,
-refreshed from upstream with no local source patches. See [DBF-validation.md](DBF-validation.md).
+refreshed from upstream with no local source patches. See [DBF-validation.md](doc/DBF-validation.md).
 
 File I/O uses caller-owned FlatDir.File records passed by VAR. Open calls Init
 internally; first Create requires explicit FlatDir.Init. Open/Create fill the supplied record and report status in FlatDrive.res;
@@ -401,24 +404,24 @@ disk formats are unchanged; see DBF.md and DBFIndex.md for migration examples.
 
 `SPI.Mod` drives the shared SD/DS3234 bus. `RTC.Mod` exposes `GetHMS`,
 `GetDMY`, and the packed `Clock` value. ComsTime calls `RTC.SetEpoch` at
-startup. See [RTC.md](RTC.md) for time conventions, absent-device behavior,
+startup. See [RTC.md](doc/RTC.md) for time conventions, absent-device behavior,
 and the ORTool0 patch.
 
 ## TCP listener and SCP server
 
 `TCPNet.Listen` and `TCPNet.Accept` provide one inbound TCP connection
-at a time. See [TCPNet.md](TCPNet.md) for listener lifecycle and timeout
-semantics. [SSHCrypto.md](SSHCrypto.md) covers the Curve25519 exchange,
+at a time. See [TCPNet.md](doc/TCPNet.md) for listener lifecycle and timeout
+semantics. [SSHCrypto.md](doc/SSHCrypto.md) covers the Curve25519 exchange,
 HMAC-SHA-256 packet MAC, footprint, and simulator tests. 
 
 
 Build the SCP endpoint with `make ssh-server`. It authenticates passwords
 from `ssh.users` on FlatDrive and transfers one file per connection using
-legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tests.
+legacy SCP (`scp -O`). See [SSHServer.md](doc/SSHServer.md) for provisioning and tests.
 
 Build the interactive SSH client with `make ssh-client`. It opens a VT100
 shell over TCPNet using a pinned Ed25519 host key and password
-authentication. See [SSHClient.md](SSHClient.md) for the serial companion
+authentication. See [SSHClient.md](doc/SSHClient.md) for the serial companion
 and integration API.
 
 ### HTTP daemon
@@ -427,45 +430,45 @@ and integration API.
 registered path prefixes, linked Oberon commands, and US-ASCII static files
 with the `pub` prefix. POST bodies are streamed to temporary FlatDir files with
 a configurable 12 KiB default limit. Applications can enable files and POST
-independently. See [HTTP.md](HTTP.md) for registration, sizes and tests.
+independently. See [HTTP.md](doc/HTTP.md) for registration, sizes and tests.
 
-The [DBF web handler](DBFWeb.md) browses and edits catalog-listed tables at
+The [DBF web handler](doc/DBFWeb.md) browses and edits catalog-listed tables at
 `/dbf/`, using the exact FlatDir catalog filename `pub.tables.dbf`.
 
-The [WebSocket build](WebSocket.md) provides a version 13 echo endpoint at
+The [WebSocket build](doc/WebSocket.md) provides a version 13 echo endpoint at
 `/ws` and omits the static-file and POST handlers.
 Build it with `make websocket-server` and test it with
 `make test-websocket-server`. The guide includes a TLS proxy configuration.
 
-The [MQTT client](MQTT.md) supports QoS 0, 1 and 2 over TCPNet. Build its example with
+The [MQTT client](doc/MQTT.md) supports QoS 0, 1 and 2 over TCPNet. Build its example with
 `make mqtt-client` and run the wire tests with `make test-mqtt-client`.
 
 ## Modbus slaves
 
-[Modbus.md](Modbus.md) documents the common callbacks and the ASCII, RTU,
+[Modbus.md](doc/Modbus.md) documents the common callbacks and the ASCII, RTU,
 and TCP transports. Build the examples with `make modbus-slave` and
 `make modbus-tcp-slave`. Validate them with `make test-modbus` and
 `make test-modbus-tcp`.
 
 ## UDP over ESP-AT
 
-[UDPNet.md](UDPNet.md) describes the standalone UDP driver, its datagram
+[UDPNet.md](doc/UDPNet.md) describes the standalone UDP driver, its datagram
 API, and the ORTool0 patch for host UDP sockets. Build with `make udpnet`
 and test with `make test-udpnet` against the rebuilt simulator.
 
-[SNTPClient.md](SNTPClient.md) covers the optional SNTP client and one-shot UTC
+[SNTPClient.md](doc/SNTPClient.md) covers the optional SNTP client and one-shot UTC
 clock sync over UDPNet. Build the example with `make sntp-device` and exercise
 it over loopback UDP with `make test-sntp`.
 
 ### Modbus master
 
-[ModbusMaster.md](ModbusMaster.md) documents the serial and TCP command
+[ModbusMaster.md](doc/ModbusMaster.md) documents the serial and TCP command
 interfaces and ASCII, RTU, and TCP downstream routing. Build the example
 with `make modbus-master` and test it with `make test-modbus-master`.
 
 ### Modbus relay network
 
-[ModbusRelay.md](ModbusRelay.md) documents dotted slave addresses, the
+[ModbusRelay.md](doc/ModbusRelay.md) documents dotted slave addresses, the
 `RELAY` and `TREE` commands, TCP and indexed UART child links, and heartbeat
 reconnection. Build the example with `make modbus-relay`.
 
@@ -473,19 +476,19 @@ reconnection. Build the example with `make modbus-relay`.
 
 Run `make dynamic-shell` for the SD-backed console. Use `Load Module` to
 load an ORP object, then `Module.Command` to invoke an exported command.
-Applications can call `Modules.Load` directly. [Modules.md](Modules.md)
+Applications can call `Modules.Load` directly. [Modules.md](doc/Modules.md)
 covers media setup, memory limits, and collection. Run `make test-dynamic`
 for the loader, collector, and Files wrapper regression tests.
 
 DynamicConsole also accepts `Edit <filename>`. It loads the VT100 terminal
-interface and SEditor from SD on the first use. See [SEditor.md](SEditor.md)
+interface and SEditor from SD on the first use. See [SEditor.md](doc/SEditor.md)
 for setup and key bindings.
 
 
 ## JSON
 
-[JSON.Mod](JSON.Mod) validates JSON and returns byte spans for values and
-object keys. See [JSON.md](JSON.md) for path syntax and iteration.
+[JSON.Mod](Lib/JSON.Mod) validates JSON and returns byte spans for values and
+object keys. See [JSON.md](doc/JSON.md) for path syntax and iteration.
 Run `make test-json` for the ORTool0 tests.
 
 ## REAL math
@@ -496,7 +499,7 @@ seven constants exported by `Math` in binary32 or binary64 as appropriate.
 Cortex-M and the host offer `MathLib` for single-precision C math. The host
 also offers `MathLibL` for double-precision C math.
 Trigonometric arguments and the result of `arctan` use radians.
-See [Math.md](Math.md) for supported domains and precision measurements.
+See [Math.md](doc/Math.md) for supported domains and precision measurements.
 Run `make test-math` to reproduce the ORTool0 check.
 
 ### REAL formatting

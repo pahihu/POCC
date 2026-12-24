@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TFTP client · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/TFTPTransfer.html">TFTPTransfer</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#transfer-a-file-on-the-flat-sd-volume">Transfer a file on the Flat SD volume</a></li><li><a href="#module-api">Module API</a></li><li><a href="#verification">Verification</a></li></ul></details><article><h1 id="tftp-client">TFTP client</h1>
+<p><code>TFTPClient.Mod</code> implements IPv4 TFTP downloads and
+uploads in octet mode using UDPNet. It streams through two fixed
+516-byte packet buffers and uses one UDP endpoint per transfer. The
+client sends the request to the configured server port, then uses the
+server transfer port returned by the first valid DATA or ACK.</p>
+<h2 id="transfer-a-file-on-the-flat-sd-volume">Transfer a file on the
+Flat SD volume</h2>
+<p>Edit <code>TFTPDevice.Mod</code> and build with
+<code>make tftp-device</code>. Set <code>Host</code> to the server's
+IPv4 address and set <code>RemoteName</code> and <code>LocalName</code>
+independently. <code>Port</code> defaults to 69. Use
+<code>Upload = FALSE</code> to download to the card and
+<code>Upload = TRUE</code> to upload from the card. Leave
+<code>SSID</code> empty for an ESP8266 already configured for Wi-Fi, or
+supply <code>SSID</code> and <code>WiFiPassword</code>.</p>
+<p>Boot <code>TFTPDevice.bin</code> with a formatted Flat v3 SD volume.
+In ORTool0 with UDP and SD emulation, run:</p>
+<pre class="sh"><code>ORTool0 Execute TFTPDevice.bin/ims</code></pre>
+<p>Run a TFTP server reachable at the configured address. Use a port
+above 1023 when the simulator host restricts low ports. The example runs
+one transfer and logs its result on the console. It refuses to replace
+an existing local file on download. A completed download is flushed
+before the final ACK. After a failed download it attempts to remove the
+newly created partial file. Upload permissions and existing remote files
+are controlled by the TFTP server. TFTP has no authentication or
+encryption. See <a
+href="https://www.rfc-editor.org/rfc/rfc1350.html">RFC 1350</a>.</p>
+<h2 id="module-api">Module API</h2>
+<p>Use <code>make tftp-client</code> to compile the core without the
+Flat filesystem. Call <code>Get</code> or <code>Put</code> from a
+COberon task. The client initializes UDPNet if needed. Call
+<code>UDPNet.Join</code> before transferring if the ESP has to join
+Wi-Fi. Keep UDPNet's endpoint available for the duration of the call.
+UDPNet owns the ESP-AT UART for the lifetime of the program.</p>
+<ul>
+<li><code>Get(host, port, filename, timeout, sink)</code> calls the sink
+once per accepted block. Consume exactly the supplied length before
+returning. The final call can have a zero length. Return FALSE to
+abort.</li>
+<li><code>Put(host, port, filename, timeout, source)</code> gives the
+source a buffer of 512 bytes. Return the number of bytes filled, 0 at
+EOF, or a negative value on failure. A short block terminates the
+transfer. Once a buffer is supplied, the client can retry sending it
+without invoking the source again.</li>
+<li>Both operations return <code>OK</code>, <code>Invalid</code>,
+<code>Busy</code>, <code>TimedOut</code>, <code>Network</code>,
+<code>RemoteError</code>, or <code>LocalIO</code>. For a network error,
+inspect <code>networkResult</code>. For a server ERROR packet, inspect
+<code>remoteCode</code> and <code>remoteMessage</code>.</li>
+<li>Timeout is per reply in milliseconds, from 1 to 30,000. The default
+is 3,000 ms. There are four attempts per exchange. After acknowledging
+the final download block, the client listens for duplicates for twice
+the configured timeout and ACKs them without writing the data
+again.</li>
+</ul>
+<p>This client uses the base 512-byte TFTP protocol in octet mode.</p>
+<h2 id="verification">Verification</h2>
+<p><code>make test-tftp</code> runs the example in ORTool0 with a
+host-side UDP test server and disposable Flat SD images. It covers
+exact-multiple and short transfers in both directions, lost packets,
+duplicate blocks and ACKs, changed server transfer ports, rejection of
+an unexpected transfer port, server errors, timeouts, and preservation
+of an existing destination file. Physical ESP8266 and SD card behavior
+was not exercised.</p>
+</article></main>
+</body>
+</html>

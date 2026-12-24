@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SD-card integration tests · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#run">Run</a></li><li><a href="#coverage">Coverage</a></li></ul></details><article><h1 id="sd-card-integration-tests">SD-card integration tests</h1>
+<p>These tests execute the production stack:</p>
+<p><code>FlatFiles → FlatDir / FlatDrive → SDCard → SPI → ORTool0 SD emulator → risk.img</code></p>
+<p>SDCard initializes during module initialization. SDCardAutoInitTest
+checks that behavior without calling the idempotent Init procedure. The
+existing ORTool0 SPI control map is supported. The tested upstream base
+already has complete CMD8 R7 and CMD58 OCR replies. For older revisions
+such as 84094a3, apply simulator-r7-ocr.patch to an isolated checkout
+and rebuild ORTool0:</p>
+<pre class="sh"><code>cd /path/to/Oberon07-tools
+git apply /path/to/package/tests/sdcard/simulator-r7-ocr.patch
+cd Oberon0
+make -B ORTool0</code></pre>
+<p>The patch defaults to CardMode = 0 (SDHC). CardMode = 1 exercises SD
+v1/SDSC byte addressing; CardMode = 2 exercises the legacy MMC CMD1
+fallback and byte addressing. Rebuild after changing the constant. The
+raw SDCardIOTest was also executed separately in modes 1 and 2. Only the
+simulator is patched; the target driver has no emulator-specific
+initialization shortcuts.</p>
+<p>The timestamp check allows the runtime clock to advance during long
+writes; WatchDog.Disable disables the watchdog, not the seconds
+counter.</p>
+<h2 id="run">Run</h2>
+<p>From the package root, with ORP, ORL, ORTool0 and Python 3 on
+PATH:</p>
+<pre class="sh"><code>make test-sdcard</code></pre>
+<p>Or supply tool locations:</p>
+<pre class="sh"><code>make test-sdcard ORP=/path/to/Oberon07/ORP \
+  ORL=/path/to/Oberon07/ORL ORTOOL0=/path/to/Oberon0/ORTool0</code></pre>
+<p>The runner uses <code>ORTool0 Execute &lt;test&gt;.bin/is</code>.
+<code>/i</code> enables the standalone runtime's interrupt support;
+<code>/s</code> enables SD emulation. The runner removes only its
+disposable <code>tests/sdcard/results/media/risk.img</code> before each
+suite. It allows ORTool0 to create the image, which this version makes
+<strong>402,653,184 bytes (384 MiB)</strong>. All test programs use that
+directory as their working directory. The suite writes/formats this test
+image; do not substitute a valuable image. Binaries, link/compile logs,
+execution logs and a suite transcript are retained. The image is
+generated on demand and excluded from the delivered ZIP.</p>
+<h2 id="coverage">Coverage</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Test</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SDCardAutoInitTest</td>
+<td>Automatic module initialization without Init; attached
+SectorLength/Sector interface; direct VAR buffers and verified round
+trip.</td>
+</tr>
+<tr class="even">
+<td>SDCardIOTest</td>
+<td>Card initialization; verified writes; native 1024-byte RECORD
+arguments; adjacent sectors and both constituent 512-byte blocks; last
+logical sector of the auto-created image.</td>
+</tr>
+<tr class="odd">
+<td>FlatFilesSDTest</td>
+<td>Adapted existing filesystem suite through the real driver:
+names/errors, typed values, timestamps, handles, overwrite/append,
+cross-sector I/O, two directory pages, fixed four-sector cache and
+repeated remounts, short writes on a full volume, deletion/free-list
+reuse and failed index allocations.</td>
+</tr>
+<tr class="even">
+<td>FlatFilesRecordSDTest</td>
+<td>Native volume/directory RECORD reads and writes through the real
+sector API, including metadata edits and remount.</td>
+</tr>
+<tr class="odd">
+<td>FlatDirSDTest</td>
+<td>Independent raw-file, directory and volume APIs with no FlatFiles
+import; byte I/O, seek, already-open destination rejection, delete,
+metadata and allocator persistence.</td>
+</tr>
+<tr class="even">
+<td>SDPersistWriteTest</td>
+<td>Creates 41 files and two directory pages, writes a 266,257-byte
+patterned file across the 254-sector leaf boundary with the fixed
+four-sector cache, and closes/unmounts.</td>
+</tr>
+<tr class="odd">
+<td>SDPersistReadTest</td>
+<td>In a separate ORTool0 process, mounts without formatting; checks
+every patterned byte, timestamps, typed boundary overwrite and 40 other
+file values; deletes/reuses file pages.</td>
+</tr>
+<tr class="even">
+<td>SDRootBoundaryTest</td>
+<td>Mounts a host-generated, fully materialized 66,064,384-byte file;
+appends past data sector 64,516, allocating a second root and a linked
+leaf; checks data after remount.</td>
+</tr>
+</tbody>
+</table>
+<p>Python independently decodes the raw image after sector I/O, before
+the persistence reader, and after the root-boundary append. It checks
+exact block placement, native header/directory metadata, index links,
+all persistent-file content, and the appended root/leaf/data sectors.
+This avoids relying only on the filesystem's own readback to judge its
+writes.</p>
+<p>The larger fixture is generated by the host to avoid spending
+simulator time writing its entire 63 MiB prefix. The append itself uses
+the real SD/SPI path. The synthetic 2 GiB file-size-limit test remains
+in <code>make test</code>; it is not claimed as an SD-image integration
+test because the default image is smaller. These runs test normal
+persistence after close/unmount, not interrupted-write or power-loss
+recovery. Physical SD hardware timing is outside emulator coverage.</p>
+<p>Long simulator stages have a 600-second default timeout per
+invocation. Set <code>SD_TEST_TIMEOUT</code> in seconds to override it
+on slower hosts.</p>
+<p>Directory fixtures use format version 2, DIR2 pages, 20-byte names
+and 32-byte entries. Forty-one files occupy two directory pages.</p>
+<p>FlatDirSDTest uses caller-owned File records and links without
+Storage or FlatFiles. It exercises same-name opens in independent
+records, already-open record rejection, double-close and volume
+user-count protection.</p>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ComsTime performance before LoPri time slicing · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="comstime-performance-before-lopri-time-slicing">ComsTime
+performance before LoPri time slicing</h1>
+<p>The guard-optimized pre-slicing version measured <strong>122.105
+microseconds per iteration</strong>. The version immediately before
+moving the TimerCheck guard to the call sites and reversing the
+AltReceive timeout/ready condition measures the same value.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Version</th>
+<th style="text-align: right;">Total timed milliseconds</th>
+<th style="text-align: right;">Mean microseconds per iteration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Immediately before the two changes</td>
+<td style="text-align: right;">24,421</td>
+<td style="text-align: right;">122.105</td>
+</tr>
+<tr class="even">
+<td>Guard-optimized baseline</td>
+<td style="text-align: right;">24,421</td>
+<td style="text-align: right;">122.105</td>
+</tr>
+</tbody>
+</table>
+<p>The measured iteration-time change is 0.000%. One iteration contains
+four channel communications plus context switches, giving approximately
+<strong>30.526 microseconds per communication plus switch</strong>. This
+quotient does not isolate scheduler or context-switch time.</p>
+<p>The earlier pre-priority measurement documented in README.md was
+95.070 microseconds per iteration. That pre-slicing result is 28.4%
+slower than that historical reference. This difference predates the
+latest two changes; that older runtime was not rerun in this
+comparison.</p>
+<h2 id="method">Method</h2>
+<ul>
+<li>Unmodified ComsTime.Mod: ten batches of 20,000 iterations, 200,000
+total.</li>
+<li>Identical ORP numeric-case compiler, /as compilation and ORL /i
+linking.</li>
+<li>ORTool0 Execute ComsTime.bin/i: clock interrupts enabled, cache
+disabled, simulated 12 MHz RISC5 clock. Times are simulated CPU times,
+not host times.</li>
+<li>Before sources reconstructed by reverting only the two requested
+changes.</li>
+<li>Means computed from the sum of the millisecond batch timings.
+ComsTime's printed integer microsecond values truncate the fractional
+part.</li>
+<li>All benchmark tasks are LoPri. ComsTime uses SendInt/ReceiveInt and
+does not exercise AltReceive, AltSkip or high-priority
+communication.</li>
+</ul>
+<p>Batch timings (milliseconds), identical for both runs:
+<code>2442, 2442, 2442, 2442, 2442, 2442, 2442, 2442, 2443, 2442</code>.</p>
+<h2 id="whole-program-counters">Whole-program counters</h2>
+<p>These include initialization, output and the final one-second timer
+wait, so they cover more than the timed 200,000 iterations.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Version</th>
+<th style="text-align: right;">Clocks</th>
+<th style="text-align: right;">Instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Before</td>
+<td style="text-align: right;">305,112,497</td>
+<td style="text-align: right;">200,030,083</td>
+</tr>
+<tr class="even">
+<td>Guard-optimized baseline</td>
+<td style="text-align: right;">305,112,515</td>
+<td style="text-align: right;">200,002,758</td>
+</tr>
+</tbody>
+</table>
+<p>The 18 whole-program clock difference does not change the measured
+iteration mean. The latest changes affect startup/timer handling and ALT
+selection rather than the repeated channel path measured here.</p>
+<p>Raw outputs: orp/results/comstime-before-timer-guards.log and
+orp/results/comstime-current-timer-guards.log. At that revision, all 14
+regression tests passed (ten PASS tests and four expected assertion-trap
+tests).</p>
+<p>Toolchain revisions:</p>
+<ul>
+<li>Oberon07-tools: 58f934c8abb47ac525abbc02eeda66e026fab10f</li>
+<li>o2c feature-64bit-port:
+8c8f1960fa11e2b8c0e41e4631bc1648efae1704</li>
+</ul>
+<p>Measured pre-slicing ComsTime.bin SHA-256:
+<code>f3be2836dde298d972ea5ef10de62a03285ab6978146d4bcbc3c4a85a7cac874</code>.</p>
+</article></main>
+</body>
+</html>

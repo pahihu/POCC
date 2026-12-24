@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBF forms over HTTP · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/DBFWeb.html">DBFWeb</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#publish-a-table">Publish a table</a></li><li><a href="#browse-and-edit">Browse and edit</a></li></ul></details><article><h1 id="dbf-forms-over-http">DBF forms over HTTP</h1>
+<p>Build with <code>make http-server</code> and open
+<code>http://&lt;device&gt;/dbf/</code>. The standalone
+<code>HTTPDevice.bin</code> registers <code>DBFWeb</code> automatically.
+Applications with their own HTTP task can call
+<code>DBFWeb.Register()</code> and
+<code>HTTPPost.Register(HTTPPost.DefaultBodyLimit)</code> before
+starting the listener.</p>
+<h2 id="publish-a-table">Publish a table</h2>
+<p>Put a dBase III DBF file named exactly <code>pub.tables.dbf</code> on
+the FlatDrive volume. Give it a character field named <code>NAME</code>
+of width 19. Each live catalog record contains the exact FlatDir
+filename of a table, including its extension. For example, a record with
+<code>people.DBF</code> publishes <code>/dbf/people.DBF</code>. The
+catalog itself, deleted catalog rows, and filenames absent from the
+catalog are excluded. Use letters, digits, periods, underscores or
+hyphens in published filenames. Preserve case when entering
+filenames.</p>
+<p>The sample fixture in <code>orp/tests/http/DBFWebFixtures.Mod</code>
+creates this catalog and two sample tables on disposable media.
+<code>DBF.Create</code> normally uses an uppercase <code>.DBF</code>
+extension. When provisioning the catalog independently, copy that file
+to the exact lowercase filename <code>pub.tables.dbf</code>.</p>
+<p>If the application also serves static files, register
+<code>HTTPServeFiles.Register(DBFWeb.StaticFile)</code> to block
+downloads ending in <code>.DBF</code>, <code>.DBT</code> and
+<code>.IDX</code>, in any case. All clients that can reach the listener
+can edit catalog tables that are writable.</p>
+<h2 id="browse-and-edit">Browse and edit</h2>
+<p>The browser shows one live row at a time with Previous, Next and New
+row links. The forms use the table's field definitions. Save appends a
+new row or updates the selected row. Delete sets its DBF deletion flag,
+preserving physical record numbers. Successful POSTs redirect to the
+table view.</p>
+<p>Character, numeric, logical, date and memo fields are supported.
+Dates use <code>YYYYMMDD</code> and logical inputs accept
+<code>T</code>, <code>F</code> or blank. Numeric values are validated as
+decimal text, preserving the field's digits without a floating point
+conversion. Memos can contain up to 512 ASCII bytes in these forms. A
+field the browser cannot represent is left unchanged unless explicitly
+included in a valid submission. The HTTP POST limit still applies to the
+whole encoded form. Tables with a companion DBFIndex <code>.IDX</code>
+are browsable and reject edits because the handler has no index key
+procedure.</p>
+<p>The standalone image requires the 112 KiB memory layout. Set the boot
+stack to the top of that region. In ORTool0, use the <code>/m</code>
+option for the DBF web image. The standalone build uses Main's LED trap
+reporting to save space.</p>
+<p><code>make test-http-server</code> covers the HTTP daemon and DBF
+forms in ORTool0 using disposable SPI/SD media.</p>
+</article></main>
+</body>
+</html>

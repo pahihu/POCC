@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POShell · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>POShell</h1>
+<p>Guide: <a href="../guides/Texts.html">Text streams</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/POShell.Mod">Lib/POShell.Mod</a></p>
+<p>Imports: <a href="Out.html">Out</a>, <a href="Shell.html">Shell</a>, <a href="Texts.html">Texts</a></p>
+<dl class="exports">
+<dt id="0-Loader"><a href="#0-Loader">Loader</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Loader* = Shell.Loader;</code></pre></dd>
+<dt id="0-Log"><a href="#0-Log">Log</a><span class="line">Line 7</span></dt><dd><pre><code>VAR Log*: Texts.Text;</code></pre></dd>
+<dt id="0-Par"><a href="#0-Par">Par</a><span class="line">Line 8</span></dt><dd><pre><code>VAR Par*: RECORD
+      text*: Texts.Text;
+      pos*: LONGINT
+    END;</code></pre></dd>
+<dt id="0-SetLog"><a href="#0-SetLog">SetLog</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE SetLog*(text: Texts.Text);</code></pre></dd>
+<dt id="0-ResetLog"><a href="#0-ResetLog">ResetLog</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE ResetLog*;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 40</span></dt><dd><pre><code>PROCEDURE Init*(put: Out.Writer);</code></pre></dd>
+<dt id="0-SetLoader"><a href="#0-SetLoader">SetLoader</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE SetLoader*(proc: Loader);</code></pre></dd>
+<dt id="0-ShowModules"><a href="#0-ShowModules">ShowModules</a><span class="line">Line 59</span></dt><dd><pre><code>PROCEDURE ShowModules*;</code></pre></dd>
+<dt id="0-ShowCommands"><a href="#0-ShowCommands">ShowCommands</a><span class="line">Line 63</span></dt><dd><pre><code>PROCEDURE ShowCommands*;</code></pre></dd>
+<dt id="0-Load"><a href="#0-Load">Load</a><span class="line">Line 67</span></dt><dd><pre><code>PROCEDURE Load*;</code></pre></dd>
+<dt id="0-ExecuteLine"><a href="#0-ExecuteLine">ExecuteLine</a><span class="line">Line 71</span></dt><dd><pre><code>PROCEDURE ExecuteLine*(text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 75</span></dt><dd><pre><code>PROCEDURE Run*;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSONParser · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>JSONParser</h1>
+<p>Guide: <a href="../guides/JSON.html">JSON on RISC5</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/JSONParser.Mod">Lib/JSONParser.Mod</a></p>
+<p>Imports: <a href="Riders.html">Riders</a>, <a href="UTF8.html">UTF8</a></p>
+<dl class="exports">
+<dt id="0-done"><a href="#0-done">done</a><span class="line">Line 3</span></dt><dd><pre><code>CONST done* = 0;</code></pre></dd>
+<dt id="0-partial"><a href="#0-partial">partial</a><span class="line">Line 3</span></dt><dd><pre><code>CONST partial* = 1;</code></pre></dd>
+<dt id="0-illegal"><a href="#0-illegal">illegal</a><span class="line">Line 3</span></dt><dd><pre><code>CONST illegal* = 3;</code></pre></dd>
+<dt id="0-bufferSmall"><a href="#0-bufferSmall">bufferSmall</a><span class="line">Line 3</span></dt><dd><pre><code>CONST bufferSmall* = 6;</code></pre></dd>
+<dt id="0-nul"><a href="#0-nul">nul</a><span class="line">Line 3</span></dt><dd><pre><code>CONST nul* = 7;</code></pre></dd>
+<dt id="0-invalid"><a href="#0-invalid">invalid</a><span class="line">Line 4</span></dt><dd><pre><code>CONST invalid* = 0;</code></pre></dd>
+<dt id="0-string"><a href="#0-string">string</a><span class="line">Line 4</span></dt><dd><pre><code>CONST string* = 1;</code></pre></dd>
+<dt id="0-number"><a href="#0-number">number</a><span class="line">Line 4</span></dt><dd><pre><code>CONST number* = 2;</code></pre></dd>
+<dt id="0-true"><a href="#0-true">true</a><span class="line">Line 4</span></dt><dd><pre><code>CONST true* = 3;</code></pre></dd>
+<dt id="0-false"><a href="#0-false">false</a><span class="line">Line 4</span></dt><dd><pre><code>CONST false* = 4;</code></pre></dd>
+<dt id="0-null"><a href="#0-null">null</a><span class="line">Line 4</span></dt><dd><pre><code>CONST null* = 5;</code></pre></dd>
+<dt id="0-object"><a href="#0-object">object</a><span class="line">Line 5</span></dt><dd><pre><code>CONST object* = 6;</code></pre></dd>
+<dt id="0-array"><a href="#0-array">array</a><span class="line">Line 5</span></dt><dd><pre><code>CONST array* = 7;</code></pre></dd>
+<dt id="0-NumberParts"><a href="#0-NumberParts">NumberParts</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE NumberParts* = RECORD
+    whole*, point*, fraction*, exponent*: INTEGER
+  END;</code></pre></dd>
+<dt id="0-At"><a href="#0-At">At</a><span class="line">Line 14</span></dt><dd><pre><code>PROCEDURE At*(VAR r: Riders.Rider; pos: INTEGER): CHAR;</code></pre></dd>
+<dt id="0-Skip"><a href="#0-Skip">Skip</a><span class="line">Line 25</span></dt><dd><pre><code>PROCEDURE Skip*(VAR text: Riders.Rider; VAR pos: INTEGER);</code></pre></dd>
+<dt id="0-Require"><a href="#0-Require">Require</a><span class="line">Line 34</span></dt><dd><pre><code>PROCEDURE Require*(VAR text: Riders.Rider; VAR pos: INTEGER; expected: CHAR; VAR res: INTEGER);</code></pre></dd>
+<dt id="0-Rune"><a href="#0-Rune">Rune</a><span class="line">Line 87</span></dt><dd><pre><code>PROCEDURE Rune*(VAR text: Riders.Rider; VAR pos: INTEGER; VAR res: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-StringCode"><a href="#0-StringCode">StringCode</a><span class="line">Line 109</span></dt><dd><pre><code>PROCEDURE StringCode*(VAR text: Riders.Rider; VAR pos: INTEGER; VAR res: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ScanString"><a href="#0-ScanString">ScanString</a><span class="line">Line 121</span></dt><dd><pre><code>PROCEDURE ScanString*(VAR text: Riders.Rider; VAR pos: INTEGER; VAR res: INTEGER);</code></pre></dd>
+<dt id="0-Digit"><a href="#0-Digit">Digit</a><span class="line">Line 129</span></dt><dd><pre><code>PROCEDURE Digit*(ch: CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ScanNumber"><a href="#0-ScanNumber">ScanNumber</a><span class="line">Line 147</span></dt><dd><pre><code>PROCEDURE ScanNumber*(VAR text: Riders.Rider; VAR pos: INTEGER; limit: INTEGER;
+      VAR parts: NumberParts; VAR res: INTEGER);</code></pre></dd>
+<dt id="0-Literal"><a href="#0-Literal">Literal</a><span class="line">Line 176</span></dt><dd><pre><code>PROCEDURE Literal*(VAR text: Riders.Rider; VAR pos: INTEGER; word: ARRAY OF CHAR; VAR res: INTEGER);</code></pre></dd>
+<dt id="0-Kind"><a href="#0-Kind">Kind</a><span class="line">Line 183</span></dt><dd><pre><code>PROCEDURE Kind*(ch: CHAR): INTEGER;</code></pre></dd>
+<dt id="0-ReadString"><a href="#0-ReadString">ReadString</a><span class="line">Line 227</span></dt><dd><pre><code>PROCEDURE ReadString*(VAR text: Riders.Rider; VAR pos: INTEGER;
+      VAR dest: ARRAY OF CHAR; VAR n, res: INTEGER);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

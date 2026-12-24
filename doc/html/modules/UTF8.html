@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UTF8 · ComsTime</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">ComsTime documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>UTF8</h1>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/UTF8.Mod">Lib/UTF8.Mod</a></p>
+<dl class="exports">
+<dt id="0-rejectNul"><a href="#0-rejectNul">rejectNul</a><span class="line">Line 2</span></dt><dd><pre><code>CONST rejectNul* = 0;</code></pre></dd>
+<dt id="0-more"><a href="#0-more">more</a><span class="line">Line 2</span></dt><dd><pre><code>CONST more* = -1;</code></pre></dd>
+<dt id="0-invalid"><a href="#0-invalid">invalid</a><span class="line">Line 2</span></dt><dd><pre><code>CONST invalid* = -2;</code></pre></dd>
+<dt id="0-Decoder"><a href="#0-Decoder">Decoder</a><span class="line">Line 4</span></dt><dd><pre><code>TYPE Decoder* = RECORD
+    code, left, low, high: INTEGER;
+    noNul: BOOLEAN
+  END;</code></pre></dd>
+<dt id="0-InitOptions"><a href="#0-InitOptions">InitOptions</a><span class="line">Line 9</span></dt><dd><pre><code>PROCEDURE InitOptions*(VAR d: Decoder; options: SET);</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 15</span></dt><dd><pre><code>PROCEDURE Init*(VAR d: Decoder);</code></pre></dd>
+<dt id="0-Feed"><a href="#0-Feed">Feed</a><span class="line">Line 22</span></dt><dd><pre><code>PROCEDURE Feed*(VAR d: Decoder; b: BYTE): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>
