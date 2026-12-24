@@ -65,6 +65,14 @@ explicitly asked to change them.
 - Rebuild importing modules when removing an export. ORP records imported
   symbol keys in object files.
 
+# REAL math
+
+- Math.Mod is an optional RISC5 module. Keep its range-reduction constants
+  in exact hexadecimal REAL notation. Decimal literal conversion in ORP
+  can round a split constant differently and amplify the error.
+- Run `make test-math` to compare the target's binary32 outputs with host
+  reference values on the same inputs. See Math.md for domains and accuracy.
+
 # Toolchain and build
 
 - ORP, ORL and ORX are in the Oberon07 directory of Oberon07-tools. ORTool0

@@ -385,3 +385,11 @@ load an ORP object, then `Module.Command` to invoke an exported command.
 Applications can call `Modules.Load` directly. [Modules.md](Modules.md)
 covers media setup, memory limits, and collection. Run `make test-dynamic`
 for the loader, collector, and Files wrapper regression tests.
+
+
+## REAL math
+
+Import `Math` for `sqrt`, `exp`, `ln`, `sin`, `cos`, or `arctan`.
+Trigonometric arguments and the result of `arctan` use radians.
+See [Math.md](Math.md) for supported domains and precision measurements.
+Run `make test-math` to reproduce the ORTool0 check.

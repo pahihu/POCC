@@ -7,7 +7,7 @@ PYTHON ?= python3
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod MainDebug.Mod DateTime.Mod \
           SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod Files.Mod ModuleInfo.Mod Modules.Mod Shell.Mod \
-          Channels.Mod ComsTime.Mod
+          Channels.Mod Math.Mod ComsTime.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 .PHONY: modbus-slave test-modbus udpnet test-udpnet
@@ -340,3 +340,8 @@ test-tftp-server: tftp-server tftp-device
 .PHONY: test-dynamic
 test-dynamic: DynamicConsole.bin prom.mem
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/dynamic/check.py
+
+
+.PHONY: test-math
+test-math: compile.stamp
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/math/check.py
