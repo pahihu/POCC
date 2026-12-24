@@ -13,12 +13,13 @@ and connect to its console UART. At the `> ` prompt, enter:
 
 | Input | Action |
 | --- | --- |
-| `ShowModules` | List all modules linked into the running image. |
+| `ShowModules` or `Shell.ShowModules` | List all modules linked into the running image. |
 | `ShowCommands RS232` | List the exported parameterless procedures in `RS232`. |
 | `RS232.Flush` | Call the named command. |
 
-Names are case-sensitive. The shell accepts CR, LF and CRLF line endings and
-supports Backspace and Delete. Commands run synchronously in the shell task.
+Unqualified command names resolve in `Shell`. Names are case-sensitive. The
+shell accepts CR, LF and CRLF line endings and supports Backspace and Delete.
+Commands run synchronously in the shell task.
 
 To add the shell to another application, import `Shell` and start `Shell.Run`
 after configuring `Input` and `Out`. `ShellConsole.Mod` shows how to run it in

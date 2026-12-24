@@ -26,7 +26,7 @@ MODULE Shell;
     RETURN (n > 0) & ((ch = 0X) OR (ch = ".") OR White(ch))
   END ReadName;
 
-  PROCEDURE ShowModules;
+  PROCEDURE ShowModules*;
     VAR m: Modules.Module;
   BEGIN
     m := Modules.root;
@@ -92,36 +92,30 @@ MODULE Shell;
 
   PROCEDURE Execute;
     VAR pos: INTEGER;
-      m: Modules.Module; valid: BOOLEAN;
+      m: Modules.Module; valid, show: BOOLEAN;
   BEGIN
     pos := 0; SkipSpace(line, pos);
     IF line[pos] # 0X THEN
-      valid := ReadName(line, pos, first);
+      valid := ReadName(line, pos, first); show := FALSE;
       IF valid THEN
         IF line[pos] = "." THEN
-          INC(pos); valid := ReadName(line, pos, second); SkipSpace(line, pos);
-          valid := valid & (line[pos] = 0X);
-          IF valid THEN
-            m := FindModule(first); IF m # NIL THEN Invoke(m, second) END
-          END
+          INC(pos); valid := ReadName(line, pos, second)
+        ELSIF first = "ShowCommands" THEN
+          SkipSpace(line, pos); valid := ReadName(line, pos, first);
+          show := TRUE
         ELSE
-          SkipSpace(line, pos);
-          IF first = "ShowModules" THEN
-            valid := line[pos] = 0X;
-            IF valid THEN ShowModules END
-          ELSIF first = "ShowCommands" THEN
-            valid := ReadName(line, pos, second); SkipSpace(line, pos);
-            valid := valid & (line[pos] = 0X);
-            IF valid THEN
-              m := FindModule(second); IF m # NIL THEN ShowCommands(m) END
-            END
-          ELSE valid := FALSE
+          second := first; first := "Shell"
+        END;
+        SkipSpace(line, pos); valid := valid & (line[pos] = 0X);
+        IF valid THEN
+          m := FindModule(first);
+          IF m # NIL THEN
+            IF show THEN ShowCommands(m) ELSE Invoke(m, second) END
           END
         END
       END;
       IF ~valid THEN
-        Out.String("Use ShowModules, ShowCommands <Module>, or Module.Command");
-        Out.Ln
+        Out.String("Use ShowCommands <Module>, or [Module.]Command"); Out.Ln
       END
     END
   END Execute;
