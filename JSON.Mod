@@ -1,5 +1,5 @@
 MODULE JSON;
-  IMPORT Riders, StringRiders;
+  IMPORT Riders, StringRiders, UTF8;
   CONST done* = 0; partial* = 1; maxDepth* = 2; illegal* = 3; notFound* = 4; ioError* = 5;
     invalid* = 0; string* = 1; number* = 2; true* = 3; false* = 4; null* = 5;
     object* = 6; array* = 7;
@@ -81,31 +81,22 @@ MODULE JSON;
   END Escape;
 
   PROCEDURE Rune(VAR text: Riders.Rider; VAR pos: INTEGER): INTEGER;
-    VAR lead, code, low, high, count, next: INTEGER;
+    VAR d: UTF8.Decoder; code, b: INTEGER;
   BEGIN
-    lead := ORD(At(text, pos)); code := lead; count := 0; low := 80H; high := 0BFH;
-    IF lead = 0 THEN res := partial
+    b := Riders.At(text, pos); code := b;
+    IF b < 0 THEN res := partial
+    ELSIF b < 80H THEN INC(pos)
     ELSE
-      INC(pos);
-      IF lead >= 80H THEN
-        IF (lead >= 0C2H) & (lead <= 0DFH) THEN code := lead MOD 32; count := 1
-        ELSIF (lead >= 0E0H) & (lead <= 0EFH) THEN
-          code := lead MOD 16; count := 2;
-          IF lead = 0E0H THEN low := 0A0H ELSIF lead = 0EDH THEN high := 9FH END
-        ELSIF (lead >= 0F0H) & (lead <= 0F4H) THEN
-          code := lead MOD 8; count := 3;
-          IF lead = 0F0H THEN low := 90H ELSIF lead = 0F4H THEN high := 8FH END
-        ELSE res := illegal
-        END;
-        WHILE (count > 0) & (res = done) DO
-          next := ORD(At(text, pos));
-          IF (next >= low) & (next <= high) THEN
-            code := code*64 + next - 80H; INC(pos); DEC(count); low := 80H; high := 0BFH
-          ELSIF next = 0 THEN res := partial
-          ELSE res := illegal
-          END
+      UTF8.Init(d); code := UTF8.Feed(d, b); INC(pos);
+      WHILE code = UTF8.more DO
+        b := Riders.At(text, pos);
+        IF b < 0 THEN res := partial; code := UTF8.invalid
+        ELSE
+          code := UTF8.Feed(d, b);
+          IF code # UTF8.invalid THEN INC(pos) END
         END
-      END
+      END;
+      IF (res = done) & (code = UTF8.invalid) THEN res := illegal END
     END
     RETURN code
   END Rune;

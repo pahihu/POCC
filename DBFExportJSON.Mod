@@ -1,13 +1,14 @@
 MODULE DBFExportJSON;
-  IMPORT FlatFiles, DateTime, DBF, DBFText, IO := DBFExportIO;
+  IMPORT FlatFiles, DateTime, DBF, DBFText, IO := DBFExportIO, UTF8;
 
   CONST OK* = DBF.OK; Closed* = DBF.Closed; BadArgument* = DBF.BadArgument;
     IOError* = DBF.IOError; Corrupt* = DBF.Corrupt;
     Quote = 22H; Backslash = 5CH;
 
-  TYPE UTF8 = RECORD
+  TYPE TextState = RECORD
+    decoder: UTF8.Decoder;
     bytes: ARRAY 4 OF BYTE;
-    used, left, low, high: INTEGER
+    used: INTEGER
   END;
 
   VAR res*: INTEGER;
@@ -39,22 +40,22 @@ MODULE DBFExportJSON;
     Put(dest, buf, Hex(b DIV 16)); Put(dest, buf, Hex(b MOD 16))
   END UnicodeByte;
 
-  PROCEDURE EndUTF8(VAR dest: FlatFiles.File; VAR buf: IO.Buffer; VAR utf: UTF8);
+  PROCEDURE EndUTF8(VAR dest: FlatFiles.File; VAR buf: IO.Buffer; VAR utf: TextState);
     VAR i: INTEGER;
   BEGIN
     FOR i := 0 TO utf.used-1 DO UnicodeByte(dest, buf, utf.bytes[i]) END;
     utf.used := 0
   END EndUTF8;
 
-  PROCEDURE TextByte(VAR dest: FlatFiles.File; VAR buf: IO.Buffer; VAR utf: UTF8; b: BYTE);
-    VAR i: INTEGER; consumed: BOOLEAN;
+  PROCEDURE TextByte(VAR dest: FlatFiles.File; VAR buf: IO.Buffer; VAR utf: TextState; b: BYTE);
+    VAR i, code: INTEGER; consumed: BOOLEAN;
   BEGIN
     consumed := FALSE;
     IF utf.used > 0 THEN
-      IF (b >= utf.low) & (b <= utf.high) THEN
-        utf.bytes[utf.used] := b; INC(utf.used); DEC(utf.left);
-        utf.low := 80H; utf.high := 0BFH; consumed := TRUE;
-        IF utf.left = 0 THEN
+      code := UTF8.Feed(utf.decoder, b);
+      IF code # UTF8.invalid THEN
+        utf.bytes[utf.used] := b; INC(utf.used); consumed := TRUE;
+        IF code >= 0 THEN
           FOR i := 0 TO utf.used-1 DO Put(dest, buf, utf.bytes[i]) END;
           utf.used := 0
         END
@@ -68,25 +69,17 @@ MODULE DBFExportJSON;
           IF (b = Quote) OR (b = Backslash) THEN Put(dest, buf, Backslash) END;
           Put(dest, buf, b)
         END
-      ELSIF (b >= 0C2H) & (b <= 0F4H) THEN
-        utf.bytes[0] := b; utf.used := 1; utf.low := 80H; utf.high := 0BFH;
-        IF b < 0E0H THEN utf.left := 1
-        ELSIF b < 0F0H THEN
-          utf.left := 2;
-          IF b = 0E0H THEN utf.low := 0A0H ELSIF b = 0EDH THEN utf.high := 9FH END
-        ELSE
-          utf.left := 3;
-          IF b = 0F0H THEN utf.low := 90H ELSIF b = 0F4H THEN utf.high := 8FH END
-        END
+      ELSIF UTF8.Feed(utf.decoder, b) = UTF8.more THEN
+        utf.bytes[0] := b; utf.used := 1
       ELSE UnicodeByte(dest, buf, b)
       END
     END
   END TextByte;
 
   PROCEDURE Text(VAR dest: FlatFiles.File; VAR buf: IO.Buffer; text: ARRAY OF CHAR);
-    VAR i: INTEGER; utf: UTF8;
+    VAR i: INTEGER; utf: TextState;
   BEGIN
-    utf.used := 0; i := 0; Put(dest, buf, Quote);
+    UTF8.Init(utf.decoder); utf.used := 0; i := 0; Put(dest, buf, Quote);
     WHILE (i < LEN(text)) & (text[i] # 0X) & (res = OK) DO
       TextByte(dest, buf, utf, ORD(text[i])); INC(i)
     END;
@@ -94,10 +87,10 @@ MODULE DBFExportJSON;
   END Text;
 
   PROCEDURE Memo(VAR dest: FlatFiles.File; VAR buf: IO.Buffer; VAR t: DBF.Table; field: INTEGER);
-    VAR reader: IO.MemoReader; utf: UTF8; b: INTEGER;
+    VAR reader: IO.MemoReader; utf: TextState; b: INTEGER;
   BEGIN
     IO.OpenMemo(reader, t, field, res);
-    utf.used := 0; Put(dest, buf, Quote);
+    UTF8.Init(utf.decoder); utf.used := 0; Put(dest, buf, Quote);
     b := IO.NextMemo(reader, t.dbt, res);
     WHILE b >= 0 DO
       TextByte(dest, buf, utf, b); b := IO.NextMemo(reader, t.dbt, res)

@@ -1,5 +1,5 @@
 MODULE WebSocket;
-  IMPORT HTTP, O := COberon, SYSTEM;
+  IMPORT HTTP, O := COberon, UTF8, SYSTEM;
 
   CONST MaxMessage* = 1024; Text* = 1; Binary* = 2;
     Close = 8; Ping = 9; Pong = 10;
@@ -202,28 +202,15 @@ MODULE WebSocket;
     RETURN status
   END Headers;
 
-  PROCEDURE UTF8(data: ARRAY OF BYTE; first, length: INTEGER): BOOLEAN;
-    VAR i, b, left, low, high: INTEGER; ok: BOOLEAN;
+  PROCEDURE ValidText(data: ARRAY OF BYTE; first, length: INTEGER): BOOLEAN;
+    VAR d: UTF8.Decoder; i, end, code: INTEGER;
   BEGIN
-    i := first; left := 0; low := 128; high := 191; ok := TRUE;
-    WHILE (i < first+length) & ok DO
-      b := data[i]; INC(i);
-      IF left > 0 THEN
-        ok := (b >= low) & (b <= high); DEC(left); low := 128; high := 191
-      ELSIF b >= 128 THEN
-        IF (b >= 194) & (b <= 223) THEN left := 1
-        ELSIF (b >= 224) & (b <= 239) THEN
-          left := 2;
-          IF b = 224 THEN low := 160 ELSIF b = 237 THEN high := 159 END
-        ELSIF (b >= 240) & (b <= 244) THEN
-          left := 3;
-          IF b = 240 THEN low := 144 ELSIF b = 244 THEN high := 143 END
-        ELSE ok := FALSE
-        END
-      END
+    UTF8.Init(d); i := first; end := first+length; code := 0;
+    WHILE (i < end) & (code # UTF8.invalid) DO
+      code := UTF8.Feed(d, data[i]); INC(i)
     END
-    RETURN ok & (left = 0)
-  END UTF8;
+    RETURN code >= 0
+  END ValidText;
 
   PROCEDURE Frame(opcode: INTEGER; data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;
     VAR offset, i: INTEGER;
@@ -242,7 +229,7 @@ MODULE WebSocket;
   BEGIN
     ok := active & writable & (O.CurTask = owner) & (length >= 0) &
           (length <= LEN(data)) & (length <= MaxMessage) &
-          ((opcode = Binary) OR ((opcode = Text) & UTF8(data, 0, length)));
+          ((opcode = Binary) OR ((opcode = Text) & ValidText(data, 0, length)));
     IF ok THEN ok := Frame(opcode, data, length) END
     RETURN ok
   END Send;
@@ -321,7 +308,7 @@ MODULE WebSocket;
                   ELSIF length >= 2 THEN
                     closeStatus := control[0]*256+control[1];
                     IF ~CloseCode(closeStatus) THEN error := 1002
-                    ELSIF ~UTF8(control, 2, length-2) THEN error := 1007
+                    ELSIF ~ValidText(control, 2, length-2) THEN error := 1007
                     END
                   END;
                   IF error = 0 THEN sent := Frame(Close, control, length) END;
@@ -337,7 +324,7 @@ MODULE WebSocket;
               IF running THEN
                 INC(used,length);
                 IF final THEN
-                  IF (pending = Text) & ~UTF8(message, 0, used) THEN error := 1007
+                  IF (pending = Text) & ~ValidText(message, 0, used) THEN error := 1007
                   ELSE handler(pending, used, message)
                   END;
                   pending := 0; used := 0

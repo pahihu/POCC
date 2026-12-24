@@ -79,6 +79,10 @@ explicitly asked to change them.
 
 # JSON
 
+- UTF8.Feed takes one byte and returns a scalar or the more/invalid status.
+  UTF8.Init accepts NUL. MQTT selects UTF8.rejectNul with InitOptions and
+  WebSocket uses the default. Keep JSON escape and DBF invalid-byte policies
+  in their callers.
 - Keep JSON.Mod heap-free. The scanner uses one bit per open container in
   a RISC5 SET, with a limit of 32 nested arrays or objects. Opening a 33rd
   returns JSON.maxDepth. The scanner uses constant stack space with respect

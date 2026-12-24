@@ -84,6 +84,9 @@ def exchange(i, peer, stream):
         peer.sendall(frame(1, b"\xe2", final=False) + frame(9, b"ping") + frame(0, b"\x82\xac"))
         assert read_frame(stream) == (10, b"ping")
         assert read_frame(stream) == (1, b"\xe2\x82\xac")
+        text = b"zero\x00then \xf4\x8f\xbf\xbf"
+        peer.sendall(frame(1, text))
+        assert read_frame(stream) == (1, text)
         close(peer, stream)
     elif i == 1:
         connect(peer, stream, key=base64.b64encode(os.urandom(16)))

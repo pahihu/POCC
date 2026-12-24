@@ -1,5 +1,5 @@
 MODULE DBFImportJSON;
-  IMPORT Drive := FlatDrive, Raw := FlatDir, FlatFiles, DBF, DBFText;
+  IMPORT Drive := FlatDrive, Raw := FlatDir, FlatFiles, DBF, DBFText, UTF8;
 
   CONST OK* = DBF.OK; Closed* = DBF.Closed; BadArgument* = DBF.BadArgument;
     Corrupt* = DBF.Corrupt; IOError* = DBF.IOError; BufferSmall* = DBF.BufferSmall;
@@ -143,28 +143,17 @@ MODULE DBFImportJSON;
     END
   END Escape;
 
-  PROCEDURE UTF8(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
-    VAR lead, low, high, left: INTEGER;
+  PROCEDURE Rune(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
+    VAR d: UTF8.Decoder; code: INTEGER;
   BEGIN
-    lead := r.ch; low := 80H; high := 0BFH; left := 0;
-    IF (lead >= 0C2H) & (lead <= 0DFH) THEN left := 1
-    ELSIF (lead >= 0E0H) & (lead <= 0EFH) THEN
-      left := 2;
-      IF lead = 0E0H THEN low := 0A0H ELSIF lead = 0EDH THEN high := 9FH END
-    ELSIF (lead >= 0F0H) & (lead <= 0F4H) THEN
-      left := 3;
-      IF lead = 0F0H THEN low := 90H ELSIF lead = 0F4H THEN high := 8FH END
-    ELSE r.status := Corrupt
-    END;
-    IF r.status = OK THEN Push(r, n, lead); IF r.status = OK THEN Next(r, json) END END;
-    WHILE (left > 0) & (r.status = OK) DO
-      IF (r.ch < low) OR (r.ch > high) THEN r.status := Corrupt
-      ELSE
-        Push(r, n, r.ch); IF r.status = OK THEN Next(r, json) END;
-        low := 80H; high := 0BFH; DEC(left)
+    UTF8.Init(d);
+    REPEAT
+      IF r.ch = End THEN code := UTF8.invalid ELSE code := UTF8.Feed(d, r.ch) END;
+      IF code = UTF8.invalid THEN r.status := Corrupt
+      ELSE Push(r, n, r.ch); IF r.status = OK THEN Next(r, json) END
       END
-    END
-  END UTF8;
+    UNTIL (code # UTF8.more) OR (r.status # OK)
+  END Rune;
 
   PROCEDURE String(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
   BEGIN
@@ -172,7 +161,7 @@ MODULE DBFImportJSON;
     WHILE (r.status = OK) & (r.ch # Quote) DO
       IF r.ch < 20H THEN r.status := Corrupt
       ELSIF r.ch = Backslash THEN Escape(r, json, n)
-      ELSIF r.ch >= 80H THEN UTF8(r, json, n)
+      ELSIF r.ch >= 80H THEN Rune(r, json, n)
       ELSE Push(r, n, r.ch); IF r.status = OK THEN Next(r, json) END
       END
     END;

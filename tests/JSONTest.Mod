@@ -1,6 +1,6 @@
 MODULE JSONTest;
   IMPORT Main, MainDebug, Out, Riders, StringRiders, SDCard,
-    Drive := FlatDrive, Dir := FlatDir, FlatFiles, FlatFileRiders, JSON;
+    Drive := FlatDrive, Dir := FlatDir, FlatFiles, FlatFileRiders, UTF8, JSON;
 
   (*The document contains nested values, UTF-8, escaped names and an empty key.*)
   CONST doc = $20 09 7B 22 66 6F 6F 22 20 3A 20 7B 22 62 61 72 22 20 3A 20 5B 31 2C 22 74 77 6F 22 2C 20 7B 22 62 61 7A 22 3A 2D 31 2E 32 35 65 2B 32 7D 20 5D 7D 2C 20 22 5C 75 30 30 36 62 22 3A 74 72 75 65 2C 22 5C 75 44 38 33 44 5C 75 44 45 30 30 22 3A 66 61 6C 73 65 2C 22 63 61 66 C3 A9 22 3A 6E 75 6C 6C 2C 22 61 5C 2F 62 22 20 3A 20 5B 5D 20 2C 22 22 3A 7B 7D 7D 20 0D 0A 00$;
@@ -12,6 +12,25 @@ MODULE JSONTest;
     pos, len, type, cursor, i: INTEGER; pair: JSON.Pair;
     dest: ARRAY 160 OF CHAR; small: ARRAY 3 OF CHAR; full: ARRAY 4 OF CHAR;
     nesting: ARRAY 80 OF CHAR;
+
+  PROCEDURE CheckUTF8;
+    VAR d: UTF8.Decoder;
+  BEGIN
+    UTF8.Init(d); ASSERT(UTF8.Feed(d, 0) = 0);
+    ASSERT(UTF8.Feed(d, 0F4H) = UTF8.more);
+    ASSERT(UTF8.Feed(d, 8FH) = UTF8.more);
+    ASSERT(UTF8.Feed(d, 0BFH) = UTF8.more);
+    ASSERT(UTF8.Feed(d, 0BFH) = 10FFFFH);
+    ASSERT(UTF8.Feed(d, 0F4H) = UTF8.more);
+    ASSERT(UTF8.Feed(d, 90H) = UTF8.invalid);
+    ASSERT(UTF8.Feed(d, ORD("x")) = ORD("x"));
+    UTF8.InitOptions(d, {UTF8.rejectNul});
+    ASSERT(UTF8.Feed(d, 0) = UTF8.invalid);
+    ASSERT(UTF8.Feed(d, 0C2H) = UTF8.more);
+    ASSERT(UTF8.Feed(d, 80H) = 80H);
+    ASSERT(UTF8.Feed(d, 0) = UTF8.invalid);
+    UTF8.Init(d); ASSERT(UTF8.Feed(d, 0) = 0)
+  END CheckUTF8;
 
   PROCEDURE Check(text: ARRAY OF CHAR; expected: INTEGER);
   BEGIN
@@ -225,6 +244,6 @@ BEGIN
   JSON.Extract(r, 1, 2, small);
   ASSERT((JSON.res = JSON.done) & (small = "al"));
 
-  CheckFile; CheckCustom;
+  CheckFile; CheckCustom; CheckUTF8;
   Out.String("JSONTest PASS"); Out.Ln; Main.Abort
 END JSONTest.

@@ -1,5 +1,5 @@
 MODULE MQTT;
-  IMPORT O := COberon, TCPNet, Timers;
+  IMPORT O := COberon, TCPNet, Timers, UTF8;
 
   CONST
     OK* = 0; Invalid* = 1; Busy* = 2; Closed* = 3; Timeout* = 4;
@@ -38,34 +38,20 @@ MODULE MQTT;
     RETURN n
   END Length;
 
-  PROCEDURE UTF8(s: ARRAY OF CHAR; n: INTEGER): BOOLEAN;
-    VAR i, b, left, low, high: INTEGER; ok: BOOLEAN;
+  PROCEDURE ValidText(s: ARRAY OF CHAR; n: INTEGER): BOOLEAN;
+    VAR d: UTF8.Decoder; i, code: INTEGER;
   BEGIN
-    i := 0; left := 0; low := 128; high := 191; ok := TRUE;
-    WHILE (i < n) & ok DO
-      b := ORD(s[i]); INC(i);
-      IF left > 0 THEN
-        ok := (b >= low) & (b <= high); DEC(left); low := 128; high := 191
-      ELSIF b = 0 THEN ok := FALSE
-      ELSIF b >= 128 THEN
-        IF (b >= 194) & (b <= 223) THEN left := 1
-        ELSIF (b >= 224) & (b <= 239) THEN
-          left := 2;
-          IF b = 224 THEN low := 160 ELSIF b = 237 THEN high := 159 END
-        ELSIF (b >= 240) & (b <= 244) THEN
-          left := 3;
-          IF b = 240 THEN low := 144 ELSIF b = 244 THEN high := 143 END
-        ELSE ok := FALSE
-        END
-      END
+    UTF8.InitOptions(d, {UTF8.rejectNul}); i := 0; code := 0;
+    WHILE (i < n) & (code # UTF8.invalid) DO
+      code := UTF8.Feed(d, ORD(s[i])); INC(i)
     END
-    RETURN ok & (left = 0)
-  END UTF8;
+    RETURN code >= 0
+  END ValidText;
 
   PROCEDURE TopicOK(s: ARRAY OF CHAR; n: INTEGER; filter: BOOLEAN): BOOLEAN;
     VAR i: INTEGER; ch: CHAR; ok: BOOLEAN;
   BEGIN
-    ok := (n > 0) & UTF8(s, n); i := 0;
+    ok := (n > 0) & ValidText(s, n); i := 0;
     WHILE (i < n) & ok DO
       ch := s[i];
       IF (ch = "#") OR (ch = "+") THEN
@@ -314,7 +300,7 @@ MODULE MQTT;
       IF (timeout > 0) & (port > 0) & (port <= 65535) &
          (keepAlive >= 0) & (keepAlive <= 65535) & (Length(host, 127) > 0) &
          (n > 0) & (u >= 0) & (p >= 0) & ((p = 0) OR (u > 0)) &
-         UTF8(clientId, n) & UTF8(user, u) THEN
+         ValidText(clientId, n) & ValidText(user, u) THEN
         active := TRUE; brokerCode := -1; id := 0; pos := 0; count := 0; header := -1;
         FOR i := 0 TO LEN(incoming)-1 DO incoming[i] := 0 END;
         netResult := Drop(CloseTimeout);
