@@ -88,21 +88,26 @@ never formats the card.
 | FlatDrive.directory: INTEGER | Exported read-only directory head sector. |
 | FlatDrive.Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
 | FlatDrive.Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
-| FlatDir.Init(VAR f) | Initialize a caller-owned File before first use. |
+| FlatDir.Init(VAR f) | Initialize a caller-owned File explicitly; required before first Create. |
 | FlatDir.Create(VAR f, name): BOOLEAN | Create an empty file and fill f; fail if the name exists or f is already open. |
-| FlatDir.Open(VAR f, name): BOOLEAN | Fill f from an existing file at byte offset zero. |
+| FlatDir.Open(VAR f, name): BOOLEAN | Initialize f, then open the file at byte offset zero. |
 | FlatDir.Close(VAR f) | Sync and set f.open to FALSE. |
 | FlatDir.Delete(name): BOOLEAN | Free file data and both index levels, then reuse its directory slot. |
 | FlatDir.Seek(VAR f, position): BOOLEAN | Walk the index list and set position, within 0..size inclusive. |
 | FlatDir.Read(VAR f, VAR bytes, count): INTEGER | Read up to count bytes into an ARRAY OF BYTE; return bytes read. |
 | FlatDir.Write(VAR f, bytes, count): INTEGER | Write from an ARRAY OF BYTE; return bytes written. |
 
-All open files are read/write. Call Init once before first use. Every raw
-and typed file operation takes the original record by VAR. Do not copy an
-open File or reinitialize it; each successful Open/Create must be matched by
-Close or Remove. Reopening an already open destination record returns Busy
-without changing that record. A failed open into a closed record leaves it
-closed. Calling Close again returns Closed without decrementing the user count.
+All open files are read/write. Open calls Init itself, so a fresh File record
+can be passed directly to Open. It is the caller's responsibility not to call
+Open on an already open record: Open does not check for or implicitly close
+an existing file. Failed Open leaves an initialized, closed record, including
+when the volume is not mounted or the name is absent.
+
+Call Init explicitly before first Create. Create still rejects an already open
+destination with Busy. Every raw and typed file operation takes the original
+record by VAR. Do not copy an open File or reinitialize it; each successful
+Open/Create must be matched by Close or Remove. Calling Close again returns
+Closed without decrementing the user count.
 
 There is no per-name open tracking or exclusive-open lock. Distinct records
 can open the same name; callers must coordinate access and close all such
@@ -165,9 +170,9 @@ File is a record with name, size, modified, head, pos and open metadata.
 
 | FlatDir operation | Meaning |
 |---|---|
-| Init(VAR f) | Initialize a closed record before first use. |
+| Init(VAR f) | Initialize a record explicitly before Create; called automatically by Open. |
 | Create(VAR f, name): BOOLEAN | Create an empty file in f. |
-| Open(VAR f, name): BOOLEAN | Read file metadata into f. |
+| Open(VAR f, name): BOOLEAN | Call Init(f), then read file metadata into f. |
 | Update(VAR f, size, modified, head) | Update the directory and caller record metadata. |
 | Valid(VAR f): BOOLEAN | Check the mounted volume and f.open. |
 | Close(VAR f) | Sync, mark f closed and decrement the volume user count. |
@@ -272,7 +277,7 @@ filesystem repair tool.
 FlatFilesTest runs against tests/SDDrive.Mod. It covers:
 
 * Invalid names and volume capacity, 19-byte names, case sensitivity,
-  duplicate creation, already-open record rejection, independent file records and
+  duplicate creation, already-open Create rejection, independent file records and
   deletion/unmount while open.
 * All basic typed values, endian representation, an opaque record, short EOF
   reads, unchanged output on typed EOF, sector-boundary reads/writes,
@@ -310,7 +315,8 @@ metadata updates, remount persistence, removal, and allocator/free-list reuse.
 | FlatFiles.Create / Open / Close / Delete | FlatDir.Create / Open / Close / Delete |
 | FlatFiles.Seek / Read / Write | FlatDir.Seek / Read / Write |
 | FlatFiles.ReadByte / ReadInt / ReadReal and other typed operations | FlatFiles (unchanged) |
-| FlatFiles.File / Name | Aliases for FlatDir.File (a record) / Name |
+| FlatFiles.File | Alias for the FlatDir.File record |
+| FlatFiles.Name / MaxName / MaxFileSize | Removed; use FlatDir.Name / MaxName / MaxFileSize |
 | FlatDir.Entry / FileDesc | Removed; declare FlatDir.File records |
 | Private duplicate Get32 / Put32 in FlatFiles | FlatDrive.Get32 / Put32 |
 
@@ -343,7 +349,8 @@ retain their previous encodings.
 ## Record File API
 
 Replace `f := FlatDir.Open(name)` with `good := FlatDir.Open(f, name)`, and
-likewise for Create. Initialize f with FlatDir.Init before its first use.
+likewise for Create. Open initializes f internally; call FlatDir.Init explicitly
+before first Create. The caller must close an active record before calling Open.
 Replace `f # NIL` with `f.open`, and `f = NIL` with `~f.open`. All procedures
 accepting File now require VAR, including FlatFiles typed helpers. FileDesc
 and Entry pointer aliases no longer exist. The on-disk version-2 format is

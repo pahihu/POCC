@@ -32,7 +32,7 @@ BEGIN
   ASSERT((f.open) & (f.size = 0) & (f.pos = 0) & (f.modified = 123));
   fileOK := Raw.Open(g, "types"); ASSERT(g.open); Raw.Close(g);
   fileOK := Raw.Create(g, "types"); ASSERT((~g.open) & (D.res = D.Exists));
-  ASSERT(~Raw.Open(f, "types")); ASSERT(D.res = D.Busy); ASSERT(f.open);
+  ASSERT(~Raw.Create(f, "other-types")); ASSERT(D.res = D.Busy); ASSERT(f.open);
   ASSERT(~D.Unmount()); ASSERT(D.res = D.Busy);
   WatchDog.SetSeconds(456);
   ASSERT(F.WriteByte(f, 255)); ASSERT(F.WriteBoolean(f, TRUE));

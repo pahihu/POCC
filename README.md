@@ -246,6 +246,7 @@ processes and independently checks the index bytes from the SD image.
 DBF index build tools: Oberon07-tools `61512d6787b9dd6a78792ccba31a29ba9d91492b`,
 refreshed from upstream with no local source patches. See [DBF-validation.md](DBF-validation.md).
 
-File I/O uses caller-owned FlatDir.File records, initialized with FlatDir.Init
-and passed by VAR. Open/Create return BOOLEAN; f.open replaces NIL checks.
+File I/O uses caller-owned FlatDir.File records passed by VAR. Open calls Init
+internally; first Create requires explicit FlatDir.Init. Open/Create return
+BOOLEAN; f.open replaces NIL checks. Close an active record before calling Open.
 FlatDir has no file-handle allocation, pointer lists, pools or lease tracking.

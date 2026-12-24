@@ -146,3 +146,27 @@ open record, double-close without a user-count decrement, and active-record
 Format/Unmount protection. No file-name exclusivity or delete-while-open
 tracking remains; callers coordinate same-name access and close records before
 deleting their files. The on-disk version-2 layout is unchanged.
+
+## Open initializes its File
+
+FlatDir.Open now calls Init(f) and does not inspect f.open before opening.
+Calling Open on an active file is a caller precondition; there is no automatic
+close or already-open rejection. Create retains its explicit-initialization
+and already-open guard. Delete and the index-sidecar probe rely on Open's
+initialization rather than initializing their temporary File twice.
+
+FlatDirTest and FlatDirSDTest pass a fresh record directly to Open, verifying
+initialized closed state on NotMounted and NotFound and successful open without
+a prior Init. Existing already-open Open tests were removed; Create rejection
+and double-close/user-count checks remain. Filesystem format is still version 2.
+
+## FlatFiles export cleanup
+
+Removed MaxName, MaxFileSize and Name re-exports from FlatFiles. DBF uses
+FlatDir.Name directly, and the full-size filesystem test reads MaxFileSize
+from FlatDir. FlatFiles retains only the File alias needed by its typed API.
+
+Validation: the Open-init change passed the complete unit and SD suites.
+After the export cleanup, the complete unit suite and DBF-only build passed
+again; all SD programs were rebuilt, and FlatDirSDTest plus both DBF index SD
+tests and the independent index-layout check passed. dbfread also passed.

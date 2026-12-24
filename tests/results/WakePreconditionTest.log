@@ -1,4 +1,4 @@
- 17.11.26 11:53:22
+ 17.11.26 12:54:18
 load WakePreconditionTest.bin
 
 TRAP #7 at 00001C44 pos 2794:  assertion failed

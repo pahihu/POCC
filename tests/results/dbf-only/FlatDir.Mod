@@ -140,9 +140,9 @@ MODULE FlatDir;
 
   PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
     VAR sector, slot: INTEGER;
-  BEGIN D.SetResult(D.OK);
+    (*The caller must close an active file before reusing its record.*)
+  BEGIN Init(f); D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
-    ELSIF f.open THEN D.SetResult(D.Busy)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
     ELSIF Find(name, sector, slot) THEN
       LoadFile(f, sector, slot);
@@ -303,7 +303,7 @@ MODULE FlatDir;
   PROCEDURE Delete*(name: ARRAY OF CHAR): BOOLEAN;
     VAR e: File;
       root, nextRoot, leaf, data, i, j, steps: INTEGER; good: BOOLEAN;
-  BEGIN Init(e); good := Open(e, name);
+  BEGIN good := Open(e, name);
     IF good THEN
       root := e.head; steps := 0;
       WHILE (root # 0) & (D.res = D.OK) DO

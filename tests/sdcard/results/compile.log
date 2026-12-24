@@ -1,4 +1,4 @@
- 17.11.26 11:53:23
+ 17.11.26 12:51:46
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDCardIOTest
@@ -13,7 +13,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1695 warning: formal parameter is BYTE array
   pos 1956 warning: formal parameter is BYTE array
   pos 1989 warning: formal parameter is BYTE array   240  2164 03FDEF26
-  compiling FlatDirSDTest   578   228 3B3A2A42
+  compiling FlatDirSDTest   614   228 3B3A2A42
   compiling SDPersistWriteTest   209  1092 A880E920
   compiling SDPersistReadTest   338  1100 AD855F11
   compiling SDRootBoundaryTest   156    68 A64E151C

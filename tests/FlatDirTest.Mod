@@ -3,7 +3,10 @@ MODULE FlatDirTest;
   VAR fileOK: BOOLEAN; e, other: R.File; a, b, c, i: INTEGER;
     f, g: R.File; data, actual: ARRAY 8 OF BYTE;
 BEGIN
-  R.Init(e); R.Init(other); R.Init(f); R.Init(g);
+  R.Init(e); R.Init(f);
+  (*Open initializes a fresh record even when the volume is not mounted.*)
+  ASSERT(~R.Open(other, "missing")); ASSERT(D.res = D.NotMounted);
+  ASSERT(~other.open & (other.name = "") & (other.size = 0) & (other.pos = 0));
   (*Directory/volume operations work independently of the FlatFiles module.*)
   ASSERT(~D.mounted); ASSERT((D.capacity = 0) & (D.directory = 0));
   WatchDog.Disable; SDDrive.Reset(32); ASSERT(D.Format(32));
@@ -29,12 +32,13 @@ BEGIN
   fileOK := R.Create(f, "raw-only"); ASSERT(f.open); ASSERT(f.pos = 0);
   ASSERT(~R.Create(f, "must-not-exist")); ASSERT(D.res = D.Busy);
   ASSERT(~R.Open(g, "must-not-exist")); ASSERT(D.res = D.NotFound);
+  ASSERT(~g.open & (g.name = "") & (g.size = 0) & (g.pos = 0));
   FOR i := 0 TO 7 DO data[i] := i * 31 + 3 END;
   ASSERT(R.Write(f, data, 8) = 8); ASSERT((f.size = 8) & (f.pos = 8));
   ASSERT(R.Seek(f, 0)); ASSERT(R.Read(f, actual, 8) = 8);
   FOR i := 0 TO 7 DO ASSERT(actual[i] = data[i]) END;
   fileOK := R.Open(g, "raw-only"); ASSERT(g.open); R.Close(g);
-  ASSERT(~R.Open(f, "raw-only")); ASSERT(D.res = D.Busy); R.Close(f); ASSERT(~f.open);
+  R.Close(f); ASSERT(~f.open);
   fileOK := R.Open(f, "raw-only"); ASSERT(f.open); ASSERT(R.Seek(f, 1));
   ASSERT(R.Read(f, actual, 1) = 1); ASSERT(actual[0] = data[1]); R.Close(f);
   ASSERT(R.Delete("raw-only")); fileOK := R.Open(f, "raw-only");

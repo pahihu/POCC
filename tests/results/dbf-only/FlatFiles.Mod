@@ -1,7 +1,6 @@
 MODULE FlatFiles;
   IMPORT D := FlatDrive, Dir := FlatDir, SYSTEM;
-  CONST MaxName* = Dir.MaxName; MaxFileSize* = Dir.MaxFileSize;
-  TYPE Name* = Dir.Name; File* = Dir.File;
+  TYPE File* = Dir.File;
 
   PROCEDURE ReadByte*(VAR f: File; VAR value: BYTE): BOOLEAN;
     VAR b: ARRAY 1 OF BYTE; n: INTEGER;

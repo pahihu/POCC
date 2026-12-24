@@ -14,7 +14,7 @@ MODULE DBFTest;
 
   PROCEDURE Dump(name: ARRAY OF CHAR);
     VAR f: F.File; b: BYTE; good: BOOLEAN; i: INTEGER;
-  BEGIN Raw.Init(f); fileOK := Raw.Open(f, name); ASSERT(f.open); Out.String("FILE "); Out.String(name); Out.Ln;
+  BEGIN fileOK := Raw.Open(f, name); ASSERT(f.open); Out.String("FILE "); Out.String(name); Out.Ln;
     FOR i := 0 TO f.size-1 DO
       good := F.ReadByte(f, b); ASSERT(good);
       Out.Char(CHR(ORD("A") + b DIV 16)); Out.Char(CHR(ORD("A") + b MOD 16))

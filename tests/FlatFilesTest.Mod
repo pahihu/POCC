@@ -31,7 +31,7 @@ BEGIN
   ASSERT((f.open) & (f.size = 0) & (f.pos = 0) & (f.modified = 123));
   fileOK := Raw.Open(g, "types"); ASSERT(g.open); Raw.Close(g);
   fileOK := Raw.Create(g, "types"); ASSERT((~g.open) & (D.res = D.Exists));
-  ASSERT(~Raw.Open(f, "types")); ASSERT(D.res = D.Busy); ASSERT(f.open);
+  ASSERT(~Raw.Create(f, "other-types")); ASSERT(D.res = D.Busy); ASSERT(f.open);
   ASSERT(~D.Unmount()); ASSERT(D.res = D.Busy);
   WatchDog.SetSeconds(456);
   ASSERT(F.WriteByte(f, 255)); ASSERT(F.WriteBoolean(f, TRUE));
@@ -161,15 +161,15 @@ BEGIN
 
   (*Full signed-size limit and seeking across 33 linked root pages.*)
   SDDrive.LargeImage(TRUE); ASSERT(D.Mount()); fileOK := Raw.Open(f, "large");
-  ASSERT(f.size = F.MaxFileSize); ASSERT(Raw.Seek(f, F.MaxFileSize));
+  ASSERT(f.size = Raw.MaxFileSize); ASSERT(Raw.Seek(f, Raw.MaxFileSize));
   n := Raw.Write(f, patch, 1);
-  ASSERT((n = 0) & (D.res = D.TooLarge) & (f.size = F.MaxFileSize));
-  ASSERT(Raw.Seek(f, F.MaxFileSize - 3)); n := Raw.Read(f, actual, 4);
+  ASSERT((n = 0) & (D.res = D.TooLarge) & (f.size = Raw.MaxFileSize));
+  ASSERT(Raw.Seek(f, Raw.MaxFileSize - 3)); n := Raw.Read(f, actual, 4);
   ASSERT((n = 3) & (D.res = D.EndOfFile));
   ASSERT((actual[0] = 2097151 MOD 251) & (actual[2] = actual[0]));
-  ASSERT(Raw.Seek(f, F.MaxFileSize - 2)); n := Raw.Write(f, patch, 3);
-  ASSERT((n = 2) & (D.res = D.TooLarge) & (f.pos = F.MaxFileSize));
-  ASSERT(Raw.Seek(f, F.MaxFileSize - 3)); n := Raw.Read(f, actual, 4);
+  ASSERT(Raw.Seek(f, Raw.MaxFileSize - 2)); n := Raw.Write(f, patch, 3);
+  ASSERT((n = 2) & (D.res = D.TooLarge) & (f.pos = Raw.MaxFileSize));
+  ASSERT(Raw.Seek(f, Raw.MaxFileSize - 3)); n := Raw.Read(f, actual, 4);
   ASSERT((n = 3) & (actual[1] = 77) & (actual[2] = 78));
   Raw.Close(f); ASSERT(D.Unmount());
   Out.String("FlatFilesTest PASS"); Out.Ln; Main.Abort

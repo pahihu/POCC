@@ -222,7 +222,7 @@ MODULE DBFIndex;
   PROCEDURE BuildIndex(VAR t: Table; callback: KeyProc; replace: BOOLEAN): BOOLEAN;
     VAR saved: ARRAY MaxRecord OF BYTE; i, number, code: INTEGER;
       loaded, deleted, good: BOOLEAN; key: Key; f: F.File;
-  BEGIN F.Init(f); IF Ready(t) THEN
+  BEGIN IF Ready(t) THEN
       IF (callback = NIL) OR
         (((t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR
           (t.onClose # NIL) OR (t.onSelect # NIL)) &

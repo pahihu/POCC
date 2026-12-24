@@ -82,7 +82,7 @@ MODULE DBF;
     RETURN res = OK
   END Check;
 
-  PROCEDURE Names(base: ARRAY OF CHAR; VAR dbf, dbt: F.Name): BOOLEAN;
+  PROCEDURE Names(base: ARRAY OF CHAR; VAR dbf, dbt: Raw.Name): BOOLEAN;
     VAR i: INTEGER;
   BEGIN i := 0; res := OK;
     WHILE (i < LEN(base)) & (base[i] # 0X) DO INC(i) END;
@@ -208,7 +208,7 @@ MODULE DBF;
   END Close;
 
   PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field): BOOLEAN;
-    VAR a, m: F.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, good, madeMemo: BOOLEAN;
+    VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, good, madeMemo: BOOLEAN;
   BEGIN res := OK; good := FALSE; madeMemo := FALSE;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
@@ -265,7 +265,7 @@ MODULE DBF;
   END Create;
 
   PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR): BOOLEAN;
-    VAR a, m: F.Name; b: ARRAY 32 OF BYTE; i, j, size, code: INTEGER; memo, good: BOOLEAN;
+    VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, j, size, code: INTEGER; memo, good: BOOLEAN;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
