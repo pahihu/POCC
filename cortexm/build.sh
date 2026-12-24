@@ -37,10 +37,6 @@ if grep -Eq '^MODULES := .*\bMainDebug\b' "$name.mk"; then
     trap_flags="-include $OCG_RUNTIME_DIR/cortexm/ocg_trap_decl.h"
 fi
 extras="coro.o runtime.o"
-if grep -Eq '^MODULES := .*\bModuleInfo\b' "$name.mk"; then
-    python3 "$pkg/cortexm/commands.py" "$name.mk"
-    extras="$extras commands.o"
-fi
 ln -sfn "$OCG_RUNTIME_DIR/cortexm/coro.c" coro.c
 ln -sfn "$OCG_RUNTIME_DIR/cortexm/coro.h" coro.h
 ln -sfn "$OCG_RUNTIME_DIR/cortexm/vectors.s" vectors.s

@@ -53,10 +53,6 @@ for obj in runtime native_files native_net native_sockets; do
     objects="$objects $obj.o"
 done
 if ! cmp -s "$pkg/host/native_sockets.h" native_sockets.h; then cp "$pkg/host/native_sockets.h" .; fi
-if grep -Eq '^MODULES := (.* )?ModuleInfo( |$)' "$name.mk"; then
-    python3 "$pkg/cortexm/commands.py" "$name.mk"
-    objects="$objects commands.o"
-fi
 libs="-lm -pthread"
 extension=
 case $(uname -s) in

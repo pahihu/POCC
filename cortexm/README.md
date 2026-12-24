@@ -8,9 +8,9 @@ generated C, symbols, ELF and binary files live under `build/cortexm/Module/`.
 
 ## Toolchains
 
-The current build uses Oberon07-tools commit `f328d83ee4a2` or later
-and Thumbulator commit `2197afe59d1e` or later. The ORPC changes needed by the
-port and the standalone ESP-AT UART are included in those revisions.
+The build uses Oberon07-tools commit `f328d83ee4a2` with the
+[ORPC command-table patch](toolchain/orpc-command-tables.patch). Use
+Thumbulator commit `2197afe59d1e` or later for the standalone ESP-AT UART.
 [Oberon07-tools](https://github.com/pahihu/Oberon07-tools) ·
 [Thumbulator](https://github.com/pahihu/thumbulator)
 
@@ -21,6 +21,8 @@ or a compatible `arm-none-eabi-gcc` to build the firmware.
 ```sh
 tools=/path/to/Oberon07-tools
 thumb=/path/to/thumbulator
+git -C "$tools" apply "$PWD/cortexm/toolchain/orpc-command-tables.patch"
+# Rebuild ORPC after applying the patch.
 make -C "$thumb" CC=cosmocc        # use CC=cc for a native POSIX executable
 export THUMBULATOR="$thumb/thumbulator"
 export OCG_RUNTIME_DIR="$tools/ORPC"
@@ -51,8 +53,9 @@ Thumbulator options and defaults to 12 MHz. Set `THUMBULATOR_HZ` to change it.
 Use `cortexm/build.sh path/to/Module.Mod [output-directory]` for a top-level
 module outside the package root.
 
-The shell's command table is generated from exported parameterless
-procedures in the linked modules. RISC5 PROM boot, slot updates, and
+ORPC writes the shell's static command tables into the main module's generated C.
+Commands come from exported parameterless procedures in the linked modules.
+RISC5 PROM boot, slot updates, and
 dynamic `.rsc` loading use the RISC5 ABI. Their applications are built with ORP.
 Cortex-M watchdog expiry halts the simulator, avoiding a context switch out of
 Handler mode. Cortex-M coroutine stacks use four times the RISC5 allocation.

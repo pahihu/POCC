@@ -3,8 +3,10 @@
 Use a built ORPC from [Oberon07-tools](https://github.com/pahihu/Oberon07-tools),
 a native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use a
 MinGW-w64 compiler and a shell such as MSYS2. The build uses the ORPC host ABI
-and links directly to the system C and socket libraries. The Linux verification
-used Oberon07-tools at commit `f328d83ee4a2`.
+and links directly to the system C and socket libraries. Build ORPC with
+static command-table support. The package includes the
+[ORPC patch](../cortexm/toolchain/orpc-command-tables.patch) for the
+Oberon07-tools `f328d83ee4a2` checkout.
 
 ```sh
 export OCG_RUNTIME_DIR=/path/to/Oberon07-tools/ORPC
@@ -22,8 +24,8 @@ Set `ORPC` if the executable is elsewhere. The output is under
 variants before shared modules and gives ORPC the resulting source view using
 `ORPRED`. This matters because ORPC also resolves imports beside the importing
 source. `orpc.host.red` shows the directory order for manual builds.
-The script adds the native adapter objects and generates the static shell command
-table for applications that import `ModuleInfo`.
+The script adds the native adapter objects. ORPC generates the static shell
+command tables for applications that import `ModuleInfo`.
 
 ## Files
 

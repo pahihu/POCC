@@ -1,0 +1,365 @@
+diff --git a/ORPC/OCG.Mod b/ORPC/OCG.Mod
+index 6ca5452..e3d7ba0 100644
+--- a/ORPC/OCG.Mod
++++ b/ORPC/OCG.Mod
+@@ -2,7 +2,7 @@ MODULE OCG;
+ (* C11 backend for the supplied ORP; OCB is the C symbol-table variant. See README.md for the parser hooks.
+    Items contain immutable C expression trees. Statements and branch fixups
+    are retained until Close; procedure scopes survive ORB.CloseScope. *)
+-IMPORT SYSTEM, Files := Files07, ORS, ORB := OCB, Sys := System, OCGFiles, Target := OCGTarget;
++IMPORT SYSTEM, Files := Files07, ORS, ORB := OCB, Sys := System, OCGBuild, OCGFiles, Target := OCGTarget;
+ CONST RegI* = 11; Reg = 10; maxCode = 65536;
+ TYPE
+   LONGINT = Sys.INT32; INTEGER = Sys.INT32; Native = Target.Int; REAL = Target.Real;
+@@ -1065,10 +1065,73 @@ BEGIN i := p.first;
+   END;
+   IF code[p.limit].used THEN Line(C(Cat(S("ocg_L"), N(p.limit)), ":;")) END
+ END Body;
+-PROCEDURE Close*(VAR modid: ORS.Ident; key, nofent: LONGINT);
++PROCEDURE CollectCommands(node: OCGBuild.Node);
++  VAR p: Proc; o: ORB.Object; cmd, tail: OCGBuild.Command; hasRoot, hasLookup: BOOLEAN;
++BEGIN
++  p := procs; tail := NIL; hasRoot := FALSE; hasLookup := FALSE;
++  WHILE p # NIL DO o := p.obj;
++    IF (o # NIL) & (o.lev = 0) THEN
++      IF p.external THEN
++        IF o.externalName = "comstime_module_root" THEN hasRoot := TRUE
++        ELSIF o.externalName = "comstime_module_command" THEN hasLookup := TRUE END
++      ELSIF o.expo & ~o.interrupt & (o.type.nofpar = 0) & (o.type.base = ORB.noType) THEN
++        NEW(cmd); cmd.name := o.name;
++        IF tail = NIL THEN node.commands := cmd ELSE tail.next := cmd END; tail := cmd
++      END
++    END; p := p.next
++  END;
++  node.moduleInfo := (node.name = "ModuleInfo") & hasRoot & hasLookup
++END CollectCommands;
++
++PROCEDURE CommandTables(graph: OCGBuild.Node);
++  VAR m: OCGBuild.Node; cmd: OCGBuild.Command; entry, count, start: INTEGER;
++BEGIN
++  m := graph;
++  WHILE (m # NIL) & ~m.moduleInfo DO m := m.next END;
++  IF m # NIL THEN
++    Line(S('#include "ModuleInfo.h"'));
++    m := graph;
++    WHILE m # NIL DO
++      IF (m.commands # NIL) & (m.name # moduleName) & (m.name # "ModuleInfo") THEN
++        Line(Wrap('#include "', S(m.name), '.h"'))
++      END; m := m.next
++    END;
++    Line(S("static O_ModuleInfo_ModDesc ocg_modules[] = {"));
++    m := graph; entry := 0; count := 0;
++    WHILE m # NIL DO
++      start := count; cmd := m.commands;
++      WHILE cmd # NIL DO INC(count); cmd := cmd.next END;
++      Out(Wrap('  {.ocg_tag = &O_ModuleInfo_ModDesc_tag, .f_name = "', S(m.name), '", .f_next = '));
++      INC(entry);
++      IF m.next # NIL THEN Out(Wrap("&ocg_modules[", N(entry), "]")) ELSE Out(S("NULL")) END;
++      Out(Wrap(", .f_cmd = ", N(start), "")); Line(Wrap(", .f_ent = ", N(count), "},"));
++      m := m.next
++    END;
++    Line(S("};"));
++    Line(S("static const struct { const char *name; O_ModuleInfo_Command proc; } ocg_commands[] = {"));
++    m := graph;
++    WHILE m # NIL DO cmd := m.commands;
++      WHILE cmd # NIL DO
++        Out(Wrap('  {"', S(cmd.name), '", O_'));
++        Out(C(S(m.name), "_")); Line(C(S(cmd.name), "},"));
++        cmd := cmd.next
++      END; m := m.next
++    END;
++    Line(S("  {NULL, NULL}")); Line(S("};"));
++    Line(S("O_ModuleInfo_Module comstime_module_root(void) { return ocg_modules; }"));
++    Line(S("O_ModuleInfo_Command comstime_module_command(ocg_int number, O_ModuleInfo_ModuleName *name) {"));
++    Line(Wrap("  if (number < 0 || number >= ", N(count), ") return NULL;"));
++    Line(S("  size_t length = strlen(ocg_commands[number].name) + 1;"));
++    Line(S("  memcpy(*name, ocg_commands[number].name, length);"));
++    Line(S("  return ocg_commands[number].proc;")); Line(S("}"))
++  END
++END CommandTables;
++
++PROCEDURE Close*(VAR modid: ORS.Ident; key, nofent: LONGINT; graph, node: OCGBuild.Node);
+   VAR file: Files.File; name: ARRAY 80 OF CHAR; i: INTEGER;
+     p: Proc; ct: CType; o: ORB.Object; s: Symbol; t: Text;
+ BEGIN active.limit := pc; Emit(S(";"));
++  IF node # NIL THEN CollectCommands(node) END;
+   (* Derive branch labels after all fixups, including targets emitted later. *)
+   FOR i := 1 TO pc-1 DO IF code[i].branch & (code[i].target > 0) THEN code[code[i].target].used := TRUE END END;
+   COPY(modid, name); i := 0; WHILE name[i] # 0X DO INC(i) END;
+@@ -1192,6 +1255,7 @@ BEGIN active.limit := pc; Emit(S(";"));
+       p := p.next
+     END;
+     IF mainProgram THEN
++      CommandTables(graph);
+       Line(S("int main(void) {"));
+       Line(C(C(ModulePrefix(0), "_init"), "();"));
+       Line(S("return 0;")); Line(S("}"))
+diff --git a/ORPC/OCGBuild.Mod b/ORPC/OCGBuild.Mod
+index 73904fd..a69d69a 100644
+--- a/ORPC/OCGBuild.Mod
++++ b/ORPC/OCGBuild.Mod
+@@ -8,10 +8,13 @@ TYPE
+   LONGINT = Sys.INT32;
+   Edge* = POINTER TO EdgeDesc;
+   EdgeDesc* = RECORD name*: ORS.Ident; next*: Edge END;
++  Command* = POINTER TO CommandDesc;
++  CommandDesc* = RECORD name*: ORS.Ident; next*: Command END;
+   Node* = POINTER TO NodeDesc;
+   NodeDesc = RECORD
+     name*: ORS.Ident; path*: ORS.Path; text*: Texts.Text;
+-    next*: Node; allNext: Node; imports*: Edge; listed*: BOOLEAN; state: INTEGER
++    next*: Node; allNext: Node; imports*: Edge; listed*: BOOLEAN; state: INTEGER;
++    commands*: Command; moduleInfo*: BOOLEAN
+   END;
+ VAR all, first, last: Node; count: INTEGER; W: Texts.Writer;
+ 
+diff --git a/ORPC/ORPC.Mod b/ORPC/ORPC.Mod
+index 269a028..cece837 100644
+--- a/ORPC/ORPC.Mod
++++ b/ORPC/ORPC.Mod
+@@ -1225,7 +1225,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+     END
+   END Import;
+ 
+-  PROCEDURE Module;
++  PROCEDURE Module(graph, node: OCGBuild.Node);
+     VAR key: LONGINT;
+         dummy: LONGINT;
+   BEGIN Texts.WriteString(W, "  compiling "); ORS.Get(sym);
+@@ -1264,7 +1264,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+         IF newSF THEN Texts.WriteLn(W); Texts.WriteString(W, "  new symbol file") END
+       END ;
+       IF ORS.errcnt = 0 THEN
+-        ORG.Close(modid, key, exno);
++        ORG.Close(modid, key, exno, graph, node);
+         Texts.WriteInt(W, ORG.pc, 6); Texts.WriteInt(W, dc, 6); Texts.WriteHex(W, key)
+       ELSE Texts.WriteLn(W); Texts.WriteString(W, "compilation FAILED")
+       END ;
+@@ -1311,7 +1311,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+       FOR i := 0 TO 25 DO ORS.options[i] := options[i] END; newSF := TRUE;
+       (* Postorder places the requested root last; only it owns C main(). *)
+       ORG.mainProgram := p.next = NIL;
+-      ORS.Init(p.text, 0); Module; p := p.next
++      ORS.Init(p.text, 0); Module(first, p); p := p.next
+     END;
+     FOR i := 0 TO 25 DO ORS.options[i] := options[i] END; ORG.mainProgram := FALSE;
+     IF ORS.errcnt = 0 THEN OCGMake.WriteMakefile(first, rootArg, optionString) END
+@@ -1327,7 +1327,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+     WHILE (S.class = Texts.Name) OR (S.class = Texts.String) DO
+       NEW(T); COPY(S.s, rootArg); COPY(S.s, path); ORS.ResolvePath(path); Texts.Open(T, path);
+       IF T.len > 0 THEN Option(S);
+-        IF build THEN Build(T, path, rootArg) ELSE ORS.Init(T, 0); Module END
++        IF build THEN Build(T, path, rootArg) ELSE ORS.Init(T, 0); Module(NIL, NIL) END
+       ELSE Texts.WriteString(W, S.s); Texts.WriteString(W, " not found");
+         Texts.WriteLn(W); Texts.Append(Oberon.Log, W.buf); INC(ORS.errcnt)
+       END ;
+diff --git a/ORPC/README.md b/ORPC/README.md
+index 72cbe7f..d2b7622 100644
+--- a/ORPC/README.md
++++ b/ORPC/README.md
+@@ -104,6 +104,31 @@ Dependencies retain library behavior. Without `/b`, no C `main` is emitted.
+ main module name. The graph limit is 1,024 modules per root. Output files are
+ written in the compiler's current working directory, as with ordinary translation.
+ 
++### Static module and command tables
++
++When the `/b` graph includes a `ModuleInfo` module declaring both of the
++following external bindings, ORPC emits the tables and bindings in the main
++module's C file. This also works for Cortex-M builds and indirect imports.
++
++```oberon
++PROCEDURE StaticRoot ["comstime_module_root"](): Module;
++PROCEDURE StaticCommand ["comstime_module_command"]
++  (number: INTEGER; VAR name: ModuleName): Command;
++```
++
++The interface uses exported types `Module = POINTER TO ModDesc`,
++`ModuleName = ARRAY 32 OF CHAR` and `Command = PROCEDURE`. `ModDesc` is a base
++record with exported fields `name: ModuleName`, `next: Module` and
++`cmd, ent: INTEGER`. The root links all modules in build order, including
++modules with no commands. `cmd` and `ent` are the inclusive start and exclusive
++end indices in the command table. Lookup writes the name and returns the
++procedure, or returns `NIL` for an out-of-range index.
++
++Commands are exported module-level procedures with no parameters or result.
++Private procedures, interrupt handlers, and external C bindings are excluded.
++The generated makefile builds the tables with the main object, and a dependency
++edit that changes the command list regenerates the tables during compilation.
++
+ ## Generated Makefile and incremental builds
+ 
+ `Main.Mod/b` produces `Main.mk` alongside the C sources. Its default target is
+diff --git a/ORPC/tests/run.sh b/ORPC/tests/run.sh
+index fcac2bd..def4c59 100755
+--- a/ORPC/tests/run.sh
++++ b/ORPC/tests/run.sh
+@@ -35,6 +35,7 @@ echo 'PASS: 11 modules, C11 -O2 -Wall -Wextra -Werror, 7 runtime traps, unsuppor
+ "$root/tests/externals.sh" "$compiler"
+ 
+ python3 "$root/tests/makefile.py" "$compiler"
++python3 "$root/tests/commands.py" "$compiler"
+ 
+ "$root/tests/references.sh" "$compiler"
+ 
+diff --git a/ORPC/tests/commands.py b/ORPC/tests/commands.py
+new file mode 100644
+index 0000000..be8b461
+--- /dev/null
++++ b/ORPC/tests/commands.py
+@@ -0,0 +1,156 @@
++#!/usr/bin/env python3
++"""Exercise compiler-generated ModuleInfo tables through an indirect import."""
++import os
++from pathlib import Path
++import shlex
++import subprocess
++import sys
++import tempfile
++import time
++
++compiler = str(Path(sys.argv[1]).resolve())
++runtime = Path(__file__).resolve().parents[1]
++make = shlex.split(os.environ.get("MAKE", "make"))
++env = dict(os.environ, OCG_RUNTIME_DIR=str(runtime))
++
++modules = {
++    "CommandLeaf": """MODULE CommandLeaf;
++VAR calls*: INTEGER;
++
++PROCEDURE Hidden;
++BEGIN INC(calls, 100)
++END Hidden;
++
++PROCEDURE Run*;
++BEGIN INC(calls); IF calls < 0 THEN Hidden END
++END Run;
++
++PROCEDURE Argument*(x: INTEGER);
++BEGIN INC(calls, x)
++END Argument;
++
++PROCEDURE Result*(): INTEGER;
++BEGIN RETURN calls
++END Result;
++
++PROCEDURE Foreign* ["test_foreign"];
++END CommandLeaf.
++""",
++    "ModuleInfo": """MODULE ModuleInfo;
++TYPE
++  Module* = POINTER TO ModDesc;
++  ModuleName* = ARRAY 32 OF CHAR;
++  Command* = PROCEDURE;
++  ModDesc* = RECORD
++    name*: ModuleName;
++    next*: Module;
++    cmd*, ent*: INTEGER
++  END;
++VAR root*: Module;
++
++PROCEDURE Root ["comstime_module_root"](): Module;
++PROCEDURE Lookup ["comstime_module_command"](index: INTEGER; VAR name: ModuleName): Command;
++
++PROCEDURE At*(index: INTEGER; VAR name: ModuleName): Command;
++BEGIN RETURN Lookup(index, name)
++END At;
++
++BEGIN root := Root()
++END ModuleInfo.
++""",
++    "CommandBridge": """MODULE CommandBridge;
++IMPORT Leaf := CommandLeaf, ModuleInfo;
++
++PROCEDURE Check*(wanted: ARRAY OF CHAR);
++VAR m: ModuleInfo.Module; c: ModuleInfo.Command; name: ModuleInfo.ModuleName;
++BEGIN
++  m := ModuleInfo.root;
++  ASSERT((m.name = "CommandLeaf") & (m.cmd = 0) & (m.ent = 1));
++  c := ModuleInfo.At(m.cmd, name);
++  ASSERT((c # NIL) & ((name = wanted) OR (name = "Run_New"))); c;
++  ASSERT(Leaf.calls = 1);
++  c := ModuleInfo.At(-1, name); ASSERT(c = NIL);
++  c := ModuleInfo.At(2, name); ASSERT(c = NIL);
++  m := m.next;
++  ASSERT((m.name = "ModuleInfo") & (m.cmd = 1) & (m.ent = 1));
++  m := m.next;
++  ASSERT((m.name = "CommandBridge") & (m.cmd = 1) & (m.ent = 1));
++  m := m.next;
++  ASSERT((m.name = "CommandApp") & (m.cmd = 1) & (m.ent = 2) & (m.next = NIL));
++  c := ModuleInfo.At(m.cmd, name);
++  ASSERT((c # NIL) & (name = "MainCommand")); c
++END Check;
++END CommandBridge.
++""",
++    "CommandApp": """MODULE CommandApp;
++IMPORT CommandBridge;
++VAR called: BOOLEAN;
++
++PROCEDURE MainCommand*;
++BEGIN called := TRUE
++END MainCommand;
++
++BEGIN CommandBridge.Check("Run"); ASSERT(called)
++END CommandApp.
++""",
++}
++
++with tempfile.TemporaryDirectory() as directory:
++    work = Path(directory)
++
++    def run(*args):
++        result = subprocess.run(args, cwd=work, env=env, text=True,
++                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
++        assert result.returncode == 0, result.stdout
++
++    def write(name, content):
++        (work / (name + ".Mod")).write_text(content)
++
++    for module, source in modules.items():
++        write(module, source)
++    translate = (compiler, "Compile", "CommandApp.Mod/b")
++    build = make + ["-f", "CommandApp.mk", "-j4", "CFLAGS=-std=c11 -O2 -Wall -Wextra -Werror"]
++    run(*translate)
++    run(*build)
++    run("./CommandApp")
++    root = work / "CommandApp.c"
++    generated = root.read_text()
++    timestamp = root.stat().st_mtime_ns
++    run(*translate)
++    assert root.stat().st_mtime_ns == timestamp
++    assert 'static O_ModuleInfo_ModDesc ocg_modules[]' in generated
++    assert 'O_CommandLeaf_Run' in generated
++    assert all(f'O_CommandLeaf_{name}' not in generated
++               for name in ("Hidden", "Argument", "Result", "Foreign"))
++    assert not (work / "commands.c").exists()
++
++    # Leave the root source alone. The generated makefile must refresh its table.
++    next_second = int((work / "CommandApp.mk").stat().st_mtime) + 1
++    time.sleep(max(0, next_second - time.time() + 0.02))
++    leaf = modules["CommandLeaf"].replace("Run", "Run_New")
++    write("CommandLeaf", leaf)
++    run(*build)
++    run("./CommandApp")
++    assert 'O_CommandLeaf_Run_New' in root.read_text()
++    assert '"Run",' not in root.read_text()
++
++    # Cortex uses the same graph and command extraction, with target-width integers.
++    irq = "PROCEDURE Tick* [15]; BEGIN END Tick;\n"
++    write("CommandLeaf", leaf.replace("END CommandLeaf.", irq + "END CommandLeaf."))
++    run(compiler, "Compile", "CommandApp.Mod/bm0")
++    assert 'O_CommandLeaf_Run_New' in root.read_text()
++    assert 'O_CommandLeaf_Tick' not in root.read_text()
++    assert 'comstime_module_command(ocg_int number, O_ModuleInfo_ModuleName *name)' in root.read_text()
++    assert '#define OCG_CORTEX_M 1' in (work / "CommandApp.h").read_text()
++
++    # A provider with no commands still links and initializes its module list.
++    run(compiler, "Compile", "ModuleInfo.Mod/b")
++    run(*[arg.replace("CommandApp", "ModuleInfo") for arg in build])
++    run("./ModuleInfo")
++
++    # An unrelated module named ModuleInfo does not opt in.
++    write("ModuleInfo", "MODULE ModuleInfo; END ModuleInfo.\n")
++    run(compiler, "Compile", "ModuleInfo.Mod/b")
++    assert "ocg_modules" not in (work / "ModuleInfo.c").read_text()
++
++print("PASS: command tables, indirect ModuleInfo import, 64-bit native lookup, Cortex-M emission, refresh and stable output")

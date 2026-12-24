@@ -1,5 +1,5 @@
 MODULE ModuleInfo;
-  (*The build generates static module/command tables from ORPC headers.*)
+  (*ORPC /b emits the static tables and implements the external bindings.*)
   TYPE
     Module* = POINTER TO ModDesc;
     Command* = PROCEDURE;

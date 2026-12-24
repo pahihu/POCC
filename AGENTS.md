@@ -219,9 +219,11 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   `ORPC` when the compiler executable lives elsewhere. `host/build.sh`
   stages the selected sources under `build/host/<module>/sources/` before
   translating. ORPC searches beside the importing source first, so preserve
-  the staging step when shared modules need host overrides. The driver
-  generates the static command table when the application imports
-  `ModuleInfo`. See `host/README.md` and `orpc.host.red`.
+  the staging step when shared modules need host overrides. ORPC emits the
+  static tables in the main module's C when the application imports
+  `ModuleInfo` with the two table bindings. Keep command selection in the
+  compiler's declaration pass and use the generated makefile to refresh
+  the tables after dependency edits. See `host/README.md` and `orpc.host.red`.
 - Keep host-specific Oberon modules in `Lib/Host/` and native adapters in
   `host/`. ORPC uses pointer-width `INTEGER` for this target and binary64
   `REAL` on 64-bit hosts. Preserve binary32 REAL, little-endian 32-bit
@@ -250,9 +252,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Cortex-M0 and Thumbulator
 
-- Use Oberon07-tools `f328d83ee4a2` or later and Thumbulator `2197afe59d1e`
-  or later. The ORPC fixes and standalone ESP-AT UART are upstream in those
-  revisions. Refer to `cortexm/README.md` for the toolchain and archived patch
+- Use Oberon07-tools `f328d83ee4a2` with
+  `cortexm/toolchain/orpc-command-tables.patch`, and Thumbulator
+  `2197afe59d1e` or later for the standalone ESP-AT UART.
+  Refer to `cortexm/README.md` for the toolchain and archived patch
   bases. Build guest firmware with `arm-none-eabi-gcc` and Thumbulator with
   `cosmocc` or a native POSIX C compiler. Thumbulator `2197afe59d1e` built
   with `cc` on Linux and passed its ESP-AT UART regression.
