@@ -48,6 +48,17 @@ UTC base, without changing the WatchDog counter. Allocate `ARRAY DateTime.ISOSiz
 an explicit seconds offset relative to the selected base. See [DateTime.md](DateTime.md) for examples, the signed
 32-bit range, and tests.
 
+## Flat SD-card filesystem
+
+`FlatFiles.Mod` implements a single-directory filesystem over the supplied
+SDDrive interface. It supports 31-byte names, byte sizes, WatchDog timestamps,
+seekable File handles, basic typed I/O, opaque byte buffers, linked directory
+and two-level linked index pages, a reusable free-sector list, and 1..8 cached
+sectors. Files are limited to 2,147,483,647 bytes. See
+[FlatFiles.md](FlatFiles.md) for the API, format and integration instructions.
+The real SDDrive implementation is supplied by the application; `make test`
+uses a matching in-memory/synthetic driver in tests/.
+
 ## Channels
 
 ```oberon

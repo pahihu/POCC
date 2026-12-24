@@ -1,0 +1,195 @@
+# FlatFiles
+
+A small flat file system over the supplied SDDrive interface. It has one
+directory, case-sensitive names of 1..31 CHAR bytes, and seekable File handles.
+Each file stores a byte size and the last successful write's WatchDog.Seconds
+value. Creation also takes a timestamp; reading and closing do not change it.
+The maximum file size is 2,147,483,647 bytes (the signed 32-bit, approximately
+2 GiB limit). No directories, sparse files, rename, truncation, or journal.
+
+## Driver and building
+
+The supplied SDDrive.def is included unchanged. Its logical SectorSize is
+1024 bytes (two 512-byte blocks). FlatFiles calls only GetSector/PutSector.
+GetSector is assumed to fill the supplied sector buffer despite the absence
+of VAR in that declaration; the test driver matches these exact signatures.
+
+Supply the real SDDrive.Mod and compile it before FlatFiles.Mod. Use `make filesystem` once the real SDDrive.Mod and its dependencies are
+available. The default `make` target continues to build the benchmark. The
+filesystem target requires the real driver source and never substitutes the
+test driver.
+`make test` compiles a copied FlatFiles.Mod against tests/SDDrive.Mod instead.
+That in-memory/synthetic driver is for testing and must not replace the real
+SD-card driver in an application.
+
+The module uses NEW for cache buffers and handles. In this standalone runtime,
+import Storage to install the allocator, as COberon already does. There is one
+mounted volume; callers must serialize file-system operations, including any
+driver I/O. The module contains no scheduler dependency or internal locks.
+
+## Example
+
+```oberon
+IMPORT Storage, FlatFiles, Out;
+VAR f: FlatFiles.File;
+    value: INTEGER;
+    good: BOOLEAN;
+
+(*Mount an already formatted card, using four cached sectors.*)
+good := FlatFiles.Mount(4);
+IF good THEN
+  f := FlatFiles.Create("example");
+  IF f # NIL THEN
+    good := FlatFiles.WriteInt(f, 12345);
+    good := FlatFiles.Seek(f, 0);
+    good := FlatFiles.ReadInt(f, value);
+    IF good THEN Out.Int(value, 0) END;
+    FlatFiles.Close(f)
+  END;
+  good := FlatFiles.Unmount()
+END
+```
+
+`Format(totalSectors, cachedSectors)` initializes an empty mounted volume and
+overwrites any existing filesystem metadata. It takes the capacity explicitly
+because SDDrive supplies no capacity query. Use the actual card's logical
+sector count, at least 3. Cache size must be 1..8. Do not call Format on a card
+whose contents you want to retain. Formatting is explicit; a failed Mount
+never formats the card.
+
+## API
+
+| Operation | Result/behavior |
+|---|---|
+| Format(sectors, cached): BOOLEAN | Initialize and mount an empty volume. |
+| Mount(cached): BOOLEAN | Load an existing volume; reject incompatible headers. |
+| Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
+| Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
+| Create(name): File | Create and open an empty file; fail if name already exists. |
+| Open(name): File | Open an existing file at byte offset zero. |
+| Close(VAR f) | Sync, release the handle, and set f to NIL. |
+| Delete(name): BOOLEAN | Free file data and both index levels, then reuse its directory slot. |
+| Seek(f, position): BOOLEAN | Walk the index list and set position, within 0..size inclusive. |
+| Read(f, VAR bytes, count): INTEGER | Read up to count bytes into an ARRAY OF BYTE; return bytes read. |
+| Write(f, bytes, count): INTEGER | Write from an ARRAY OF BYTE; return bytes written. |
+
+All open handles are read/write. A file can have only one open handle, and
+cannot be deleted while open. Close invalidates the handle and all aliases;
+do not retain or use aliases after closing. Handle objects are pooled for
+reuse, bounded by the greatest simultaneous open-handle count so far.
+Directory entry count does not impose a corresponding RAM allocation.
+
+The exported handle fields `name`, `size`, `modified`, and `pos` report its
+metadata and current byte position. Seek does not extend the file. Writes at
+EOF append; writes inside the file overwrite and extend if necessary. There
+are no holes. Counts must be nonnegative and no greater than LEN(bytes).
+
+Short Read at EOF returns the available prefix and sets res to EndOfFile.
+Short Write when the disk fills or the size limit is reached returns the
+written prefix; size, position and timestamp reflect the bytes actually
+written. A zero-length operation succeeds without changing the timestamp.
+EOF ReadInt/ReadReal/ReadSet leave both the position and output value unchanged
+if fewer than four bytes remain. An invalid stored Boolean consumes its byte,
+reports Corrupt and leaves the output value unchanged.
+
+### Typed I/O
+
+Each Read procedure takes `(f, VAR value)` and returns BOOLEAN. Each Write
+procedure takes `(f, value)` and returns BOOLEAN. TRUE means the entire value
+was transferred. A failed typed write may have written a prefix, like Write.
+
+| Procedures | On-disk representation |
+|---|---|
+| ReadByte / WriteByte | 1 byte |
+| ReadChar / WriteChar | 1 CHAR byte |
+| ReadBoolean / WriteBoolean | 1 byte, 0 or 1 |
+| ReadInt / WriteInt | Signed 32-bit, little endian |
+| ReadReal / WriteReal | 32-bit IEEE-754 bits, little endian |
+| ReadSet / WriteSet | 32-bit SET bits, little endian |
+
+RECORDs and other ARRAYs go through Read/Write byte buffers. They are opaque
+bytes; this module does not inspect record fields or add type information.
+For a native-layout record, copy its initialized storage to/from an ARRAY OF
+BYTE with SYSTEM.COPY. On this RISC5 compiler COPY counts 32-bit words, so its
+count is SIZE(record) DIV 4, not the byte size. Native record padding and layout
+are application responsibilities. The test includes an initialized 8-byte
+record round trip. Explicit field-by-field typed I/O avoids native layout
+dependencies when a portable application format is needed.
+
+### Status
+
+`FlatFiles.res` reports the most recent operation's status. Inspect it before
+another call overwrites it. Pointer-returning calls return NIL on failure;
+BOOLEAN calls return FALSE. Codes: OK, NotMounted, NotFound, Exists, BadName,
+Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
+A NUL terminates a name. Other control characters, slash and backslash are
+rejected; a 31-byte array without a terminator is also accepted.
+
+## Sector layout (version 1)
+
+Every integer below is a 4-byte little-endian word. Sector address zero is a
+null link except for the superblock itself; directory sector 1 is reserved.
+The current driver has 1024-byte sectors. File data sectors have no header.
+
+| Sector | Offsets in bytes |
+|---|---|
+| Superblock, sector 0 | 0: OFS1 magic (3153464FH), 4: version 1, 8: sector size, 12: capacity, 16: free-list head, 20: next unused sector, 24: directory head (1). |
+| Directory page | 0: DIR1 magic (31524944H), 4: next directory page, 8 onward: 15 entries of 64 bytes. |
+| Directory entry | 0: name[32], 32: byte size, 36: modification seconds, 40: first root index page; remaining bytes reserved. Name[0]=0 marks a reusable slot. |
+| Root index page | 0: IDX1 magic (31584449H), 4: next root page, 8 onward: 254 leaf-page addresses. |
+| Leaf index page | 0: LAF1 magic (3146414CH), 4: next leaf page, 8 onward: 254 data-sector addresses. Leaf links continue across root boundaries. |
+| Free sector | 0: next free sector. The rest is unspecified until allocation clears it. |
+
+For data sector number n within a file, walk `n DIV (254*254)` root links,
+select leaf pointer `(n DIV 254) MOD 254`, then data pointer `n MOD 254`.
+Seek uses this walk; no full in-memory FAT or per-file sector map is kept.
+One root page covers 66,064,384 data bytes. The maximum file uses 33 root pages
+and 8,257 leaf pages. Root and leaf pointers are appended as the file grows;
+seeking within a file never allocates space.
+
+The directory is an unbounded linked chain subject only to card capacity.
+Empty directory pages are retained for reuse. Deleted file pages join a
+linked free-sector list. Allocation pops that list or advances nextUnused;
+there is no bitmap or full-card scan. Partially failed file growth may leave
+empty index pages owned by the file; Delete releases these too.
+
+## Cache, persistence and limits
+
+The cache uses a linear hit lookup and round-robin eviction, with dirty
+write-back. Configure 1..8 active sectors at Format/Mount. Sector buffers are
+allocated lazily and retained for reuse: initial one-sector operation needs
+one buffer; increasing the configuration can reserve more, up to eight.
+Reducing the active count does not free buffers already reserved. File handle
+metadata is separate from the sector cache. No sector-sized local buffers are
+used by FlatFiles itself.
+
+Writes and deletion are buffered. Sync, successful Close and Unmount flush
+all dirty sectors. Dirty eviction also writes its victim. There is no journal
+or guarantee for interrupted multi-sector updates. The supplied driver has no
+error result, so hardware read/write failures cannot be translated into a
+FlatFiles status; the implementation assumes the driver completes the I/O.
+Magic values and pointer bounds catch basic invalid metadata; this is not a
+filesystem repair tool.
+
+## Tests
+
+FlatFilesTest runs against tests/SDDrive.Mod. It covers:
+
+* Invalid names and cache parameters, 31-byte names, case sensitivity,
+  duplicate creation, exclusive opens, independent simultaneous handles and
+  deletion/unmount while open.
+* All basic typed values, endian representation, an opaque record, short EOF
+  reads, unchanged output on typed EOF, sector-boundary reads/writes,
+  overwrite, append, timestamps and reopening after unmount/remount.
+* Growth beyond two directory pages and reuse of a deleted entry.
+* Cache sizes 1 through 8, single-slot dirty evictions and cache-hit reuse.
+* Disk-full partial writes, failure during either index-level allocation, and
+  deletion/free-list reuse of data/index pages.
+* Generated valid large-card images: append into a new root page and leaf
+  chain across a 66 MB boundary, seeking through 33 root pages at the maximum
+  file size, and short/rejected growth at 2,147,483,647 bytes.
+
+The large images synthesize unchanged sectors and retain small overlays for
+modified sectors. They exercise the real FlatFiles mapping code without
+allocating a 2 GiB card image in the simulator's small RAM. No real SD card is
+formatted or accessed by these tests. Run with the package's `make test`.

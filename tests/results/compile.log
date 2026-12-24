@@ -1,6 +1,10 @@
- 15.11.26 19:33:01
+ 15.11.26 20:12:47
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SDDrive
+  pos 2790 warning: not writable
+  pos 3608 warning: not writable   538 24716 F40B7821
+  compiling FlatFiles  2795   116 0B282CD9
   compiling TestSupport    12     0 500CC47C
   compiling SchedulerTest   352    36 3E3B2D9D
   compiling SequenceTest   197    16 4F48390C
@@ -16,11 +20,11 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling HiChannelTest   459    64 41182C89
   compiling TimeSliceTest   282    44 3C3D2A80
   compiling DateTimeEpochTest   671    24 A1B78FB9
+  compiling FlatFilesTest  1826  8288 4D342A73
   compiling WakePreconditionTest    24     4 151810DE
   compiling AltTimeoutInvalidTest    15     8 0EF6046D
   compiling HiAltInvalidTest    27     8 BB8C8471
   compiling HiAltReadyInvalidTest    42     8 18C2EB6E
   compiling DateTimeBufferInvalidTest    10    20 7C64688D
   compiling DateTimeEpochInvalidTest    12     0 7D9C55FA
-  compiling DateTimeRangeInvalidTest
-  new symbol file    17    24 819B4704
+  compiling DateTimeRangeInvalidTest    17    24 819B4704

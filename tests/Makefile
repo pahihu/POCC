@@ -3,7 +3,7 @@ ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
 PASS_TESTS = SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
-             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest
+             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatFilesTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)
@@ -12,8 +12,9 @@ TESTS = $(PASS_TESTS) $(TRAP_TESTS)
 test:
 	# Keep test symbols, linked programs and logs in this directory.
 	cp ../*.smb ../*.rsc .
+	cp ../FlatFiles.Mod FlatFiles.Mod
 	mkdir -p results
-	$(ORP) Compile TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
+	$(ORP) Compile SDDrive.Mod/as FlatFiles.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
 	cat results/compile.log
 	! grep -E 'FAILED|error' results/compile.log
 	@set -e; for name in $(TESTS); do \
@@ -33,5 +34,6 @@ test:
 	done
 
 clean:
+	rm -f FlatFiles.Mod
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log
 	rm -f results/*.log

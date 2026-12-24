@@ -1,4 +1,4 @@
- 15.11.26 19:33:20
+ 15.11.26 20:13:12
 load HiAltInvalidTest.bin
 
 TRAP #7 at 00002D48 pos 1410:  assertion failed
