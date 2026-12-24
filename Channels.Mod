@@ -13,10 +13,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(data))
     ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
-      C.adr := AltReady;
-      IF (C.state = Oberon.sleep) OR (C.state = Oberon.waiting) THEN
-        Oberon.Wake(C)
-      END ;
+      Oberon.WakeWithAdr(C, AltReady);
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(data))
     ELSE
@@ -61,7 +58,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       IF timeout = 0 THEN
         Oberon.Suspend(AltWait)
       ELSE
-        me.adr := AltWait;
+        Oberon.Submit(AltWait);
         Oberon.After(Timers.Time() + timeout)
       END;
       timedOut := me.adr = AltWait

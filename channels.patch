@@ -10,21 +10,18 @@
  
  	TYPE
  		Channel* = Oberon.Task;
-@@ -7,6 +10,13 @@
+@@ -7,6 +10,10 @@
    PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
    BEGIN
      IF C = NIL THEN
 +      C := Oberon.CurTask;
 +      Oberon.Suspend(SYSTEM.ADR(data))
 +    ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
-+      C.adr := AltReady;
-+      IF (C.state = Oberon.sleep) OR (C.state = Oberon.waiting) THEN
-+        Oberon.Wake(C)
-+      END ;
++      Oberon.WakeWithAdr(C, AltReady);
        C := Oberon.CurTask;
        Oberon.Suspend(SYSTEM.ADR(data))
      ELSE
-@@ -30,6 +40,47 @@
+@@ -30,6 +37,47 @@
      RETURN data
    END ReceiveInt;
  
@@ -49,7 +46,7 @@
 +      IF timeout = 0 THEN
 +        Oberon.Suspend(AltWait)
 +      ELSE
-+        me.adr := AltWait;
++        Oberon.Submit(AltWait);
 +        Oberon.After(Timers.Time() + timeout)
 +      END;
 +      timedOut := me.adr = AltWait

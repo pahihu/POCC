@@ -113,6 +113,13 @@ MODULE COberon;
     (*$P+*)
   END Wake;
 
+  PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
+    (*Publish a notification even when expiry has already made T runnable.*)
+  BEGIN ASSERT((T.state = sleep) OR (T.state = waiting) OR (T.state = idle));
+    T.adr := adr;
+    IF (T.state = sleep) OR (T.state = waiting) THEN Wake(T) END
+  END WakeWithAdr;
+
   PROCEDURE SelectTask(): Task;
     VAR ct: Task;
   BEGIN

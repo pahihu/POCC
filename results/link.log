@@ -1,4 +1,4 @@
- 14.11.26 23:27:32
+ 14.11.26 23:45:46
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -12,10 +12,10 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   Timers             00001258       0   00001258     132
   WatchDog           00001348       8   00001350     276
   Coroutines         000014E8       8   0000150C     204
-  COberon            00001644      40   00001698    3124
-  RS232              000023F8     188   000024C8    1004
-  COut               00002948      40   000029B4    1328
-  Channels           00002F68       0   00002F68    1012
-  ComsTime           000033D0      16   00003430     740
+  COberon            00001644      40   00001698    3276
+  RS232              00002494     188   00002564    1004
+  COut               000029E4      40   00002A50    1328
+  Channels           00003004       0   00003004     940
+  ComsTime           00003424      16   00003484     740
   initializing modules
-  total code=11056 data=376 (14212 bytes)
+  total code=11136 data=376 (14296 bytes)

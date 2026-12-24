@@ -97,3 +97,20 @@ trap also pass. make test runs all of these with timer interrupts enabled.
 
 AltTimeoutTest's busy sender is diagnostic code used to arrange the expiry/
 arrival race; the runtime ALT itself does not busy-wait or poll.
+
+## Task field access and the two markers
+
+Channels only reads exported Task fields. The current receiver's AltWait
+marker is set through COberon.Submit(AltWait). A sender calls
+COberon.WakeWithAdr(receiver, AltReady), which updates Task.adr inside its
+owning module and conditionally wakes a sleeping/waiting task. It also permits
+an already-runnable receiver, updating its marker without enqueueing it twice.
+
+The receiver and sender are different Task records. After notifying the
+receiver, SendInt assigns C := COberon.CurTask and then calls Suspend(dataAdr).
+That Suspend writes the SENDER's adr. The RECEIVER's adr remains AltReady.
+AltReceive tests that receiver marker on resumption to distinguish sender
+arrival from unchanged AltWait after timer expiry. Other registered input
+slots also still point to the receiver and must recognize AltReady when more
+senders arrive before it resumes. The second marker implements this
+adr-based timeout decision; it is not a data address.

@@ -33,7 +33,7 @@
  
    PROCEDURE TimerCheck;
      CONST timer = -64;
-@@ -107,38 +101,62 @@
+@@ -107,38 +101,69 @@
      T.next := NIL
    END Unlink;
  
@@ -48,6 +48,13 @@
 +    BPtr := T
 +    (*$P+*)
 +  END Wake;
++
++  PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
++    (*Publish a notification even when expiry has already made T runnable.*)
++  BEGIN ASSERT((T.state = sleep) OR (T.state = waiting) OR (T.state = idle));
++    T.adr := adr;
++    IF (T.state = sleep) OR (T.state = waiting) THEN Wake(T) END
++  END WakeWithAdr;
 +
    PROCEDURE SelectTask(): Task;
      VAR ct: Task;
@@ -110,7 +117,7 @@
    END Loop;
  
    PROCEDURE Delay*(delay: INTEGER);
-@@ -198,9 +216,19 @@
+@@ -198,9 +223,19 @@
    END Stop;
  
    PROCEDURE Suspend*(adr: INTEGER);
@@ -133,7 +140,7 @@
    END Suspend;
  
    PROCEDURE Submit*(adr: INTEGER);
-@@ -214,7 +242,7 @@
+@@ -214,7 +249,7 @@
        (*Idle called in each Loop, so work scheduled 
          for each loop should be done here*)
        WatchDog.Reset;
@@ -165,21 +172,18 @@
  
  	TYPE
  		Channel* = Oberon.Task;
-@@ -7,6 +10,13 @@
+@@ -7,6 +10,10 @@
    PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
    BEGIN
      IF C = NIL THEN
 +      C := Oberon.CurTask;
 +      Oberon.Suspend(SYSTEM.ADR(data))
 +    ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
-+      C.adr := AltReady;
-+      IF (C.state = Oberon.sleep) OR (C.state = Oberon.waiting) THEN
-+        Oberon.Wake(C)
-+      END ;
++      Oberon.WakeWithAdr(C, AltReady);
        C := Oberon.CurTask;
        Oberon.Suspend(SYSTEM.ADR(data))
      ELSE
-@@ -30,6 +40,47 @@
+@@ -30,6 +37,47 @@
      RETURN data
    END ReceiveInt;
  
@@ -204,7 +208,7 @@
 +      IF timeout = 0 THEN
 +        Oberon.Suspend(AltWait)
 +      ELSE
-+        me.adr := AltWait;
++        Oberon.Submit(AltWait);
 +        Oberon.After(Timers.Time() + timeout)
 +      END;
 +      timedOut := me.adr = AltWait

@@ -51,6 +51,24 @@ Compilation uses /as, linking uses /i to initialize modules, and execution
 uses /i to enable timer interrupts. `make run` uses that exact simulator
 command. AltReceiveTest.bin is an additional standalone ALT example.
 
+
+## Task field access and the two markers
+
+Channels only reads exported Task fields. The current receiver's AltWait
+marker is set through COberon.Submit(AltWait). A sender calls
+COberon.WakeWithAdr(receiver, AltReady), which updates Task.adr inside its
+owning module and conditionally wakes a sleeping/waiting task. It also permits
+an already-runnable receiver, updating its marker without enqueueing it twice.
+
+The receiver and sender are different Task records. After notifying the
+receiver, SendInt assigns C := COberon.CurTask and then calls Suspend(dataAdr).
+That Suspend writes the SENDER's adr. The RECEIVER's adr remains AltReady.
+AltReceive tests that receiver marker on resumption to distinguish sender
+arrival from unchanged AltWait after timer expiry. Other registered input
+slots also still point to the receiver and must recognize AltReady when more
+senders arrive before it resumes. The second marker implements this
+adr-based timeout decision; it is not a data address.
+
 ## Validation
 
 All current tests pass: SchedulerTest, SequenceTest (4,000 checked values),
@@ -113,4 +131,4 @@ baseline used /ip for interrupts and profiling; profiling does not change
 simulated clock accounting. The current run used exactly /i.
 
 ComsTime.bin SHA-256:
-`b0c6d40314f617fc7f2801203b04c2b7686862053cecfdd25b02254a21c65f7a`
+`57ab112f5182cc62ad6da58c523c018ed286df1f02dedd87eaccf2cb7a1ba958`
