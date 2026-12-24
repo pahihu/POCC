@@ -1,77 +1,87 @@
 MODULE AltReceiveTest;
   IMPORT Main, MainDebug, Out, O := COberon, Channels;
-  VAR a, b, c, r, chosen: Channels.Channel;
-    candidates: ARRAY 5 OF Channels.Channel;
-    delayed: ARRAY 2 OF Channels.Channel;
-    senderA, senderB, receiver: O.Task;
-    progress, completed: INTEGER;
+  VAR inputs: ARRAY 3 OF Channels.Channel;
+    selected: Channels.Channel;
+    senderA, senderB, senderC, checker: O.Task;
+    progress: INTEGER;
+    observe, sawSuspended: BOOLEAN;
 
   PROCEDURE SendA;
   BEGIN
-    Channels.SendInt(a, 11); O.Stop;
-    Channels.SendInt(a, 44); O.Stop
+    O.Stop; Channels.SendInt(inputs[0], 11);
+    O.Stop; Channels.SendInt(inputs[0], 44); O.Stop
   END SendA;
 
   PROCEDURE SendB;
-  BEGIN Channels.SendInt(b, 22); O.Stop END SendB;
+  BEGIN O.Stop; Channels.SendInt(inputs[1], 22); O.Stop END SendB;
 
-  PROCEDURE ReceiveR;
-    VAR value: INTEGER;
+  PROCEDURE SendC;
   BEGIN
-    value := Channels.ReceiveInt(r); ASSERT(value = 55);
-    INC(completed); O.Stop
-  END ReceiveR;
+    Channels.SendInt(inputs[2], 33); O.Stop;
+    O.Delay(5); Channels.SendInt(inputs[2], 66); O.Stop
+  END SendC;
 
   PROCEDURE Probe;
-  BEGIN REPEAT INC(progress); O.Pause UNTIL FALSE END Probe;
-
-  PROCEDURE DelayedSend;
-  BEGIN O.Delay(5); Channels.SendInt(c, 33); O.Stop END DelayedSend;
+  BEGIN
+    REPEAT
+      INC(progress);
+      IF observe & (checker.state = O.sleep) & (checker.adr = -1) THEN
+        sawSuspended := TRUE
+      END;
+      O.Pause
+    UNTIL FALSE
+  END Probe;
 
   PROCEDURE Check;
     VAR value, before: INTEGER;
   BEGIN
-    (*Both senders are pending; array order gives b priority over a.
-      NIL entries are disabled, and b occurs twice through copied handles.*)
+    (*Immediate readiness in the final array entry, with empty slots before it.*)
     before := progress;
-    chosen := Channels.AltReceive(candidates); ASSERT(chosen = b);
-    value := Channels.ReceiveInt(chosen); ASSERT(value = 22);
-    ASSERT(progress = before); (*Neither ready ALT nor receive yielded.*)
-    chosen := Channels.AltReceive(candidates); ASSERT(chosen = a);
-    value := Channels.ReceiveInt(chosen); ASSERT(value = 11);
-    ASSERT(progress = before); (*b's shared channel state was cleared.*)
-
+    selected := Channels.AltReceive(inputs); ASSERT(selected = senderC);
+    ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
+    value := Channels.ReceiveInt(selected); ASSERT(value = 33);
+    ASSERT((selected = NIL) & (progress = before));
     O.Pause;
-    ASSERT((senderA.state = O.sleep) & (senderB.state = O.sleep));
-    O.Wake(senderA); O.Pause;
-    before := progress;
-    chosen := Channels.AltReceive(candidates); ASSERT(chosen = a);
-    value := Channels.ReceiveInt(chosen); ASSERT(value = 44);
-    ASSERT(progress = before); (*Original handle is reusable after ALT.*)
+    ASSERT((senderA.state = O.sleep) & (senderB.state = O.sleep) & (senderC.state = O.sleep));
 
-    (*r contains a blocked receiver, not available data. ALT must ignore it,
-      yield while c is empty, and select c when its delayed sender arrives.*)
-    ASSERT(receiver.state = O.sleep);
-    O.Install(O.NewTask(DelayedSend, 0, 0));
+    (*Both senders run before the ALT task resumes. The second must not Wake
+      the already-runnable receiver again. Array order chooses A before B.*)
+    O.Wake(senderA); O.Wake(senderB);
+    observe := TRUE;
+    selected := Channels.AltReceive(inputs);
+    observe := FALSE;
+    ASSERT(sawSuspended); ASSERT(selected = senderA);
+    ASSERT((senderA.state = O.sleep) & (senderB.state = O.sleep));
+    ASSERT((inputs[0] = NIL) & (inputs[1] = senderB) & (inputs[2] = NIL));
     before := progress;
-    chosen := Channels.AltReceive(delayed); ASSERT(chosen = c);
-    ASSERT(progress > before);
+    value := Channels.ReceiveInt(selected); ASSERT(value = 11);
+    ASSERT(progress = before);
+    selected := Channels.AltReceive(inputs); ASSERT(selected = senderB);
+    value := Channels.ReceiveInt(selected); ASSERT(value = 22);
+    ASSERT(progress = before);
+    ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
+    O.Pause;
+
+    (*Reuse the actual array entries, then wait for a timer-delayed sender.*)
+    O.Wake(senderA); O.Wake(senderC);
+    selected := Channels.AltReceive(inputs); ASSERT(selected = senderA);
     before := progress;
-    value := Channels.ReceiveInt(chosen); ASSERT(value = 33);
-    ASSERT(progress = before); (*Receive after a waiting ALT cannot block.*)
-    Channels.SendInt(r, 55); (*Existing receiver-first rendezvous still works.*)
-    O.Pause; ASSERT(completed = 1);
+    value := Channels.ReceiveInt(selected); ASSERT(value = 44);
+    ASSERT(progress = before);
+    selected := Channels.AltReceive(inputs); ASSERT(selected = senderC);
+    O.Pause; ASSERT(senderC.state = O.sleep); (*Detached sender stays reserved.*)
+    before := progress;
+    value := Channels.ReceiveInt(selected); ASSERT(value = 66);
+    ASSERT(progress = before);
+    ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
     Out.String("AltReceiveTest PASS"); Out.Ln; Main.Abort
   END Check;
 BEGIN
-  progress := 0; completed := 0;
-  Channels.Init(a); Channels.Init(b); Channels.Init(c); Channels.Init(r);
-  candidates[0] := NIL; candidates[1] := b; candidates[2] := a;
-  candidates[3] := b; candidates[4] := NIL;
-  delayed[0] := r; delayed[1] := c;
+  Channels.Init(inputs[0]); Channels.Init(inputs[1]); Channels.Init(inputs[2]);
+  progress := 0; observe := FALSE; sawSuspended := FALSE;
   senderA := O.NewTask(SendA, 0, 0); O.Install(senderA);
   senderB := O.NewTask(SendB, 0, 0); O.Install(senderB);
-  receiver := O.NewTask(ReceiveR, 0, 0); O.Install(receiver);
-  O.Install(O.NewTask(Probe, 0, 0)); O.Install(O.NewTask(Check, 0, 0));
-  O.Loop
+  senderC := O.NewTask(SendC, 0, 0); O.Install(senderC);
+  O.Install(O.NewTask(Probe, 0, 0));
+  checker := O.NewTask(Check, 0, 0); O.Install(checker); O.Loop
 END AltReceiveTest.

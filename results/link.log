@@ -1,4 +1,4 @@
- 14.11.26 22:06:49
+ 14.11.26 23:12:11
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -15,7 +15,7 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   COberon            00001644      40   00001698    3076
   RS232              000023C8     188   00002498    1004
   COut               00002918      40   00002984    1328
-  Channels           00002F38       0   00002F50     720
-  ComsTime           00003290      16   000032F0     740
+  Channels           00002F38       0   00002F38     832
+  ComsTime           000032E8      16   00003348     740
   initializing modules
-  total code=10716 data=376 (13892 bytes)
+  total code=10828 data=376 (13980 bytes)

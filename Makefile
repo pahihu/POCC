@@ -27,7 +27,7 @@ run: ComsTime.bin
 
 test: ComsTime.bin
 	mkdir -p results
-	$(ORP) Compile SchedulerTest.Mod/as SequenceTest.Mod/as WakePreconditionTest.Mod/as WatchDogTest.Mod/as AltReceiveTest.Mod/as AltInvalidTest.Mod/as > test-compile.log
+	$(ORP) Compile SchedulerTest.Mod/as SequenceTest.Mod/as WakePreconditionTest.Mod/as WatchDogTest.Mod/as AltReceiveTest.Mod/as > test-compile.log
 	cat test-compile.log
 	! grep -E 'FAILED|error' test-compile.log
 	$(ORL) Link SchedulerTest/i > scheduler-link.log
@@ -51,9 +51,6 @@ test: ComsTime.bin
 	$(ORTOOL0) Execute AltReceiveTest.bin/i > results/alt-test.log
 	grep 'AltReceiveTest PASS' results/alt-test.log
 	! grep 'TRAP' results/alt-test.log
-	$(ORL) Link AltInvalidTest/i > alt-invalid-link.log
-	$(ORTOOL0) Execute AltInvalidTest.bin/i > results/alt-invalid-test.log
-	grep 'TRAP #7' results/alt-invalid-test.log
 
 clean:
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log

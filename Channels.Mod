@@ -1,78 +1,79 @@
-MODULE Channels; (*Synchronous integer channels and receive alternation*)
-  IMPORT Oberon := COberon, SYSTEM;
+MODULE Channels; (*CSP Phu 10.11.26*)
+	IMPORT Oberon := COberon, SYSTEM;
 
-  TYPE
-    Channel* = POINTER TO ChannelDesc;
-    ChannelDesc = RECORD
-      task: Oberon.Task;
-      sending: BOOLEAN
-    END;
+  CONST
+    AltWait = -1;
+
+	TYPE
+		Channel* = Oberon.Task;
 
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
-    VAR peer: Oberon.Task;
   BEGIN
-    ASSERT(C # NIL); (*Initialize the shared handle before use.*)
-    (*$P-*)
-    peer := C.task;
-    IF peer = NIL THEN
-      C.task := Oberon.CurTask; C.sending := TRUE;
+    IF C = NIL THEN
+      C := Oberon.CurTask;
+      Oberon.Suspend(SYSTEM.ADR(data))
+    ELSIF C.adr = AltWait THEN
+      IF C.state = Oberon.sleep THEN Oberon.Wake(C) END ;
+      C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(data))
     ELSE
-      ASSERT(~C.sending); (*At most one pending endpoint per channel.*)
-      SYSTEM.PUT(peer.adr, data);
-      Oberon.Wake(peer);
-      C.task := NIL
+      SYSTEM.PUT(C.adr, data);
+      Oberon.Wake(C);
+      C := NIL
     END
-    (*$P+*)
   END SendInt;
 
   PROCEDURE ReceiveInt*(VAR C: Channel): INTEGER;
     VAR data: INTEGER;
-      peer: Oberon.Task;
   BEGIN
-    ASSERT(C # NIL);
-    (*$P-*)
-    peer := C.task;
-    IF peer = NIL THEN
-      C.task := Oberon.CurTask; C.sending := FALSE;
-      Oberon.Suspend(SYSTEM.ADR(data))
+    IF C = NIL THEN
+      C := Oberon.CurTask;
+      Oberon.Suspend(SYSTEM.ADR(data));
     ELSE
-      ASSERT(C.sending);
-      SYSTEM.GET(peer.adr, data);
-      Oberon.Wake(peer);
-      C.task := NIL
+      SYSTEM.GET(C.adr, data);
+      Oberon.Wake(C);
+      C := NIL
     END
-    (*$P+*)
     RETURN data
   END ReceiveInt;
 
-  PROCEDURE AltReceive*(channels: ARRAY OF Channel): Channel;
-    (*Priority ALT: scan in array order; NIL entries are disabled.
-      At least one initialized channel is required. This selects without
-      consuming. Call ReceiveInt on the result before yielding, with a
-      single receiver for each channel. No task can intervene in between.*)
-    VAR i: INTEGER;
-      selected, c: Channel;
-  BEGIN
-    i := 0;
-    WHILE (i < LEN(channels)) & (channels[i] = NIL) DO INC(i) END;
-    ASSERT(i < LEN(channels));
-    selected := NIL;
-    REPEAT
-      i := 0;
-      WHILE (i < LEN(channels)) & (selected = NIL) DO
-        c := channels[i];
-        IF (c # NIL) & (c.task # NIL) & c.sending THEN selected := c END;
-        INC(i)
-      END;
-      IF selected = NIL THEN Oberon.Pause END
-    UNTIL selected # NIL
-    RETURN selected
+  PROCEDURE AltReceive*(VAR c: ARRAY OF Channel): Channel;
+    VAR me: Oberon.Task;
+      rdy: Channel;
+      i, n: INTEGER;
+  BEGIN me := Oberon.CurTask; rdy := NIL;
+    i := 0; n := LEN(c);
+    (*enable channels*)
+    WHILE (rdy = NIL) & (i < n) DO
+      IF c[i] = NIL THEN
+        c[i] := me
+      ELSE
+        rdy := c[i] (*ready*)
+      END ;
+      INC(i)
+    END ;
+    IF rdy = NIL THEN
+      Oberon.Suspend(AltWait)
+    ELSE
+      n := i;
+      rdy := NIL
+    END ;
+    (*select 1st ready channel*)
+    FOR i := 0 TO n - 1 DO
+      IF c[i] = me THEN
+        c[i] := NIL
+      ELSIF rdy = NIL THEN
+        rdy := c[i];
+        c[i] := NIL
+      END
+    END
+    RETURN rdy
   END AltReceive;
 
   PROCEDURE Init*(VAR C: Channel);
-    (*Allocate once, then copy the handle into any ALT channel arrays.*)
-  BEGIN NEW(C); C.task := NIL; C.sending := FALSE
+    (**initializes the channel*)
+  BEGIN C := NIL
   END Init;
 
 END Channels.
+(* vim:set ts=2 sw=2 et: *)
