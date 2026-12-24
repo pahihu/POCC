@@ -1,7 +1,8 @@
 # ORTool0 maximum-memory mode
 
-Apply `ORTool0-max-memory.patch` at the root of Oberon07-tools
-(tested at `00ffda58db63fd5fd70a0c4acca2a21902e6f462`) and rebuild ORTool0.
+Oberon07-tools commit `8a24cf1` includes `/m`. For older checkouts, apply
+`ORTool0-max-memory.patch` at the root of Oberon07-tools and rebuild ORTool0.
+The patch was tested at `00ffda58db63fd5fd70a0c4acca2a21902e6f462`.
 
 ```sh
 git apply /path/to/simulator/ORTool0-max-memory.patch

@@ -6,6 +6,22 @@ listens on TCP port 80 and uses the ESP8266's existing Wi-Fi association unless
 static files. The daemon handles one request per connection and uses fixed
 buffers and a caller-owned coroutine stack.
 
+## Enable optional handlers
+
+`HTTP.Mod` provides GET and HEAD routing, replies and the upgrade hook.
+It imports COberon, TCPNet, Timers and Modules. The application imports and
+registers either of the following modules before starting HTTP.
+
+| Feature | Registration | Without registration |
+| --- | --- | --- |
+| FlatDrive static files | `HTTPServeFiles.Register(NIL)` or pass a filename filter | Unmatched GET and HEAD return 404 |
+| POST with temporary FlatDir bodies | `HTTPPost.Register(HTTPPost.DefaultBodyLimit)` | POST returns 501 for a valid request head |
+
+Mount FlatDrive before using either handler. With both imports omitted, HTTP
+links without FlatDir, FlatDrive, SDDrive or SDCard. Other application modules
+can independently require those dependencies. Both handlers reuse the core's
+512-byte buffer.
+
 ## Request routing
 
 1. `HTTP.Register(prefix, handler)` registers a parameterless callback. The
@@ -16,11 +32,12 @@ buffers and a caller-owned coroutine stack.
    a parameterless exported command, using case-sensitive names. Every linked
    command of this form is callable over the listener, including commands in
    infrastructure modules.
-3. For GET and HEAD, a single path component maps to a flat filename when no handler matches. For example,
+3. With `HTTPServeFiles` registered, an unmatched GET or HEAD with a single
+   path component maps to a flat filename. For example,
    `/index.html` opens `pub.index.html` by exact name. The prefix and filename
    together must fit the FlatDir limit of 19 characters. The daemon returns
    404 for unknown files and does not fall back to an unprefixed file.
-   `HTTP.SetFilePrefix` takes a `FilePrefix.Name`; an empty prefix selects
+   `HTTPServeFiles.SetFilePrefix` takes a `FilePrefix.Name`; an empty prefix selects
    unprefixed filenames explicitly.
 
 Callbacks and commands can read `HTTP.request.path`,
@@ -40,7 +57,7 @@ same handler runs and only the headers are sent.
 
 POST uses the same prefix and linked-command handlers. A POST with no matching
 handler returns 404. Set the maximum body size in bytes with
-`HTTP.SetBodyLimit(limit)`. The default is 12,288 bytes. Zero permits empty
+`HTTPPost.SetBodyLimit(limit)`. The default is 12,288 bytes. Zero permits empty
 bodies only. Negative settings are ignored.
 
 A POST must have one decimal `Content-Length` header. Missing length returns
@@ -53,18 +70,17 @@ upload.
 
 The daemon streams the body into a temporary FlatDir file, including for an
 empty POST. During the handler, `HTTP.request.post` is true,
-`HTTP.request.contentLength` is the byte count, and `HTTP.request.bodyFile`
+`HTTPPost.contentLength` is the byte count, and `HTTPPost.bodyFile`
 is the exact filename. Open it with
-`FlatDir.OpenExact(f, HTTP.request.bodyFile)` and close it before returning.
-When importing both modules, put `FlatDir` before `HTTP` in the import list.
+`FlatDir.OpenExact(f, HTTPPost.bodyFile)` and close it before returning.
 Copy the data during the handler if it must outlive the request. The daemon
 deletes the temporary file after the handler returns and also cleans up
 incomplete uploads.
 
 ## Protocol and limits
 
-- Origin-form GET, HEAD and POST requests with HTTP/1.0 or HTTP/1.1 start lines
-  and CRLF line endings. The server sends an HTTP/1.0 response and closes TCP.
+- Origin-form GET, HEAD and opt-in POST requests with HTTP/1.0 or HTTP/1.1
+  start lines and CRLF line endings. The server sends an HTTP/1.0 response and closes TCP.
 - Request targets have a 2,048-byte limit, including the query delimiter.
   The query itself has a 1,024-byte limit. Both limits apply before decoding.
   Overlong targets get 414.
@@ -83,8 +99,30 @@ connection; its caller closes the connection.
 outbound TCP emulator with disposable SPI/SD media. `make test-tcpnet` covers
 inbound AT listening, including data arriving before the buffered accept.
 
-The standalone device registers [DBF forms](DBFWeb.md) under `/dbf/`.
+The standalone device registers both optional handlers and serves
+[DBF forms](DBFWeb.md) under `/dbf/`. Its static-file filter is
+`DBFWeb.StaticFile`.
 Handlers can use `HTTP.BeginHTML(status)` and `HTTP.WriteHTML(text)` to stream
 US-ASCII HTML. They must escape untrusted text for its HTML context.
-`HTTP.Redirect(path)` sends a 303 to a local path, and
-`HTTP.SetFileFilter(filter)` installs an optional static-file predicate.
+`HTTP.Redirect(path)` sends a 303 to a local path.
+
+## Linked image sizes
+
+Measured with ORP and ORL from Oberon07-tools commit `8a24cf1`, using `/as`
+and `Link /i`. Sizes are bytes in the linked `.bin` files. The middle two
+WebSocket variants were built with only the indicated registration and a
+FlatDrive mount added to `WebSocketDevice.Mod`.
+
+| Image | HTTP file and POST handlers | Bytes | Change from v67 |
+| --- | --- | ---: | ---: |
+| WebSocketDevice | Neither | 64,300 | −23,660 |
+| WebSocketDevice | Files only | 85,972 | −1,988 |
+| WebSocketDevice | POST only | 86,800 | −1,160 |
+| WebSocketDevice | Both | 88,800 | +840 |
+| HTTPDevice with DBF forms | Both | 114,224 | +820 |
+
+The v67 sizes were 87,960 bytes for WebSocketDevice and 113,404 bytes for
+HTTPDevice. HTTPDevice remains within the 114,688-byte build limit. The ORTool0
+HTTP, DBF and WebSocket integration tests passed with 34, 18 and 15 exchanges,
+respectively. The WebSocket test runs without an SD image and covers an
+unmatched file request and POST with both handlers omitted.

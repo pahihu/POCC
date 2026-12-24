@@ -1,6 +1,6 @@
 MODULE HTTPInterop;
   IMPORT Main, MainDebug, O := COberon, Out, UART, TCPNet,
-         FlatDrive, FlatDir, HTTP, SYSTEM, WatchDog, SDDrive;
+         FlatDrive, FlatDir, HTTP, HTTPServeFiles, HTTPPost, SYSTEM, WatchDog, SDDrive;
 
   CONST Sessions = 34;
   VAR task: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
@@ -42,10 +42,10 @@ MODULE HTTPInterop;
   PROCEDURE Upload*;
     VAR f: FlatDir.File; count, i, off, left: INTEGER;
   BEGIN
-    ASSERT(HTTP.request.post & (HTTP.request.bodyFile # ""));
-    posted := HTTP.request.bodyFile; FlatDir.OpenExact(f, posted);
+    ASSERT(HTTP.request.post & (HTTPPost.bodyFile # ""));
+    posted := HTTPPost.bodyFile; FlatDir.OpenExact(f, posted);
     ASSERT(FlatDrive.res = FlatDrive.OK);
-    ASSERT(f.size = HTTP.request.contentLength);
+    ASSERT(f.size = HTTPPost.contentLength);
     off := 0;
     WHILE off < f.size DO
       left := f.size - off;
@@ -70,15 +70,17 @@ MODULE HTTPInterop;
     data[0] := 128; MakeFile("pub.bad.txt", 1);
     MakeFile("pub.empty.txt", 0);
     MakeFile("httpbody.00000000", 1);
-    ASSERT(HTTP.bodyLimit = 12 * 1024);
-    HTTP.SetBodyLimit(-1); ASSERT(HTTP.bodyLimit = 12 * 1024);
+    HTTPServeFiles.Register(NIL);
+    HTTPPost.Register(HTTPPost.DefaultBodyLimit);
+    ASSERT(HTTPPost.bodyLimit = 12 * 1024);
+    HTTPPost.SetBodyLimit(-1); ASSERT(HTTPPost.bodyLimit = 12 * 1024);
     ASSERT(HTTP.Register("/upload", Upload));
     ASSERT(HTTP.Register("/api", First));
     ASSERT(HTTP.Register("/api/test", Second));
     ASSERT(~HTTP.Register("invalid", Second));
     ASSERT(TCPNet.Init(5000) = TCPNet.OK);
     FOR i := 1 TO Sessions DO
-      IF i = Sessions - 2 THEN HTTP.SetBodyLimit(3) END;
+      IF i = Sessions - 2 THEN HTTPPost.SetBodyLimit(3) END;
       IF i = Sessions THEN
         FlatDir.OpenExact(f, "httpbody.00000000"); ASSERT(f.open & (f.size = 1)); FlatDir.Close(f);
         FlatDir.OpenExact(f, "httpbody.00000004"); ASSERT(FlatDrive.res = FlatDrive.NotFound);

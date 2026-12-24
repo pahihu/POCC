@@ -1,5 +1,5 @@
 MODULE DBFWebInterop;
-  IMPORT Main, UART, O := COberon, FlatDrive, TCPNet, HTTP, DBFWeb, SYSTEM;
+  IMPORT Main, UART, O := COberon, FlatDrive, TCPNet, HTTP, HTTPServeFiles, HTTPPost, DBFWeb, SYSTEM;
 
   CONST Sessions = 18;
   VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE; port: INTEGER;
@@ -9,6 +9,8 @@ MODULE DBFWebInterop;
   BEGIN
     FlatDrive.Mount; ASSERT(FlatDrive.mounted);
     ASSERT(DBFWeb.Register());
+    HTTPServeFiles.Register(DBFWeb.StaticFile);
+    HTTPPost.Register(HTTPPost.DefaultBodyLimit);
     ASSERT(TCPNet.Init(5000) = TCPNet.OK);
     FOR i := 1 TO Sessions DO
       ASSERT(TCPNet.Open("localhost", port, 10000, c) = TCPNet.OK);

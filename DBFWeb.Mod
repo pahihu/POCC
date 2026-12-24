@@ -1,5 +1,5 @@
 MODULE DBFWeb;
-  IMPORT O := COberon, D := FlatDrive, Dir := FlatDir, DBF, DBFText, HTTP;
+  IMPORT O := COberon, D := FlatDrive, Dir := FlatDir, DBF, DBFText, HTTP, HTTPPost;
 
   CONST Root = "/dbf/"; Catalog = "pub.tables.dbf"; ValueLimit = 512;
   VAR table: DBF.Table;
@@ -24,7 +24,7 @@ MODULE DBFWeb;
     RETURN n
   END Length;
 
-  PROCEDURE StaticFile(name: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE StaticFile*(name: ARRAY OF CHAR): BOOLEAN;
     VAR n: INTEGER; a, b, c: CHAR; allowed: BOOLEAN;
   BEGIN
     n := Length(name); allowed := TRUE;
@@ -376,11 +376,11 @@ MODULE DBFWeb;
       END;
       IF status = 200 THEN
         IF op = "delete" THEN
-          IF HTTP.request.contentLength # 0 THEN status := 400
+          IF HTTPPost.contentLength # 0 THEN status := 400
           ELSE DBF.SetDeleted(table, TRUE)
           END
         ELSE
-          Dir.OpenExact(form, HTTP.request.bodyFile);
+          Dir.OpenExact(form, HTTPPost.bodyFile);
           IF ~form.open THEN status := 503
           ELSE
             hasMemo := FALSE; status := ReadForm(FALSE);
@@ -426,11 +426,7 @@ MODULE DBFWeb;
   END Handle;
 
   PROCEDURE Register*(): BOOLEAN;
-    VAR ok: BOOLEAN;
-  BEGIN
-    ok := HTTP.Register(Root, Handle);
-    IF ok THEN HTTP.SetFileFilter(StaticFile) END
-    RETURN ok
+  BEGIN RETURN HTTP.Register(Root, Handle)
   END Register;
 
 BEGIN

@@ -1,5 +1,5 @@
 MODULE WebSocketDevice;
-  IMPORT Main, MainDebug, O := COberon, FlatDrive, TCPNet, HTTP, WebSocket;
+  IMPORT Main, MainDebug, O := COberon, TCPNet, HTTP, WebSocket;
 
   CONST Port = 80; SSID = ""; WiFiPassword = "";
   VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
@@ -12,7 +12,6 @@ MODULE WebSocketDevice;
   PROCEDURE Run;
     VAR status: INTEGER;
   BEGIN
-    FlatDrive.Mount;
     WebSocket.Register(Echo);
     status := TCPNet.Init(5000);
     IF (status = TCPNet.OK) & (SSID # "") THEN

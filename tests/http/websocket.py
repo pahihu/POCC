@@ -107,10 +107,15 @@ def exchange(i, peer, stream):
             (request(version=b"12"), b"426"),
             (request(key=b"not-a-base64-key"), b"400"),
             (request(path=b"/missing"), b"404"),
+            (b"GET /index.html HTTP/1.0\r\n\r\n", b"404"),
+            (b"POST /health HTTP/1.0\r\nContent-Length: 0\r\n\r\n", b"501"),
+            (b"HEAD /health HTTP/1.0\r\n\r\n", b"200"),
         ][i - 9]
         peer.sendall(wire)
         status, fields = headers(stream)
         assert status.split()[1] == code, status
+        if wire.startswith(b"HEAD"):
+            assert fields[b"content-length"] == b"5"
         if code == b"426":
             assert fields[b"sec-websocket-version"] == b"13"
     assert stream.read() == b""
@@ -120,18 +125,16 @@ def run(simulator):
     with tempfile.TemporaryDirectory() as temp, socket.socket() as listener:
         work = Path(temp)
         shutil.copyfile("WebSocketInterop.bin", work / "WebSocketInterop.bin")
-        with (work / "risk.img").open("wb") as media:
-            media.truncate(384 * 1024 * 1024)
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         listener.settimeout(10)
         port = str(listener.getsockname()[1])
         with subprocess.Popen(
-            [simulator, "Execute", "WebSocketInterop.bin/aisw", port],
+            [simulator, "Execute", "WebSocketInterop.bin/aimw", port],
             cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         ) as sim:
             try:
-                for i in range(12):
+                for i in range(15):
                     peer, _ = listener.accept()
                     with peer, peer.makefile("rb") as stream:
                         peer.settimeout(10)
@@ -143,7 +146,7 @@ def run(simulator):
                 output, _ = sim.communicate()
                 print(output.decode(errors="replace"), file=sys.stderr)
                 raise
-    print("WebSocketInterop PASS (12 connections)")
+    print("WebSocketInterop PASS (15 connections)")
 
 
 if __name__ == "__main__":

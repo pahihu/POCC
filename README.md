@@ -335,12 +335,14 @@ legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tes
 `make http-server` builds `HTTPDevice.bin`. The HTTP/1.0 endpoint supports
 registered path prefixes, linked Oberon commands, and US-ASCII static files
 with the `pub` prefix. POST bodies are streamed to temporary FlatDir files with
-a configurable 12 KiB default limit. See [HTTP.md](HTTP.md) for routing and tests.
+a configurable 12 KiB default limit. Applications can enable files and POST
+independently. See [HTTP.md](HTTP.md) for registration, sizes and tests.
 
 The [DBF web handler](DBFWeb.md) browses and edits catalog-listed tables at
 `/dbf/`, using the exact FlatDir catalog filename `pub.tables.dbf`.
 
-The [WebSocket build](WebSocket.md) adds a version 13 echo endpoint at `/ws`.
+The [WebSocket build](WebSocket.md) provides a version 13 echo endpoint at
+`/ws` and omits the static-file and POST handlers.
 Build it with `make websocket-server` and test it with
 `make test-websocket-server`. The guide includes a TLS proxy configuration.
 

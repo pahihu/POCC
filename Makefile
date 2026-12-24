@@ -6,7 +6,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod Shell.Mod MainDebug.Mod DateTime.Mod \
           Channels.Mod ComsTime.Mod
 
-.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
+.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 all: ComsTime.bin
 
 shell: ShellConsole.bin
@@ -86,8 +86,14 @@ test-ssh-server: ssh-server
 
 http-server: HTTPDevice.bin
 
-HTTPDevice.bin: filesystem network HTTP.Mod DBFText.Mod DBFWeb.Mod HTTPDevice.Mod
-	$(ORP) Compile HTTP.Mod/as DBFText.Mod/as DBFWeb.Mod/as HTTPDevice.Mod/as > http-compile.log
+http-core: network HTTP.Mod
+	$(ORP) Compile HTTP.Mod/as > http-core-compile.log
+	cat http-core-compile.log
+	! grep -E 'FAILED|error|not found' http-core-compile.log
+	test -s HTTP.rsc
+
+HTTPDevice.bin: filesystem http-core HTTPServeFiles.Mod HTTPPost.Mod DBFText.Mod DBFWeb.Mod HTTPDevice.Mod
+	$(ORP) Compile HTTPServeFiles.Mod/as HTTPPost.Mod/as DBFText.Mod/as DBFWeb.Mod/as HTTPDevice.Mod/as > http-compile.log
 	cat http-compile.log
 	! grep -E 'FAILED|error|not found' http-compile.log
 	rm -f $@
@@ -103,8 +109,8 @@ test-http-server: http-server
 
 websocket-server: WebSocketDevice.bin
 
-WebSocketDevice.bin: filesystem network HTTP.Mod WebSocket.Mod WebSocketDevice.Mod
-	$(ORP) Compile HTTP.Mod/as WebSocket.Mod/as WebSocketDevice.Mod/as > websocket-compile.log
+WebSocketDevice.bin: http-core WebSocket.Mod WebSocketDevice.Mod
+	$(ORP) Compile WebSocket.Mod/as WebSocketDevice.Mod/as > websocket-compile.log
 	cat websocket-compile.log
 	! grep -E 'FAILED|error|not found' websocket-compile.log
 	rm -f $@

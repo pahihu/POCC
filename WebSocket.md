@@ -1,8 +1,9 @@
 # WebSocket on RISC5
 
 `make websocket-server` builds `WebSocketDevice.bin`. It serves ordinary
-HTTP and an echo endpoint at `ws://<device>/ws` on port 80. The standalone
-WebSocket and DBF web images are separate builds to fit the 112 KiB RAM budget.
+HTTP routes and an echo endpoint at `ws://<device>/ws` on port 80. The example
+omits static-file and POST registration and runs without FlatDrive. See
+[HTTP.md](HTTP.md) to enable either feature.
 
 Call `WebSocket.Register(handler)` before starting `HTTP.Run` in your own
 firmware. The handler is called synchronously with an opcode, byte count and
@@ -17,7 +18,7 @@ close reasons. It negotiates no extensions or subprotocols. The idle timeout
 is 60 seconds, and each started frame has five seconds to complete.
 
 `make test-websocket-server` exercises the handshake and frames in ORTool0
-against disposable media. The test uses the simulator's outbound TCP emulator
+without an SD image. The test uses the simulator's outbound TCP emulator
 to drive the same HTTP upgrade and WebSocket handlers as the device build.
 
 ## TLS

@@ -2,7 +2,8 @@
 
 Build with `make http-server` and open `http://<device>/dbf/`. The standalone
 `HTTPDevice.bin` registers `DBFWeb` automatically. Applications with their own
-HTTP task can call `DBFWeb.Register()` before starting the listener.
+HTTP task can call `DBFWeb.Register()` and
+`HTTPPost.Register(HTTPPost.DefaultBodyLimit)` before starting the listener.
 
 ## Publish a table
 
@@ -19,8 +20,9 @@ two sample tables on disposable media. `DBF.Create` normally uses an uppercase
 `.DBF` extension. When provisioning the catalog independently, copy that
 file to the exact lowercase filename `pub.tables.dbf`.
 
-Registration also blocks static downloads ending in `.DBF`, `.DBT` and
-`.IDX`, in any case. All clients that can reach the listener can edit catalog
+If the application also serves static files, register
+`HTTPServeFiles.Register(DBFWeb.StaticFile)` to block downloads ending in
+`.DBF`, `.DBT` and `.IDX`, in any case. All clients that can reach the listener can edit catalog
 tables that are writable.
 
 ## Browse and edit
@@ -40,7 +42,7 @@ whole encoded form. Tables with a companion DBFIndex `.IDX` are browsable
 and reject edits because the handler has no index key procedure.
 
 The standalone image requires the 112 KiB memory layout. Set the boot stack
-to the top of that region. In ORTool0, use the package's `/m` option for the
+to the top of that region. In ORTool0, use the `/m` option for the
 DBF web image. The standalone build uses Main's LED trap reporting to save
 space.
 
