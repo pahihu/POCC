@@ -1,0 +1,11 @@
+ 17.11.26 17:06:38
+load SDCardAutoInitTest.bin
+SDCardAutoInitTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=378717
+  #instr=221562
+  #memrd=53521
+  #memwr=23260
+  #stack=112

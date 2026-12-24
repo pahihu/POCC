@@ -1,17 +1,7 @@
 MODULE SDDrive;
-
-CONST
-  BlockSize = 512;
-  SectorSize* = 2 * BlockSize;
-
-TYPE
-  Block = ARRAY BlockSize OF BYTE;
-  Sector* = ARRAY SectorSize OF BYTE;
-
-PROCEDURE ReadBlock(blockNumber: INTEGER; VAR block: Block);
-PROCEDURE WriteBlock(blockNumber: INTEGER; block: Block);
-
-PROCEDURE PutSector*(sectorNumber: INTEGER; sector: Sector);
-PROCEDURE GetSector*(sectorNumber: INTEGER; sector: Sector);
-
+  CONST SectorSize* = 1024;
+  TYPE Sector* = ARRAY SectorSize OF BYTE;
+  PROCEDURE Init*;
+  PROCEDURE GetSector*(sectorNumber: INTEGER; VAR sector: Sector);
+  PROCEDURE PutSector*(sectorNumber: INTEGER; VAR sector: Sector);
 END SDDrive.

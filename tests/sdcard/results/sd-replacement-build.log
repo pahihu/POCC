@@ -1,0 +1,34 @@
+make: Entering directory '/workspace/scratch/575431625c40/work'
+/workspace/scratch/14ff91e6336f/tools-src/Oberon07/ORP Compile SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
+cat filesystem-compile.log
+ 17.11.26 17:07:48
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SDCard   593     4 82065C89
+  compiling SDDrive    31     0 DA433832
+  compiling FlatDrive  1003  4240 CDEB9CBD
+  compiling FlatDir  1780   132 9D6C5EF7
+  compiling FlatFiles   312    24 F3F840A4
+  compiling DBFTypes
+  pos 896 warning: exported variable base type is anonymous
+  pos 961 warning: exported variable base type is anonymous
+  pos 1170 warning: exported variable base type is anonymous
+  pos 1225 warning: exported variable base type is anonymous
+  pos 1267 warning: exported variable base type is anonymous
+  pos 1304 warning: exported variable base type is anonymous     5    40 5BC2EF97
+  compiling DBF
+  pos 4335 warning: not a scalar
+  pos 8495 warning: cannot assign entire extensible record  3845    44 CDBBFEAD
+! grep -E 'FAILED|error|not found' filesystem-compile.log
+test -s FlatFiles.rsc
+test -s DBF.rsc
+/workspace/scratch/14ff91e6336f/tools-src/Oberon07/ORP Compile DBFIndex.Mod/as > dbf-index-compile.log
+cat dbf-index-compile.log
+ 17.11.26 17:07:48
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling DBFIndex
+  pos 3402 warning: not a scalar  1997    24 91635846
+! grep -E 'FAILED|error|not found' dbf-index-compile.log
+test -s DBFIndex.rsc
+make: Leaving directory '/workspace/scratch/575431625c40/work'

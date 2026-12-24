@@ -16,7 +16,7 @@ IMAGE_SIZE = 384 * 1024 * 1024
 TEST_TIMEOUT = int(os.environ.get('SD_TEST_TIMEOUT', '600'))
 TESTS = ('SDCardIOTest', 'FlatFilesSDTest', 'FlatFilesRecordSDTest',
          'FlatDirSDTest', 'SDPersistWriteTest', 'SDPersistReadTest', 'SDRootBoundaryTest',
-         'DBFIndexSDWriteTest', 'DBFIndexSDReadTest')
+         'DBFIndexSDWriteTest', 'DBFIndexSDReadTest', 'SDCardAutoInitTest')
 
 
 def tool(name):
@@ -209,7 +209,8 @@ def main():
     run('DBFIndexSDWriteTest')
     run('DBFIndexSDReadTest')
     check_index()
-    print('SD card integration: 9 simulator tests + 4 host checks PASS', flush=True)
+    run('SDCardAutoInitTest')
+    print('SD card integration: 10 simulator tests + 4 host checks PASS', flush=True)
 
 
 if __name__ == '__main__':

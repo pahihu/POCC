@@ -62,7 +62,7 @@ MODULE SDDrive;
     END
   END Generate;
 
-  PROCEDURE GetSector*(sectorNumber: INTEGER; sector: Sector);
+  PROCEDURE GetSector*(sectorNumber: INTEGER; VAR sector: Sector);
     VAR i, found, adr: INTEGER;
       s: Sector;
   BEGIN ASSERT((sectorNumber >= 0) & (sectorNumber < capacity)); INC(reads);
@@ -79,7 +79,7 @@ MODULE SDDrive;
     END
   END GetSector;
 
-  PROCEDURE PutSector*(sectorNumber: INTEGER; sector: Sector);
+  PROCEDURE PutSector*(sectorNumber: INTEGER; VAR sector: Sector);
     VAR i, found, empty: INTEGER;
   BEGIN ASSERT((sectorNumber >= 0) & (sectorNumber < capacity));
     INC(writes); found := -1; empty := -1;

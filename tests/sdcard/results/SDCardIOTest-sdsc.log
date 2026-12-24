@@ -1,0 +1,11 @@
+ 17.11.26 17:07:47
+load SDCardIOTest.bin
+SDCardIOTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=1007236
+  #instr=644365
+  #memrd=142118
+  #memwr=78956
+  #stack=112

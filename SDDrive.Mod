@@ -7,9 +7,9 @@ MODULE SDDrive;
   PROCEDURE Init*;
   BEGIN SDCard.Init() END Init;
 
-  PROCEDURE GetSector*(sectorNumber: INTEGER; sector: Sector);
+  PROCEDURE GetSector*(sectorNumber: INTEGER; VAR sector: Sector);
   BEGIN SDCard.GetSector(sectorNumber, sector) END GetSector;
 
-  PROCEDURE PutSector*(sectorNumber: INTEGER; sector: Sector);
+  PROCEDURE PutSector*(sectorNumber: INTEGER; VAR sector: Sector);
   BEGIN SDCard.PutSector(sectorNumber, sector) END PutSector;
 END SDDrive.

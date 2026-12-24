@@ -1,0 +1,5 @@
+make: Entering directory '/workspace/scratch/575431625c40/sd-simulator'
+o2c --ldflags -Wl,--export-dynamic -M -O ORTool0 | o2ef
+/usr/bin/ld: obj/Files.o: in function `NewFile':
+Files.c:(.text+0x58): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+make: Leaving directory '/workspace/scratch/575431625c40/sd-simulator'

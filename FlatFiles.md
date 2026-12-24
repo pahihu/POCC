@@ -23,22 +23,18 @@ remains in FlatFiles. See the migration table below.
 
 ## Driver and building
 
-The supplied SDDrive.def is included unchanged. Its logical SectorSize is
-1024 bytes (two 512-byte blocks). Only FlatDrive calls GetSector/PutSector.
-GetSector is assumed to fill the supplied sector buffer despite the absence
-of VAR in that declaration; the test driver matches these exact signatures.
-
-The package includes `SPI.Mod` and `SDCard.Mod` (with ROR byte packing),
-plus a small `SDDrive.Mod` adapter. The adapter preserves the filesystem's
-existing sector API and forwards directly to `SDCard.GetSector/PutSector`.
-Call `SDDrive.Init` (or `SDCard.Init()`) before formatting or mounting.
-Compile in order: SPI, SDCard, SDDrive, FlatDrive, FlatDir, FlatFiles.
+SDDrive.def and the production/test adapters use VAR sector buffers. Logical
+SectorSize is 1024 bytes (two 512-byte card blocks). The self-contained
+SDCard.Mod owns SPI register access and initializes the card at module load;
+there is no production SPI.Mod dependency. SDDrive.Init/SDCard.Init remain
+idempotent compatibility calls. Compile in order: SDCard, SDDrive, FlatDrive,
+FlatDir, FlatFiles.
 `make filesystem` builds this production stack. The default `make` target
 continues to build the benchmark.
 
 `make test` compiles copies of all three filesystem modules against
 `tests/SDDrive.Mod`. That in-memory/synthetic driver remains confined to tests.
-`make test-sdcard` builds and tests the real SPI/SDCard stack with ORTool0 `/s`.
+`make test-sdcard` builds and tests the production SDCard stack with ORTool0 `/s`.
 See [tests/sdcard/README.md](tests/sdcard/README.md) for coverage and results.
 
 FlatDrive uses exactly four statically allocated 1024-byte sector buffers.

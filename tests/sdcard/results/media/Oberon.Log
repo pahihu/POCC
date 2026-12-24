@@ -1,10 +1,10 @@
- 17.11.26 15:31:41
-load DBFIndexSDReadTest.bin
+ 17.11.26 17:06:38
+load SDCardAutoInitTest.bin
 
 LEDs=OO.OOOOO
 
-#clks=26536037
-  #instr=17795357
-  #memrd=2762678
-  #memwr=897659
-  #stack=5508
+#clks=378717
+  #instr=221562
+  #memrd=53521
+  #memwr=23260
+  #stack=112

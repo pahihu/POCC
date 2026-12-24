@@ -2,11 +2,30 @@
 
 These tests execute the production stack:
 
-`FlatFiles → FlatDir / FlatDrive → SDDrive → SDCard → SPI → ORTool0 SD emulator → risk.img`
+`FlatFiles → FlatDir / FlatDrive → SDDrive → SDCard → SPI registers → ORTool0 SD emulator → risk.img`
 
-The supplied `SDCard.Mod` and `SPI.Mod` are unchanged. `SDDrive.Mod` is a
-thin compatibility adapter; call `SDDrive.Init` before any volume operation.
-No fixes to FlatDrive, FlatDir, or FlatFiles were required by these tests.
+The replacement SDCard.Mod contains SPI register access and InitSPI, called at
+module initialization. SPI.Mod is no longer needed. SDDrive.Mod adapts the same
+1024-byte sector buffers using VAR parameters. Init is an idempotent compatibility
+entry point; SDCardAutoInitTest deliberately never calls it.
+
+The upstream emulator at 84094a3 stubs CMD8/CMD58 rather than returning complete
+R7/OCR replies. Before testing this standards-based initialization, apply
+simulator-r7-ocr.patch to an isolated Oberon07-tools checkout and rebuild ORTool0:
+
+```sh
+cd /path/to/Oberon07-tools
+git apply /path/to/package/tests/sdcard/simulator-r7-ocr.patch
+cd Oberon0
+make -B ORTool0
+```
+
+The patch defaults to CardMode = 0 (SDHC). CardMode = 1 exercises SD v1/SDSC
+byte addressing; CardMode = 2 exercises the legacy MMC CMD1 fallback and byte
+addressing. Rebuild after changing the constant. The raw SDCardIOTest was also
+executed separately in modes 1 and 2. Only the simulator is patched; the target
+driver has no emulator-specific initialization shortcuts.
+
 The timestamp check allows the runtime clock to advance during long writes;
 WatchDog.Disable disables the watchdog, not the seconds counter.
 
@@ -38,6 +57,7 @@ The image is generated on demand and excluded from the delivered ZIP.
 
 | Test | Checks |
 |---|---|
+| SDCardAutoInitTest | Automatic module initialization without Init; attached SectorLength/Sector interface; direct VAR buffers and verified round trip. |
 | SDCardIOTest | Card initialization; verified writes; native 1024-byte RECORD arguments; adjacent sectors and both constituent 512-byte blocks; last logical sector of the auto-created image. |
 | FlatFilesSDTest | Adapted existing filesystem suite through the real driver: names/errors, typed values, timestamps, handles, overwrite/append, cross-sector I/O, two directory pages, fixed four-sector cache and repeated remounts, short writes on a full volume, deletion/free-list reuse and failed index allocations. |
 | FlatFilesRecordSDTest | Native volume/directory RECORD reads and writes through the real sector API, including metadata edits and remount. |

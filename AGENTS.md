@@ -129,6 +129,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   FlatFiles.res is the last typed-operation snapshot; direct drive/directory
   calls must inspect FlatDrive.res. Preserve partial-write errors when committing
   metadata and leave typed output values unchanged on failed reads.
+- SDCard.Mod is self-contained; do not restore the obsolete SPI.Mod dependency.
+  InitSPI runs at module initialization. Preserve the attached SectorLength,
+  Sector and VAR-buffer GetSector/PutSector interface and the package's
+  SectorSize/Init/SetVerify compatibility entry points. SPI word mode is used
+  only for reading payload words; command/CRC/status transfers use byte mode.
+  The SD test simulator needs complete CMD8 R7 and CMD58 OCR replies; see the
+  supplied simulator-r7-ocr.patch and tests/sdcard/README.md.
 - SD-card tests own their disposable risk.img. Never format, replace or delete
   an application/user image to run a test. ORTool0's /s option enables SD emulation.
 

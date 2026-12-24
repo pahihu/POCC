@@ -1,10 +1,8 @@
- 17.11.26 15:30:51
+ 17.11.26 17:05:45
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
-  pos 2834 warning: not writable
-  pos 3652 warning: not writable
-  new symbol file   545 24716 F40B7821
+  new symbol file   545 24716 F30B7820
   compiling FlatDrive  1003  4240 CDEB9CBD
   compiling FlatDir  1780   132 9D6C5EF7
   compiling FlatFiles   312    24 F3F840A4

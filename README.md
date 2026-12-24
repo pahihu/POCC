@@ -286,3 +286,11 @@ helpers and forwarding wrappers follow the same convention. FieldIndex still
 returns an INTEGER, hooks return INTEGER status codes, and key callbacks fill
 their VAR output. Examples and tests use explicit module-status checks. The
 disk formats are unchanged; see DBF.md and DBFIndex.md for migration examples.
+
+### Self-contained SDCard replacement
+
+SDCard.Mod replaces the separate SPI.Mod/SDCard.Mod pair. InitSPI runs at module
+initialization; the attached SectorLength/Sector/GetSector/PutSector interface
+is retained. SectorSize, Init, SetVerify and SizeToSectors support existing
+package clients. SDDrive and its definition/test adapter now use VAR buffers.
+See SDCard.md and tests/sdcard/README.md for protocol behavior and simulator setup.

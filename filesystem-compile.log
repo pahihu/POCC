@@ -1,22 +1,8 @@
- 17.11.26 15:30:30
+ 17.11.26 17:07:48
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling SPI
-  pos 508 warning: unnecessary semicolon
-  pos 631 warning: unnecessary semicolon
-  pos 791 warning: unnecessary semicolon
-  pos 1060 warning: unnecessary semicolon
-  pos 1242 warning: unnecessary semicolon
-  pos 1459 warning: unnecessary semicolon   176     4 129C8437
-  compiling SDCard
-  pos 1337 warning: not writable
-  pos 1367 warning: not writable
-  pos 1917 warning: unnecessary semicolon
-  pos 2674 warning: not writable
-  pos 2823 warning: not writable
-  pos 3126 warning: not writable
-  pos 3250 warning: not writable   310     4 3299C55D
-  compiling SDDrive    31     0 4316E9C6
+  compiling SDCard   593     4 82065C89
+  compiling SDDrive    31     0 DA433832
   compiling FlatDrive  1003  4240 CDEB9CBD
   compiling FlatDir  1780   132 9D6C5EF7
   compiling FlatFiles   312    24 F3F840A4

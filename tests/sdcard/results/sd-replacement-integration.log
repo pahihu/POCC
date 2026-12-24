@@ -1,0 +1,16 @@
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 2 directory pages, 2 leaves)
+SDPersistReadTest PASS
+Host large-file fixture ready (64,262 data sectors)
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+DBFIndexSDWriteTest PASS
+DBFIndexSDReadTest PASS
+Host DBF index header/key/record layout PASS
+SDCardAutoInitTest PASS
+SD card integration: 10 simulator tests + 4 host checks PASS
