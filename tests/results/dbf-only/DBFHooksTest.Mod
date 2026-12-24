@@ -22,7 +22,7 @@ MODULE DBFHooksTest;
   END Closing;
 
 BEGIN
-  WatchDog.Disable; SDDrive.Reset(64); ASSERT(D.Format(64));
+  WatchDog.Disable; SDDrive.Reset(64); D.Format(64); ASSERT(D.res = D.OK);
   before := 0; after := 0; selected := 0; closing := 0;
   failBefore := DBF.OK; failAfter := DBF.OK; failClose := DBF.OK;
   DBF.Init(a); DBF.Init(b);
@@ -50,5 +50,5 @@ BEGIN
   ASSERT(DBF.Close(b)); ASSERT(closing = 2);
   ASSERT(DBF.Open(a, "hooked")); ASSERT(DBF.ReadRecord(a, 0)); ASSERT(selected = 4);
   ASSERT(DBF.WriteRecord(a)); ASSERT((before = 3) & (after = 2)); ASSERT(DBF.Close(a));
-  ASSERT(D.Unmount()); Out.String("DBFHooksTest PASS"); Out.Ln; Main.Abort
+  D.Unmount(); ASSERT(D.res = D.OK); Out.String("DBFHooksTest PASS"); Out.Ln; Main.Abort
 END DBFHooksTest.

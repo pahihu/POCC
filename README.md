@@ -247,8 +247,8 @@ DBF index build tools: Oberon07-tools `61512d6787b9dd6a78792ccba31a29ba9d91492b`
 refreshed from upstream with no local source patches. See [DBF-validation.md](DBF-validation.md).
 
 File I/O uses caller-owned FlatDir.File records passed by VAR. Open calls Init
-internally; first Create requires explicit FlatDir.Init. Open/Create return
-BOOLEAN; f.open replaces NIL checks. Close an active record before calling Open.
+internally; first Create requires explicit FlatDir.Init. Open/Create fill the supplied record and report status in FlatDrive.res;
+f.open replaces NIL checks. Close an active record before calling Open.
 FlatDir has no file-handle allocation, pointer lists, pools or lease tracking.
 
 ### FlatDir seek index and filesystem version 3
@@ -260,3 +260,12 @@ contain 253 leaf pointers and a previous link, so FlatDrive.FormatVersion is 3.
 Older volumes must be recreated or migrated using the previous implementation.
 See FlatFiles.md for the layout and FlatDirIndexTest for cache-eviction and
 bidirectional-seek regression checks.
+
+### Filesystem status commands
+
+FlatDrive.Sync/Format/Mount/Unmount and FlatDir.Create/Open/Remove/Seek/Delete
+are commands; check FlatDrive.res after each call. Predicate BOOLEANs and
+raw byte counts are retained. FlatFiles exports res, copied from FlatDrive.res
+after every typed read/write; typed transfer BOOLEAN results are retained.
+All DBF/index callers and filesystem tests use the new command API. The disk
+format remains version 3.

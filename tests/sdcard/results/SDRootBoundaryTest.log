@@ -1,11 +1,11 @@
- 17.11.26 13:38:35
+ 17.11.26 14:00:29
 load SDRootBoundaryTest.bin
 SDRootBoundaryTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=2263769
-  #instr=1684690
-  #memrd=217506
-  #memwr=73121
+#clks=2263758
+  #instr=1684678
+  #memrd=217497
+  #memwr=73116
   #stack=1308

@@ -14,16 +14,16 @@ MODULE FlatFilesRecordTest;
       entries: ARRAY 31 OF Entry;
       reserved: ARRAY 24 OF BYTE
     END;
-  VAR fileOK: BOOLEAN; header: Header; directory: Directory; f: F.File; value: INTEGER;
+  VAR header: Header; directory: Directory; f: F.File; value: INTEGER;
 BEGIN
   Raw.Init(f);
   ASSERT(SYSTEM.SIZE(Header) = SDDrive.SectorSize);
   ASSERT(SYSTEM.SIZE(Entry) = 32);
   ASSERT(SYSTEM.SIZE(Directory) = SDDrive.SectorSize);
-  WatchDog.Disable; SDDrive.Reset(32); ASSERT(D.Format(32));
+  WatchDog.Disable; SDDrive.Reset(32); D.Format(32); ASSERT(D.res = D.OK);
   WatchDog.SetSeconds(456);
-  fileOK := Raw.Create(f, "structured"); ASSERT(f.open);
-  ASSERT(F.WriteInt(f, 42)); Raw.Close(f); ASSERT(D.Unmount());
+  Raw.Create(f, "structured"); ASSERT(f.open);
+  ASSERT(F.WriteInt(f, 42)); Raw.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
 
   (*Read the filesystem's native records directly through the BYTE-array API.*)
   SDDrive.GetSector(0, header); SDDrive.GetSector(1, directory);
@@ -37,17 +37,17 @@ BEGIN
 
   (*Reject the old directory layout before interpreting its entries.*)
   header.version := 1; SDDrive.PutSector(0, header);
-  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt);
+  D.Mount(); ASSERT(D.res # D.OK); ASSERT(D.res = D.Corrupt);
   header.version := 2; SDDrive.PutSector(0, header);
-  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt); header.version := 3;
+  D.Mount(); ASSERT(D.res # D.OK); ASSERT(D.res = D.Corrupt); header.version := 3;
 
   (*Write native records back and verify that FlatFiles reads those fields.*)
   directory.entries[0].name := "renamed"; directory.entries[0].modified := 789;
   SDDrive.PutSector(0, header); SDDrive.PutSector(1, directory);
-  ASSERT(D.Mount()); fileOK := Raw.Open(f, "structured");
-  ASSERT((~f.open) & (D.res = D.NotFound)); fileOK := Raw.Open(f, "renamed");
+  D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "structured");
+  ASSERT((~f.open) & (D.res = D.NotFound)); Raw.Open(f, "renamed");
   ASSERT((f.open) & (f.size = 4) & (f.modified = 789));
   ASSERT(F.ReadInt(f, value)); ASSERT(value = 42);
-  Raw.Close(f); ASSERT(D.Unmount());
+  Raw.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
   Out.String("FlatFilesRecordTest PASS"); Out.Ln; Main.Abort
 END FlatFilesRecordTest.

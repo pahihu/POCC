@@ -58,15 +58,21 @@ VAR f: FlatDir.File;
 
 FlatDir.Init(f);
 SDDrive.Init;
-IF FlatDrive.Mount() THEN
-  IF FlatDir.Create(f, "example") THEN
+FlatDrive.Mount();
+IF FlatDrive.res = FlatDrive.OK THEN
+  FlatDir.Create(f, "example");
+  IF FlatDrive.res = FlatDrive.OK THEN
     good := FlatFiles.WriteInt(f, 12345);
-    good := FlatDir.Seek(f, 0);
-    good := FlatFiles.ReadInt(f, value);
-    IF good THEN Out.Int(value, 0) END;
+    IF good THEN
+      FlatDir.Seek(f, 0);
+      IF FlatDrive.res = FlatDrive.OK THEN
+        good := FlatFiles.ReadInt(f, value);
+        IF FlatFiles.res = FlatDrive.OK THEN Out.Int(value, 0) END
+      END
+    END;
     FlatDir.Close(f)
   END;
-  good := FlatDrive.Unmount()
+  FlatDrive.Unmount()
 END
 ```
 
@@ -81,19 +87,21 @@ never formats the card.
 
 | Operation | Result/behavior |
 |---|---|
-| FlatDrive.Format(sectors): BOOLEAN | Initialize and mount an empty volume. |
-| FlatDrive.Mount(): BOOLEAN | Load an existing volume; reject incompatible headers. |
+| FlatDrive.res: INTEGER | Result of the most recent drive or directory operation. |
+| FlatFiles.res: INTEGER | Drive status copied after the most recent typed operation. |
+| FlatDrive.Format(sectors) | Initialize and mount an empty volume. |
+| FlatDrive.Mount() | Load an existing volume; reject incompatible headers. |
 | FlatDrive.mounted: BOOLEAN | Exported read-only mounted state. |
 | FlatDrive.capacity: INTEGER | Exported read-only logical sector capacity. |
 | FlatDrive.directory: INTEGER | Exported read-only directory head sector. |
-| FlatDrive.Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
-| FlatDrive.Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
+| FlatDrive.Sync() | Flush allocator metadata and all dirty cached sectors. |
+| FlatDrive.Unmount() | Sync and unmount; fail if handles are still open. |
 | FlatDir.Init(VAR f) | Initialize a caller-owned File explicitly; required before first Create. |
-| FlatDir.Create(VAR f, name): BOOLEAN | Create an empty file and fill f; fail if the name exists or f is already open. |
-| FlatDir.Open(VAR f, name): BOOLEAN | Initialize f, then open the file at byte offset zero. |
+| FlatDir.Create(VAR f, name) | Create an empty file and fill f; fail if the name exists or f is already open. |
+| FlatDir.Open(VAR f, name) | Initialize f, then open the file at byte offset zero. |
 | FlatDir.Close(VAR f) | Sync and set f.open to FALSE. |
-| FlatDir.Delete(name): BOOLEAN | Free file data and both index levels, then reuse its directory slot. |
-| FlatDir.Seek(VAR f, position): BOOLEAN | Walk the index list and set position, within 0..size inclusive. |
+| FlatDir.Delete(name) | Free file data and both index levels, then reuse its directory slot. |
+| FlatDir.Seek(VAR f, position) | Walk the index list and set position, within 0..size inclusive. |
 | FlatDir.Read(VAR f, VAR bytes, count): INTEGER | Read up to count bytes into an ARRAY OF BYTE; return bytes read. |
 | FlatDir.Write(VAR f, bytes, count): INTEGER | Write from an ARRAY OF BYTE; return bytes written. |
 
@@ -155,9 +163,19 @@ dependencies when a portable application format is needed.
 
 ### Status
 
-`FlatDrive.res` reports the most recent operation's status. Inspect it before
-another call overwrites it. Open/Create return BOOLEAN and fill a VAR File;
-other BOOLEAN calls return FALSE on failure. Codes: OK, NotMounted, NotFound, Exists, BadName,
+`FlatDrive.res` reports the most recent drive/directory operation's status.
+Inspect it before another call overwrites it. Format, Mount, Sync, Unmount,
+Create, Open, Remove, Seek and Delete are commands with no return value;
+check `FlatDrive.res = FlatDrive.OK` after the call. Open/Create fill a VAR File.
+The predicates Valid/CheckPage and internal predicate helpers retain BOOLEAN
+results, and raw Read/Write retain their byte counts.
+
+`FlatFiles.res` copies `FlatDrive.res` when each typed Read/Write completes,
+including delegated operations and errors such as an invalid BOOLEAN byte.
+It is initialized from the drive status at module initialization. Direct
+FlatDrive/FlatDir calls do not refresh this snapshot: inspect FlatDrive.res
+for those calls. Typed Read/Write still return BOOLEAN for complete-value
+transfers. Codes: OK, NotMounted, NotFound, Exists, BadName,
 Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
 Names are 0X-terminated strings. Other control characters, slash and backslash
 are rejected. Input string scans stop at 0X rather than the ARRAY boundary.
@@ -171,12 +189,12 @@ File is a record with name, size, modified, head, pos and open metadata.
 | FlatDir operation | Meaning |
 |---|---|
 | Init(VAR f) | Initialize a record explicitly before Create; called automatically by Open. |
-| Create(VAR f, name): BOOLEAN | Create an empty file in f. |
-| Open(VAR f, name): BOOLEAN | Call Init(f), then read file metadata into f. |
+| Create(VAR f, name) | Create an empty file in f. |
+| Open(VAR f, name) | Call Init(f), then read file metadata into f. |
 | Update(VAR f, size, modified, head) | Update the directory and caller record metadata. |
 | Valid(VAR f): BOOLEAN | Check the mounted volume and f.open. |
 | Close(VAR f) | Sync, mark f closed and decrement the volume user count. |
-| Remove(VAR f): BOOLEAN | Erase an empty entry and mark f closed. |
+| Remove(VAR f) | Erase an empty entry and mark f closed. |
 
 Remove rejects a nonzero size or index head. Use FlatDir.Delete(name) for
 complete file deletion; it frees sectors and clears the directory entry.
@@ -369,8 +387,8 @@ DBF/DBT/IDX contents retain their previous encodings.
 
 ## Record File API
 
-Replace `f := FlatDir.Open(name)` with `good := FlatDir.Open(f, name)`, and
-likewise for Create. Open initializes f internally; call FlatDir.Init explicitly
+Replace `f := FlatDir.Open(name)` with `FlatDir.Open(f, name)` followed by
+a check of `FlatDrive.res`, and likewise for Create. Open initializes f internally; call FlatDir.Init explicitly
 before first Create. The caller must close an active record before calling Open.
 Replace `f # NIL` with `f.open`, and `f = NIL` with `~f.open`. All procedures
 accepting File now require VAR, including FlatFiles typed helpers. FileDesc
@@ -386,3 +404,27 @@ Nearby seeks require at most four physical sector reads; adjacent-root seeks
 require at most five, independent of the root index. Existing unit tests and
 the SD-card fixtures use the new 253-by-254 root boundary. Host checks decode
 the new root header and verify its back link and cross-root leaf chain.
+
+## Status command migration
+
+The status-only commands no longer produce a redundant BOOLEAN result:
+
+```oberon
+FlatDrive.Mount();
+IF FlatDrive.res = FlatDrive.OK THEN
+  FlatDir.Open(f, "example");
+  IF FlatDrive.res = FlatDrive.OK THEN
+    FlatDir.Seek(f, 0);
+    IF FlatDrive.res = FlatDrive.OK THEN
+      good := FlatFiles.ReadInt(f, value);
+      IF FlatFiles.res = FlatDrive.OK THEN Out.Int(value, 0) END
+    END;
+    FlatDir.Close(f)
+  END;
+  FlatDrive.Unmount()
+END
+```
+
+DBF and DBFIndex callers use the command API and test drive status before
+continuing. Their own public return values are unchanged. This API change
+keeps filesystem format version 3 and requires no additional on-disk changes.

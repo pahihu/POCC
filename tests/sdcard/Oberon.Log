@@ -1,4 +1,4 @@
- 17.11.26 13:37:34
+ 17.11.26 13:59:25
 OR Boot linker/loader  AP 1.5.23
 
   linking              data      size     code      size  
@@ -12,13 +12,13 @@ OR Boot linker/loader  AP 1.5.23
   SPI                000014DC       4   000014E0     704
   SDCard             00001824       4   00001828    1240
   SDDrive            00001D80       0   00001D80     124
-  FlatDrive          00001E74    4180   00002F04    4088
-  FlatDir            00003FD8      32   0000405C    7240
-  FlatFiles          00005D38       0   00005D4C    1104
-  DateTime           00006234       8   00006250    2612
-  DBFTypes           00006D00       0   00006D28      20
-  DBF                00006DA4       4   00006DD0   16244
-  DBFIndex           0000AE28       4   0000AE48    8704
-  DBFIndexSDReadTest   0000D0E8    7968   0000F038     612
+  FlatDrive          00001E74    4180   00002F04    4012
+  FlatDir            00003FB0      32   00004034    7120
+  FlatFiles          00005C98       4   00005CB0    1248
+  DateTime           0000622C       8   00006248    2612
+  DBFTypes           00006CF8       0   00006D20      20
+  DBF                00006D9C       4   00006DC8   16236
+  DBFIndex           0000AE18       4   0000AE38    8720
+  DBFIndexSDReadTest   0000D0E8    7968   0000F038     620
   initializing modules
-  total code=46384 data=12300 (62248 bytes)
+  total code=46348 data=12304 (62256 bytes)

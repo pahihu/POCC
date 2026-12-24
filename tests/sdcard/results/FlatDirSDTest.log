@@ -1,11 +1,11 @@
- 17.11.26 13:37:41
+ 17.11.26 13:59:33
 load FlatDirSDTest.bin
 FlatDirSDTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=2525582
-  #instr=1804397
-  #memrd=254665
-  #memwr=81100
+#clks=2525320
+  #instr=1804194
+  #memrd=254615
+  #memwr=81078
   #stack=1180

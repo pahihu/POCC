@@ -51,7 +51,7 @@ MODULE DBF;
   PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF Raw.Seek(f, pos) THEN good := Raw.Read(f, b, n) = n END;
+    Raw.Seek(f, pos); IF Drive.res = Drive.OK THEN good := Raw.Read(f, b, n) = n END;
     IF ~good THEN res := IOError END
     RETURN good
   END ReadAt;
@@ -59,7 +59,7 @@ MODULE DBF;
   PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF Raw.Seek(f, pos) THEN good := Raw.Write(f, b, n) = n END;
+    Raw.Seek(f, pos); IF Drive.res = Drive.OK THEN good := Raw.Write(f, b, n) = n END;
     IF ~good THEN res := IOError END
     RETURN good
   END WriteAt;
@@ -223,11 +223,11 @@ MODULE DBF;
           t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
           t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
           FOR i := 0 TO t.fieldCount-1 DO memo := memo OR (t.fields[i].type = "M") END;
-          good := Raw.Create(t.dbf, a);
+          Raw.Create(t.dbf, a);
           IF ~t.dbf.open THEN res := IOError
           ELSE
             IF memo THEN
-              good := Raw.Create(t.dbt, m);
+              Raw.Create(t.dbt, m);
               IF ~t.dbt.open THEN res := IOError
               ELSE
                 madeMemo := TRUE;
@@ -251,7 +251,7 @@ MODULE DBF;
             IF res # OK THEN
               code := res; good := Close(t);
               IF good THEN
-                good := Raw.Delete(a); IF madeMemo THEN good := Raw.Delete(m) END
+                Raw.Delete(a); IF madeMemo THEN Raw.Delete(m) END
               END;
               res := code
             END
@@ -267,7 +267,7 @@ MODULE DBF;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
-      t.loaded := FALSE; t.recordNo := -1; good := Raw.Open(t.dbf, a);
+      t.loaded := FALSE; t.recordNo := -1; Raw.Open(t.dbf, a);
       IF ~t.dbf.open THEN res := IOError
       ELSE
         IF t.dbf.size < 33 THEN res := Corrupt
@@ -304,7 +304,7 @@ MODULE DBF;
                   IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
                 END;
                 IF memo & (res = OK) THEN
-                  good := Raw.Open(t.dbt, m);
+                  Raw.Open(t.dbt, m);
                   IF ~t.dbt.open THEN res := IOError
                   ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
                   ELSIF ReadAt(t.dbt, 0, b, 4) THEN
@@ -366,7 +366,7 @@ MODULE DBF;
   END WriteRecord;
 
   PROCEDURE Sync*(VAR t: Table): BOOLEAN;
-  BEGIN IF Ready(t) THEN IF ~Drive.Sync() THEN res := IOError END END
+  BEGIN IF Ready(t) THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END END
     RETURN res = OK
   END Sync;
 
@@ -581,23 +581,25 @@ MODULE DBF;
       ELSIF ParseInt(t, lo, hi, block) THEN
         IF block = 0 THEN text[0] := 0X
         ELSIF (block < 1) OR (block >= t.nextBlock) THEN res := Corrupt
-        ELSIF Raw.Seek(t.dbt, block*512) THEN
-          n := 0; previous := 0; done := FALSE;
-          WHILE ~done & (res = OK) DO
-            IF ~F.ReadByte(t.dbt, ch) THEN res := Corrupt
-            ELSIF (previous = 1AH) & (ch = 1AH) THEN done := TRUE
-            ELSE
-              IF previous = 1AH THEN
-                IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := 1AX; INC(n) END
-              END;
-              IF (ch # 1AH) & (res = OK) THEN
-                IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := CHR(ch); INC(n) END
-              END;
-              previous := ch
-            END
-          END;
-          text[n] := 0X
-        ELSE res := IOError END
+        ELSE Raw.Seek(t.dbt, block*512);
+          IF Drive.res = Drive.OK THEN
+            n := 0; previous := 0; done := FALSE;
+            WHILE ~done & (res = OK) DO
+              IF ~F.ReadByte(t.dbt, ch) THEN res := Corrupt
+              ELSIF (previous = 1AH) & (ch = 1AH) THEN done := TRUE
+              ELSE
+                IF previous = 1AH THEN
+                  IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := 1AX; INC(n) END
+                END;
+                IF (ch # 1AH) & (res = OK) THEN
+                  IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := CHR(ch); INC(n) END
+                END;
+                previous := ch
+              END
+            END;
+            text[n] := 0X
+          ELSE res := IOError END
+        END
       END
     END
     RETURN res = OK

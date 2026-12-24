@@ -1,11 +1,11 @@
- 17.11.26 13:38:46
+ 17.11.26 14:00:43
 load FlatDirIndexTest.bin
 FlatDirIndexTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=12097182
-  #instr=7347513
-  #memrd=2367929
-  #memwr=1200545
+#clks=12097077
+  #instr=7347414
+  #memrd=2367923
+  #memwr=1200539
   #stack=1248

@@ -151,7 +151,7 @@ MODULE FlatDrive;
   PROCEDURE Free*(sector: INTEGER);
   BEGIN SetWord(sector, 0, freeHead); freeHead := sector; headerDirty := TRUE END Free;
 
-  PROCEDURE Sync*(): BOOLEAN;
+  PROCEDURE Sync*();
     VAR i: INTEGER; v: VolumePtr;
   BEGIN res := OK;
     IF ~mounted THEN res := NotMounted
@@ -165,12 +165,11 @@ MODULE FlatDrive;
       END;
       FOR i := 0 TO MaxCache - 1 DO Flush(i) END
     END
-    RETURN res = OK
   END Sync;
 
-  PROCEDURE Format*(sectors: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN; p: PagePtr;
-  BEGIN res := OK; good := FALSE;
+  PROCEDURE Format*(sectors: INTEGER);
+    VAR p: PagePtr;
+  BEGIN res := OK;
     IF users # 0 THEN res := Busy
     ELSIF sectors < 3 THEN res := BadArgument
     ELSE
@@ -178,12 +177,11 @@ MODULE FlatDrive;
       freeHead := 0; directory := 1; mounted := TRUE; headerDirty := TRUE;
       Clear(0); Clear(1);
       p := SYSTEM.VAL(PagePtr, Address(1)); p.magic := DirectoryMagic;
-      Dirty(1); good := Sync()
+      Dirty(1); Sync()
     END
-    RETURN good
   END Format;
 
-  PROCEDURE Mount*(): BOOLEAN;
+  PROCEDURE Mount*();
     VAR c: INTEGER; v: VolumePtr;
   BEGIN res := OK;
     IF mounted OR (users # 0) THEN res := Busy
@@ -199,16 +197,13 @@ MODULE FlatDrive;
         END
       END
     END
-    RETURN res = OK
   END Mount;
 
-  PROCEDURE Unmount*(): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN good := FALSE; res := OK;
+  PROCEDURE Unmount*();
+  BEGIN res := OK;
     IF users # 0 THEN res := Busy
-    ELSE good := Sync(); IF good THEN mounted := FALSE END
+    ELSE Sync(); IF res = OK THEN mounted := FALSE END
     END
-    RETURN good
   END Unmount;
 BEGIN
   ASSERT(SYSTEM.SIZE(INTEGER) = 4);

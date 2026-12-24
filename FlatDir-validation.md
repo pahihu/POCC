@@ -32,3 +32,30 @@ Validation on 2026-11-17 using ORP numeric-case compiler and ORTool0:
   and DBF index contents.
 
 Run make test and make test-sdcard with ORP, ORL and ORTOOL0 set to your tools.
+
+# Status API update
+
+FlatDrive.Sync/Format/Mount/Unmount and FlatDir.Create/Open/Remove/Seek/Delete
+now have no return value. Callers inspect FlatDrive.res immediately after the
+command. Format and Unmount also dropped their indirect Sync BOOLEANs.
+Predicate results (including Valid, CheckPage, Ready, Find and page checks)
+and raw Read/Write byte counts remain in place.
+
+FlatFiles exports res and copies FlatDrive.res after each typed operation.
+Delegated typed operations use the result copied by ReadByte/WriteByte or
+ReadInt/WriteInt. ReadBoolean copies the final status after validating the
+stored byte. FlatFiles.res starts at FlatDrive.res during initialization and
+represents the last typed operation; direct drive/directory calls use the
+original FlatDrive.res. Typed transfer BOOLEANs are retained.
+
+DBF, DBFIndex, unit tests, SD-card tests and documentation were migrated to
+the command API. No filesystem format change accompanies this API update.
+
+Validation: production compilation, all 26 normal unit tests, 7 expected-trap
+tests, 7 DBF memory checks and the isolated DBF-only build passed. All 9 SD/SPI
+tests and 4 host layout/content checks passed. FlatFilesTest and FlatFilesSDTest
+check exported status equality after all twelve typed operations, covering
+successful transfers, NotMounted, Closed, EndOfFile and invalid BOOLEAN bytes.
+FlatFilesTest also verifies NoSpace after a typed integer write transfers only
+one byte before allocation fails. Results are included in tests/results under
+status-api-unit.log and status-api-sd.log.

@@ -9,31 +9,31 @@ MODULE FlatDirIndexTest;
 
 BEGIN
   WatchDog.Disable; F.Init(f);
-  SDDrive.LargeImage(TRUE); ASSERT(D.Mount()); ok := F.Open(f, "large"); ASSERT(ok);
-  ASSERT(F.Seek(f, 30 * RootBytes + 11));
+  SDDrive.LargeImage(TRUE); D.Mount(); ASSERT(D.res = D.OK); F.Open(f, "large"); ok := D.res = D.OK; ASSERT(ok);
+  F.Seek(f, 30 * RootBytes + 11); ASSERT(D.res = D.OK);
   (*Even after eviction, nearby seeks must not rewalk thirty root pages.*)
   FOR i := 0 TO 4 DO
     Evict; before := SDDrive.reads;
-    ASSERT(F.Seek(f, 30 * RootBytes + i * 254 * SDDrive.SectorSize));
+    F.Seek(f, 30 * RootBytes + i * 254 * SDDrive.SectorSize); ASSERT(D.res = D.OK);
     ASSERT(SDDrive.reads - before <= 4)
   END;
   Evict; before := SDDrive.reads;
-  ASSERT(F.Seek(f, 29 * RootBytes)); ASSERT(SDDrive.reads - before <= 5);
+  F.Seek(f, 29 * RootBytes); ASSERT(D.res = D.OK); ASSERT(SDDrive.reads - before <= 5);
   n := F.Read(f, b, 1); ASSERT((n = 1) & (b[0] = (29 * 253 * 254) MOD 251));
   Evict; before := SDDrive.reads;
-  ASSERT(F.Seek(f, 30 * RootBytes)); ASSERT(SDDrive.reads - before <= 5);
-  ASSERT(F.Seek(f, 0)); n := F.Read(f, b, 1); ASSERT((n = 1) & (b[0] = 0));
-  ASSERT(F.Seek(f, f.size)); ASSERT(F.Seek(f, f.size - 1));
-  F.Close(f); ASSERT(D.Unmount());
+  F.Seek(f, 30 * RootBytes); ASSERT(D.res = D.OK); ASSERT(SDDrive.reads - before <= 5);
+  F.Seek(f, 0); ASSERT(D.res = D.OK); n := F.Read(f, b, 1); ASSERT((n = 1) & (b[0] = 0));
+  F.Seek(f, f.size); ASSERT(D.res = D.OK); F.Seek(f, f.size - 1); ASSERT(D.res = D.OK);
+  F.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
   (*The generated image puts roots in sectors 2..34. Reject bad back links.*)
-  SDDrive.LargeImage(TRUE); ASSERT(D.Mount()); ok := F.Open(f, "large"); ASSERT(ok);
+  SDDrive.LargeImage(TRUE); D.Mount(); ASSERT(D.res = D.OK); F.Open(f, "large"); ok := D.res = D.OK; ASSERT(ok);
   D.SetWord(3, 8, 0);
-  ASSERT(~F.Seek(f, RootBytes)); ASSERT(D.res = D.Corrupt);
-  F.Close(f); ASSERT(D.Unmount());
-  SDDrive.LargeImage(TRUE); ASSERT(D.Mount()); ok := F.Open(f, "large"); ASSERT(ok);
-  ASSERT(F.Seek(f, 30 * RootBytes));
+  F.Seek(f, RootBytes); ASSERT(D.res # D.OK); ASSERT(D.res = D.Corrupt);
+  F.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
+  SDDrive.LargeImage(TRUE); D.Mount(); ASSERT(D.res = D.OK); F.Open(f, "large"); ok := D.res = D.OK; ASSERT(ok);
+  F.Seek(f, 30 * RootBytes); ASSERT(D.res = D.OK);
   D.SetWord(31, 4, 0);
-  ASSERT(~F.Seek(f, 29 * RootBytes)); ASSERT(D.res = D.Corrupt);
-  F.Close(f); ASSERT(D.Unmount());
+  F.Seek(f, 29 * RootBytes); ASSERT(D.res # D.OK); ASSERT(D.res = D.Corrupt);
+  F.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
   Out.String("FlatDirIndexTest PASS"); Out.Ln; Main.Abort
 END FlatDirIndexTest.

@@ -156,7 +156,7 @@ MODULE FlatDir;
     RETURN Valid(f)
   END Ready;
 
-  PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR);
     VAR sector, slot, i: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
@@ -176,10 +176,9 @@ MODULE FlatDir;
         LoadFile(f, sector, slot)
       END
     END
-    RETURN D.res = D.OK
   END Create;
 
-  PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR);
     VAR sector, slot: INTEGER;
     (*The caller must close an active file before reusing its record.*)
   BEGIN Init(f); D.SetResult(D.OK);
@@ -191,7 +190,6 @@ MODULE FlatDir;
       ELSIF (f.head # 0) & ~CheckRoot(f.head) THEN D.SetResult(D.Corrupt) END;
       IF D.res # D.OK THEN ReleaseFile(f) END
     END
-    RETURN D.res = D.OK
   END Open;
 
   PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);
@@ -212,7 +210,7 @@ MODULE FlatDir;
     END
   END Update;
 
-  PROCEDURE Remove*(VAR e: File): BOOLEAN;
+  PROCEDURE Remove*(VAR e: File);
     VAR p: DirectoryPtr;
   BEGIN D.SetResult(D.OK);
     IF Valid(e) THEN
@@ -220,10 +218,9 @@ MODULE FlatDir;
       ELSE p := Page(e.sector); p.entries[e.slot] := empty; D.Dirty(e.sector); ReleaseFile(e)
       END
     END
-    RETURN D.res = D.OK
   END Remove;
   PROCEDURE Close*(VAR f: File);
-  BEGIN IF Ready(f) THEN IF D.Sync() THEN ReleaseFile(f) END END
+  BEGIN IF Ready(f) THEN D.Sync(); IF D.res = D.OK THEN ReleaseFile(f) END END
   END Close;
 
   PROCEDURE DataSector(VAR f: File; number: INTEGER; grow: BOOLEAN): INTEGER;
@@ -322,7 +319,7 @@ MODULE FlatDir;
     RETURN data
   END DataSector;
 
-  PROCEDURE Seek*(VAR f: File; position: INTEGER): BOOLEAN;
+  PROCEDURE Seek*(VAR f: File; position: INTEGER);
     VAR sector: INTEGER;
   BEGIN
     IF Ready(f) THEN
@@ -334,7 +331,6 @@ MODULE FlatDir;
         IF D.res = D.OK THEN f.pos := position END
       END
     END
-    RETURN D.res = D.OK
   END Seek;
 
   PROCEDURE Read*(VAR f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;
@@ -382,12 +378,12 @@ MODULE FlatDir;
     RETURN done
   END Write;
 
-  PROCEDURE Delete*(name: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Delete*(name: ARRAY OF CHAR);
     VAR e: File;
-      root, nextRoot, previous, leaf, data, i, j, steps: INTEGER; good: BOOLEAN;
+      root, nextRoot, previous, leaf, data, i, j, steps: INTEGER;
       r: RootPtr; l: LeafPtr;
-  BEGIN good := Open(e, name);
-    IF good THEN
+  BEGIN Open(e, name);
+    IF D.res = D.OK THEN
       root := e.head; previous := 0; steps := 0;
       WHILE (root # 0) & (D.res = D.OK) DO
         INC(steps);
@@ -416,11 +412,10 @@ MODULE FlatDir;
         END
       END;
       IF D.res = D.OK THEN
-        Update(e, 0, e.modified, 0); good := Remove(e)
+        Update(e, 0, e.modified, 0); Remove(e)
       END;
       IF e.open THEN ReleaseFile(e) END
     END
-    RETURN D.res = D.OK
   END Delete;
 
 

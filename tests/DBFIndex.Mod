@@ -30,7 +30,7 @@ MODULE DBFIndex;
   PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF F.Seek(f, pos) THEN good := F.Read(f, b, n) = n END;
+    F.Seek(f, pos); IF Drive.res = Drive.OK THEN good := F.Read(f, b, n) = n END;
     IF ~good THEN res := IOError END
     RETURN good
   END ReadAt;
@@ -38,7 +38,7 @@ MODULE DBFIndex;
   PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF F.Seek(f, pos) THEN good := F.Write(f, b, n) = n END;
+    F.Seek(f, pos); IF Drive.res = Drive.OK THEN good := F.Write(f, b, n) = n END;
     IF ~good THEN res := IOError END
     RETURN good
   END WriteAt;
@@ -156,7 +156,7 @@ MODULE DBFIndex;
     VAR good: BOOLEAN;
   BEGIN t.indexValid := FALSE; t.indexPos := -1;
     good := WriteHeader(t, FALSE);
-    IF good THEN IF ~Drive.Sync() THEN res := IOError END END
+    IF good THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END END
     RETURN res = OK
   END Invalidate;
 
@@ -164,9 +164,9 @@ MODULE DBFIndex;
     VAR good: BOOLEAN;
   BEGIN
     (*Persist DBF and index contents before publishing the clean header.*)
-    IF ~Drive.Sync() THEN res := IOError
+    Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError
     ELSIF WriteHeader(t, TRUE) THEN
-      IF ~Drive.Sync() THEN res := IOError ELSE t.indexValid := TRUE END
+      Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError ELSE t.indexValid := TRUE END
     END
     RETURN res = OK
   END Finish;
@@ -231,15 +231,15 @@ MODULE DBFIndex;
         good := Close(t);
         IF good THEN
           Init(t); SetName(t, t.dbf.name);
-          good := F.Open(f, t.indexName);
+          F.Open(f, t.indexName);
           IF f.open THEN
             F.Close(f);
             IF Drive.res # Drive.OK THEN res := IOError
             ELSIF ~replace THEN res := BadArgument
-            ELSIF ~F.Delete(t.indexName) THEN res := IOError END
+            ELSE F.Delete(t.indexName); IF Drive.res # Drive.OK THEN res := IOError END END
           ELSIF Drive.res # Drive.NotFound THEN res := IOError END;
           IF res = OK THEN
-            good := F.Create(t.idx, t.indexName);
+            F.Create(t.idx, t.indexName);
             IF ~t.idx.open THEN res := IOError
             ELSE
               number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
@@ -247,7 +247,7 @@ MODULE DBFIndex;
               t.indexCount := 0; t.indexPos := -1; t.keyProc := callback;
               good := Attach(t);
               IF good THEN good := WriteHeader(t, FALSE) END;
-              IF good THEN IF ~Drive.Sync() THEN res := IOError END END;
+              IF good THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END END;
               i := 0;
               WHILE (i < t.recordCount) & (res = OK) DO
                 IF ReadRecord(t, i) THEN
@@ -315,7 +315,7 @@ MODULE DBFIndex;
   BEGIN IF Ready(t) THEN
       IF (t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR (t.onClose # NIL) OR
         (t.onSelect # NIL) OR (callback = NIL) THEN res := BadArgument
-      ELSE Init(t); SetName(t, t.dbf.name); good := F.Open(t.idx, t.indexName);
+      ELSE Init(t); SetName(t, t.dbf.name); F.Open(t.idx, t.indexName);
         IF ~t.idx.open THEN
           IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END
         ELSIF t.idx.size < IndexHeader THEN res := Corrupt
@@ -361,11 +361,10 @@ MODULE DBFIndex;
   END Open;
 
   PROCEDURE Drop*(VAR t: Table): BOOLEAN;
-    VAR good: BOOLEAN;
   BEGIN IF Ready(t) THEN
       IF Close(t) THEN
-        SetName(t, t.dbf.name); good := F.Delete(t.indexName);
-        IF ~good THEN IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END END
+        SetName(t, t.dbf.name); F.Delete(t.indexName);
+        IF Drive.res # Drive.OK THEN IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END END
       END
     END
     RETURN res = OK

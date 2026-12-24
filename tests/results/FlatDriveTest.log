@@ -1,11 +1,11 @@
- 17.11.26 13:36:35
+ 17.11.26 13:59:32
 load FlatDriveTest.bin
 FlatDriveTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=452598
-  #instr=300494
-  #memrd=81051
-  #memwr=46563
+#clks=452422
+  #instr=300347
+  #memrd=81022
+  #memwr=46535
   #stack=1128
