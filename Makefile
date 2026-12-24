@@ -10,6 +10,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 .PHONY: modbus-slave test-modbus udpnet test-udpnet
+.PHONY: modbus-tcp-slave test-modbus-tcp
 all: ComsTime.bin
 
 prom: prom.mem
@@ -156,8 +157,8 @@ test-mqtt-client: mqtt-client
 
 modbus-slave: ModbusDevice.bin
 
-ModbusDevice.bin: Modbus.Mod ModbusDevice.Mod UART.Mod Timers.Mod
-	$(ORP) Compile UART.Mod/as Timers.Mod/as Modbus.Mod/as ModbusDevice.Mod/as > modbus-compile.log
+ModbusDevice.bin: Modbus.Mod ModbusDemoMap.Mod ModbusDevice.Mod UART.Mod Timers.Mod
+	$(ORP) Compile UART.Mod/as Timers.Mod/as Modbus.Mod/as ModbusDemoMap.Mod/as ModbusDevice.Mod/as > modbus-compile.log
 	cat modbus-compile.log
 	! grep -E 'FAILED|error|not found' modbus-compile.log
 	$(ORL) Link ModbusDevice/i > modbus-link.log
@@ -167,6 +168,21 @@ ModbusDevice.bin: Modbus.Mod ModbusDevice.Mod UART.Mod Timers.Mod
 
 test-modbus:
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/modbus/interop.py
+
+modbus-tcp-slave: ModbusTCPDevice.bin
+
+ModbusTCPDevice.bin: compile.stamp TCPUART.Mod TCPNet.Mod Modbus.Mod ModbusDemoMap.Mod ModbusTCP.Mod ModbusTCPDevice.Mod
+	$(ORP) Compile TCPUART.Mod/as TCPNet.Mod/as Modbus.Mod/as ModbusDemoMap.Mod/as ModbusTCP.Mod/as ModbusTCPDevice.Mod/as > modbus-tcp-compile.log
+	cat modbus-tcp-compile.log
+	! grep -E 'FAILED|error|not found' modbus-tcp-compile.log
+	$(ORL) Link ModbusTCPDevice/i > modbus-tcp-link.log
+	cat modbus-tcp-link.log
+	! grep -E 'Link error' modbus-tcp-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -le $$((112 * 1024))
+
+test-modbus-tcp: modbus-tcp-slave
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/modbus/tcp_interop.py
 
 udpnet: compile.stamp TCPUART.Mod UDPNet.Mod
 	$(ORP) Compile TCPUART.Mod/as UDPNet.Mod/as > udpnet-compile.log

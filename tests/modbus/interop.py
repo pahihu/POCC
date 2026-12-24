@@ -12,7 +12,7 @@ import time
 
 
 PACKAGE = Path(__file__).resolve().parents[2]
-SOURCES = ("UART.Mod", "Timers.Mod", "Modbus.Mod", "ModbusDevice.Mod")
+SOURCES = ("UART.Mod", "Timers.Mod", "Modbus.Mod", "ModbusDemoMap.Mod", "ModbusDevice.Mod")
 
 
 def tool(name, default=None):

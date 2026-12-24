@@ -2,7 +2,8 @@ MODULE Modbus;
   IMPORT SYSTEM;
 
   CONST
-    RTU* = 0; ASCII* = 1;
+    RTU* = 0; ASCII* = 1; TCP = 2;
+    AnyUnit* = -1; MaxTCPBody* = 254;
     OK* = 0; IllegalFunction* = 1; IllegalAddress* = 2;
     IllegalValue* = 3; DeviceFailure* = 4; Busy* = 6;
     ReadCoils = 1; ReadDiscrete = 2; ReadHolding = 3; ReadInput = 4;
@@ -24,6 +25,13 @@ MODULE Modbus;
       data: ARRAY MaxData OF BYTE
     END;
 
+  PROCEDURE Reset(VAR s: Slave);
+  BEGIN
+    s.send := NIL; s.state := Idle; s.mode := -1;
+    s.coils := NIL; s.discrete := NIL; s.holding := NIL; s.inputs := NIL;
+    s.setCoils := NIL; s.setHolding := NIL
+  END Reset;
+
   PROCEDURE Init*(VAR s: Slave; unit, mode, baud, bitsPerChar: INTEGER;
                   send: Sender): BOOLEAN;
     VAR valid: BOOLEAN;
@@ -31,9 +39,7 @@ MODULE Modbus;
     valid := (unit >= 1) & (unit <= 247) & ((mode = RTU) OR (mode = ASCII)) &
              (baud > 0) & (bitsPerChar >= 9) & (bitsPerChar <= 12) &
              ((mode = ASCII) OR (bitsPerChar >= 10)) & (send # NIL);
-    s.send := NIL; s.state := Idle;
-    s.coils := NIL; s.discrete := NIL; s.holding := NIL; s.inputs := NIL;
-    s.setCoils := NIL; s.setHolding := NIL;
+    Reset(s);
     IF valid THEN
       s.unit := unit; s.mode := mode;
       s.charTime := 1 + (bitsPerChar * 1000000 - 1) DIV baud;
@@ -46,6 +52,15 @@ MODULE Modbus;
     END
     RETURN valid
   END Init;
+
+  PROCEDURE InitTCP*(VAR s: Slave; unit: INTEGER): BOOLEAN;
+    VAR valid: BOOLEAN;
+  BEGIN
+    valid := (unit >= AnyUnit) & (unit <= 255);
+    Reset(s);
+    IF valid THEN s.unit := unit; s.mode := TCP END
+    RETURN valid
+  END InitTCP;
 
   PROCEDURE SetCoils*(VAR s: Slave; read: Reader; write: Writer);
   BEGIN s.coils := read; s.setCoils := write
@@ -232,12 +247,12 @@ MODULE Modbus;
     RETURN status
   END WriteData;
 
-  PROCEDURE Request(VAR s: Slave; length: INTEGER);
-    VAR fn, status, response: INTEGER; broadcast: BOOLEAN;
+  PROCEDURE Dispatch(VAR s: Slave; length: INTEGER; broadcast: BOOLEAN): INTEGER;
+    VAR fn, status, response: INTEGER;
   BEGIN
-    broadcast := s.frame[0] = 0; fn := s.frame[1];
-    IF (broadcast OR (s.frame[0] = s.unit)) & (fn < 128) THEN
-      status := IllegalFunction; response := 0;
+    fn := s.frame[1]; response := 0;
+    IF fn < 128 THEN
+      status := IllegalFunction;
       IF (fn >= ReadCoils) & (fn <= ReadInput) THEN
         IF ~broadcast THEN response := ReadData(s, length, fn, status) END
       ELSIF (fn = WriteCoil) OR (fn = WriteHolding) OR
@@ -245,18 +260,42 @@ MODULE Modbus;
         status := WriteData(s, length, fn);
         IF status = OK THEN response := 6 END
       END;
-      IF ~broadcast THEN
-        IF status = OK THEN Send(s, response)
-        ELSE
-          IF (status < IllegalFunction) OR ((status > DeviceFailure) & (status # Busy)) THEN
-            status := DeviceFailure
-          END;
-          s.frame[1] := fn + 128; s.frame[2] := status;
-          Send(s, 3)
-        END
+      IF broadcast THEN response := 0
+      ELSIF status # OK THEN
+        IF (status < IllegalFunction) OR ((status > DeviceFailure) & (status # Busy)) THEN
+          status := DeviceFailure
+        END;
+        s.frame[1] := fn + 128; s.frame[2] := status; response := 3
       END
     END
+    RETURN response
+  END Dispatch;
+
+  PROCEDURE Request(VAR s: Slave; length: INTEGER);
+    VAR broadcast: BOOLEAN; response: INTEGER;
+  BEGIN
+    broadcast := s.frame[0] = 0;
+    IF broadcast OR (s.frame[0] = s.unit) THEN
+      response := Dispatch(s, length, broadcast);
+      IF response > 0 THEN Send(s, response) END
+    END
   END Request;
+
+  PROCEDURE ProcessTCP*(VAR s: Slave; VAR data: ARRAY OF BYTE; start, length: INTEGER): INTEGER;
+    (*The region starts with the unit byte followed by the PDU. Leave room
+      for a full response. Overwrite it only when a response was produced.*)
+    VAR i, response: INTEGER;
+  BEGIN
+    response := 0;
+    IF (s.mode = TCP) & (length >= 2) & (length <= MaxTCPBody) &
+       (start >= 0) & (start <= LEN(data) - MaxTCPBody) &
+       ((s.unit = AnyUnit) OR (data[start] = s.unit)) THEN
+      FOR i := 0 TO length - 1 DO s.frame[i] := data[start + i] END;
+      response := Dispatch(s, length, FALSE);
+      FOR i := 0 TO response - 1 DO data[start + i] := s.frame[i] END
+    END
+    RETURN response
+  END ProcessTCP;
 
   PROCEDURE FinishRTU(VAR s: Slave);
     VAR valid: BOOLEAN;

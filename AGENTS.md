@@ -93,6 +93,7 @@ explicitly asked to change them.
 | `make test-mqtt-client` | Build MQTTDevice.bin and exercise the MQTT wire protocol. |
 | `make modbus-slave` | Build the standalone UART example, ModbusDevice.bin. |
 | `make test-modbus` | Exercise Modbus ASCII/RTU UART traffic and deterministic framing boundaries in ORTool0. |
+| `make test-modbus-tcp` | Build the TCP slave and test MBAP framing and callbacks over ORTool0 TCP streams. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -322,7 +323,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   run synchronously inside an active MQTT operation and must copy any data
   they keep after returning. See `MQTT.md`.
 
-# Modbus serial slave
+# Modbus slaves
 
 - `Modbus.Mod` owns no UART or scheduler. Feed byte-completion timestamps
   in microseconds. The UART example gets them from `Timers.UTime()`, which
@@ -333,3 +334,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - The UART example owns the console UART while running. Use
   `make test-modbus` for both serial modes and the RTU timing boundaries.
   See `Modbus.md` for callback data layout and RS-485 integration.
+- Keep TCP and serial request dispatch in `Modbus.Mod` so the function
+  codes and callback exception handling stay consistent. Modbus TCP echoes
+  the MBAP transaction and unit identifiers. Unit 0 on TCP has no serial
+  broadcast semantics. Use `make test-modbus-tcp` for the stream tests.

@@ -352,11 +352,12 @@ Build it with `make websocket-server` and test it with
 The [MQTT client](MQTT.md) uses MQTT 3.1.1 over TCPNet. Build its example with
 `make mqtt-client` and run the wire tests with `make test-mqtt-client`.
 
-## Modbus serial slave
+## Modbus slaves
 
-[Modbus.md](Modbus.md) documents the ASCII/RTU slave, callbacks, and serial
-timing. Build the UART example with `make modbus-slave` and run both wire
-protocol tests with `make test-modbus`.
+[Modbus.md](Modbus.md) documents the common callbacks and the ASCII, RTU,
+and TCP transports. Build the examples with `make modbus-slave` and
+`make modbus-tcp-slave`. Validate them with `make test-modbus` and
+`make test-modbus-tcp`.
 
 ## UDP over ESP-AT
 
