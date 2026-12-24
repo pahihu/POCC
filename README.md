@@ -5,6 +5,29 @@ It retains Channel = COberon.Task and implements ALT by registering, waiting
 and cleaning up. There is no polling or channel-descriptor allocation. The
 previous scheduler and Idle optimizations are retained.
 
+## Project Oberon origins and compatibility
+
+ComsTime aims for compatibility with Project Oberon where practical. Individual
+module interfaces may differ. The scheduler in `COberon.Mod` is based on
+Project Oberon’s `Oberon.Mod`. The published copyright, permission notice,
+and disclaimer are included with this package.
+[Project Oberon sources](https://people.inf.ethz.ch/wirth/ProjectOberon/) ·
+[Project Oberon notice](LICENSE.Project-Oberon.txt)
+
+In Oberon07-tools, the ORP compiler descends directly from Project Oberon.
+The ORL linker and ORX descend from Andreas Pirklbauer’s Oberon building
+tools, which are derived from Project Oberon.
+[Oberon07-tools](https://github.com/pahihu/Oberon07-tools) ·
+[Oberon building tools](https://github.com/andreaspirklbauer/Oberon-building-tools)
+
+ORTool0’s simulator core is based on Niklaus Wirth’s RISC emulator from
+*Compiler Construction* and has been extensively expanded and modified.
+[Compiler Construction sources](https://people.inf.ethz.ch/wirth/CompilerConstruction/)
+
+The [v98 license review](ComsTime_v98_license_review.md) records the findings
+for the previous archive. This release includes the Project Oberon notice
+identified in that review.
+
 ## Serial shell
 
 Build the interactive console with `make shell`. Run
