@@ -1,5 +1,7 @@
 # Record rendezvous
 
+Use [TCPChannel](TCPChannel.md) for rendezvous between two systems over TCPNet.
+
 ```oberon
 TYPE Message* = RecordInfo.Base;
 PROCEDURE SendMessage*(VAR C: Channel; M: Message);

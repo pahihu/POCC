@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TCPChannel · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/TCPChannel.html">TCPChannel</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#payloads-and-limits">Payloads and limits</a></li><li><a href="#wire-format">Wire format</a></li><li><a href="#integration-test">Integration test</a></li></ul></details><article><h1 id="tcpchannel">TCPChannel</h1>
+<p>TCPChannel provides unidirectional rendezvous between two POCC tasks
+over TCPNet. Initialize TCPNet on both systems and complete any Wi-Fi
+join before initializing the receiver. Each endpoint owns its channel
+variable for the life of the application.</p>
+<pre class="oberon"><code>(* On the receiving system *)
+TCPChannel.Init(incoming, &quot;&quot;, 4700);
+n := TCPChannel.ReceiveInt(incoming);
+
+(* On the sending system *)
+TCPChannel.Init(outgoing, &quot;192.168.1.20&quot;, 4700);
+TCPChannel.SendInt(outgoing, 42);</code></pre>
+<p>An empty host starts the <code>TCPChannelServer</code> coroutine on
+that port. The server accepts one TCP connection for each rendezvous and
+holds one complete message until the receiving task consumes it.
+<code>SendInt</code>, <code>Send</code>, and <code>SendMessage</code>
+return after the receiver acknowledges the matching receive operation or
+the transport reports a failure.</p>
+<p>Check the channel's read-only <code>res</code> field after an
+operation. Results use TCPNet's status codes. A receive with the wrong
+kind or array length returns <code>TCPNet.Protocol</code> on both ends
+and leaves the destination unchanged. <code>ReceiveInt</code> returns
+zero on error. If the connection fails before the sender reads its
+acknowledgment, delivery is uncertain. TCPChannel never retries a send
+automatically.</p>
+<p>Use <code>AltSkip</code> for a nonblocking check or
+<code>AltReceive</code> for a waiting check. An ALT returns the ready
+receiving channel and clears the selected array entry. Call the
+corresponding receive procedure on the returned channel. An ALT can also
+select a channel whose listener has failed. The receive then reports the
+listener's error. A timeout of zero waits indefinitely.</p>
+<h2 id="payloads-and-limits">Payloads and limits</h2>
+<ul>
+<li><code>Send</code> and <code>Receive</code> transfer equal-length
+arrays of up to <code>MaxIntegers</code> (32) integers. Integers travel
+as signed 64-bit little-endian values. A narrower receiver reports
+<code>TCPNet.Protocol</code> for an out-of-range value.</li>
+<li><code>SendMessage</code> and <code>ReceiveMessage</code> use
+<code>TCPChannel.Message</code>. Set <code>length</code> and encode your
+record into <code>data[0..length-1]</code> before sending. The receiver
+gets those bytes and their length. For example, set
+<code>message.length := 1; message.data[0] := 42</code> to send one
+byte. <code>MaxPayload</code> is 256 bytes.</li>
+<li>Each runtime can initialize up to <code>MaxChannels</code> (five)
+endpoints and uses one listening port and one receiving endpoint. This
+matches TCPNet's single-listener interface. Use one sender task per
+outgoing endpoint and one receiver task for the incoming endpoint.</li>
+</ul>
+<h2 id="wire-format">Wire format</h2>
+<p>Each connection carries a six-byte header and then its payload. The
+header consists of the bytes 54H and 43H, version 1, message kind, and a
+two-byte little-endian payload length. Message kinds are 1 for a single
+integer, 2 for an integer array, and 3 for an application message. After
+consumption, the server replies with one status byte and closes the
+connection. It closes connections with invalid headers or incomplete
+payloads without publishing a message.</p>
+<h2 id="integration-test">Integration test</h2>
+<pre class="sh"><code>make test-tcp-channel
+make test-tcp-channel TCP_CHANNEL_TARGET=cortexm
+make test-tcp-channel TCP_CHANNEL_TARGET=host</code></pre>
+<p>The test runs a sender and receiver in separate processes on a
+loopback connection. It checks integer, array, and byte-message
+rendezvous, both ALT variants, timeout, and recovery after a malformed
+frame.</p>
+</article></main>
+</body>
+</html>

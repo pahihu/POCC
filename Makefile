@@ -175,6 +175,20 @@ network: compile.stamp TCPUART.Mod TCPNet.Mod TCPNetExample.Mod
 test-tcpnet: network
 	$(MAKE) -C orp/tests/tcpnet test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
+.PHONY: tcp-channel test-tcp-channel
+tcp-channel: network TCPChannel.Mod
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile TCPChannel.Mod/ash > tcp-channel-compile.log
+	cat tcp-channel-compile.log
+	! grep -E 'FAILED|error|not found' tcp-channel-compile.log
+	test -s TCPChannel.rsc
+
+TCP_CHANNEL_TARGET ?= risc5
+ifeq ($(TCP_CHANNEL_TARGET),risc5)
+test-tcp-channel: tcp-channel
+endif
+test-tcp-channel:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/tcp_channel.py "$(TCP_CHANNEL_TARGET)"
+
 ssh-crypto: compile.stamp SSHCrypto.Mod AESCTR.Mod
 	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile SSHCrypto.Mod/as AESCTR.Mod/as > ssh-crypto-compile.log
 	cat ssh-crypto-compile.log
