@@ -81,6 +81,10 @@ explicitly asked to change them.
 - ORP, ORL and ORX are in the Oberon07 directory of Oberon07-tools. ORTool0
   is in Oberon0. See `oberon07-tools-revision.txt` for the tested revision.
   https://github.com/pahihu/Oberon07-tools
+- ORP's `(*$K+*)` stack checks read the active stack bottom at address 8
+  and raise trap 10. Main initializes that word for its startup stack.
+  COberon uses private coroutine stacks and does not switch the limit word.
+  Keep the option disabled for procedures that run on those stacks.
 - Build ORP with `make numcase`. Use upstream commit
   `84094a353a7f1705fa1686d99d8cfe67f84b6e03` or a revision containing its fix.
   It fixes the false-positive type test on record-array-element assignment in
@@ -118,7 +122,8 @@ explicitly asked to change them.
 | `make test-flat-host` | Verify flatsystem.py commands and host/guest I/O across the second FlatDir index root. |
 | `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
 | `make udpnet` | Build the standalone UDPNet module and its ESP-AT UART dependency. |
-| `make test-udpnet` | Test datagram I/O across real host IPv4 sockets using the patched ORTool0. |
+| `make test-udpnet` | Test datagram I/O across real host IPv4 sockets using ORTool0. |
+| `make test-ntp` | Build the NTP example and test reply matching, rollover, timeout and UTC sync over ORTool0 UDP. |
 | `make ssh-server` | Build SSHDevice.bin and enforce its 112 KiB image limit. |
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
 | `make ssh-client` | Build SSHClientDevice.bin and enforce its 108 KiB image limit. |
@@ -377,12 +382,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   check in TCPUART. UDPNet is an optional module with one IPv4 bound port
   and a two-datagram queue. Preserve per-packet source addresses and ports
   and pass the intended destination explicitly on each send.
-- Apply `simulator/ORTool0-udp.patch` and then
-  `simulator/ORTool0-tcp-listener.patch` for the Modbus master tests.
-  Rebuild ORTool0 from the recorded Oberon07-tools revision. The listener
-  binds to host IPv4 loopback. Use an unprivileged host port for direct
-  listener tests when the host restricts low ports. See `simulator/README.md` for
-  the build workflow and `UDPNet.md` for datagram and UART constraints.
+- The tested upstream ORTool0 includes UDP and the TCP listener. For the
+  legacy patches and their base revision, see `simulator/README.md`.
+- NTPClient uses the caller's bound UDPNet endpoint exclusively during a
+  query. `Query` reports whole Unix seconds and `Sync` sets the DateTime
+  epoch and WatchDog.Seconds. See `NTPClient.md` before syncing an application
+  that stores timestamps as offsets from a custom epoch.
 - Preserve quoted argument escaping/length checks, protocol state, request
   deadlines and wake behavior when sharing command-construction helpers.
 

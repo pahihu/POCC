@@ -290,6 +290,28 @@ udpnet: compile.stamp TCPUART.Mod UDPNet.Mod
 test-udpnet: udpnet
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/udpnet/interop.py
 
+.PHONY: ntp-client ntp-device test-ntp
+
+ntp-client: udpnet NTPClient.Mod
+	$(ORP) Compile NTPClient.Mod/as > ntp-compile.log
+	cat ntp-compile.log
+	! grep -E 'FAILED|error|not found' ntp-compile.log
+	test -s NTPClient.rsc
+
+ntp-device: NTPDevice.bin
+
+NTPDevice.bin: ntp-client NTPDevice.Mod
+	$(ORP) Compile NTPDevice.Mod/as > ntp-device-compile.log
+	cat ntp-device-compile.log
+	! grep -E 'FAILED|error|not found' ntp-device-compile.log
+	$(ORL) Link NTPDevice/i > ntp-device-link.log
+	cat ntp-device-link.log
+	! grep -E 'Link error' ntp-device-link.log
+	test -s $@
+
+test-ntp: ntp-device
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/ntp/interop.py
+
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 

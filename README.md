@@ -436,6 +436,10 @@ and TCP transports. Build the examples with `make modbus-slave` and
 API, and the ORTool0 patch for host UDP sockets. Build with `make udpnet`
 and test with `make test-udpnet` against the rebuilt simulator.
 
+[NTPClient.md](NTPClient.md) covers the optional SNTP client and one-shot UTC
+clock sync over UDPNet. Build the example with `make ntp-device` and exercise
+it over loopback UDP with `make test-ntp`.
+
 ### Modbus master
 
 [ModbusMaster.md](ModbusMaster.md) documents the serial and TCP command

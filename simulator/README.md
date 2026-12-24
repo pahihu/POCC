@@ -56,10 +56,10 @@ Switch bit 0 expects the stack at the RAM limit. Switch bit 1 expects
 
 ## UDP through the ESP-AT UART
 
-For an older checkout, apply `ORTool0-udp.patch` to the Oberon07-tools revision in
-`oberon07-tools-revision.txt` and rebuild `Oberon0/ORTool0`. The patch adds
-nonblocking host IPv4 UDP sockets to the existing ESP-AT emulator. See
-[UDPNet.md](../UDPNet.md) for the build and integration test.
+The tested upstream revision in `oberon07-tools-revision.txt` includes UDP.
+For a legacy build, apply `ORTool0-udp.patch` to Oberon07-tools commit
+`8a24cf1662fbeebc54625cdbade5b75c55390815` and rebuild `Oberon0/ORTool0`.
+See [UDPNet.md](../UDPNet.md) for the build and integration test.
 
 ## TCP listener through the ESP-AT UART
 
