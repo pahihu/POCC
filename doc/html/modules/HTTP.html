@@ -33,29 +33,32 @@
 <dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 16</span></dt><dd><pre><code>TYPE Handler* = PROCEDURE;</code></pre></dd>
 <dt id="0-Upgrade"><a href="#0-Upgrade">Upgrade</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Upgrade* = PROCEDURE(): BOOLEAN;</code></pre></dd>
 <dt id="0-FileHandler"><a href="#0-FileHandler">FileHandler</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE FileHandler* = PROCEDURE(VAR buffer: ARRAY OF BYTE);</code></pre></dd>
-<dt id="0-PostHandler"><a href="#0-PostHandler">PostHandler</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE PostHandler* = PROCEDURE(handler: Handler; VAR buffer: ARRAY OF BYTE);</code></pre></dd>
-<dt id="0-request"><a href="#0-request">request</a><span class="line">Line 22</span></dt><dd><pre><code>VAR request*: Request;</code></pre></dd>
-<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 37</span></dt><dd><pre><code>PROCEDURE Register*(prefix: ARRAY OF CHAR; handler: Handler): BOOLEAN;</code></pre></dd>
-<dt id="0-SetFiles"><a href="#0-SetFiles">SetFiles</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE SetFiles*(handler: FileHandler);</code></pre></dd>
-<dt id="0-SetPost"><a href="#0-SetPost">SetPost</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE SetPost*(handler: PostHandler);</code></pre></dd>
-<dt id="0-SetUpgrade"><a href="#0-SetUpgrade">SetUpgrade</a><span class="line">Line 59</span></dt><dd><pre><code>PROCEDURE SetUpgrade*(handler: Upgrade);</code></pre></dd>
-<dt id="0-SetReadTimeout"><a href="#0-SetReadTimeout">SetReadTimeout</a><span class="line">Line 63</span></dt><dd><pre><code>PROCEDURE SetReadTimeout*(timeout: INTEGER);</code></pre></dd>
-<dt id="0-ReadByte"><a href="#0-ReadByte">ReadByte</a><span class="line">Line 80</span></dt><dd><pre><code>PROCEDURE ReadByte*(): INTEGER;</code></pre></dd>
-<dt id="0-ReadBytes"><a href="#0-ReadBytes">ReadBytes</a><span class="line">Line 88</span></dt><dd><pre><code>PROCEDURE ReadBytes*(VAR data: ARRAY OF BYTE; length: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Query"><a href="#0-Query">Query</a><span class="line">Line 152</span></dt><dd><pre><code>PROCEDURE Query*(name: ARRAY OF CHAR; VAR value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-HeaderChar"><a href="#0-HeaderChar">HeaderChar</a><span class="line">Line 220</span></dt><dd><pre><code>PROCEDURE HeaderChar*(VAR left: INTEGER): CHAR;</code></pre></dd>
-<dt id="0-EndHeaderLine"><a href="#0-EndHeaderLine">EndHeaderLine</a><span class="line">Line 228</span></dt><dd><pre><code>PROCEDURE EndHeaderLine*(VAR ch: CHAR; VAR left: INTEGER): BOOLEAN;</code></pre></dd>
-<dt id="0-Error"><a href="#0-Error">Error</a><span class="line">Line 333</span></dt><dd><pre><code>PROCEDURE Error*(status: INTEGER);</code></pre></dd>
-<dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 341</span></dt><dd><pre><code>PROCEDURE Reply*(body: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-BeginHTML"><a href="#0-BeginHTML">BeginHTML</a><span class="line">Line 358</span></dt><dd><pre><code>PROCEDURE BeginHTML*(status: INTEGER);</code></pre></dd>
-<dt id="0-WriteHTML"><a href="#0-WriteHTML">WriteHTML</a><span class="line">Line 363</span></dt><dd><pre><code>PROCEDURE WriteHTML*(html: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-Redirect"><a href="#0-Redirect">Redirect</a><span class="line">Line 368</span></dt><dd><pre><code>PROCEDURE Redirect*(location: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-StartRaw"><a href="#0-StartRaw">StartRaw</a><span class="line">Line 382</span></dt><dd><pre><code>PROCEDURE StartRaw*(header: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-SendRaw"><a href="#0-SendRaw">SendRaw</a><span class="line">Line 390</span></dt><dd><pre><code>PROCEDURE SendRaw*(VAR data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
-<dt id="0-BeginResponse"><a href="#0-BeginResponse">BeginResponse</a><span class="line">Line 401</span></dt><dd><pre><code>PROCEDURE BeginResponse*(length: INTEGER; mime: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Invoke"><a href="#0-Invoke">Invoke</a><span class="line">Line 430</span></dt><dd><pre><code>PROCEDURE Invoke*(handler: Handler);</code></pre></dd>
-<dt id="0-Serve"><a href="#0-Serve">Serve</a><span class="line">Line 454</span></dt><dd><pre><code>PROCEDURE Serve*(connection: TCPNet.Connection);</code></pre></dd>
-<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 471</span></dt><dd><pre><code>PROCEDURE Run*(port: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-PostRoute"><a href="#0-PostRoute">PostRoute</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE PostRoute* = PROCEDURE(): BOOLEAN;</code></pre></dd>
+<dt id="0-PostHandler"><a href="#0-PostHandler">PostHandler</a><span class="line">Line 20</span></dt><dd><pre><code>TYPE PostHandler* = PROCEDURE(handler: Handler; VAR buffer: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-request"><a href="#0-request">request</a><span class="line">Line 23</span></dt><dd><pre><code>VAR request*: Request;</code></pre></dd>
+<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 38</span></dt><dd><pre><code>PROCEDURE Register*(prefix: ARRAY OF CHAR; handler: Handler): BOOLEAN;</code></pre></dd>
+<dt id="0-SetFiles"><a href="#0-SetFiles">SetFiles</a><span class="line">Line 52</span></dt><dd><pre><code>PROCEDURE SetFiles*(handler: FileHandler);</code></pre></dd>
+<dt id="0-SetPost"><a href="#0-SetPost">SetPost</a><span class="line">Line 56</span></dt><dd><pre><code>PROCEDURE SetPost*(handler: PostHandler);</code></pre></dd>
+<dt id="0-SetPostRoute"><a href="#0-SetPostRoute">SetPostRoute</a><span class="line">Line 60</span></dt><dd><pre><code>PROCEDURE SetPostRoute*(handler: PostRoute);</code></pre></dd>
+<dt id="0-SetCommands"><a href="#0-SetCommands">SetCommands</a><span class="line">Line 64</span></dt><dd><pre><code>PROCEDURE SetCommands*(enabled: BOOLEAN);</code></pre></dd>
+<dt id="0-SetUpgrade"><a href="#0-SetUpgrade">SetUpgrade</a><span class="line">Line 68</span></dt><dd><pre><code>PROCEDURE SetUpgrade*(handler: Upgrade);</code></pre></dd>
+<dt id="0-SetReadTimeout"><a href="#0-SetReadTimeout">SetReadTimeout</a><span class="line">Line 72</span></dt><dd><pre><code>PROCEDURE SetReadTimeout*(timeout: INTEGER);</code></pre></dd>
+<dt id="0-ReadByte"><a href="#0-ReadByte">ReadByte</a><span class="line">Line 89</span></dt><dd><pre><code>PROCEDURE ReadByte*(): INTEGER;</code></pre></dd>
+<dt id="0-ReadBytes"><a href="#0-ReadBytes">ReadBytes</a><span class="line">Line 97</span></dt><dd><pre><code>PROCEDURE ReadBytes*(VAR data: ARRAY OF BYTE; length: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Query"><a href="#0-Query">Query</a><span class="line">Line 161</span></dt><dd><pre><code>PROCEDURE Query*(name: ARRAY OF CHAR; VAR value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-HeaderChar"><a href="#0-HeaderChar">HeaderChar</a><span class="line">Line 229</span></dt><dd><pre><code>PROCEDURE HeaderChar*(VAR left: INTEGER): CHAR;</code></pre></dd>
+<dt id="0-EndHeaderLine"><a href="#0-EndHeaderLine">EndHeaderLine</a><span class="line">Line 237</span></dt><dd><pre><code>PROCEDURE EndHeaderLine*(VAR ch: CHAR; VAR left: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Error"><a href="#0-Error">Error</a><span class="line">Line 344</span></dt><dd><pre><code>PROCEDURE Error*(status: INTEGER);</code></pre></dd>
+<dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 352</span></dt><dd><pre><code>PROCEDURE Reply*(body: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-BeginHTML"><a href="#0-BeginHTML">BeginHTML</a><span class="line">Line 369</span></dt><dd><pre><code>PROCEDURE BeginHTML*(status: INTEGER);</code></pre></dd>
+<dt id="0-WriteHTML"><a href="#0-WriteHTML">WriteHTML</a><span class="line">Line 374</span></dt><dd><pre><code>PROCEDURE WriteHTML*(html: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Redirect"><a href="#0-Redirect">Redirect</a><span class="line">Line 379</span></dt><dd><pre><code>PROCEDURE Redirect*(location: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-StartRaw"><a href="#0-StartRaw">StartRaw</a><span class="line">Line 393</span></dt><dd><pre><code>PROCEDURE StartRaw*(header: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-SendRaw"><a href="#0-SendRaw">SendRaw</a><span class="line">Line 401</span></dt><dd><pre><code>PROCEDURE SendRaw*(VAR data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-BeginResponse"><a href="#0-BeginResponse">BeginResponse</a><span class="line">Line 412</span></dt><dd><pre><code>PROCEDURE BeginResponse*(length: INTEGER; mime: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Invoke"><a href="#0-Invoke">Invoke</a><span class="line">Line 441</span></dt><dd><pre><code>PROCEDURE Invoke*(handler: Handler);</code></pre></dd>
+<dt id="0-Serve"><a href="#0-Serve">Serve</a><span class="line">Line 466</span></dt><dd><pre><code>PROCEDURE Serve*(connection: TCPNet.Connection);</code></pre></dd>
+<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 486</span></dt><dd><pre><code>PROCEDURE Run*(port: INTEGER): INTEGER;</code></pre></dd>
 </dl>
 </section></main>
 </body>

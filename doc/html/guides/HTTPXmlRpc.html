@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XML-RPC over HTTP · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/HTTPBody.html">HTTPBody</a>, <a href="../modules/HTTPXmlRpc.html">HTTPXmlRpc</a>, <a href="../modules/XmlRpcDevice.html">XmlRpcDevice</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#register-commands">Register commands</a></li><li><a href="#read-parameters-and-respond">Read parameters and respond</a></li><li><a href="#build-and-test">Build and test</a></li></ul></details><article><h1 id="xml-rpc-over-http">XML-RPC over HTTP</h1>
+<p><code>HTTPXmlRpc</code> adds the exact POST route <code>/rpc2</code>.
+It accepts fixed-length UTF-8 XML requests with
+<code>Content-Type: text/xml</code> or <code>application/xml</code>.
+Other HTTP routes continue to use their existing handlers.</p>
+<h2 id="register-commands">Register commands</h2>
+<p>On RISC5, mount the Flat volume and install the extension before
+starting the HTTP server. Pass a module-loading procedure to
+<code>Init</code> and register each permitted prefix with
+<code>Allow</code>. Call <code>Init</code> once.</p>
+<pre class="oberon"><code>PROCEDURE Load(name: ARRAY OF CHAR; VAR module: Modules.Module);
+BEGIN
+  Modules.Load(name, module)
+END Load;
+
+(* In server startup, after mounting FlatDrive. *)
+HTTP.SetCommands(FALSE);
+IF HTTPXmlRpc.Init(Load) THEN
+  IF HTTPXmlRpc.Allow(&quot;examples&quot;, &quot;RpcEcho&quot;) THEN
+    (* Start the HTTP server. *)
+  END
+END</code></pre>
+<p><code>examples.Echo</code> searches the modules registered under
+<code>examples</code> in registration order. Each candidate is loaded
+from its normal <code>.rsc</code> file on demand if it has yet to be
+loaded. The first exported parameterless command named <code>Echo</code>
+wins. Matching is case-sensitive. Use the same name in both arguments of
+<code>Allow</code> to expose one module under its own name. Each
+<code>Allow</code> call returns whether the binding was registered. The
+endpoint has room for eight bindings.</p>
+<p><code>HTTP.SetCommands(FALSE)</code> disables HTTP's generic
+<code>/Module/Command</code> lookup. Use it if the server should expose
+commands only through XML-RPC or explicit HTTP handlers. Explicitly
+registered routes and file handlers are still available. The example
+server uses this setting.</p>
+<h2 id="read-parameters-and-respond">Read parameters and respond</h2>
+<p>The request state is read-only to commands. It is available
+synchronously while <code>HTTPXmlRpc.active</code> is true and is
+cleared after the command returns.</p>
+<ul>
+<li><code>methodName</code> is the complete name.
+<code>paramCount</code> is the number of parameters, and
+<code>params[0..paramCount-1]</code> gives indices into
+<code>values</code>. <code>Param(index)</code> returns the same index,
+or 0 out of range. Use it for constant indices in dynamically loaded
+commands with ORP versions that fold imported array offsets into
+relocation entries.</li>
+<li><code>values[i].kind</code> identifies strings, signed 32-bit
+integers, booleans, doubles, ISO 8601 date-times, Base64, arrays, and
+structs. The <code>integer</code> field holds the parsed integer or a
+boolean as 0 or 1.</li>
+<li><code>ReadText(i, dest)</code> copies a scalar into a
+caller-provided <code>0X</code>-terminated string. Double and date-time
+values retain their lexical form. Date-times are passed through without
+a timezone conversion. Base64 text has its XML whitespace removed and
+can be passed to <code>Base64.Decode</code>.</li>
+<li>For an array or struct, <code>first</code> is the first child index.
+Follow each child's <code>next</code> to the next sibling. Index 0 ends
+the list. <code>ReadName(i, dest)</code> gives the member name for a
+struct child.</li>
+<li>For direct access, <code>start</code> and <code>length</code> are
+counted UTF-8 byte spans into <code>text</code>. <code>nameStart</code>
+and <code>nameLength</code> serve the same purpose for member names.
+These spans are delimited by their lengths.</li>
+</ul>
+<p>Call <code>RespondString(value)</code> for an escaped string,
+<code>Respond(value)</code> with one serialized
+<code>&lt;value&gt;…&lt;/value&gt;</code> element for any result type,
+or <code>Fault(code, message)</code> for an application error.
+<code>Respond</code> expects well-formed XML already serialized by the
+command. Each call accepts UTF-8 input and returns whether the response
+was started. A request can produce one response. A command that returns
+without replying produces fault −32603. Invalid requests and unresolved
+commands produce faults −32700 and −32601 respectively.</p>
+<p>The server caps the request body at 2,048 bytes, the parameter list
+at 16, the value tree at 48 nodes, and nesting at 8 values. It accepts
+character references, comments, and CDATA in XML text. DTDs and external
+entities are excluded.</p>
+<h2 id="build-and-test">Build and test</h2>
+<p><code>make xmlrpc-server</code> builds <code>XmlRpcDevice.bin</code>
+for RISC5. Compile the <a
+href="../../../orp/tests/xmlrpc/RpcEcho.Mod">example command</a> against
+that build and put the compiled module on the Flat volume:</p>
+<pre class="sh"><code>ORPRED=&quot;$PWD/orp.red&quot; ORP Compile orp/tests/xmlrpc/RpcEcho.Mod/as
+python3 flatsystem.py -i risk.img put RpcEcho.rsc</code></pre>
+<p>The server listens on port 80. Configure the optional network
+credentials in <code>XmlRpcDevice.Mod</code> for your deployment. On a
+112 KiB RISC5 system, boot with the initial stack at the RAM limit. With
+ORTool0, use <code>/ims</code> for a directly loaded image and an SD
+image named <code>risk.img</code>. The linked example uses about 105.5
+KiB, with 4 KiB reserved for the main stack. The remaining space is the
+dynamic module arena. Use large-RAM mode for larger command modules or a
+larger allowlist.</p>
+<p><code>make test-xmlrpc-server</code> drives the endpoint with
+Python's XML-RPC encoder and decoder. It places compiled command modules
+in a disposable Flat image and verifies their on-demand loading, search
+order, and allowlist behavior.</p>
+<p>The extension accepts a loader callback on each platform. The package
+supplies dynamic <code>.rsc</code> loading on RISC5. Host and Cortex-M
+ORPC builds can supply a callback over their linked
+<code>ModuleInfo</code> tables.</p>
+</article></main>
+</body>
+</html>

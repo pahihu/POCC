@@ -9,7 +9,7 @@ vpath %.Mod Lib/RISC5 Lib
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
           SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod Strings.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
-          MathConst.Mod Math.Mod UTF8.Mod Base64.Mod JSONParser.Mod JSON.Mod
+          MathConst.Mod Math.Mod UTF8.Mod Base64Alphabet.Mod Base64.Mod JSONParser.Mod JSON.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 .PHONY: modbus-slave test-modbus udpnet test-udpnet
@@ -266,6 +266,23 @@ HTTPDevice.bin: filesystem http-core HTTPServeFiles.Mod HTTPPost.Mod DBFText.Mod
 test-http-server: http-server
 	$(MAKE) -C orp/tests/http test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 	$(MAKE) -C orp/tests/http test-dbf ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
+
+.PHONY: xmlrpc-server test-xmlrpc-server
+xmlrpc-server: XmlRpcDevice.bin
+
+XmlRpcDevice.bin: http-core HTTPBody.Mod HTTPXmlRpc.Mod XmlRpcDevice.Mod
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile HTTPBody.Mod/as HTTPXmlRpc.Mod/as XmlRpcDevice.Mod/as > xmlrpc-compile.log
+	cat xmlrpc-compile.log
+	! grep -E 'FAILED|error|not found' xmlrpc-compile.log
+	rm -f $@
+	ORPRED="$(RISC5_ORPRED)" $(ORL) Link XmlRpcDevice/i > xmlrpc-link.log
+	cat xmlrpc-link.log
+	! grep 'Link error' xmlrpc-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -lt $$((108 * 1024))
+
+test-xmlrpc-server: xmlrpc-server
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/xmlrpc/interop.py
 
 websocket-server: WebSocketDevice.bin
 

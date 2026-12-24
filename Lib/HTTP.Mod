@@ -16,12 +16,13 @@ MODULE HTTP;
     Handler* = PROCEDURE;
     Upgrade* = PROCEDURE(): BOOLEAN;
     FileHandler* = PROCEDURE(VAR buffer: ARRAY OF BYTE);
+    PostRoute* = PROCEDURE(): BOOLEAN;
     PostHandler* = PROCEDURE(handler: Handler; VAR buffer: ARRAY OF BYTE);
     Route = RECORD prefix: ARRAY MaxPrefix + 1 OF CHAR; handler: Handler END;
 
   VAR request*: Request;
     files: FileHandler;
-    post: PostHandler;
+    post: PostHandler; postRoute: PostRoute; commands: BOOLEAN;
     upgrade: Upgrade;
     routes: ARRAY MaxRoutes OF Route;
     routeCount: INTEGER;
@@ -29,7 +30,7 @@ MODULE HTTP;
     owner: O.Task;
     conn: TCPNet.Connection;
     deadline, inputPos, inputEnd: INTEGER;
-    input: ARRAY 256 OF BYTE;
+    input: ARRAY 128 OF BYTE;
     receiveRing: ARRAY MaxURL OF BYTE;
     output: ARRAY 512 OF BYTE;
     outLen: INTEGER;
@@ -55,6 +56,14 @@ MODULE HTTP;
   PROCEDURE SetPost*(handler: PostHandler);
   BEGIN post := handler
   END SetPost;
+
+  PROCEDURE SetPostRoute*(handler: PostRoute);
+  BEGIN postRoute := handler
+  END SetPostRoute;
+
+  PROCEDURE SetCommands*(enabled: BOOLEAN);
+  BEGIN commands := enabled
+  END SetCommands;
 
   PROCEDURE SetUpgrade*(handler: Upgrade);
   BEGIN upgrade := handler
@@ -264,7 +273,7 @@ MODULE HTTP;
             (Next() # CR) OR (Next() # LF) THEN status := 400
         ELSIF (upgrade # NIL) & (version = "HTTP/1.1") & (method = "GET") & upgrade() THEN
           status := 0
-        ELSIF ~(request.post & (post # NIL)) THEN
+        ELSIF ~(request.post & ((post # NIL) OR (postRoute # NIL))) THEN
           status := ReadHeaders();
           IF (status = 200) & (method # "GET") & ~request.head THEN status := 501 END
         END
@@ -324,7 +333,9 @@ MODULE HTTP;
     ELSIF status = 501 THEN Text("501 Not Implemented")
     ELSE Text("503 Service Unavailable")
     END;
-    Line; Text("Content-Type: "); Text(mime); Text("; charset=US-ASCII"); Line;
+    Line; Text("Content-Type: "); Text(mime);
+    IF mime = "text/xml" THEN Text("; charset=UTF-8") ELSE Text("; charset=US-ASCII") END;
+    Line;
     IF length >= 0 THEN Text("Content-Length: "); Length(length); Line END;
     IF location[0] # 0X THEN Text("Location: "); Text(location); Line END;
     Text("Connection: close"); Line; Line
@@ -443,8 +454,9 @@ MODULE HTTP;
       IF routes[i].prefix[j] = 0X THEN handler := routes[i].handler END;
       INC(i)
     END;
-    IF handler = NIL THEN handler := Command() END;
-    IF request.post THEN post(handler, output)
+    IF (handler = NIL) & commands THEN handler := Command() END;
+    IF request.post THEN
+      IF post # NIL THEN post(handler, output) ELSE Error(501) END
     ELSIF handler # NIL THEN Invoke(handler)
     ELSIF files # NIL THEN files(output)
     ELSE Error(404)
@@ -462,7 +474,10 @@ MODULE HTTP;
       deadline := Timers.Time() + Timeout;
       IF TCPNet.AttachReceiveBuffer(conn, receiveRing) = TCPNet.OK THEN
         status := ReadRequest();
-        IF status = 200 THEN Dispatch ELSIF status = 0 THEN Flush ELSE Error(status) END
+        IF status = 200 THEN
+          IF request.post & (postRoute # NIL) & postRoute() THEN Flush ELSE Dispatch END
+        ELSIF status = 0 THEN Flush ELSE Error(status)
+        END
       END;
       owner := NIL; active := FALSE
     END
@@ -487,5 +502,5 @@ MODULE HTTP;
 
 BEGIN
   files := NIL; post := NIL; upgrade := NIL; routeCount := 0;
-  active := FALSE; owner := NIL
+  postRoute := NIL; commands := TRUE; active := FALSE; owner := NIL
 END HTTP.

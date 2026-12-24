@@ -1,5 +1,5 @@
 MODULE Modules;
-  IMPORT SYSTEM, Main, Storage, Files, ModuleInfo;
+  IMPORT SYSTEM, Main, Storage, D := FlatDrive, Dir := FlatDir, ModuleInfo;
 
   CONST
     OK* = 0; BadName* = 1; NoFile* = 2; BadKey* = 3; BadVersion* = 4;
@@ -37,23 +37,31 @@ MODULE Modules;
   BEGIN IF res = OK THEN res := code END
   END Fail;
 
-  PROCEDURE ReadInt(VAR r: Files.Rider): INTEGER;
-    VAR x: INTEGER;
+  PROCEDURE ReadInt(VAR r: Dir.File): INTEGER;
+    VAR b: ARRAY 4 OF BYTE; x: INTEGER;
   BEGIN
     x := 0;
-    IF res = OK THEN Files.ReadInt(r, x); IF r.res # 0 THEN Fail(BadObject) END END
+    IF res = OK THEN
+      IF (Dir.Read(r, b, 4) = 4) & (D.res = D.OK) THEN x := D.Get32(b, 0)
+      ELSE Fail(BadObject)
+      END
+    END
     RETURN x
   END ReadInt;
 
-  PROCEDURE ReadChar(VAR r: Files.Rider): CHAR;
-    VAR ch: CHAR;
+  PROCEDURE ReadChar(VAR r: Dir.File): CHAR;
+    VAR b: ARRAY 1 OF BYTE; ch: CHAR;
   BEGIN
     ch := 0X;
-    IF res = OK THEN Files.Read(r, ch); IF r.res # 0 THEN Fail(BadObject) END END
+    IF res = OK THEN
+      IF (Dir.Read(r, b, 1) = 1) & (D.res = D.OK) THEN ch := CHR(b[0])
+      ELSE Fail(BadObject)
+      END
+    END
     RETURN ch
   END ReadChar;
 
-  PROCEDURE ReadName(VAR r: Files.Rider; VAR name: ModuleName);
+  PROCEDURE ReadName(VAR r: Dir.File; VAR name: ModuleName);
     VAR n: INTEGER; ch: CHAR;
   BEGIN
     CLEAR(name); n := 0; ch := ReadChar(r);
@@ -86,7 +94,7 @@ MODULE Modules;
     END
   END PutWord;
 
-  PROCEDURE ReadWords(VAR r: Files.Rider; VAR p: INTEGER; end, count: INTEGER);
+  PROCEDURE ReadWords(VAR r: Dir.File; VAR p: INTEGER; end, count: INTEGER);
     VAR x: INTEGER;
   BEGIN
     IF (count < 0) OR (count > (end - p) DIV 4) THEN Fail(BadObject)
@@ -163,7 +171,7 @@ MODULE Modules;
     END
   END Relocate;
 
-  PROCEDURE ReadBody(VAR r: Files.Rider; m: Module; VAR deps: ARRAY OF Module; count: INTEGER);
+  PROCEDURE ReadBody(VAR r: Dir.File; m: Module; VAR deps: ARRAY OF Module; count: INTEGER);
     VAR p, end, n, i, types, dataEnd, at, a, b, c, body: INTEGER;
       ch: CHAR; name: ModuleName;
   BEGIN
@@ -210,14 +218,14 @@ MODULE Modules;
     END;
     PutWord(p, end, 0);
     a := ReadInt(r); b := ReadInt(r); c := ReadInt(r); body := ReadInt(r); ch := ReadChar(r);
-    IF (n # -1) OR (p # end) OR (ch # "O") OR (Files.Pos(r) # Files.Length(Files.Base(r))) OR
+    IF (n # -1) OR (p # end) OR (ch # "O") OR (r.pos # r.size) OR
         ~CodeOffset(m, body) OR (Entry(m, 0) # body) THEN Fail(BadObject)
     END;
     Relocate(m, a, 0, types); Relocate(m, b, 1, types); Relocate(m, c, 2, types)
   END ReadBody;
 
   PROCEDURE LoadOne(name: ModuleName; depth: INTEGER): Module;
-    VAR m, dep: Module; f: Files.File; desc: Files.FileDesc; r: Files.Rider;
+    VAR m, dep: Module; r: Dir.File;
       deps: ARRAY MaxImports OF Module;
       filename: ARRAY 20 OF CHAR; fileNameID, depName: ModuleName;
       n, i, size, key, depKey, count: INTEGER;
@@ -238,10 +246,10 @@ MODULE Modules;
         FOR i := 0 TO n - 1 DO filename[i] := name[i] END;
         filename[n] := "."; filename[n + 1] := "r"; filename[n + 2] := "s";
         filename[n + 3] := "c"; filename[n + 4] := 0X;
-        f := Files.OpenReader(desc, filename);
-        IF f = NIL THEN Fail(NoFile)
+        Dir.OpenExact(r, filename);
+        IF D.res # D.OK THEN Fail(NoFile)
         ELSE
-          Files.Set(r, f, 0); ReadName(r, fileNameID); key := ReadInt(r);
+          ReadName(r, fileNameID); key := ReadInt(r);
           version := ReadChar(r); size := ReadInt(r);
           IF fileNameID # name THEN Fail(BadObject)
           ELSIF version # 1X THEN Fail(BadVersion)
@@ -279,7 +287,7 @@ MODULE Modules;
               IF res = OK THEN staged := m; INC(tail, m.size) END
             END
           END;
-          Files.CloseReader(desc)
+          Dir.CloseReader(r)
         END
       END
     END;
@@ -299,7 +307,7 @@ MODULE Modules;
       ELSE
         res := OK; importing := id; newmod := Find(id);
         IF newmod = NIL THEN
-          busy := TRUE; Main.EnterMemory; Files.Init;
+          busy := TRUE; Main.EnterMemory; IF ~D.mounted THEN D.Mount END;
           tail := AllocPtr; staged := root; limit := Main.stackOrg - Storage.stackReserve;
           IF Storage.heapOrg < limit THEN limit := Storage.heapOrg END;
           m := LoadOne(id, 0);

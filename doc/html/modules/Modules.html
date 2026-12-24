@@ -17,7 +17,7 @@
   <main id="content"><h1>Modules</h1>
 <p>Guide: <a href="../guides/Modules.html">Dynamic RISC5 modules</a></p>
 <section><h2 id="source-0">RISC5</h2><p><a href="../../../Lib/RISC5/Modules.Mod">Lib/RISC5/Modules.Mod</a></p>
-<p>Imports: <code>SYSTEM</code>, <a href="Main.html">Main</a>, <a href="Storage.html">Storage</a>, <a href="Files.html">Files</a>, <a href="ModuleInfo.html">ModuleInfo</a></p>
+<p>Imports: <code>SYSTEM</code>, <a href="Main.html">Main</a>, <a href="Storage.html">Storage</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="FlatDir.html">FlatDir</a>, <a href="ModuleInfo.html">ModuleInfo</a></p>
 <dl class="exports">
 <dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
 <dt id="0-BadName"><a href="#0-BadName">BadName</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadName* = 1;</code></pre></dd>
@@ -38,7 +38,7 @@
 <dt id="0-Find"><a href="#0-Find">Find</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE Find*(name: ARRAY OF CHAR): Module;</code></pre></dd>
 <dt id="0-NextCommand"><a href="#0-NextCommand">NextCommand</a><span class="line">Line 28</span></dt><dd><pre><code>PROCEDURE NextCommand*(m: Module; VAR pos: INTEGER; VAR name: ModuleName): Command;</code></pre></dd>
 <dt id="0-FindCommand"><a href="#0-FindCommand">FindCommand</a><span class="line">Line 32</span></dt><dd><pre><code>PROCEDURE FindCommand*(m: Module; wanted: ModuleName): Command;</code></pre></dd>
-<dt id="0-Load"><a href="#0-Load">Load</a><span class="line">Line 290</span></dt><dd><pre><code>PROCEDURE Load*(name: ARRAY OF CHAR; VAR newmod: Module);</code></pre></dd>
+<dt id="0-Load"><a href="#0-Load">Load</a><span class="line">Line 298</span></dt><dd><pre><code>PROCEDURE Load*(name: ARRAY OF CHAR; VAR newmod: Module);</code></pre></dd>
 </dl>
 </section></main>
 </body>

@@ -16,8 +16,9 @@ registers either of the following modules before starting HTTP.
 | --- | --- | --- |
 | FlatDrive static files | `HTTPServeFiles.Register(NIL)` or pass a filename filter | Unmatched GET and HEAD return 404 |
 | POST with temporary FlatDir bodies | `HTTPPost.Register(HTTPPost.DefaultBodyLimit)` | POST returns 501 for a valid request head |
+| XML-RPC POST at `/rpc2` | [`HTTPXmlRpc.Init(loader)`](HTTPXmlRpc.md) and `Allow` | No XML-RPC endpoint |
 
-Mount FlatDrive before using either handler. With both imports omitted, HTTP
+Mount FlatDrive before serving static files, storing POST bodies, or loading RISC5 XML-RPC modules. With both imports omitted, HTTP
 links without FlatDir, FlatDrive or SDCard. Other application modules
 can independently require those dependencies. Both handlers reuse the core's
 512-byte buffer.

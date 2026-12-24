@@ -28,30 +28,37 @@ application imports and registers either of the following modules before
 starting HTTP.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Feature</th>
 <th>Registration</th>
 <th>Without registration</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>FlatDrive static files</td>
 <td><code>HTTPServeFiles.Register(NIL)</code> or pass a filename
 filter</td>
 <td>Unmatched GET and HEAD return 404</td>
 </tr>
-<tr>
+<tr class="even">
 <td>POST with temporary FlatDir bodies</td>
 <td><code>HTTPPost.Register(HTTPPost.DefaultBodyLimit)</code></td>
 <td>POST returns 501 for a valid request head</td>
 </tr>
+<tr class="odd">
+<td>XML-RPC POST at <code>/rpc2</code></td>
+<td><a href="HTTPXmlRpc.html"><code>HTTPXmlRpc.Init(loader)</code></a>
+and <code>Allow</code></td>
+<td>No XML-RPC endpoint</td>
+</tr>
 </tbody>
 </table>
-<p>Mount FlatDrive before using either handler. With both imports
-omitted, HTTP links without FlatDir, FlatDrive or SDCard. Other
-application modules can independently require those dependencies. Both
-handlers reuse the core's 512-byte buffer.</p>
+<p>Mount FlatDrive before serving static files, storing POST bodies, or
+loading RISC5 XML-RPC modules. With both imports omitted, HTTP links
+without FlatDir, FlatDrive or SDCard. Other application modules can
+independently require those dependencies. Both handlers reuse the core's
+512-byte buffer.</p>
 <h2 id="request-routing">Request routing</h2>
 <ol type="1">
 <li><code>HTTP.Register(prefix, handler)</code> registers a
@@ -146,7 +153,7 @@ WebSocket variants were built with only the indicated registration and a
 FlatDrive mount added to <code>WebSocketDevice.Mod</code>.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Image</th>
 <th>HTTP file and POST handlers</th>
 <th style="text-align: right;">Bytes</th>
@@ -154,31 +161,31 @@ FlatDrive mount added to <code>WebSocketDevice.Mod</code>.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>WebSocketDevice</td>
 <td>Neither</td>
 <td style="text-align: right;">64,300</td>
 <td style="text-align: right;">−23,660</td>
 </tr>
-<tr>
+<tr class="even">
 <td>WebSocketDevice</td>
 <td>Files only</td>
 <td style="text-align: right;">85,972</td>
 <td style="text-align: right;">−1,988</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>WebSocketDevice</td>
 <td>POST only</td>
 <td style="text-align: right;">86,800</td>
 <td style="text-align: right;">−1,160</td>
 </tr>
-<tr>
+<tr class="even">
 <td>WebSocketDevice</td>
 <td>Both</td>
 <td style="text-align: right;">88,800</td>
 <td style="text-align: right;">+840</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>HTTPDevice with DBF forms</td>
 <td>Both</td>
 <td style="text-align: right;">114,224</td>
@@ -200,21 +207,21 @@ startup. The 1,536-byte HTTP coroutine stack is included in the
 image.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Linked change</th>
 <th style="text-align: right;">Size reduction</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>TCPNet command storage, net of 184 extra code bytes</td>
 <td style="text-align: right;">1,764 bytes</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Scalar leaf routines in HTTP, HTTPPost, DBF and DBFWeb</td>
 <td style="text-align: right;">236 bytes</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Total</td>
 <td style="text-align: right;">2,000 bytes</td>
 </tr>

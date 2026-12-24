@@ -35,6 +35,7 @@ MODULE_GUIDES = {
     "FlatDir": "FlatFiles", "FlatDrive": "FlatFiles", "FlatFileRiders": "JSON",
     "JSONParser": "JSON", "Riders": "JSON", "StringRiders": "JSON",
     "HTTPPost": "HTTP", "HTTPServeFiles": "HTTP", "MathConst": "Math",
+    "HTTPBody": "HTTPXmlRpc", "XmlRpcDevice": "HTTPXmlRpc", "Base64Alphabet": "Base64",
     "MathLib": "Math", "MathLibL": "Math", "Reals": "Project",
     "OutReals": "Project", "RS232": "Out", "ModuleInfo": "Modules",
     "POShell": "Texts", "Shell": "Modules", "Storage": "Modules",

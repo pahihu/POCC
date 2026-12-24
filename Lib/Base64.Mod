@@ -1,4 +1,5 @@
 MODULE Base64;
+  IMPORT Base64Alphabet;
 
   CONST
     Invalid* = -1; NoSpace* = -2;
@@ -44,19 +45,6 @@ MODULE Base64;
     RETURN result
   END Encode;
 
-  PROCEDURE Sextet(ch: CHAR): INTEGER;
-    VAR x: INTEGER;
-  BEGIN
-    x := -1;
-    IF (ch >= "A") & (ch <= "Z") THEN x := ORD(ch) - ORD("A")
-    ELSIF (ch >= "a") & (ch <= "z") THEN x := ORD(ch) - ORD("a") + 26
-    ELSIF (ch >= "0") & (ch <= "9") THEN x := ORD(ch) - ORD("0") + 52
-    ELSIF ch = "+" THEN x := 62
-    ELSIF ch = "/" THEN x := 63
-    END
-    RETURN x
-  END Sextet;
-
   PROCEDURE Decode*(text: ARRAY OF CHAR; VAR data: ARRAY OF BYTE): INTEGER;
     VAR n, count, i, j, a, b, c, d, padding, result: INTEGER;
   BEGIN
@@ -73,10 +61,10 @@ MODULE Base64;
       ELSE
         result := count; i := 0; j := 0;
         WHILE (i < n) & (result >= 0) DO
-          a := Sextet(text[i]); b := Sextet(text[i+1]);
+          a := Base64Alphabet.Sextet(text[i]); b := Base64Alphabet.Sextet(text[i+1]);
           c := 0; d := 0;
-          IF count - j >= 2 THEN c := Sextet(text[i+2]) END;
-          IF count - j >= 3 THEN d := Sextet(text[i+3]) END;
+          IF count - j >= 2 THEN c := Base64Alphabet.Sextet(text[i+2]) END;
+          IF count - j >= 3 THEN d := Base64Alphabet.Sextet(text[i+3]) END;
           IF (a < 0) OR (b < 0) OR (c < 0) OR (d < 0) OR
              ((count - j = 1) & (b MOD 16 # 0)) OR
              ((count - j = 2) & (c MOD 4 # 0)) THEN result := Invalid
