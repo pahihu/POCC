@@ -172,3 +172,14 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   Out formatting routines have no device-specific flush policy.
 - make test includes callback capture and interactive UART RX/TX regressions.
   See Out.md for the v47 review, behavior and validation results.
+
+# TCPNet size and invariants
+
+- TCPNet-size.md records the v48 code-size measurements and networking tests.
+- TCPNet link pointers always refer to their statically allocated linkStore
+  entries; reservation and generation identify whether a public handle is valid.
+  Never clear those internal pointers when closing/recovering a connection.
+- TCPUART.Read/Write must remain nonblocking and must not yield or parse replies.
+  The TX service loop caches its current request on that basis.
+- Preserve quoted argument escaping/length checks, protocol state, request
+  deadlines and wake behavior when sharing command-construction helpers.

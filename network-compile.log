@@ -1,7 +1,6 @@
- 17.11.26 21:11:32
+ 17.11.26 21:41:09
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling TCPUART    46     0 2770B57E
-  compiling TCPNet
-  new symbol file  2628  5488 B6D41A46
+  compiling TCPNet  2478  5488 B6D41A46
   compiling TCPNetExample   119   532 6D68951F

@@ -27,14 +27,24 @@ MODULE TCPNetTest;
   BEGIN
     ASSERT(TCPNet.Init(500) = TCPNet.OK);
     ASSERT(TCPUART.Commands = 7);
+    ASSERT(TCPNet.Close(-1, 100) = TCPNet.Invalid);
+    ASSERT(TCPNet.Send(0, data, 0, 100, n) = TCPNet.Invalid); ASSERT(n = 0);
+    ASSERT(TCPNet.Receive(7FFFFFFFH, small, 1, 0, n) = TCPNet.Invalid); ASSERT(n = 0);
     FOR i := 0 TO 254 DO long[i] := "x" END; long[255] := 0X;
     ASSERT(TCPNet.Open(long, 65535, 100, c) = TCPNet.Invalid);
     ASSERT(TCPNet.Join("ssid", long, 100) = TCPNet.Invalid);
     ASSERT(TCPUART.Commands = 7);
     ASSERT(TCPNet.Join("test", "pass", 200) = TCPNet.OK);
+    ASSERT(TCPUART.LastCommand = $41542B43574A41503D2274657374222C22706173732200$); (*AT+CWJAP="test","pass"*)
     ASSERT(TCPNet.Open("bad", 0, 100, c) = TCPNet.Invalid);
     ASSERT(TCPNet.Open("localhost", 80, 200, a) = TCPNet.OK);
+    ASSERT(TCPUART.LastCommand = $41542B43495053544152543D302C22544350222C226C6F63616C686F7374222C383000$); (*AT+CIPSTART=0,"TCP","localhost",80*)
     
+    ASSERT(TCPNet.Close(a, 0) = TCPNet.Invalid);
+    i := TCPUART.Commands;
+    ASSERT(TCPNet.Send(a, data, 0, 100, n) = TCPNet.OK); ASSERT(n = 0);
+    ASSERT(TCPUART.Commands = i);
+    ASSERT(TCPNet.Receive(a, small, LEN(small)+1, 0, n) = TCPNet.Invalid); ASSERT(n = 0);
     ASSERT(TCPNet.Open("127.0.0.1", 7, 200, b) = TCPNet.OK);
     ASSERT(TCPNet.Join("test", "pass", 200) = TCPNet.Busy);
     O.InstallLo(reader); O.Delay(0); ASSERT(~readDone);
@@ -44,6 +54,7 @@ MODULE TCPNetTest;
     FOR i := 0 TO 2999 DO data[i] := i MOD 256 END;
     result := TCPNet.Send(a, data, 3000, 500, n);
     ASSERT((result = TCPNet.OK) & (n = 3000) & (TCPUART.Bytes = 3000));
+    ASSERT(TCPUART.LastCommand = $41542B43495053454E443D302C383000$); (*AT+CIPSEND=0,80*)
     ASSERT(TCPUART.Hash = 48196); ASSERT(readDone);
     TCPUART.Text("+IPD,0,10:0123456789"); O.Delay(3);
     ASSERT(TCPNet.Receive(a, small, 4, 10, n) = TCPNet.OK); ASSERT(n = 4);

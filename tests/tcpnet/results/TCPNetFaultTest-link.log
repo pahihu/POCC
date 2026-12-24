@@ -1,4 +1,4 @@
- 17.11.26 21:11:33
+ 17.11.26 21:41:09
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -14,7 +14,7 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   Coroutines         00001658       8   0000167C     204
   COberon            000017B4      52   00001814    4704
   TCPUART            00002BB8    8484   00004D14    1540
-  TCPNet             000053B4    5432   00006A1C   10512
-  TCPNetFaultTest    0000944C      20   000094AC     772
+  TCPNet             000053B8    5432   00006A1C    9912
+  TCPNetFaultTest    000091F4      20   00009254     772
   initializing modules
-  total code=21684 data=14096 (38932 bytes)
+  total code=21084 data=14096 (38332 bytes)

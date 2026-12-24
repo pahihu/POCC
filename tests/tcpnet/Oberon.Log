@@ -1,10 +1,10 @@
- 17.11.26 21:11:33
+ 17.11.26 21:41:10
 load TCPNetQueueTest.bin
 
 LEDs=OO.OOOOO
 
-#clks=2904154
-  #instr=1989192
-  #memrd=689176
-  #memwr=204118
+#clks=2904275
+  #instr=1989197
+  #memrd=688813
+  #memwr=204593
   #stack=76

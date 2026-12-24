@@ -1,0 +1,63 @@
+make: Entering directory '/workspace/scratch/eb08a77f92f2/package'
+ORP Compile TCPUART.Mod/as TCPNet.Mod/as TCPNetExample.Mod/as > network-compile.log
+cat network-compile.log
+ 17.11.26 21:41:09
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling TCPUART    46     0 2770B57E
+  compiling TCPNet  2478  5488 B6D41A46
+  compiling TCPNetExample   119   532 6D68951F
+! grep -E 'FAILED|error|not found' network-compile.log
+test -s TCPNet.rsc
+make -C tests/tcpnet test ORP="ORP" ORL="ORL" ORTOOL0="ORTool0"
+make[1]: Entering directory '/workspace/scratch/eb08a77f92f2/package/tests/tcpnet'
+cp ../../*.smb ../../*.rsc .
+cp ../../TCPNet.Mod .
+mkdir -p results
+ORP Compile TCPUART.Mod/as TCPNet.Mod/as TCPNetTest.Mod/as TCPNetFaultTest.Mod/as TCPNetQueueTest.Mod/as > results/compile.log
+cat results/compile.log
+ 17.11.26 21:41:09
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling TCPUART
+  new symbol file   385  8484 4A7302E0
+  compiling TCPNet  2478  5488 B6D41A46
+  compiling TCPNetTest   655  3308 B4A52C2C
+  compiling TCPNetFaultTest   193    20 047F9794
+  compiling TCPNetQueueTest    94     4 187BA084
+! grep -E 'FAILED|error|not found' results/compile.log
+ 17.11.26 21:41:09
+load TCPNetTest.bin
+TCPNetTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=3525403
+  #instr=2353984
+  #memrd=922800
+  #memwr=246272
+  #stack=76TCPNetTest PASS
+ 17.11.26 21:41:09
+load TCPNetFaultTest.bin
+TCPNetFaultTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=707129
+  #instr=480244
+  #memrd=171972
+  #memwr=48844
+  #stack=76TCPNetFaultTest PASS
+ 17.11.26 21:41:10
+load TCPNetQueueTest.bin
+TCPNetQueueTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=2904275
+  #instr=1989197
+  #memrd=688813
+  #memwr=204593
+  #stack=76TCPNetQueueTest PASS
+make[1]: Leaving directory '/workspace/scratch/eb08a77f92f2/package/tests/tcpnet'
+make: Leaving directory '/workspace/scratch/eb08a77f92f2/package'

@@ -12,7 +12,8 @@ statically allocated in the code/data region. TCPNet contains no `NEW` calls.
 Defaults are five connection slots, 512 receive bytes per slot, and eight
 command request slots. The linker reports 5,432 bytes of static module data (the compiler reports
 5,488 bytes including its module overhead) and
-10,568 bytes of code with the supplied numeric-case ORP compiler. Symbol/type
+9,912 bytes of code with numeric-case ORP at Oberon07-tools 00ffda58.
+See TCPNet-size.md for the v48 same-toolchain comparison and validation. Symbol/type
 metadata and the small TCPUART driver are additional linker overhead.
 
 The only startup heap use is the scheduler's ordinary `NewTask`/`InstallHi`

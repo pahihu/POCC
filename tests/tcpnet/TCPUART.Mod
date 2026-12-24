@@ -1,8 +1,9 @@
 MODULE TCPUART;
   CONST size = 8192;
+  TYPE CommandText = ARRAY 256 OF CHAR;
   VAR ring: ARRAY size OF BYTE;
     head, count, n, payload, link: INTEGER;
-    text: ARRAY 256 OF CHAR;
+    LastCommand*: CommandText;
     Stall*, Silent*, Error*, BadHeader*: BOOLEAN;
     Commands*, Bytes*: INTEGER;
     Hash*: INTEGER;
@@ -32,22 +33,22 @@ MODULE TCPUART;
         INC(Bytes); Hash := (Hash + b) MOD 65536; DEC(payload);
         IF (payload = 0) & ~Silent THEN Line("SEND OK") END
       ELSIF b = 10 THEN
-        text[n] := 0X; INC(Commands); n := 0;
+        LastCommand[n] := 0X; INC(Commands); n := 0;
         IF ~Silent THEN
           IF Error THEN Error := FALSE; Line("ERROR")
-          ELSIF (text[0] = "A") & (text[3] = "C") & (text[4] = "I") &
-              (text[5] = "P") & (text[6] = "S") & (text[7] = "E") THEN
-            link := ORD(text[11]) - 30H; i := 13; payload := 0;
-            WHILE text[i] # 0X DO payload := payload * 10 + ORD(text[i]) - 30H; INC(i) END;
+          ELSIF (LastCommand[0] = "A") & (LastCommand[3] = "C") & (LastCommand[4] = "I") &
+              (LastCommand[5] = "P") & (LastCommand[6] = "S") & (LastCommand[7] = "E") THEN
+            link := ORD(LastCommand[11]) - 30H; i := 13; payload := 0;
+            WHILE LastCommand[i] # 0X DO payload := payload * 10 + ORD(LastCommand[i]) - 30H; INC(i) END;
             Line("OK"); Text("> ")
-          ELSIF (text[0] = "A") & (text[6] = "S") & (text[7] = "T") THEN
-            Feed(ORD(text[12])); Line(",CONNECT"); Line("OK")
-          ELSIF (text[0] = "A") & (text[6] = "C") & (text[7] = "L") THEN
-            Feed(ORD(text[12])); Line(",CLOSED"); Line("OK")
+          ELSIF (LastCommand[0] = "A") & (LastCommand[6] = "S") & (LastCommand[7] = "T") THEN
+            Feed(ORD(LastCommand[12])); Line(",CONNECT"); Line("OK")
+          ELSIF (LastCommand[0] = "A") & (LastCommand[6] = "C") & (LastCommand[7] = "L") THEN
+            Feed(ORD(LastCommand[12])); Line(",CLOSED"); Line("OK")
           ELSE Line("OK") END
         END
       ELSIF b # 13 THEN
-        ASSERT(n < LEN(text) - 1); text[n] := CHR(b); INC(n)
+        ASSERT(n < LEN(LastCommand) - 1); LastCommand[n] := CHR(b); INC(n)
       END
     END
     RETURN ~Stall
