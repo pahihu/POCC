@@ -27,7 +27,7 @@ MODULE FlatFiles;
   PROCEDURE Put32(VAR data: ARRAY OF BYTE; off, value: INTEGER);
     VAR i: INTEGER;
   BEGIN
-    FOR i := 0 TO 3 DO data[off + i] := value MOD 256; value := value DIV 256 END
+    FOR i := 0 TO 3 DO data[off + i] := value; value := ROR(value, 8) END
   END Put32;
 
   PROCEDURE Handle(e: Dir.Entry): File;

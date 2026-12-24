@@ -12,7 +12,7 @@ MODULE SDDrive;
   PROCEDURE Word(VAR s: Sector; off, value: INTEGER);
     VAR i: INTEGER;
   BEGIN
-    FOR i := 0 TO 3 DO s[off + i] := value MOD 256; value := value DIV 256 END
+    FOR i := 0 TO 3 DO s[off + i] := value; value := ROR(value, 8) END
   END Word;
 
   PROCEDURE Reset*(sectors: INTEGER);

@@ -24,7 +24,7 @@ MODULE DBFIndex;
 
   PROCEDURE PutLE(VAR b: ARRAY OF BYTE; off, count, n: INTEGER);
     VAR i: INTEGER;
-  BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n MOD 256; n := n DIV 256 END
+  BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n; n := ROR(n, 8) END
   END PutLE;
 
   PROCEDURE ReadAt(f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;

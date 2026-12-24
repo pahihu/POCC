@@ -1,0 +1,54 @@
+SchedulerTest PASS
+SequenceTest PASS
+WatchDogTest PASS
+WatchDogTimeTest PASS
+DateTimeTest PASS
+AltReceiveTest PASS
+AltTimeoutTest PASS
+AltSkipTest PASS
+PriorityTest PASS
+PriorityTimerTest PASS
+PriorityChannelTest PASS
+HiChannelTest PASS
+TimeSliceTest PASS
+DateTimeEpochTest PASS
+FlatDriveTest PASS
+FlatFilesTest PASS
+FlatFilesRecordTest PASS
+FlatDirTest PASS
+DBFTest PASS
+DBFInteropTest PASS
+DBFIndexTest PASS
+DBFIndexFullTest PASS
+DBFHooksTest PASS
+DBFOptionalIndexTest PASS
+DBFIndexIsolationTest PASS
+TRAP #7 at 00001C44 pos 2794:  assertion failed
+TRAP #7 at 00002D1C pos 1330:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00001900 pos 3004:  assertion failed
+TRAP #7 at 00001778 pos 2328:  assertion failed
+TRAP #7 at 0000199C pos 3350:  assertion failed
+DBFTest: code/data 86836, stack 1904, free 9564 bytes PASS
+DBFInteropTest: code/data 80788, stack 1328, free 16188 bytes PASS
+DBFIndexTest: code/data 91756, stack 5920, free 628 bytes PASS
+DBFIndexFullTest: code/data 87640, stack 5688, free 4976 bytes PASS
+DBFHooksTest: code/data 87500, stack 1904, free 8900 bytes PASS
+DBFOptionalIndexTest: code/data 89320, stack 5920, free 3064 bytes PASS
+DBFIndexIsolationTest: code/data 87508, stack 9692, free 1104 bytes PASS
+DBF-only isolated compile/link/run PASS (DBFIndex absent)
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 3 directory pages, 2 leaves)
+SDPersistReadTest PASS
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+DBFIndexSDWriteTest PASS
+DBFIndexSDReadTest PASS
+Host DBF index header/key/record layout PASS
+SD card integration: 9 simulator tests + 4 host checks PASS

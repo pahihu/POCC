@@ -14,8 +14,7 @@ MODULE FlatDrive;
     VolumePtr = POINTER TO VolumeHeader;
     PageHeader = RECORD magic, next: INTEGER; reserved: ARRAY SectorSize - 8 OF BYTE END;
     PagePtr = POINTER TO PageHeader;
-    SectorBuffer = RECORD bytes: SDDrive.Sector END;
-    Cache = RECORD sector: INTEGER; dirty: BOOLEAN; data: SectorBuffer END;
+    Cache = RECORD sector: INTEGER; dirty: BOOLEAN; idx: INTEGER END;
   VAR
     res*: INTEGER;
     mounted*: BOOLEAN;
@@ -23,6 +22,7 @@ MODULE FlatDrive;
     headerDirty: BOOLEAN;
     nextUnused, freeHead, victim, users: INTEGER;
     cache: ARRAY MaxCache OF Cache;
+    buffers: ARRAY MaxCache OF SDDrive.Sector;
 
   PROCEDURE SetResult*(code: INTEGER);
   BEGIN res := code END SetResult;
@@ -42,34 +42,30 @@ MODULE FlatDrive;
 
   PROCEDURE Put32(VAR data: ARRAY OF BYTE; off, value: INTEGER);
     VAR i: INTEGER;
-  BEGIN FOR i := 0 TO 3 DO data[off + i] := value MOD 256; value := value DIV 256 END
+  BEGIN FOR i := 0 TO 3 DO data[off + i] := value; value := ROR(value, 8) END
   END Put32;
 
   PROCEDURE Configure;
     VAR i: INTEGER;
   BEGIN victim := 0;
     FOR i := 0 TO MaxCache - 1 DO
-      cache[i].sector := -1; cache[i].dirty := FALSE
+      cache[i].sector := -1; cache[i].dirty := FALSE; cache[i].idx := i
     END
   END Configure;
 
   PROCEDURE VolumeView(c: INTEGER): VolumePtr;
-  BEGIN RETURN SYSTEM.VAL(VolumePtr, SYSTEM.ADR(cache[c].data)) END VolumeView;
+  BEGIN RETURN SYSTEM.VAL(VolumePtr, SYSTEM.ADR(buffers[cache[c].idx])) END VolumeView;
 
   PROCEDURE Flush(c: INTEGER);
-    VAR v: VolumePtr;
   BEGIN
     IF cache[c].dirty THEN
-      IF cache[c].sector = 0 THEN
-        v := VolumeView(c); SDDrive.PutSector(0, v^)
-      ELSE SDDrive.PutSector(cache[c].sector, cache[c].data)
-      END;
+      SDDrive.PutSector(cache[c].sector, buffers[cache[c].idx]);
       cache[c].dirty := FALSE
     END
   END Flush;
 
   PROCEDURE Fetch(sector: INTEGER): INTEGER;
-    VAR i, found: INTEGER; v: VolumePtr;
+    VAR i, found: INTEGER;
   BEGIN found := -1; i := 0;
     WHILE (i < MaxCache) & (found < 0) DO
       IF cache[i].sector = sector THEN found := i END;
@@ -77,9 +73,7 @@ MODULE FlatDrive;
     END;
     IF found < 0 THEN
       found := victim; victim := (victim + 1) MOD MaxCache; Flush(found);
-      IF sector = 0 THEN v := VolumeView(found); SDDrive.GetSector(0, v^)
-      ELSE SDDrive.GetSector(sector, cache[found].data)
-      END;
+      SDDrive.GetSector(sector, buffers[cache[found].idx]);
       cache[found].sector := sector; cache[found].dirty := FALSE
     END
     RETURN found
@@ -89,7 +83,7 @@ MODULE FlatDrive;
     (*View valid only until the next cache fetch. No sector copy is made.*)
     VAR c: INTEGER;
   BEGIN c := Fetch(sector)
-    RETURN SYSTEM.ADR(cache[c].data)
+    RETURN SYSTEM.ADR(buffers[cache[c].idx])
   END Address;
 
   PROCEDURE Dirty*(sector: INTEGER);
@@ -99,28 +93,28 @@ MODULE FlatDrive;
   PROCEDURE Word*(sector, off: INTEGER): INTEGER;
     VAR c: INTEGER;
   BEGIN c := Fetch(sector)
-    RETURN Get32(cache[c].data.bytes, off)
+    RETURN Get32(buffers[cache[c].idx], off)
   END Word;
 
   PROCEDURE SetWord*(sector, off, value: INTEGER);
     VAR c: INTEGER;
-  BEGIN c := Fetch(sector); Put32(cache[c].data.bytes, off, value); cache[c].dirty := TRUE
+  BEGIN c := Fetch(sector); Put32(buffers[cache[c].idx], off, value); cache[c].dirty := TRUE
   END SetWord;
 
   PROCEDURE Clear*(sector: INTEGER);
     VAR c: INTEGER;
-  BEGIN c := Fetch(sector); CLEAR(cache[c].data); cache[c].dirty := TRUE END Clear;
+  BEGIN c := Fetch(sector); CLEAR(buffers[cache[c].idx]); cache[c].dirty := TRUE END Clear;
 
   PROCEDURE ReadBytes*(sector, off: INTEGER; VAR data: ARRAY OF BYTE; start, count: INTEGER);
     VAR c, i: INTEGER;
   BEGIN c := Fetch(sector);
-    FOR i := 0 TO count - 1 DO data[start + i] := cache[c].data.bytes[off + i] END
+    FOR i := 0 TO count - 1 DO data[start + i] := buffers[cache[c].idx][off + i] END
   END ReadBytes;
 
   PROCEDURE WriteBytes*(sector, off: INTEGER; data: ARRAY OF BYTE; start, count: INTEGER);
     VAR c, i: INTEGER;
   BEGIN c := Fetch(sector);
-    FOR i := 0 TO count - 1 DO cache[c].data.bytes[off + i] := data[start + i] END;
+    FOR i := 0 TO count - 1 DO buffers[cache[c].idx][off + i] := data[start + i] END;
     cache[c].dirty := TRUE
   END WriteBytes;
 
@@ -220,7 +214,7 @@ BEGIN
   ASSERT(SYSTEM.SIZE(INTEGER) = 4);
   ASSERT(SYSTEM.SIZE(VolumeHeader) = SectorSize);
   ASSERT(SYSTEM.SIZE(PageHeader) = SectorSize);
-  ASSERT(SYSTEM.SIZE(SectorBuffer) = SectorSize);
+  ASSERT(SYSTEM.SIZE(SDDrive.Sector) = SectorSize);
   res := OK; mounted := FALSE; headerDirty := FALSE; users := 0;
   capacity := 0; nextUnused := 0; freeHead := 0; directory := 0;
   Configure

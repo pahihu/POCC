@@ -56,7 +56,8 @@ handles, index lists and I/O). Only FlatDrive calls the supplied SDDrive.
 The filesystem supports 31-byte names, byte sizes, WatchDog timestamps,
 seekable File handles, basic typed I/O, opaque byte buffers, linked directory
 and two-level linked index pages, a reusable free-sector list, and four statically
-allocated cached sectors. FlatDrive exports mounted, capacity and directory
+allocated cached sectors. Cache housekeeping (sector, dirty, idx) is separate
+from the SDDrive.Sector buffer array; idx selects each buffer. FlatDrive exports mounted, capacity and directory
 directly as read-only module variables. Volume headers and directories use native RECORDs in the shared
 cache, without metadata serialization. Volume operations and shared status
 are accessed through FlatDrive; file I/O stays in FlatFiles. Files are

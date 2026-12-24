@@ -45,9 +45,9 @@ BEGIN
     crc := 01H
   END;
   cmd[0] := command + 040H;
-  cmd[1] := arg DIV 1000000H MOD 100H;
-  cmd[2] := arg DIV 10000H MOD 100H;
-  cmd[3] := arg DIV 100H MOD 100H;
+  cmd[1] := ROR(arg, 24);
+  cmd[2] := ROR(arg, 16);
+  cmd[3] := ROR(arg, 8);
   cmd[4] := arg;
   cmd[5] := crc;
   SPI.Send(cmd);

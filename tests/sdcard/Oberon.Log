@@ -1,4 +1,4 @@
- 17.11.26 11:04:03
+ 17.11.26 11:14:37
 OR Boot linker/loader  AP 1.5.23
 
   linking              data      size     code      size  
@@ -10,15 +10,15 @@ OR Boot linker/loader  AP 1.5.23
   Storage            00000FD8      12   00000FE4     516
   WatchDog           00001258      20   0000126C     456
   SPI                000014DC       4   000014E0     704
-  SDCard             00001824       4   00001828    1252
-  SDDrive            00001D8C       0   00001D8C     124
-  FlatDrive          00001E80    4164   00002F14    3948
-  FlatDir            00003F54      72   00003FDC    3784
-  FlatFiles          00004F2C       4   00004F4C    5096
-  DateTime           000063F0       8   0000640C    2632
-  DBFTypes           00006ED0       0   00006F04      20
-  DBF                00006F84       4   00006FBC   16236
-  DBFIndex           0000B00C       4   0000B038    8672
-  DBFIndexSDReadTest   0000D2BC    7800   0000F164     612
+  SDCard             00001824       4   00001828    1240
+  SDDrive            00001D80       0   00001D80     124
+  FlatDrive          00001E74    4180   00002F04    4088
+  FlatDir            00003FD0      72   00004058    3784
+  FlatFiles          00004FA8       4   00004FC8    5092
+  DateTime           00006468       8   00006484    2632
+  DBFTypes           00006F48       0   00006F7C      20
+  DBF                00006FFC       4   00007034   16232
+  DBFIndex           0000B080       4   0000B0AC    8668
+  DBFIndexSDReadTest   0000D32C    7800   0000F1D4     612
   initializing modules
-  total code=46772 data=12160 (62564 bytes)
+  total code=46888 data=12176 (62676 bytes)

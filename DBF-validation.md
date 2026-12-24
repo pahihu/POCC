@@ -73,3 +73,30 @@ DBF.WriteRecord reports automatic maintenance errors through DBF.res.
 
 The complete scheduler/DBF/filesystem, SD-card and TCPNet suites are rerun for
 this revision, including the independent index-layout and dbfread checks.
+
+## Separate cache housekeeping and sector buffers
+
+FlatDrive uses a four-entry housekeeping array (sector, dirty, idx) and a
+separate static array of SDDrive.Sector buffers. All data access resolves idx;
+SD transfers pass the sector arrays directly. The SectorBuffer wrapper was
+removed. The filesystem format, four-entry round-robin eviction and dirty
+write-back behavior are unchanged. The unit/filesystem/DBF suite, isolated
+DBF-only build, memory-budget checks and production SD/SPI tests were rerun.
+TCPNet was unchanged; its previous passing results are retained.
+
+## ROR byte packing
+
+Reviewed active production modules for INTEGER-to-BYTE splitting. FlatDrive
+and FlatFiles Put32, DBF and DBFIndex PutLE now store the low byte directly
+and rotate the word with ROR(value, 8). Their loops emit at most four bytes,
+so this preserves the two's-complement byte pattern for every signed INTEGER.
+The SDCard command builder selects big-endian bytes with ROR(arg, 24),
+ROR(arg, 16) and ROR(arg, 8), relying on BYTE-store truncation. The test SDDrive
+fixture writer uses the same byte-packing optimization. Decimal arithmetic,
+address calculations and bit masks used as conditions are not byte serializers.
+
+ORTool0 disassembly confirms the FlatDrive Put32 loop now emits ROR by eight
+without the previous low-byte AND and arithmetic-right-shift pair. Existing
+filesystem tests cover signed INTEGER minima/maxima, negative integers, REAL
+bit patterns, record I/O and cross-sector storage. Production SD tests and
+independent host layout checks verify the resulting on-disk bytes.

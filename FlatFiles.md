@@ -184,13 +184,13 @@ file APIs instead of manipulating raw allocated sectors.
 
 ## Native metadata records
 
-FlatDrive owns the sector-sized VolumeHeader and cache-buffer RECORDs;
-FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
+FlatDrive owns the sector-sized VolumeHeader and a separate static array of
+SDDrive.Sector buffers; FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
 are padded to exactly SDDrive.SectorSize; an entry is exactly 64 bytes.
 Initialization checks their sizes and requires 32-bit INTEGERs.
 
-FlatDrive passes native header/cache RECORDs directly to SDDrive's fixed-size
-BYTE-array sector parameters. FlatDir overlays the cached storage with its
+FlatDrive passes SDDrive.Sector buffers directly to SDDrive.GetSector/PutSector.
+VolumeHeader is a typed view over the selected buffer. FlatDir overlays the cached storage with its
 typed directory RECORD and accesses named fields; it never issues physical
 I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
 sector contents between layers. There are no additional sector buffers for directory
@@ -233,9 +233,16 @@ empty index pages owned by the file; Delete releases these too.
 ## Cache, persistence and limits
 
 The cache uses a linear hit lookup and round-robin eviction, with dirty
-write-back. All four cache records are a static module array, including sector
-numbers, dirty flags and sector data. The 4096 bytes of sector data plus 32 bytes
-of cache metadata consume 4128 bytes of static storage, with no cache heap use.
+write-back. Housekeeping is a static four-entry array of
+`RECORD sector: INTEGER; dirty: BOOLEAN; idx: INTEGER END`. Sector contents
+occupy a separate `ARRAY MaxCache OF SDDrive.Sector`; idx selects the buffer
+owned by each metadata entry. Configure initializes idx to the entry number.
+Every cache data access, typed view and SD transfer uses this indirection.
+There is no SectorBuffer wrapper. On RISC5 the 4096 bytes of sector data plus
+48 bytes of housekeeping occupy 4144 bytes, excluding compiler type descriptors,
+with no cache heap use.
+INTEGER byte writers store the low byte directly and rotate right by eight bits
+for the next byte, preserving all 32 bits, including negative values.
 Format(sectors) and Mount() reset all four entries. They no longer take a cache
 size argument. File handle metadata remains separate from the sector cache. No
 sector-sized local buffers are used by FlatFiles itself.
