@@ -79,7 +79,7 @@ ssh-server: filesystem network ssh-crypto SSHServer.Mod SSHUART.Mod SSHPasswd.Mo
 	cat ssh-server-link.log
 	! grep 'Link error' ssh-server-link.log
 	test -s SSHDevice.bin
-	test "$$(wc -c < SSHDevice.bin)" -le 98304
+	test "$$(wc -c < SSHDevice.bin)" -le $$((112 * 1024))
 
 test-ssh-server: ssh-server
 	$(MAKE) -C tests/sshserver test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"

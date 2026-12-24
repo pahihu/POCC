@@ -1,7 +1,9 @@
 MODULE SSHInterop;
   IMPORT Main, MainDebug, O := COberon, Out, UART, FlatDrive, FlatDir, TCPNet, SYSTEM, SDDrive, WatchDog,
          C := SSHCrypto, SSHServer, SSHUART, SSHPasswd;
-  VAR stack: ARRAY 2048 OF BYTE;
+  VAR
+    runDesc: O.TaskDesc;
+    stack: ARRAY 2048 OF BYTE;
     public: C.Bytes32;
     credentials: ARRAY 32 OF BYTE;
     port: INTEGER;
@@ -34,5 +36,5 @@ MODULE SSHInterop;
   END Run;
 BEGIN
   SYSTEM.GET(-60, port);
-  O.InstallLoWithStack(O.NewTask(Run, 0, 0), stack); O.Loop
+  O.InstallLo(O.NewTask(runDesc, Run, 0, 0), stack); O.Loop
 END SSHInterop.

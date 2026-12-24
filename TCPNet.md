@@ -17,13 +17,12 @@ pool. The linker reports 5,416 bytes of static module data and 12,848 bytes
 of code with numeric-case ORP at Oberon07-tools 00ffda58. Historical size
 measurements are in TCPNet-size.md.
 
-The only startup heap use is the scheduler's ordinary `NewTask`/`InstallHi`
-allocation of one task and its coroutine stack. The scheduler retains ownership
-of these objects. No command, send, receive, open, close or recovery allocates
-heap memory. No intermediate transmit buffer is allocated or copied.
+TCPNet owns one static worker task descriptor and its 256-byte stack. Commands,
+send, receive, open, close and recovery use fixed storage. Transmit data is
+sent directly from the caller's buffer.
 
 `BufferSize` and `MaxRequests` are compile-time constants; adjust them for the
-96 KB code/data/stack and 20 KB heap layout. Increasing BufferSize consumes
+112 KiB code/data/stack limit. Increasing BufferSize consumes
 `MaxLinks * delta` bytes of static data. Request exhaustion returns Busy. A
 full receive ring reports Overflow; it never silently presents a truncated
 stream as complete. Smaller rings require applications to receive promptly.

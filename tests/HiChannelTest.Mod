@@ -1,6 +1,11 @@
 MODULE HiChannelTest;
   IMPORT Main, MainDebug, Out, O := COberon, Channels, Timers, UART;
-  VAR direct, crossIn, crossOut: Channels.Channel;
+  VAR
+    probeDesc, aDesc, bDesc, receiverDesc: O.TaskDesc;
+    probeStack, aStack, bStack, receiverStack: ARRAY 256 OF BYTE;
+    lowSenderDesc, highSenderDesc, lowReceiverDesc: O.TaskDesc;
+    lowSenderStack, highSenderStack, lowReceiverStack: ARRAY 256 OF BYTE;
+    direct, crossIn, crossOut: Channels.Channel;
     inputs: ARRAY 2 OF Channels.Channel;
     a, b, receiver, lowSender, highSender, lowReceiver: O.Task;
     progress, waits, aDone, bDone: INTEGER;
@@ -75,9 +80,9 @@ MODULE HiChannelTest;
 
     (*Cross-priority channels are allowed in both directions, including
       communication that blocks a high task until a low task runs.*)
-    O.InstallLo(lowSender);
+    O.InstallLo(lowSender, lowSenderStack);
     value := Channels.ReceiveInt(crossIn); ASSERT((value = 77) & lowSent);
-    O.InstallHi(highSender); O.InstallLo(lowReceiver);
+    O.InstallHi(highSender, highSenderStack); O.InstallLo(lowReceiver, lowReceiverStack);
     selected := Channels.AltReceive(inputs, 5); ASSERT(selected = NIL);
     ASSERT(highSent & lowReceived);
     ASSERT((crossIn = NIL) & (crossOut = NIL));
@@ -88,10 +93,10 @@ BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]);
   progress := 0; waits := 0; aDone := 0; bDone := 0;
   lowSent := FALSE; highSent := FALSE; lowReceived := FALSE;
-  a := O.NewTask(A, 0, 0); b := O.NewTask(B, 0, 0);
-  receiver := O.NewTask(Receive, 0, 0);
-  lowSender := O.NewTask(LowSend, 0, 0); highSender := O.NewTask(HighSend, 0, 0);
-  lowReceiver := O.NewTask(LowReceive, 0, 0);
-  O.InstallHi(a); O.InstallHi(b); O.InstallHi(receiver);
-  O.InstallLo(O.NewTask(Probe, 0, 0)); O.Loop
+  a := O.NewTask(aDesc, A, 0, 0); b := O.NewTask(bDesc, B, 0, 0);
+  receiver := O.NewTask(receiverDesc, Receive, 0, 0);
+  lowSender := O.NewTask(lowSenderDesc, LowSend, 0, 0); highSender := O.NewTask(highSenderDesc, HighSend, 0, 0);
+  lowReceiver := O.NewTask(lowReceiverDesc, LowReceive, 0, 0);
+  O.InstallHi(a, aStack); O.InstallHi(b, bStack); O.InstallHi(receiver, receiverStack);
+  O.InstallLo(O.NewTask(probeDesc, Probe, 0, 0), probeStack); O.Loop
 END HiChannelTest.

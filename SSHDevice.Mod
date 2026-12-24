@@ -5,7 +5,9 @@ MODULE SSHDevice;
   CONST Port = 2222;
     (*Empty SSID uses the modem's existing Wi-Fi association.*)
     SSID = ""; WiFiPassword = "";
-  VAR stack: ARRAY 2048 OF BYTE;
+  VAR
+    runDesc: O.TaskDesc;
+    stack: ARRAY 2048 OF BYTE;
     public: C.Bytes32;
 
   PROCEDURE Run;
@@ -30,5 +32,5 @@ MODULE SSHDevice;
     Main.Abort
   END Run;
 BEGIN
-  O.InstallLoWithStack(O.NewTask(Run, 0, 0), stack); O.Loop
+  O.InstallLo(O.NewTask(runDesc, Run, 0, 0), stack); O.Loop
 END SSHDevice.

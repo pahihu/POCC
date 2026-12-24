@@ -1,6 +1,9 @@
 MODULE TCPNetListenTest;
   IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
-  VAR c, next: TCPNet.Connection;
+  VAR
+    injectDesc, secondInjectDesc, checkDesc: O.TaskDesc;
+    injectStack, secondInjectStack, checkStack: ARRAY 256 OF BYTE;
+    c, next: TCPNet.Connection;
     buffer: ARRAY 8 OF BYTE;
     ring: ARRAY 2048 OF BYTE;
     burst: ARRAY 700 OF BYTE;
@@ -31,7 +34,7 @@ MODULE TCPNetListenTest;
     ASSERT((TCPUART.LastCommand = "AT+CIPSERVER=1,2222") & (TCPUART.Commands = before + 2));
     ASSERT(TCPNet.Open("localhost", 80, 200, c) = TCPNet.Busy);
     ASSERT(TCPNet.Accept(4, c) = TCPNet.Timeout);
-    O.InstallLo(O.NewTask(Inject, 0, 0));
+    O.InstallLo(O.NewTask(injectDesc, Inject, 0, 0), injectStack);
     ASSERT(TCPNet.Accept(0, c) = TCPNet.OK);
     ASSERT(done);
     ASSERT(TCPNet.AttachReceiveBuffer(c, ring) = TCPNet.OK);
@@ -55,7 +58,7 @@ MODULE TCPNetListenTest;
     ASSERT(TCPNet.Listen(2222, 200) = TCPNet.Busy);
     ASSERT(TCPNet.Close(c, 200) = TCPNet.OK);
     ASSERT(TCPNet.Listen(2222, 200) = TCPNet.OK);
-    mode := 1; done := FALSE; O.InstallLo(O.NewTask(Inject, 0, 0));
+    mode := 1; done := FALSE; O.InstallLo(O.NewTask(secondInjectDesc, Inject, 0, 0), secondInjectStack);
     ASSERT(TCPNet.Accept(0, c) = TCPNet.Disconnected);
     ASSERT(done & (c = 0));
     TCPUART.Reset;
@@ -65,5 +68,5 @@ MODULE TCPNetListenTest;
   END Check;
 BEGIN
   Out.Init(UART.PutCh); mode := 0; done := FALSE;
-  O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
+  O.InstallLo(O.NewTask(checkDesc, Check, 0, 0), checkStack); O.Loop
 END TCPNetListenTest.

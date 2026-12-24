@@ -1,6 +1,11 @@
 MODULE AltSkipTest;
   IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels, UART;
-  VAR inputs: ARRAY 3 OF Channels.Channel;
+  VAR
+    probeDesc, checkDesc, senderADesc, senderBDesc: O.TaskDesc;
+    probeStack, checkStack, senderAStack, senderBStack: ARRAY 256 OF BYTE;
+    senderCDesc, senderDDesc: O.TaskDesc;
+    senderCStack, senderDStack: ARRAY 256 OF BYTE;
+    inputs: ARRAY 3 OF Channels.Channel;
     single: ARRAY 1 OF Channels.Channel;
     selected: Channels.Channel;
     senderA, senderB, senderC, senderD: O.Task;
@@ -94,10 +99,10 @@ MODULE AltSkipTest;
 BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]); Channels.Init(inputs[2]);
   Channels.Init(single[0]); progress := 0; completed := 0;
-  senderA := O.NewTask(SendA, 0, 0); O.Install(senderA);
-  senderB := O.NewTask(SendB, 0, 0); O.Install(senderB);
-  senderC := O.NewTask(SendC, 0, 0); O.Install(senderC);
-  senderD := O.NewTask(SendD, 0, 0); O.Install(senderD);
-  O.Install(O.NewTask(Probe, 0, 0));
-  O.Install(O.NewTask(Check, 0, 0)); O.Loop
+  senderA := O.NewTask(senderADesc, SendA, 0, 0); O.Install(senderA, senderAStack);
+  senderB := O.NewTask(senderBDesc, SendB, 0, 0); O.Install(senderB, senderBStack);
+  senderC := O.NewTask(senderCDesc, SendC, 0, 0); O.Install(senderC, senderCStack);
+  senderD := O.NewTask(senderDDesc, SendD, 0, 0); O.Install(senderD, senderDStack);
+  O.Install(O.NewTask(probeDesc, Probe, 0, 0), probeStack);
+  O.Install(O.NewTask(checkDesc, Check, 0, 0), checkStack); O.Loop
 END AltSkipTest.

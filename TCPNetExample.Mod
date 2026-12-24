@@ -2,6 +2,8 @@ MODULE TCPNetExample;
   IMPORT O := COberon, TCPNet;
   TYPE Buffer* = ARRAY 512 OF BYTE;
   VAR task: O.Task;
+    taskStack: ARRAY 256 OF BYTE;
+    taskDesc: O.TaskDesc;
     result*, received*: INTEGER;
     reply*: Buffer;
     request: ARRAY 5 OF BYTE;
@@ -30,7 +32,7 @@ MODULE TCPNetExample;
 
   PROCEDURE Start*;
   BEGIN
-    IF task = NIL THEN task := O.NewTask(Client, 0, 0); O.InstallLo(task) END
+    IF task = NIL THEN task := O.NewTask(taskDesc, Client, 0, 0); O.InstallLo(task, taskStack) END
   END Start;
 BEGIN task := NIL; received := 0; result := TCPNet.NotReady
 END TCPNetExample.

@@ -1,6 +1,11 @@
 MODULE TimeSliceTest;
   IMPORT Main, MainDebug, Out, O := COberon, WatchDog, Channels, UART;
-  VAR a, b, c, high, blocker, timed: O.Task;
+  VAR
+    aDesc, bDesc, cDesc, highDesc: O.TaskDesc;
+    aStack, bStack, cStack, highStack: ARRAY 256 OF BYTE;
+    blockerDesc, timedDesc: O.TaskDesc;
+    blockerStack, timedStack: ARRAY 256 OF BYTE;
+    a, b, c, high, blocker, timed: O.Task;
     channel: Channels.Channel;
     bRuns, cRuns, highRuns: INTEGER;
     sawDelay, sawChannel, timerFired: BOOLEAN;
@@ -42,19 +47,19 @@ MODULE TimeSliceTest;
     ASSERT((O.CurTask = a) & (WatchDog.SliceLeft > 0));
 
     (*Runnable HiPri work wins even with budget left.*)
-    O.InstallHi(high); O.Pause; ASSERT(highRuns = 1);
+    O.InstallHi(high, highStack); O.Pause; ASSERT(highRuns = 1);
     ASSERT(WatchDog.SliceLeft > 0);
     O.Wake(high); O.Pause; ASSERT(highRuns = 2);
 
     (*Timer and channel blocking ignore the remaining budget.*)
-    O.InstallLo(blocker); ASSERT(WatchDog.SliceLeft > 0);
+    O.InstallLo(blocker, blockerStack); ASSERT(WatchDog.SliceLeft > 0);
     O.Delay(3); ASSERT(sawDelay);
     O.Wake(blocker); ASSERT(WatchDog.SliceLeft > 0);
     value := Channels.ReceiveInt(channel);
     ASSERT((value = 42) & sawChannel & (channel = NIL));
 
     (*A high timer is serviced at Pause without waiting for LoPri expiry.*)
-    O.InstallHi(timed); O.Pause;
+    O.InstallHi(timed, timedStack); O.Pause;
     REPEAT O.Pause UNTIL timerFired;
     ASSERT(O.CurTask = a);
     Out.String("TimeSliceTest PASS"); Out.Ln; Main.Abort
@@ -63,8 +68,8 @@ BEGIN Out.Init(UART.PutCh);
   bRuns := 0; cRuns := 0; highRuns := 0;
   sawDelay := FALSE; sawChannel := FALSE; timerFired := FALSE;
   Channels.Init(channel);
-  a := O.NewTask(A, 0, 0); b := O.NewTask(B, 0, 0); c := O.NewTask(C, 0, 0);
-  high := O.NewTask(High, 0, 0); blocker := O.NewTask(Blocker, 0, 0);
-  timed := O.NewTask(Timed, 0, 0);
-  O.InstallLo(a); O.InstallLo(b); O.InstallLo(c); O.Loop
+  a := O.NewTask(aDesc, A, 0, 0); b := O.NewTask(bDesc, B, 0, 0); c := O.NewTask(cDesc, C, 0, 0);
+  high := O.NewTask(highDesc, High, 0, 0); blocker := O.NewTask(blockerDesc, Blocker, 0, 0);
+  timed := O.NewTask(timedDesc, Timed, 0, 0);
+  O.InstallLo(a, aStack); O.InstallLo(b, bStack); O.InstallLo(c, cStack); O.Loop
 END TimeSliceTest.

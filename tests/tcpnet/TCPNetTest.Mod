@@ -1,6 +1,9 @@
 MODULE TCPNetTest;
   IMPORT Storage, Main, MainDebug, Out, O := COberon, Timers, TCPNet, TCPUART, UART;
-  VAR a, b: TCPNet.Connection;
+  VAR
+    tickDesc, checkDesc, readerDesc: O.TaskDesc;
+    tickStack, checkStack, readerStack: ARRAY 256 OF BYTE;
+    a, b: TCPNet.Connection;
     data: ARRAY 3000 OF BYTE;
     small: ARRAY 32 OF BYTE;
     long: ARRAY 256 OF CHAR;
@@ -41,7 +44,6 @@ MODULE TCPNetTest;
     ASSERT(TCPNet.Open("bad", 0, 100, c) = TCPNet.Invalid);
     ASSERT(TCPNet.Open("localhost", 80, 200, a) = TCPNet.OK);
     ASSERT(TCPUART.LastCommand = $41542B43495053544152543D302C22544350222C226C6F63616C686F7374222C383000$); (*AT+CIPSTART=0,"TCP","localhost",80*)
-    
     ASSERT(TCPNet.Close(a, 0) = TCPNet.Invalid);
     i := TCPUART.Commands;
     ASSERT(TCPNet.Send(a, data, 0, 100, n) = TCPNet.OK); ASSERT(n = 0);
@@ -49,7 +51,7 @@ MODULE TCPNetTest;
     ASSERT(TCPNet.Receive(a, small, LEN(small)+1, 0, n) = TCPNet.Invalid); ASSERT(n = 0);
     ASSERT(TCPNet.Open("127.0.0.1", 7, 200, b) = TCPNet.OK);
     ASSERT(TCPNet.Join("test", "pass", 200) = TCPNet.Busy);
-    O.InstallLo(reader); O.Delay(0); ASSERT(~readDone);
+    O.InstallLo(reader, readerStack); O.Delay(0); ASSERT(~readDone);
     allocated := Storage.allocated;
     TCPUART.Text("+IPD,1,6:"); TCPUART.Feed(0); TCPUART.Feed(255);
     TCPUART.Feed(13); TCPUART.Feed(10); TCPUART.Feed(62); TCPUART.Feed(58);
@@ -96,7 +98,7 @@ MODULE TCPNetTest;
   END Check;
 BEGIN Out.Init(UART.PutCh);
   ticks := 0; readDone := FALSE;
-  reader := O.NewTask(Read, 0, 0);
-  O.InstallHi(O.NewTask(Tick, 1, 0));
-  O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
+  reader := O.NewTask(readerDesc, Read, 0, 0);
+  O.InstallHi(O.NewTask(tickDesc, Tick, 1, 0), tickStack);
+  O.InstallLo(O.NewTask(checkDesc, Check, 0, 0), checkStack); O.Loop
 END TCPNetTest.

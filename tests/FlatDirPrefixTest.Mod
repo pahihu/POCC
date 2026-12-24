@@ -1,6 +1,8 @@
 MODULE FlatDirPrefixTest;
   IMPORT Main, MainDebug, Out, UART, SDDrive, D := FlatDrive, F := FlatDir, O := COberon, DBF;
-  VAR other: O.Task; stack, otherStack: ARRAY 2048 OF BYTE; done: BOOLEAN;
+  VAR
+    checkDesc, otherDesc: O.TaskDesc;
+    other: O.Task; stack, otherStack: ARRAY 2048 OF BYTE; done: BOOLEAN;
     table: DBF.Table; fields: ARRAY 1 OF DBF.Field;
 
   PROCEDURE Create(name: ARRAY OF CHAR);
@@ -33,7 +35,7 @@ MODULE FlatDirPrefixTest;
     F.Open(f, "missing"); ASSERT((D.res = D.NotFound) & ~f.open);
     F.Open(f, ""); ASSERT((D.res = D.BadName) & ~f.open);
 
-    O.InstallLoWithStack(other, otherStack); O.Delay(0); ASSERT(done);
+    O.InstallLo(other, otherStack); O.Delay(0); ASSERT(done);
     Expect("item", "abc.item");
     F.OpenExact(f, "item"); ASSERT((D.res = D.OK) & f.open & (f.name = "item"));
     F.Close(f);
@@ -68,6 +70,6 @@ BEGIN
   DBF.Create(table, "shared", fields); ASSERT(DBF.res = DBF.OK);
   DBF.Close(table); ASSERT(DBF.res = DBF.OK);
   Create("abc.shared.DBT");
-  other := O.NewTask(Other, 0, 0); done := FALSE;
-  O.InstallLoWithStack(O.NewTask(Check, 0, 0), stack); O.Loop
+  other := O.NewTask(otherDesc, Other, 0, 0); done := FALSE;
+  O.InstallLo(O.NewTask(checkDesc, Check, 0, 0), stack); O.Loop
 END FlatDirPrefixTest.

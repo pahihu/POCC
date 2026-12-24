@@ -77,8 +77,8 @@ Forwarding, subsystems and password changes are outside this profile.
 
 Each received SSH packet is capped at 8 KiB including framing and tag to
 fit the GateMateA1 image limit. That cap is below the general SSH transport
-packet-size requirement. Numeric-case ORP/ORL produces a 96,284-byte image,
-including the dedicated 2 KiB session stack. The SCP server advertises a
+packet-size requirement. The linked image includes the dedicated 2 KiB
+session stack. The SCP server advertises a
 1 KiB channel window and packet limit. The SSH connection attaches a 3 KiB TCP
 receive ring. TCPNet retains its active receive mode and fails on a ring
 overflow. Expect approximately 20 seconds for the two Curve25519 scalar

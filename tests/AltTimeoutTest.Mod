@@ -1,6 +1,11 @@
 MODULE AltTimeoutTest;
   IMPORT TestSupport, Main, MainDebug, Out, Timers, O := COberon, Channels, UART;
-  VAR inputs: ARRAY 2 OF Channels.Channel;
+  VAR
+    probeDesc, senderDesc, senderBDesc, anchorADesc: O.TaskDesc;
+    probeStack, senderStack, senderBStack, anchorAStack: ARRAY 256 OF BYTE;
+    anchorBDesc, checkerDesc: O.TaskDesc;
+    anchorBStack, checkerStack: ARRAY 256 OF BYTE;
+    inputs: ARRAY 2 OF Channels.Channel;
     sender, senderB, checker, anchorA, anchorB: O.Task;
     selected: Channels.Channel;
     delay, data, mode, deadlineA, deadlineB, firedA, firedB: INTEGER;
@@ -105,10 +110,10 @@ BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]);
   mode := 0; delay := 0; data := 0; firedA := 0; firedB := 0;
   sawWaiting := FALSE; sawExpiredReady := FALSE;
-  sender := O.NewTask(Sender, 0, 0); O.Install(sender);
-  senderB := O.NewTask(SenderB, 0, 0); O.Install(senderB);
-  anchorA := O.NewTask(AnchorA, 0, 0); O.Install(anchorA);
-  anchorB := O.NewTask(AnchorB, 0, 0); O.Install(anchorB);
-  O.Install(O.NewTask(Probe, 0, 0));
-  checker := O.NewTask(Check, 0, 0); O.Install(checker); O.Loop
+  sender := O.NewTask(senderDesc, Sender, 0, 0); O.Install(sender, senderStack);
+  senderB := O.NewTask(senderBDesc, SenderB, 0, 0); O.Install(senderB, senderBStack);
+  anchorA := O.NewTask(anchorADesc, AnchorA, 0, 0); O.Install(anchorA, anchorAStack);
+  anchorB := O.NewTask(anchorBDesc, AnchorB, 0, 0); O.Install(anchorB, anchorBStack);
+  O.Install(O.NewTask(probeDesc, Probe, 0, 0), probeStack);
+  checker := O.NewTask(checkerDesc, Check, 0, 0); O.Install(checker, checkerStack); O.Loop
 END AltTimeoutTest.

@@ -33,6 +33,8 @@ MODULE TCPNet;
     requests: ARRAY MaxRequests OF RequestDesc;
     first, last, current: Request;
     worker, acceptor: O.Task;
+    workerStack: ARRAY 256 OF BYTE;
+    workerDesc: O.TaskDesc;
     ready, started, listening, configuring: BOOLEAN;
     fault, phase, tx, textLen, lineLen, remaining, rxID, i, generation: INTEGER;
     line: ARRAY 256 OF CHAR;
@@ -340,7 +342,7 @@ MODULE TCPNet;
       r := New(init, timeout);
       IF r # NIL THEN
         started := TRUE;
-        IF worker = NIL THEN worker := O.NewTask(Service, 1, 0); O.InstallHi(worker) END;
+        IF worker = NIL THEN worker := O.NewTask(workerDesc, Service, 1, 0); O.InstallHi(worker, workerStack) END;
         result := Submit(r); r.task := NIL
       END
     ELSIF fault # OK THEN result := fault

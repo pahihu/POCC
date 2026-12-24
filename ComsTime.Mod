@@ -3,6 +3,9 @@ MODULE ComsTime;
 
   VAR
     chanA, chanB, chanC, chanD: Channels.Channel;
+    prefixStack, deltaStack, succStack, consumeStack: ARRAY 256 OF BYTE;
+    prefixDesc, deltaDesc, succDesc, consumeDesc: Oberon.TaskDesc;
+
 
   PROCEDURE Prefix;
     VAR x: INTEGER;
@@ -78,10 +81,10 @@ MODULE ComsTime;
     Channels.Init(chanB);
     Channels.Init(chanC);
     Channels.Init(chanD);
-    Oberon.Install(Oberon.NewTask( Prefix, 0,  0));
-    Oberon.Install(Oberon.NewTask(  Delta, 0,  1));
-    Oberon.Install(Oberon.NewTask(   Succ, 0,  2));
-    Oberon.Install(Oberon.NewTask(Consume, 0, 99))
+    Oberon.Install(Oberon.NewTask(prefixDesc, Prefix, 0, 0), prefixStack);
+    Oberon.Install(Oberon.NewTask(deltaDesc, Delta, 0, 1), deltaStack);
+    Oberon.Install(Oberon.NewTask(succDesc, Succ, 0, 2), succStack);
+    Oberon.Install(Oberon.NewTask(consumeDesc, Consume, 0, 99), consumeStack)
   END ComsTime;
 
 BEGIN Out.Init(RS232.PutCh); ComsTime;

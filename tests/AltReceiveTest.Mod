@@ -1,6 +1,11 @@
 MODULE AltReceiveTest;
   IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels, UART;
-  VAR inputs: ARRAY 3 OF Channels.Channel;
+  VAR
+    probeDesc, senderADesc, senderBDesc, senderCDesc: O.TaskDesc;
+    probeStack, senderAStack, senderBStack, senderCStack: ARRAY 256 OF BYTE;
+    checkerDesc: O.TaskDesc;
+    checkerStack: ARRAY 256 OF BYTE;
+    inputs: ARRAY 3 OF Channels.Channel;
     selected: Channels.Channel;
     senderA, senderB, senderC, checker: O.Task;
     progress: INTEGER;
@@ -79,9 +84,9 @@ MODULE AltReceiveTest;
 BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]); Channels.Init(inputs[2]);
   progress := 0; observe := FALSE; sawSuspended := FALSE;
-  senderA := O.NewTask(SendA, 0, 0); O.Install(senderA);
-  senderB := O.NewTask(SendB, 0, 0); O.Install(senderB);
-  senderC := O.NewTask(SendC, 0, 0); O.Install(senderC);
-  O.Install(O.NewTask(Probe, 0, 0));
-  checker := O.NewTask(Check, 0, 0); O.Install(checker); O.Loop
+  senderA := O.NewTask(senderADesc, SendA, 0, 0); O.Install(senderA, senderAStack);
+  senderB := O.NewTask(senderBDesc, SendB, 0, 0); O.Install(senderB, senderBStack);
+  senderC := O.NewTask(senderCDesc, SendC, 0, 0); O.Install(senderC, senderCStack);
+  O.Install(O.NewTask(probeDesc, Probe, 0, 0), probeStack);
+  checker := O.NewTask(checkerDesc, Check, 0, 0); O.Install(checker, checkerStack); O.Loop
 END AltReceiveTest.

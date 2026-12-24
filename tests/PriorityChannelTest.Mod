@@ -1,6 +1,9 @@
 MODULE PriorityChannelTest;
   IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels, UART;
-  VAR input: Channels.Channel;
+  VAR
+    checkDesc, notifierDesc, senderDesc, consumerDesc: O.TaskDesc;
+    checkStack, notifierStack, senderStack, consumerStack: ARRAY 256 OF BYTE;
+    input: Channels.Channel;
     inputs: ARRAY 1 OF Channels.Channel;
     notifier, sender, consumer: O.Task;
     value: INTEGER;
@@ -30,13 +33,13 @@ MODULE PriorityChannelTest;
   BEGIN me := O.CurTask;
     (*Suspend must service runnable HiPri callbacks. The callback wakes the
       blocked LoPri caller before Suspend selects the next LoPri task.*)
-    O.InstallHi(notifier);
+    O.InstallHi(notifier, notifierStack);
     data := Channels.ReceiveInt(input);
     ASSERT((data = 987) & (input = NIL));
     ASSERT((O.CurTask = me) & (notifier.state = O.sleep));
-    O.Install(sender); TestSupport.Yield;
+    O.Install(sender, senderStack); TestSupport.Yield;
     ASSERT((inputs[0] = sender) & (sender.state = O.sleep));
-    O.InstallHi(consumer); TestSupport.Yield;
+    O.InstallHi(consumer, consumerStack); TestSupport.Yield;
     ASSERT((value = 123) & (inputs[0] = NIL));
     ASSERT(consumer.state = O.sleep);
     TestSupport.Yield; ASSERT(sent);
@@ -44,7 +47,7 @@ MODULE PriorityChannelTest;
   END Check;
 BEGIN Out.Init(UART.PutCh);
   Channels.Init(input); Channels.Init(inputs[0]); sent := FALSE; value := 0;
-  notifier := O.NewTask(Notify, 0, 0); sender := O.NewTask(Send, 0, 0);
-  consumer := O.NewTask(Consume, 0, 0);
-  O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
+  notifier := O.NewTask(notifierDesc, Notify, 0, 0); sender := O.NewTask(senderDesc, Send, 0, 0);
+  consumer := O.NewTask(consumerDesc, Consume, 0, 0);
+  O.InstallLo(O.NewTask(checkDesc, Check, 0, 0), checkStack); O.Loop
 END PriorityChannelTest.

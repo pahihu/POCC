@@ -2,12 +2,11 @@ MODULE COberon;
 (*JG 6.9.90 / 23.9.93 / 13.8.94 *)
 (*NW 14.4.2013 / 22.12.2013 *)
 (*CFB Software 2019-2021*)
-  IMPORT SYSTEM, Main, Storage, Timers, WatchDog, Coroutines, FilePrefix;
+  IMPORT SYSTEM, Main, Timers, WatchDog, Coroutines, FilePrefix;
 
   CONST
     off* = 0; idle* = 1; active* = 2; sleep* = 3; waiting* = 4; (*task states*)
     HiPri* = 0; LoPri* = 1;
-    BasicCycle = 20;
     SP = 14;
     StackSize = Coroutines.MinStkSize;
 
@@ -29,17 +28,13 @@ MODULE COberon;
       prefix*: ARRAY 4 OF CHAR  (*up to three characters followed by 0X*)
     END;
 
-    Stack = POINTER TO StackDesc;
-    StackDesc = RECORD
-      stk: ARRAY StackSize OF BYTE
-    END ;
-
   VAR
     FPtr, BPtr: ARRAY 2 OF Task; (*one runnable FIFO per priority*)
     WPtr: ARRAY 2 OF Task;       (*one sorted timer queue per priority*)
     IdleTask: Task;
+    idleDesc: TaskDesc;
+    idleStack: ARRAY StackSize OF BYTE;
     NofTasks*: INTEGER;
-    ActCnt: INTEGER;
     CurTask*: Task;
     NofLoops*, NofPauses*: INTEGER;
     Tasker: Coroutines.Coroutine;
@@ -223,32 +218,20 @@ MODULE COberon;
   END Submit;
 
   PROCEDURE Idle*;
-    VAR heapSize: INTEGER;
   BEGIN
     REPEAT
-      (*Idle called in each Loop, so work scheduled 
-        for each loop should be done here*)
       WatchDog.Reset;
       IF WPtr[LoPri] # NIL THEN TimerCheck(LoPri) END;
-
-      (*idle loop functionality*)
-      DEC(ActCnt);
-      heapSize := Storage.heapLim - Storage.heapOrg;
-      IF (ActCnt <= 0) OR (Storage.allocated >= heapSize - (heapSize DIV 8)) THEN
-    	  (*now := Timers.Time();
-        Out.Ln; Out.String("watch@"); Out.Int(now - WatchBefore, 0);
-        WatchBefore := now*)
-        ActCnt := BasicCycle
-      END ;
       Pause
     UNTIL FALSE
   END Idle;
 
-  PROCEDURE NewTask*(h: Procedure; period, arg: INTEGER): Task;
+  PROCEDURE NewTask*(VAR desc: TaskDesc; h: Procedure; period, arg: INTEGER): Task;
+    (*Initialize caller-owned storage before publishing the task pointer.*)
     VAR t: Task;
-  BEGIN NEW(t); t.state := off; t.pri := LoPri;
+  BEGIN t := SYSTEM.VAL(Task, SYSTEM.ADR(desc)); t.state := off; t.pri := LoPri;
     t.proc := h; t.handle := 0; t.next := NIL; t.nextTime := 0;
-    t.period := period; t.arg := arg; t.prefix[0] := 0X
+    t.period := period; t.arg := arg; t.adr := 0; t.prefix[0] := 0X
     RETURN t
   END NewTask;
 
@@ -285,45 +268,38 @@ MODULE COberon;
     UNTIL FALSE
   END HighTask;
 
-  PROCEDURE InstallAt(T: Task; pri: INTEGER);
-    VAR s: Stack;
+  PROCEDURE InstallAt(T: Task; pri: INTEGER; VAR stack: ARRAY OF BYTE);
+    (*Keep the same stack live across Remove and reinstall.*)
   BEGIN
     IF T.state = off THEN
       ASSERT((T # CurTask) OR (T.pri = pri));
       IF T.pri # pri THEN T.handle := 0 END;
       T.pri := pri;
       IF T.handle = 0 THEN
-        NEW(s);
-        IF pri = HiPri THEN Coroutines.New(HighTask, s.stk, T.handle)
-        ELSE Coroutines.New(T.proc, s.stk, T.handle)
+        ASSERT((LEN(stack) >= StackSize) & (LEN(stack) MOD 4 = 0) &
+               (SYSTEM.ADR(stack) MOD 4 = 0));
+        IF pri = HiPri THEN Coroutines.New(HighTask, stack, T.handle)
+        ELSE Coroutines.New(T.proc, stack, T.handle)
         END
       END;
       T.state := idle; T.nextTime := 0; INC(NofTasks); EnQ(T)
     END
   END InstallAt;
 
-  PROCEDURE InstallHi*(T: Task);
-  BEGIN InstallAt(T, HiPri)
+  PROCEDURE InstallHi*(T: Task; VAR stack: ARRAY OF BYTE);
+  BEGIN InstallAt(T, HiPri, stack)
   END InstallHi;
 
-  PROCEDURE InstallLo*(T: Task);
-  BEGIN InstallAt(T, LoPri)
+  PROCEDURE InstallLo*(T: Task; VAR stack: ARRAY OF BYTE);
+  BEGIN InstallAt(T, LoPri, stack)
   END InstallLo;
 
-  PROCEDURE InstallLoWithStack*(T: Task; VAR stack: ARRAY OF BYTE);
-  BEGIN
-    ASSERT((T.state = off) & (T # CurTask) & (T.handle = 0) & (T.pri = LoPri));
-    ASSERT((LEN(stack) >= StackSize) & (LEN(stack) MOD 4 = 0) &
-           (SYSTEM.ADR(stack) MOD 4 = 0));
-    Coroutines.New(T.proc, stack, T.handle); InstallAt(T, LoPri)
-  END InstallLoWithStack;
-
-  PROCEDURE Install*(T: Task);
+  PROCEDURE Install*(T: Task; VAR stack: ARRAY OF BYTE);
     VAR pri: INTEGER;
   BEGIN
     pri := LoPri;
     IF CurTask # NIL THEN pri := CurTask.pri END;
-    InstallAt(T, pri)
+    InstallAt(T, pri, stack)
   END Install;
 
   PROCEDURE Remove* (T: Task);
@@ -338,15 +314,10 @@ MODULE COberon;
     SYSTEM.LDREG(SP, Main.stackOrg); (*reset stack pointer*) Loop
   END Reset;
 
-  PROCEDURE Collect*(count: INTEGER);
-  BEGIN ActCnt := count
-  END Collect;
-
 BEGIN NofTasks := 0; NofLoops := 0; NofPauses := 0;
   FPtr[HiPri] := NIL; BPtr[HiPri] := NIL; WPtr[HiPri] := NIL;
   FPtr[LoPri] := NIL; BPtr[LoPri] := NIL; WPtr[LoPri] := NIL; CurTask := NIL;
-  ActCnt := 0;
-  IdleTask := NewTask(Idle, 1000, 999); InstallLo(IdleTask);
+  IdleTask := NewTask(idleDesc, Idle, 1000, 999); InstallLo(IdleTask, idleStack);
   FilePrefix.SetSource(ReadPrefix);
   WatchDog.SetHandler(Reset);
 END COberon.

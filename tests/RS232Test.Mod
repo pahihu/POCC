@@ -1,6 +1,9 @@
 MODULE RS232Test;
   IMPORT Main, MainDebug, O := COberon, Out, Input, RS232, WatchDog;
-  VAR high: O.Task; ticks: INTEGER; done: BOOLEAN;
+  VAR
+    runDesc, tickerDesc, highDesc: O.TaskDesc;
+    runStack, tickerStack, highStack: ARRAY 256 OF BYTE;
+    high: O.Task; ticks: INTEGER; done: BOOLEAN;
 
   PROCEDURE Ticker;
   BEGIN REPEAT INC(ticks); O.Delay(0) UNTIL FALSE
@@ -32,7 +35,7 @@ MODULE RS232Test;
     (*Queue/wake/flush again after the worker has returned to sleep.*)
     O.Delay(3); Out.String("RS232 WAKE"); Out.Ln; RS232.Flush;
     RS232.ResetRx;
-    high := O.NewTask(High, 0, 0); O.InstallHi(high);
+    high := O.NewTask(highDesc, High, 0, 0); O.InstallHi(high, highStack);
     Out.String("RS232 RX WAIT"); Out.Ln; RS232.Flush;
     before := ticks;
     REPEAT O.Delay(1) UNTIL done;
@@ -42,6 +45,6 @@ MODULE RS232Test;
 BEGIN
   ticks := 0; done := FALSE;
   Out.Init(RS232.PutCh); Input.Init(RS232.GetCh, RS232.Available);
-  O.InstallLo(O.NewTask(Run, 0, 0));
-  O.InstallLo(O.NewTask(Ticker, 0, 0)); O.Loop
+  O.InstallLo(O.NewTask(runDesc, Run, 0, 0), runStack);
+  O.InstallLo(O.NewTask(tickerDesc, Ticker, 0, 0), tickerStack); O.Loop
 END RS232Test.

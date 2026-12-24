@@ -79,7 +79,7 @@ explicitly asked to change them.
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
 | `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
-| `make ssh-server` | Build SSHDevice.bin and enforce its 96 KiB image limit. |
+| `make ssh-server` | Build SSHDevice.bin and enforce its 112 KiB image limit. |
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
 | `make test-ssh-server` | Run OpenSSH SCP interop against the RISC5 endpoint. |
 
@@ -92,9 +92,14 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Memory and filesystem conventions
 
-- The GateMateA1 RISC5 has 116 KiB BRAM: 96 KiB for code/data/stack and 20 KiB
-  heap. Prefer fixed storage and caller-owned records; avoid heap allocation
-  for filesystem caches, file handles and networking state.
+- The GateMateA1 RISC5 RAM limit is 112 KiB. Use all of it for code, data and
+  stacks in heap-free builds. See simulator/README.md for the ORTool0 switch
+  and boot-loader settings. Keep filesystem caches, file handles and network
+  state in fixed or caller-owned storage.
+- COberon.NewTask takes a caller-owned TaskDesc and returns a Task pointer.
+  Pass a dedicated, word-aligned byte array to Install, InstallHi or InstallLo.
+  Keep both objects alive across Remove and reinstall; a removed task can
+  resume on the original stack.
 - FlatDrive owns exactly four static sector buffers. D.Address returns a
   temporary view into that cache, valid only until a later cache fetch can
   evict it. Reacquire typed views after allocation, freeing, or another operation
@@ -237,10 +242,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   over the ciphertext before decrypting. Preserve the coroutine checkpoints
   in long cryptographic operations.
 - The SSH image uses an 8 KiB transport packet cap, one session channel and
-  a caller-owned 2 KiB coroutine stack via COberon.InstallLoWithStack.
+  a caller-owned 2 KiB coroutine stack via COberon.InstallLo.
   Keep that stack word-aligned and alive for the task. Recheck the linked
   footprint after changing packet, ring, transfer buffer or stack storage.
-  The SCP image is 96,284 bytes against the 98,304-byte limit.
 - Validate with OpenSSH and OpenSSL 3 using `make test-ssh-server`. It
   uses only scp -O, disposable media, a test host key and a loopback relay
   over a guest outbound TCP connection because the host ESP-AT emulator

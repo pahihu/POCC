@@ -1,6 +1,13 @@
 MODULE PriorityTest;
   IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Storage, UART;
-  VAR h1, h2, child, explicitLo, inheritedLo, responder, burst, removed: O.Task;
+  VAR
+    checkDesc, h1Desc, h2Desc, childDesc: O.TaskDesc;
+    checkStack, h1Stack, h2Stack, childStack: ARRAY 256 OF BYTE;
+    explicitLoDesc, inheritedLoDesc, responderDesc, burstDesc: O.TaskDesc;
+    explicitLoStack, inheritedLoStack, responderStack, burstStack: ARRAY 256 OF BYTE;
+    removedDesc: O.TaskDesc;
+    removedStack: ARRAY 256 OF BYTE;
+    h1, h2, child, explicitLo, inheritedLo, responder, burst, removed: O.Task;
     trace, step, runs: INTEGER;
     armed: BOOLEAN;
 
@@ -24,8 +31,8 @@ MODULE PriorityTest;
   BEGIN
     ASSERT((O.CurTask = h1) & (h1.pri = O.HiPri));
     trace := 1;
-    O.Install(child); ASSERT(child.pri = O.HiPri);
-    O.InstallLo(explicitLo); ASSERT(explicitLo.pri = O.LoPri);
+    O.Install(child, childStack); ASSERT(child.pri = O.HiPri);
+    O.InstallLo(explicitLo, explicitLoStack); ASSERT(explicitLo.pri = O.LoPri);
     O.Pause; ASSERT(trace = 134);
     trace := trace * 10 + 2
   END H1;
@@ -56,23 +63,23 @@ MODULE PriorityTest;
   BEGIN me := O.CurTask;
     ASSERT((me.pri = O.LoPri) & (trace = 1342));
     ASSERT((h1.state = O.sleep) & (h2.state = O.sleep) & (child.state = O.sleep));
-    O.Install(inheritedLo); ASSERT(inheritedLo.pri = O.LoPri);
+    O.Install(inheritedLo, inheritedLoStack); ASSERT(inheritedLo.pri = O.LoPri);
     TestSupport.Yield; ASSERT(trace = 134256); ASSERT(O.CurTask = me);
 
     (*High tasks now have private coroutine stacks and can yield to peers.*)
     allocated := Storage.allocated; count := O.NofTasks;
-    O.InstallHi(burst); ASSERT(Storage.allocated > allocated);
+    O.InstallHi(burst, burstStack); ASSERT(Storage.allocated = allocated);
     ASSERT(O.NofTasks = count + 1);
-    O.InstallLo(burst); ASSERT(burst.pri = O.HiPri);
+    O.InstallLo(burst, burstStack); ASSERT(burst.pri = O.HiPri);
     ASSERT(O.NofTasks = count + 1); (*Already installed: no priority change.*)
     armed := TRUE;
     TestSupport.Yield; ASSERT((step = 2) & (O.CurTask = me));
     ASSERT((burst.state = O.sleep) & (responder.state = O.sleep));
 
     (*Remove and reinsert high FIFO entries, including its tail.*)
-    O.InstallHi(removed); O.Remove(removed); ASSERT(removed.state = O.off);
+    O.InstallHi(removed, removedStack); O.Remove(removed); ASSERT(removed.state = O.off);
     TestSupport.Yield; ASSERT(runs = 0);
-    O.InstallHi(removed); O.Sleep(removed); ASSERT(removed.state = O.sleep);
+    O.InstallHi(removed, removedStack); O.Sleep(removed); ASSERT(removed.state = O.sleep);
     ASSERT(runs = 0); O.Wake(removed); TestSupport.Yield; ASSERT(runs = 1);
     O.Wake(removed); TestSupport.Yield; ASSERT(runs = 2);
     count := O.NofTasks; O.Remove(removed); ASSERT(O.NofTasks = count - 1);
@@ -80,11 +87,11 @@ MODULE PriorityTest;
   END Check;
 BEGIN Out.Init(UART.PutCh);
   trace := 0; step := 0; runs := 0; armed := FALSE;
-  h1 := O.NewTask(H1, 0, 0); h2 := O.NewTask(H2, 0, 0);
-  child := O.NewTask(Child, 0, 0); explicitLo := O.NewTask(ExplicitLo, 0, 0);
-  inheritedLo := O.NewTask(InheritedLo, 0, 0);
-  responder := O.NewTask(Responder, 0, 0); burst := O.NewTask(Burst, 0, 0);
-  removed := O.NewTask(Removed, 0, 0);
-  O.Install(O.NewTask(Check, 0, 0)); (*No current task defaults to LoPri.*)
-  O.InstallHi(h1); O.InstallHi(h2); O.InstallHi(responder); O.Loop
+  h1 := O.NewTask(h1Desc, H1, 0, 0); h2 := O.NewTask(h2Desc, H2, 0, 0);
+  child := O.NewTask(childDesc, Child, 0, 0); explicitLo := O.NewTask(explicitLoDesc, ExplicitLo, 0, 0);
+  inheritedLo := O.NewTask(inheritedLoDesc, InheritedLo, 0, 0);
+  responder := O.NewTask(responderDesc, Responder, 0, 0); burst := O.NewTask(burstDesc, Burst, 0, 0);
+  removed := O.NewTask(removedDesc, Removed, 0, 0);
+  O.Install(O.NewTask(checkDesc, Check, 0, 0), checkStack); (*No current task defaults to LoPri.*)
+  O.InstallHi(h1, h1Stack); O.InstallHi(h2, h2Stack); O.InstallHi(responder, responderStack); O.Loop
 END PriorityTest.

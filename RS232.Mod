@@ -13,6 +13,8 @@ MODULE RS232; (*Coroutine-aware console UART*)
     END;
   VAR tx, rx: Buffer;
     txTask: Oberon.Task;
+    txTaskStack: ARRAY 256 OF BYTE;
+    txTaskDesc: Oberon.TaskDesc;
 
   PROCEDURE WaitUART;
     (*A polling HiPri task must let LoPri work run while hardware is busy.*)
@@ -100,6 +102,6 @@ MODULE RS232; (*Coroutine-aware console UART*)
 
 BEGIN
   ResetTx; ResetRx;
-  txTask := Oberon.NewTask(TxProc, 0, 100);
-  Oberon.InstallLo(txTask)
+  txTask := Oberon.NewTask(txTaskDesc, TxProc, 0, 100);
+  Oberon.InstallLo(txTask, txTaskStack)
 END RS232.

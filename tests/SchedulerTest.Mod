@@ -1,6 +1,11 @@
 MODULE SchedulerTest;
   IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers, UART;
-  VAR a, b, c, timerA, timerB, timerC: O.Task;
+  VAR
+    checkDesc, removedDesc, aDesc, bDesc: O.TaskDesc;
+    checkStack, removedStack, aStack, bStack: ARRAY 256 OF BYTE;
+    cDesc, timerADesc, timerBDesc, timerCDesc: O.TaskDesc;
+    cStack, timerAStack, timerBStack, timerCStack: ARRAY 256 OF BYTE;
+    a, b, c, timerA, timerB, timerC: O.Task;
     trace, order, deadline: INTEGER;
 
   PROCEDURE A;
@@ -45,14 +50,14 @@ MODULE SchedulerTest;
     t := Timers.Time(); O.Delay(5); ASSERT(Timers.Time() - t >= 5);
     O.Delay(0); O.After(Timers.Time() - 1);
     deadline := Timers.Time();
-    O.Install(timerA); O.Install(timerB); O.Install(timerC);
+    O.Install(timerA, timerAStack); O.Install(timerB, timerBStack); O.Install(timerC, timerCStack);
     O.Delay(40); ASSERT(order = 123);
     (*Remove a ready task and reinstall it at the tail.*)
     O.Wake(a); O.Wake(b); O.Remove(a); ASSERT(a.state = O.off);
     O.Sleep(b); ASSERT(b.state = O.sleep);
     (*Remove a timer waiter from the sorted waiting list.*)
     deadline := Timers.Time();
-    removed := O.NewTask(TA, 0, 0); O.Install(removed); TestSupport.Yield;
+    removed := O.NewTask(removedDesc, TA, 0, 0); O.Install(removed, removedStack); TestSupport.Yield;
     ASSERT(removed.state = O.waiting); O.Remove(removed);
     ASSERT(removed.state = O.off); O.Delay(40); ASSERT(order = 123);
     (*The original sleepers stay out of the timer queue.*)
@@ -62,8 +67,8 @@ MODULE SchedulerTest;
   END Check;
 BEGIN Out.Init(UART.PutCh);
   trace := 0; order := 0;
-  a := O.NewTask(A, 0, 0); b := O.NewTask(B, 0, 0); c := O.NewTask(C, 0, 0);
-  timerA := O.NewTask(TA, 0, 0); timerB := O.NewTask(TB, 0, 0); timerC := O.NewTask(TC, 0, 0);
-  O.Install(a); O.Install(b); O.Install(c); O.Install(O.NewTask(Check, 0, 0));
+  a := O.NewTask(aDesc, A, 0, 0); b := O.NewTask(bDesc, B, 0, 0); c := O.NewTask(cDesc, C, 0, 0);
+  timerA := O.NewTask(timerADesc, TA, 0, 0); timerB := O.NewTask(timerBDesc, TB, 0, 0); timerC := O.NewTask(timerCDesc, TC, 0, 0);
+  O.Install(a, aStack); O.Install(b, bStack); O.Install(c, cStack); O.Install(O.NewTask(checkDesc, Check, 0, 0), checkStack);
   O.Loop
 END SchedulerTest.

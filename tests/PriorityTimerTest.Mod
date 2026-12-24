@@ -1,6 +1,13 @@
 MODULE PriorityTimerTest;
   IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers, UART;
-  VAR high: ARRAY 3 OF O.Task;
+  VAR
+    checkDesc, lowDesc, periodicDesc, sleepingDesc: O.TaskDesc;
+    checkStack, lowStack, periodicStack, sleepingStack: ARRAY 256 OF BYTE;
+    cancelledDesc: O.TaskDesc;
+    cancelledStack: ARRAY 256 OF BYTE;
+    highDesc: ARRAY 3 OF O.TaskDesc;
+    highStack: ARRAY 3, 256 OF BYTE;
+    high: ARRAY 3 OF O.Task;
     calls: ARRAY 3 OF INTEGER;
     low, periodic, sleeping, cancelled: O.Task;
     deadline, order, lowRuns, ticks, lastTick, stoppedRuns, cancelledRuns: INTEGER;
@@ -42,8 +49,8 @@ MODULE PriorityTimerTest;
     VAR i, j, saved: INTEGER;
   BEGIN
     deadline := Timers.Time();
-    O.InstallHi(high[2]); O.InstallHi(high[0]); O.InstallHi(high[1]);
-    O.InstallLo(low); O.Delay(70);
+    O.InstallHi(high[2], highStack[2]); O.InstallHi(high[0], highStack[0]); O.InstallHi(high[1], highStack[1]);
+    O.InstallLo(low, lowStack); O.Delay(70);
     ASSERT((order = 123) & (lowRuns = 1));
     FOR i := 0 TO 2 DO ASSERT((calls[i] = 2) & (high[i].state = O.sleep)) END;
 
@@ -69,7 +76,7 @@ MODULE PriorityTimerTest;
     FOR i := 0 TO 2 DO ASSERT(calls[i] = 1) END;
     ASSERT((high[0].state = O.sleep) & (high[1].state = O.off) & (high[2].state = O.off));
 
-    O.InstallHi(periodic); O.InstallHi(sleeping); O.InstallHi(cancelled);
+    O.InstallHi(periodic, periodicStack); O.InstallHi(sleeping, sleepingStack); O.InstallHi(cancelled, cancelledStack);
     O.Delay(80); ASSERT((ticks = 3) & (periodic.state = O.off));
     ASSERT((stoppedRuns = 1) & (sleeping.state = O.sleep));
     ASSERT((cancelledRuns = 1) & (cancelled.state = O.off));
@@ -79,9 +86,9 @@ MODULE PriorityTimerTest;
 BEGIN Out.Init(UART.PutCh);
   order := 0; lowRuns := 0; ticks := 0; stoppedRuns := 0; cancelledRuns := 0;
   calls[0] := 0; calls[1] := 0; calls[2] := 0;
-  high[0] := O.NewTask(High, 0, 0); high[1] := O.NewTask(High, 0, 1);
-  high[2] := O.NewTask(High, 0, 2);
-  low := O.NewTask(Low, 0, 0); periodic := O.NewTask(Periodic, 5, 0);
-  sleeping := O.NewTask(Sleeping, 0, 0); cancelled := O.NewTask(Cancelled, 0, 0);
-  O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
+  high[0] := O.NewTask(highDesc[0], High, 0, 0); high[1] := O.NewTask(highDesc[1], High, 0, 1);
+  high[2] := O.NewTask(highDesc[2], High, 0, 2);
+  low := O.NewTask(lowDesc, Low, 0, 0); periodic := O.NewTask(periodicDesc, Periodic, 5, 0);
+  sleeping := O.NewTask(sleepingDesc, Sleeping, 0, 0); cancelled := O.NewTask(cancelledDesc, Cancelled, 0, 0);
+  O.InstallLo(O.NewTask(checkDesc, Check, 0, 0), checkStack); O.Loop
 END PriorityTimerTest.

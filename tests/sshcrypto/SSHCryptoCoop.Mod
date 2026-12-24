@@ -6,6 +6,8 @@ MODULE SSHCryptoCoop;
     Peer = $7CC1EB0668949A43F47F70556B0D9AF80CDE0AAE9BC4CAF089E3175157FAFE09$;
     Expected = $B990C1C34D53FB5DEA391B2114428CF8305B17B81779931C4CD1988B0EA20D54$;
   VAR
+    tickDesc, runDesc: O.TaskDesc;
+    tickStack, runStack: ARRAY 256 OF BYTE;
     work: SSHCrypto.Work;
     a, b, value, answer: SSHCrypto.Bytes32;
     ticks: INTEGER;
@@ -31,5 +33,5 @@ MODULE SSHCryptoCoop;
   END Run;
 BEGIN
   Out.Init(UART.PutCh); ticks := 0;
-  O.InstallHi(O.NewTask(Tick, 2, 0)); O.InstallLo(O.NewTask(Run, 0, 0)); O.Loop
+  O.InstallHi(O.NewTask(tickDesc, Tick, 2, 0), tickStack); O.InstallLo(O.NewTask(runDesc, Run, 0, 0), runStack); O.Loop
 END SSHCryptoCoop.
