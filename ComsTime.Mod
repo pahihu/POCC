@@ -3,7 +3,7 @@ MODULE ComsTime;
 
   VAR
     chanA, chanB, chanC, chanD: Channels.Channel;
-    prefixStack, deltaStack, succStack, consumeStack: ARRAY 256 OF BYTE;
+    prefixStack, deltaStack, succStack, consumeStack: ARRAY 256 * Oberon.StackScale OF BYTE;
     prefixDesc, deltaDesc, succDesc, consumeDesc: Oberon.TaskDesc;
 
 

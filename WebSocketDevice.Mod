@@ -2,7 +2,7 @@ MODULE WebSocketDevice;
   IMPORT Main, MainDebug, O := COberon, TCPNet, HTTP, WebSocket;
 
   CONST Port = 80; SSID = ""; WiFiPassword = "";
-  VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 2048 * O.StackScale OF BYTE;
 
   PROCEDURE Echo(opcode, length: INTEGER; VAR payload: ARRAY OF BYTE);
     VAR sent: BOOLEAN;

@@ -1,6 +1,6 @@
 # Project
 
-This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
+This is an Oberon-07 package for the RISC5 and Cortex-M0/Thumbulator targets. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
 ESP8266 TCP/UDP networking, a serial console, a DS3234 RTC driver, an SSH
 client, an SCP server, HTTP, WebSocket,
@@ -10,10 +10,11 @@ with optional DBFIndex. It also includes a combined serial and Flat SD
 boot PROM and a host image tool. Keep `LICENSE.Project-Oberon.txt` and the
 provenance notes in README.md with the package. The bundled v98 license
 review describes that archive.
-Modify the active modules in the package root. Tests contain regenerated copies
-of some production modules; update their root originals and let the test build
-refresh the copies. Preserve historical experiments and archived variants unless
-explicitly asked to change them.
+Put top-level applications in the package root. Edit reusable code in `Lib/`
+and platform modules in `Lib/RISC5/` or `Lib/CortexM/`. RISC5 tests copy
+selected reusable sources from `Lib/`, so edit the originals. The `orp/`
+directory holds RISC5 tests, results, and simulator material. Cortex-M builds
+and tests are documented in `cortexm/README.md`.
 
 # Oberon-07 language and compiler usage
 
@@ -213,7 +214,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - GateMateA1 RISC5 builds use 112 KiB of BRAM or 8 MiB of PSRAM. The PROM
   hands the detected limit to Main. For ORTool0 direct bin loads, `l` selects
   8 MiB with a 128 KiB static region, a 64 KiB stack and an 8,000 KiB heap.
-  `n` and `m` both select no heap. See simulator/README.md.
+  `n` and `m` both select no heap. See orp/simulator/README.md.
   Keep filesystem caches, file handles and network state in fixed or caller-owned storage.
 - COberon.NewTask takes a caller-owned TaskDesc and returns a Task pointer.
   Pass a dedicated, word-aligned byte array to Install, InstallHi or InstallLo.
@@ -263,7 +264,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   FlatFiles.res is the last typed-operation snapshot; direct drive/directory
   calls must inspect FlatDrive.res. Preserve partial-write errors when committing
   metadata and leave typed output values unchanged on failed reads.
-- FlatDrive imports SDCard directly. The unit suite substitutes tests/SDCard.Mod.
+- FlatDrive imports SDCard directly. The unit suite substitutes orp/tests/SDCard.Mod.
   The production SDCard initializes at module load and keeps SectorLength,
   SectorSize, Init, SetVerify and VAR-buffer GetSector/PutSector. SPI word mode
   is used only for reading payload words. Commands, CRC and status use bytes.
@@ -281,9 +282,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   The clock represents UTC. A failed read preserves the configured DateTime
   epoch. Filesystem timestamps still come from WatchDog.Seconds. See RTC.md.
 - Standard ORTool0 supports the shared SPI map. Use TZ=UTC on POSIX. The
-  optional simulator/ORTool0-spi-rtc.patch adds status emulation and the `r`
+  optional orp/simulator/ORTool0-spi-rtc.patch adds status emulation and the `r`
   flag for absent hardware. With that patch, RTC_TEST_ABSENT=1 make test-rtc
-  exercises the absent-device fallback. See simulator/README.md.
+  exercises the absent-device fallback. See orp/simulator/README.md.
 - SD-card tests own their disposable risk.img. Never format, replace or delete
   an application/user image to run a test. ORTool0's /s option enables SD emulation.
 
@@ -447,7 +448,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   and a two-datagram queue. Preserve per-packet source addresses and ports
   and pass the intended destination explicitly on each send.
 - The tested upstream ORTool0 includes UDP and the TCP listener. For the
-  legacy patches and their base revision, see `simulator/README.md`.
+  legacy patches and their base revision, see `orp/simulator/README.md`.
 - SNTPClient uses the caller's bound UDPNet endpoint exclusively during a
   query. `Query` reports whole Unix seconds and `Sync` sets the DateTime
   epoch and WatchDog.Seconds. See `SNTPClient.md` before syncing an application

@@ -199,7 +199,7 @@ make test-tcpnet     # runs deterministic simulated-ESP tests in ORTool0
 ```
 
 Set ORP, ORL and ORTOOL0 as for the original package. The test UART is confined
-to tests/tcpnet and never substituted into the production build.
+to orp/tests/tcpnet and never substituted into the production build.
 
 TCPNetExample.Mod is an opt-in echo-client example. Replace its Wi-Fi credentials
 and echo-server address, then call TCPNetExample.Start before the main O.Loop

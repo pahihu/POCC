@@ -160,11 +160,11 @@ It does not suspend. Consume each non-NIL returned selection exactly once.
 
 ## Tests
 
-All current test sources are in `tests/`; run them with `make test` from the
+All current test sources are in `orp/tests/`; run them with `make test` from the
 package directory. AltSkipTest covers empty polling, no receiver registration
 or yield, first/middle/last selection, reverse arrival order, preservation of
 unselected senders, detached sender lifetime, channel reuse, and one-element
-arrays. Test binaries and logs are generated under `tests/`.
+arrays. Test binaries and logs are generated under `orp/tests/`.
 
 ArrayChannelTest covers sender-first and receiver-first transfers and ALT
 notification with a pending array sender. RecordChannelTypeTest expects an

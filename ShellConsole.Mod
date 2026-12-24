@@ -1,7 +1,7 @@
 MODULE ShellConsole;
   IMPORT MainDebug, Oberon := COberon, Input, Out, RS232, Shell;
 
-  VAR shellStack: ARRAY 256 OF BYTE;
+  VAR shellStack: ARRAY 256 * Oberon.StackScale OF BYTE;
     shellDesc: Oberon.TaskDesc;
 
 BEGIN

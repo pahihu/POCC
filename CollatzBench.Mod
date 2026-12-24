@@ -20,9 +20,9 @@ MODULE CollatzBench;
     finished: C.Channel;
     workerDesc: ARRAY Workers OF O.TaskDesc;
     storeDesc, masterDesc: O.TaskDesc;
-    workerStack: ARRAY Workers, 512 OF BYTE;
-    storeStack: ARRAY 4096 OF BYTE;
-    masterStack: ARRAY 1024 OF BYTE;
+    workerStack: ARRAY Workers, 512 * O.StackScale OF BYTE;
+    storeStack: ARRAY 4096 * O.StackScale OF BYTE;
+    masterStack: ARRAY 1024 * O.StackScale OF BYTE;
     table: DBF.Table;
     index: ARRAY IndexSlots OF IndexEntry;
 

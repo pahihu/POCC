@@ -83,7 +83,7 @@ scans can read ORL's uninitialized-memory sentinel, which ORTool0 flags
 in its default diagnostic mode. Use `s` for SD and `i` for the console
 scheduler. `make test-dynamic` uses disposable SD media. The tests use numeric-case ORP and ORTool0 from
 Oberon07-tools `8b4e0bea867ad07d60d33d712ca25fd544f9ac16`, with
-`simulator/ORTool0-large-ram.patch` applied.
+`orp/simulator/ORTool0-large-ram.patch` applied.
 
 ## Descriptor ABI
 

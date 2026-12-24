@@ -5,7 +5,7 @@ MODULE TFTPServerDevice;
   CONST Port = TFTPServer.Port; Timeout = TFTPServer.DefaultTimeout;
     SSID = ""; WiFiPassword = ""; AllowUploads = TRUE; Prefix = "tftp.";
 
-  VAR task: O.TaskDesc; stack: ARRAY 3072 OF BYTE;
+  VAR task: O.TaskDesc; stack: ARRAY 3072 * O.StackScale OF BYTE;
     file: F.File; localName: F.Name;
     handler: TFTPServer.Handler;
 

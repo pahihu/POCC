@@ -25,7 +25,7 @@ ORP and ORTool0 built with o2c feature-64bit-port
   the expected TRAP #7.
 - `make test-sdcard`: 9 simulator tests and 4 independent host checks PASS.
 - `make test-tcpnet`: all 3 networking tests PASS.
-- `python3 tests/check_dbf.py`: independent dbfread 2.0.7 interoperability PASS.
+- `python3 orp/tests/check_dbf.py`: independent dbfread 2.0.7 interoperability PASS.
 
 The DBF index tests cover empty indexes/keys, maximum 100-character keys, rejected
 unterminated callback output and oversized seek arguments, duplicates ordered by
@@ -50,7 +50,7 @@ header, every key and every record number.
 The existing DBFTest and DBFInteropTest continue to cover all supported DBF/DBT
 field types, integer limits, numeric/date validation, memos, malformed input,
 record operations and standard-format interoperability. Logs and rebuilt test
-programs are under tests/results, tests/sdcard/results and tests/tcpnet/results.
+programs are under orp/tests/results, orp/tests/sdcard/results and orp/tests/tcpnet/results.
 The large disposable SD test image is excluded from the archive; the runner
 recreates it. No physical hardware, native 32-bit, macOS/Windows execution or
 actual power-cut testing was performed. The custom IDX format is documented
@@ -282,8 +282,8 @@ Validation: production DBF/DBFIndex compilation; all 26 normal unit tests and
 passed. With the updated compiler and direct assignment, code/data fell by 180 bytes
 for DBFTest and 356 bytes for DBFIndexTest relative to v39; measured stack
 requirements stayed unchanged.
-Full results are in tests/results/toolchain-unit.log. SD-card integration
-results are in tests/results/toolchain-sd.log.
+Full results are in orp/tests/results/toolchain-unit.log. SD-card integration
+results are in orp/tests/results/toolchain-sd.log.
 All 9 SD/SPI simulator tests and 4 independent host checks also passed,
 including DBF index persistence after remount.
 
@@ -297,7 +297,7 @@ CopyField was removed and all production/test copies use direct Field record
 assignment. The production package was rebuilt with the updated numeric-case
 compiler. All 26 normal tests, 7 expected-trap tests, 7 memory checks and the
 isolated DBF-only build passed with runtime checks enabled. Results are in
-tests/results/toolchain-unit.log; package/toolchain build logs are alongside it.
+orp/tests/results/toolchain-unit.log; package/toolchain build logs are alongside it.
 All 9 SD/SPI tests and 4 host layout/content checks also passed.
 
 ## DBF and DBFIndex status-command API
@@ -332,7 +332,7 @@ Validation used upstream ORP 84094a3 with runtime checks enabled:
   duplicate keys, stale/missing indexes, disk-full writes, rebuild recovery,
   preservation of unsaved record buffers and cross-table hook isolation.
 
-Full current logs: tests/results/dbf-status-build.log, dbf-status-unit.log and
+Full current logs: orp/tests/results/dbf-status-build.log, dbf-status-unit.log and
 dbf-status-sd.log. This is an API change only; filesystem version remains 3.
 All 9 SD/SPI simulator tests and 4 independent host layout/content checks also
 passed, including DBF index persistence and remount checks.
@@ -354,7 +354,7 @@ for these array views; they remain writable references to the original arrays.
 Numeric byte encoding, CHAR/BYTE conversions and the mixed memo payload,
 terminator and padding loop remain distinct from constant filling.
 
-Current validation logs are tests/results/fill-build.log, fill-unit.log and
+Current validation logs are orp/tests/results/fill-build.log, fill-unit.log and
 fill-sd.log. Filesystem version remains 3 and DBF/DBT/IDX layouts are unchanged.
 Validation passed: production compilation; all 26 normal unit tests and
 7 expected-trap tests; all 7 DBF memory checks; the isolated DBF-only build;

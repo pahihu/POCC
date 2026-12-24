@@ -78,7 +78,7 @@ The formatted result must be within 0001-01-01T00:00:00Z through
 assertion trap #7 before any buffer writes.
 Unix time uses 86400 seconds per day; leap seconds are not represented.
 
-`tests/DateTimeTest.Mod` contains 96 fixtures generated independently using
+`orp/tests/DateTimeTest.Mod` contains 96 fixtures generated independently using
 Python datetime. They cover negative values, epoch and time-of-day boundaries,
 month/year transitions, leap days including 2000, and both INTEGER limits.
 It also checks Now against WatchDog.Seconds, NUL termination, and preservation

@@ -51,7 +51,7 @@ calling `Recover`.
 
 Build `Oberon0/ORTool0` from the Oberon07-tools revision recorded in
 `oberon07-tools-revision.txt`. It already includes UDP support. For the
-legacy patch and its base revision, see [simulator/README.md](simulator/README.md).
+legacy patch and its base revision, see [orp/simulator/README.md](orp/simulator/README.md).
 
 The ESP-AT emulator opens real nonblocking IPv4 UDP sockets on the host.
 The bound port is a host UDP port. Use a free port, and send to

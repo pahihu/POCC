@@ -46,7 +46,7 @@ procedures, and some record/string conversions also failed regressions.
   DBF code/data/stack budget checks, and isolated DBF-only compile/link/run.
 - `make test-sdcard` PASS: 10 simulator programs and 4 independent host checks,
   including persistent index header/key/record layout.
-- `tests/check_dbf.py` with dbfread 2.0.7 PASS.
+- `orp/tests/check_dbf.py` with dbfread 2.0.7 PASS.
 - DBFTest's exported people.DBF and people.DBT dumps are byte-identical between
   rebuilt baseline and optimized versions.
 - Baseline `make dbf-index test` also PASS with the same toolchain.

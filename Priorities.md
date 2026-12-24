@@ -93,7 +93,7 @@ timer expiry has made it runnable, is unchanged.
 ## Tests
 
 Run `make test` from the package directory. Sources and outputs are under
-`tests/`; simulator logs are under `tests/results/`.
+`orp/tests/`; simulator logs are under `orp/tests/results/`.
 
 * `TimeSliceTest`: retained early Pause calls, interrupt-only expiry, rotation
   at the next Pause, renewed budgets, immediate HiPri dispatch, blocking with

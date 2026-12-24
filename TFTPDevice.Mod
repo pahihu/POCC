@@ -6,7 +6,7 @@ MODULE TFTPDevice;
     RemoteName = "transfer.bin"; LocalName = "transfer.bin"; Upload = FALSE;
     SSID = ""; WiFiPassword = ""; Timeout = TFTPClient.DefaultTimeout;
 
-  VAR task: O.TaskDesc; stack: ARRAY 3072 OF BYTE;
+  VAR task: O.TaskDesc; stack: ARRAY 3072 * O.StackScale OF BYTE;
     file: F.File; fileStatus: INTEGER;
 
   PROCEDURE Store(data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;

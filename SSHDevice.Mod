@@ -7,7 +7,7 @@ MODULE SSHDevice;
     SSID = ""; WiFiPassword = "";
   VAR
     runDesc: O.TaskDesc;
-    stack: ARRAY 2048 OF BYTE;
+    stack: ARRAY 2048 * O.StackScale OF BYTE;
     public: C.Bytes32;
 
   PROCEDURE Run;

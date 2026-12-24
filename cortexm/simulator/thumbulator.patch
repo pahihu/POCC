@@ -1,0 +1,169 @@
+diff --git a/memory-mapped-io.md b/memory-mapped-io.md
+index 6db2a9a..6d42894 100644
+--- a/memory-mapped-io.md
++++ b/memory-mapped-io.md
+@@ -29,6 +29,18 @@ coordinates set to `-1`. An X11 mouse button queues the byte `128 + button`.
+ Check the input status to distinguish an empty queue from a queued zero byte.
+ Read the event type and coordinates before consuming the byte.
+ 
++## ESP-AT UART and host clock
++
++Build with the ComsTime ESP-AT bridge to enable the independent modem UART.
++Use 32-bit transfers and check the applicable ready bit before accessing data.
++
++| Address | Access | Behavior |
++| --- | --- | --- |
++| `0xE0000040` | Write | Sends the low byte to the ESP-AT emulator when TX is ready. |
++| `0xE0000044` | Read | Consumes an ESP-AT response byte when RX is ready. |
++| `0xE0000048` | Read | Bit 0 signals RX-ready. Bit 1 signals TX-ready. |
++| `0xE000004C` | Read | Returns host Unix seconds as a 32-bit word. Available without ESP-AT. |
++
+ ## SysTick and CPUID
+ 
+ | Address | Access | Behavior |
+@@ -75,8 +87,7 @@ offsets and run synchronously when the command register is written.
+ | `0xE3000030` | Read | Status of the last transfer. 1 means all 512 bytes transferred. 0 means the request failed or the transfer was short. |
+ | `0xE3004000`–`0xE30041FF` | Read/write | Transfer buffer, 128 words. |
+ 
+-The range check requires the offset to be strictly below `image_size - 512`.
+-An access starting exactly at the final complete block is rejected.
++The last valid starting offset is `image_size - 512`. Transfers stay within the image.
+ 
+ ## Debug output and halt
+ 
+diff --git a/thumbulator.c b/thumbulator.c
+index 34fe475..17a1c01 100644
+--- a/thumbulator.c
++++ b/thumbulator.c
+@@ -12,6 +12,12 @@
+ #include <fcntl.h>
+ #include <unistd.h>
+ #include <errno.h>
++#include <time.h>
++#include <stdint.h>
++
++#ifdef HAVE_ESP_AT
++#include "esp_at_bridge.h"
++#endif
+ 
+ #ifndef INADDR_ANY
+ #define INADDR_ANY  0
+@@ -32,6 +38,10 @@ unsigned int read_register ( unsigned int );
+ #define ROM_START       0x00000000
+ #define RAM_START       0x40000000
+ #define PERIPH_START    0xE0000000
++#define ESP_AT_TX       0xE0000040
++#define ESP_AT_RX       0xE0000044
++#define ESP_AT_STATUS   0xE0000048
++#define HOST_SECONDS    0xE000004C
+ 
+ static int DBUGFETCH = 0;
+ static int DBUGRAM   = 0;
+@@ -86,6 +96,7 @@ unsigned int systick_reload;
+ unsigned int systick_count;
+ unsigned int systick_calibrate;
+ static int systick_pending;
++static int primask;
+ 
+ void handle_disk(unsigned int wr);
+ 
+@@ -485,6 +496,11 @@ if(DISS)
+                     write(write_fd, &data, 1);
+                     break;
+ 
++#ifdef HAVE_ESP_AT
++                case ESP_AT_TX:
++                    esp_at_write(data & 0xFF);
++                    break;
++#endif
+                 case 0xE2F00000: /* frame buffer port */
+                 {
+                     fb_port = data;
+@@ -671,6 +687,11 @@ if (DBUG) fprintf(stderr, "%08x\n", data);
+                         data = input_event[input_read_ptr].Y;
+                     return (data);
+                 }
++#ifdef HAVE_ESP_AT
++                case ESP_AT_RX: return esp_at_read();
++                case ESP_AT_STATUS: return esp_at_status();
++#endif
++                case HOST_SECONDS: return (unsigned int)time(NULL);
+                 case 0xE2F00000: /* frame buffer port */
+                 {
+                     return fb_port;
+@@ -831,10 +852,10 @@ void handle_disk(unsigned int wr)
+         return;
+     fd = disk_fd[disk_ide_id];
+ 
+-    off = ((off_t)(disk_offset_high) << 32) + disk_offset_low;
+-    if (off >= disk_size[disk_ide_id])
++    uint64_t offset = ((uint64_t)disk_offset_high << 32) | disk_offset_low;
++    if (disk_size[disk_ide_id] < 0 || offset > (uint64_t)disk_size[disk_ide_id])
+         return;
+-    off = lseek(fd, off, SEEK_SET);
++    off = lseek(fd, (off_t)offset, SEEK_SET);
+     if (-1 == off)
+         return;
+ 
+@@ -990,7 +1011,7 @@ int execute ( void )
+     if (active_exception && (pc & 0xFFFFFFF0) == 0xFFFFFFF0)
+         pc = return_from_exception();
+ 
+-    if (systick_pending && !active_exception)
++    if (systick_pending && !active_exception && !primask)
+     {
+         unsigned int vector = fetch32(4 * EXCEPTION_SYSTICK);
+ 
+@@ -2237,11 +2258,11 @@ if(DISS)
+         return(1);
+     }
+ 
+-    //CPS
+-    if((inst&0xFFE8)==0xB660)
+-    {
+-if(DISS) fprintf(stderr,"cps   TODO\n");
+-        return(1);
++    // CPSIE i / CPSID i change the interrupt mask in thread or handler mode.
++    if ((inst & 0xFFEF) == 0xB662) {
++        primask = (inst & 0x10) != 0;
++        if (DISS) fprintf(stderr, "cps%s i", primask ? "id" : "ie");
++        goto Return;
+     }
+ 
+     //REV
+@@ -2665,6 +2686,7 @@ int reset ( void )
+     /*--------------------------------*/
+     active_exception=0;
+     systick_pending=0;
++    primask=0;
+     cpsr=0;
+     reg_event=0;
+     waiting=NoWait;
+@@ -2738,14 +2760,15 @@ int run ( void )
+ 
+         if (waiting != NoWait) {
+             // Queued console input can wake WFI without a guest IRQ vector.
+-            int wake = (!active_exception && systick_pending) ||
++            int irq_wakes = !active_exception && (!primask || waiting == WaitForInt);
++            int wake = (irq_wakes && systick_pending) ||
+                        (waiting == WaitForInt && input_read_ptr != input_write_ptr);
+ 
+             if (waiting == WaitForEvt && reg_event) {
+                 reg_event = 0;
+                 wake = 1;
+             }
+-            if (!wake && !active_exception &&
++            if (!wake && irq_wakes &&
+                 (systick_ctrl & (SYSTICK_ENABLE | SYSTICK_TICKINT)) ==
+                 (SYSTICK_ENABLE | SYSTICK_TICKINT) &&
+                 (systick_count != 0 || systick_reload != 0)) {
+@@ -3010,6 +3033,9 @@ int main ( int argc, char *argv[] )
+     if (frame_buffer)
+         fb_open(fb_width, fb_height, (char*) frame_buffer);
+ 
++#ifdef HAVE_ESP_AT
++    esp_at_init();
++#endif
+     run();
+     if (socket_fd != -1)
+         stop_server();

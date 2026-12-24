@@ -57,5 +57,5 @@ tests and 4 host layout/content checks passed. FlatFilesTest and FlatFilesSDTest
 check exported status equality after all twelve typed operations, covering
 successful transfers, NotMounted, Closed, EndOfFile and invalid BOOLEAN bytes.
 FlatFilesTest also verifies NoSpace after a typed integer write transfers only
-one byte before allocation fails. Results are included in tests/results under
+one byte before allocation fails. Results are included in orp/tests/results under
 status-api-unit.log and status-api-sd.log.

@@ -31,9 +31,9 @@ Compile in order: SPI, SDCard, FlatDrive, FlatDir, FlatFiles.
 continues to build the benchmark.
 
 `make test` compiles copies of all three filesystem modules against
-`tests/SDCard.Mod`. That in-memory/synthetic driver remains confined to tests.
+`orp/tests/SDCard.Mod`. That in-memory/synthetic driver remains confined to tests.
 `make test-sdcard` builds and tests the production SDCard stack with ORTool0 `/s`.
-See [tests/sdcard/README.md](tests/sdcard/README.md) for coverage and results.
+See [orp/tests/sdcard/README.md](orp/tests/sdcard/README.md) for coverage and results.
 
 FlatDrive uses exactly four statically allocated 1024-byte sector buffers.
 FlatDir.File is a caller-owned RECORD; FlatDir and FlatFiles do not allocate
@@ -314,7 +314,7 @@ filesystem repair tool.
 
 ## Tests
 
-FlatFilesTest runs against tests/SDCard.Mod. It covers:
+FlatFilesTest runs against orp/tests/SDCard.Mod. It covers:
 
 * Invalid names and volume capacity, 19-byte names, case sensitivity,
   duplicate creation, already-open Create rejection, independent file records and

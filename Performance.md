@@ -48,8 +48,8 @@ The 18 whole-program clock difference does not change the measured
 iteration mean. The latest changes affect startup/timer handling and ALT
 selection rather than the repeated channel path measured here.
 
-Raw outputs: results/comstime-before-timer-guards.log and
-results/comstime-current-timer-guards.log. At that revision, all 14 regression tests passed
+Raw outputs: orp/results/comstime-before-timer-guards.log and
+orp/results/comstime-current-timer-guards.log. At that revision, all 14 regression tests passed
 (ten PASS tests and four expected assertion-trap tests).
 
 Toolchain revisions:

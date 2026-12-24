@@ -1,7 +1,7 @@
 MODULE DynamicConsole;
   IMPORT Main, MainDebug, Oberon := COberon, Input, Out, RS232, Shell, Storage, Modules, Dir := FlatDir;
 
-  VAR shellStack: ARRAY 6144 OF BYTE;
+  VAR shellStack: ARRAY 6144 * Oberon.StackScale OF BYTE;
     shellDesc: Oberon.TaskDesc;
 
   PROCEDURE LoadModule(name: ARRAY OF CHAR);

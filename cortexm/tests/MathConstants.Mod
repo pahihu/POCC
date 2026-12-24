@@ -1,0 +1,13 @@
+MODULE MathConstants;
+  IMPORT SYSTEM, MathLib, Main, MainDebug, Out;
+BEGIN
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.pi) = 40490FDBH);
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.twoDivPi) = 3F22F983H);
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.fourDivPi) = 3FA2F983H);
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.piDivTwo) = 3FC90FDBH);
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.piDivFour) = 3F490FDBH);
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.ln2) = 3F317218H);
+  ASSERT(SYSTEM.VAL(INTEGER, MathLib.e) = 402DF854H);
+  ASSERT(MathLib.Sqrt(4.0) = 2.0);
+  Out.String("MathConstants PASS"); Out.Ln; Main.Abort
+END MathConstants.

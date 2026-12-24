@@ -1,7 +1,7 @@
 MODULE BootAppExample;
   IMPORT Main, MainDebug, O := COberon, BootSlots, BootUpdate, TCPNet, UART;
 
-  VAR descriptor: O.TaskDesc; stack: ARRAY 4096 OF BYTE;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 4096 * O.StackScale OF BYTE;
 
   PROCEDURE Run;
     VAR ok: BOOLEAN; status: INTEGER;

@@ -3,7 +3,7 @@ MODULE ModbusMasterDevice;
 
   CONST TCPControl = TRUE; ControlPort = 1502;
     SSID = ""; WiFiPassword = ""; Baud = 115200; BitsPerChar = 10;
-  VAR master: M.Master; task: O.TaskDesc; stack: ARRAY 4096 OF BYTE;
+  VAR master: M.Master; task: O.TaskDesc; stack: ARRAY 4096 * O.StackScale OF BYTE;
 
   PROCEDURE ReadUART(VAR b: BYTE): BOOLEAN;
     VAR ready: BOOLEAN;

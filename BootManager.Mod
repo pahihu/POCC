@@ -4,7 +4,7 @@ MODULE BootManager;
   CONST AppName = "Application.bin"; SSID = ""; WiFiPassword = "";
     UpdateWindow = 8000;
 
-  VAR descriptor: O.TaskDesc; stack: ARRAY 6144 OF BYTE;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 6144 * O.StackScale OF BYTE;
 
   PROCEDURE StartApplication(name: ARRAY OF CHAR): BOOLEAN;
     VAR n, i: INTEGER; id: Modules.ModuleName; m: Modules.Module;

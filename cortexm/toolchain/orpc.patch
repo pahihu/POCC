@@ -1,0 +1,87 @@
+diff --git a/ORPC/OCG.Mod b/ORPC/OCG.Mod
+index 356d22b..6ca5452 100644
+--- a/ORPC/OCG.Mod
++++ b/ORPC/OCG.Mod
+@@ -800,7 +800,13 @@ END Shift;
+ PROCEDURE Bit*(VAR x, y: Item);
+ BEGIN x.e := Invoke("ocg_bit", x.e, y.e); x.mode := Reg END Bit;
+ PROCEDURE Adr*(VAR x: Item);
+-BEGIN x.e := Invoke("ocg_address", Wrap("&(", x.e, ")"), NIL); x.mode := Reg END Adr;
++BEGIN
++  IF x.type.form = ORB.Array THEN
++    (* Open arrays are already C pointers. Fixed arrays decay to pointers. *)
++    x.e := Invoke("ocg_address", x.e, NIL)
++  ELSE x.e := Invoke("ocg_address", Wrap("&(", x.e, ")"), NIL) END;
++  x.mode := Reg
++END Adr;
+ PROCEDURE Alignment(t: ORB.Type): LONGINT;
+   VAR align, a: LONGINT; o: ORB.Object;
+ BEGIN align := 1;
+@@ -983,7 +989,12 @@ BEGIN IF t # NIL THEN
+           Line(S("};")) |
+         ORB.Proc:
+           Definition(t.base); o := t.dsc; i := 0;
+-          WHILE (o # NIL) & (i < t.nofpar) DO Definition(o.type); o := o.next; INC(i) END;
++          WHILE (o # NIL) & (i < t.nofpar) DO
++            (* VAR and read-only records are passed by pointer. Their
++               forward typedef is sufficient, even for a self callback. *)
++            IF o.type.form # ORB.Record THEN Definition(o.type) END;
++            o := o.next; INC(i)
++          END;
+           part := Cat(C(Cat(S("typedef "), TypeName(t.base)), " (*"), p.name);
+           Line(C(Cat(C(part, ")("), Params(t, FALSE)), ");"))
+       END;
+@@ -1131,6 +1142,7 @@ BEGIN active.limit := pc; Emit(S(";"));
+     ct := types;
+     WHILE ct # NIL DO IF (ct.typ.form = ORB.Record) & (ct.typ.mno <= 0) THEN
+       IF ct.typ.base # NIL THEN t := Wrap("&", C(TypeName(ct.typ.base), "_tag"), "") ELSE t := S("NULL") END;
++      t := Cat(t, C(Cat(S(", sizeof("), ct.name), ")"));
+       Line(C(Cat(C(Cat(S("const ocg_type "), ct.name), "_tag = {"), t), "};"))
+     END; ct := ct.next END;
+     Variables(moduleScope, NIL, FALSE);
+diff --git a/ORPC/cortexm/memmap.gnu b/ORPC/cortexm/memmap.gnu
+index f83d65b..e992dec 100644
+--- a/ORPC/cortexm/memmap.gnu
++++ b/ORPC/cortexm/memmap.gnu
+@@ -8,6 +8,7 @@ MEMORY
+ SECTIONS
+ {
+     .text : {
++         KEEP(*(.vectors))
+          *(.text)
+          *(.text*)
+          KEEP(*(.text))
+diff --git a/ORPC/cortexm/vectors.s b/ORPC/cortexm/vectors.s
+index 1831772..0abeb48 100644
+--- a/ORPC/cortexm/vectors.s
++++ b/ORPC/cortexm/vectors.s
+@@ -2,6 +2,7 @@
+ /* vectors.s */
+ .cpu cortex-m0
+ .thumb
++.section .vectors, "a", %progbits
+ 
+ .word   0x40080000  /* stack top address */
+ .word   _start      /* 1 Reset */
+@@ -19,7 +20,7 @@
+ .word   hang        /* 13 RESERVED */
+ .word   hang        /* 14 PendSV */
+ .if HAVE_OCG_IRQ_15_Handler
+-.word   OCG_IRQ_15_Handler        /* 15 SysTick */
++.word   OCG_Exception_15_Handler        /* 15 SysTick */
+ .else
+ .word   hang        /* 15 SysTick */
+ .endif
+diff --git a/ORPC/ocg_runtime.h b/ORPC/ocg_runtime.h
+index d6f1b6f..140d41a 100644
+--- a/ORPC/ocg_runtime.h
++++ b/ORPC/ocg_runtime.h
+@@ -49,7 +49,7 @@ _Static_assert(sizeof(ocg_real_t)==sizeof(void *) && sizeof(ocg_int)==sizeof(voi
+ #ifdef OCG_CORTEX_M
+ #include "ocg_cortex.h"
+ #endif
+-typedef struct ocg_type { const struct ocg_type *base; } ocg_type;
++typedef struct ocg_type { const struct ocg_type *base; size_t size; } ocg_type;
+ static inline _Noreturn void ocg_fail(const char *why,const char *module,ocg_int position) {
+ #ifdef OCG_TRAP_AT
+   OCG_TRAP_AT(why,module,position);

@@ -5,7 +5,7 @@ MODULE SNTPDevice;
     Host = "192.168.1.10"; Port = SNTPClient.ServerPort; LocalPort = 49123;
     SSID = ""; WiFiPassword = ""; Timeout = SNTPClient.DefaultTimeout;
 
-  VAR task: O.TaskDesc; stack: ARRAY 1024 OF BYTE;
+  VAR task: O.TaskDesc; stack: ARRAY 1024 * O.StackScale OF BYTE;
 
   PROCEDURE Run;
     VAR net, result: INTEGER; stamp: ARRAY DateTime.ISOSize OF CHAR;

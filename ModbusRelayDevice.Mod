@@ -7,7 +7,7 @@ MODULE ModbusRelayDevice;
     PingInterval = 5000; PingTimeout = 1500; ConnectTimeout = 15000; CommandTimeout = 5000;
     SSID = ""; WiFiPassword = ""; Baud = 115200; BitsPerChar = 10;
   VAR master: M.Master; control, monitor: O.TaskDesc;
-    controlStack: ARRAY 6144 OF BYTE; monitorStack: ARRAY 2048 OF BYTE;
+    controlStack: ARRAY 6144 * O.StackScale OF BYTE; monitorStack: ARRAY 2048 * O.StackScale OF BYTE;
 
   PROCEDURE ReadByte(VAR b: BYTE): BOOLEAN;
     VAR ready: BOOLEAN;

@@ -2,7 +2,7 @@ MODULE ModbusTCPDevice;
   IMPORT Main, MainDebug, O := COberon, Modbus, ModbusDemoMap, ModbusTCP, TCPNet;
 
   CONST Unit = Modbus.AnyUnit; SSID = ""; WiFiPassword = "";
-  VAR task: O.TaskDesc; stack: ARRAY 2048 OF BYTE; slave: Modbus.Slave;
+  VAR task: O.TaskDesc; stack: ARRAY 2048 * O.StackScale OF BYTE; slave: Modbus.Slave;
 
   PROCEDURE Run;
     VAR status: INTEGER;

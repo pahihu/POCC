@@ -6,7 +6,7 @@ allocations in DBF itself. Each caller owns a fixed Table record, approximately
 7.6 KB on RISC5. Table embeds its FlatDir.File records; no file-handle heap allocation is needed.
 
 Build with `make filesystem`; run `make test` for the scheduler, filesystem,
-DBF and independent-format fixture tests. `python3 tests/check_dbf.py` additionally
+DBF and independent-format fixture tests. `python3 orp/tests/check_dbf.py` additionally
 checks the emitted DBF/DBT bytes using the independent `dbfread` Python package
 (`python3 -m pip install dbfread`). The Python package is optional and is not
 needed on the target.

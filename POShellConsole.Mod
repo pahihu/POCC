@@ -1,7 +1,7 @@
 MODULE POShellConsole;
   IMPORT MainDebug, Oberon := COberon, Input, RS232, POShell;
 
-  VAR shellStack: ARRAY 1536 OF BYTE;
+  VAR shellStack: ARRAY 1536 * Oberon.StackScale OF BYTE;
     shellDesc: Oberon.TaskDesc;
 
 BEGIN

@@ -15,7 +15,7 @@ itself, deleted catalog rows, and filenames absent from the catalog are
 excluded. Use letters, digits, periods, underscores or hyphens in published
 filenames. Preserve case when entering filenames.
 
-The sample fixture in `tests/http/DBFWebFixtures.Mod` creates this catalog and
+The sample fixture in `orp/tests/http/DBFWebFixtures.Mod` creates this catalog and
 two sample tables on disposable media. `DBF.Create` normally uses an uppercase
 `.DBF` extension. When provisioning the catalog independently, copy that
 file to the exact lowercase filename `pub.tables.dbf`.

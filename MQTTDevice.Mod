@@ -5,7 +5,7 @@ MODULE MQTTDevice;
     SSID = ""; WiFiPassword = ""; User = ""; Password = "";
     Topic = "risc5/demo"; QoS = 0;
 
-  VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 2048 * O.StackScale OF BYTE;
     message: ARRAY 5 OF BYTE;
 
   PROCEDURE Incoming(topic: ARRAY OF CHAR; payload: ARRAY OF BYTE;

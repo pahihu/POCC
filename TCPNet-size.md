@@ -64,7 +64,7 @@ The production TCPNetExample was rebuilt against the real MMIO TCPUART driver.
 | TCPNetFaultTest | 38,936 | 38,332 | 604 |
 | TCPNetQueueTest | 38,500 | 37,896 | 604 |
 
-Logs are in tests/tcpnet/results/tcp-size-baseline.log and tcp-size-final.log.
+Logs are in orp/tests/tcpnet/results/tcp-size-baseline.log and tcp-size-final.log.
 Other production modules are unchanged from v47; their previous regression
 results are retained. Unrelated unit and SD-card suites were not rerun for this
 TCPNet-only change. Validation ran in ORTool0 on Linux x86-64; no physical ESP8266

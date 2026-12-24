@@ -5,7 +5,7 @@ MODULE SNMPDevice;
     WriteCommunity = ""; (*Set a different community to enable SET.*)
     SSID = ""; WiFiPassword = ""; Timeout = 4000;
 
-  VAR agent: SNMP.Agent; task: O.TaskDesc; stack: ARRAY 3072 OF BYTE;
+  VAR agent: SNMP.Agent; task: O.TaskDesc; stack: ARRAY 3072 * O.StackScale OF BYTE;
     request, response: ARRAY SNMP.MaxMessage OF BYTE;
     storedName: SNMP.Value;
     ticks, lastTime, remainder: INTEGER;

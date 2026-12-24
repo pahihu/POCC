@@ -6,7 +6,7 @@ MODULE SSHClientDevice;
     SSID = ""; WiFiPassword = "";
   VAR
     task: O.TaskDesc;
-    stack: ARRAY 3072 OF BYTE;
+    stack: ARRAY 3072 * O.StackScale OF BYTE;
     host: ARRAY 201 OF CHAR;
     user: ARRAY 65 OF CHAR;
     password: ARRAY 129 OF CHAR;
