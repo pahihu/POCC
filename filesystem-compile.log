@@ -1,4 +1,4 @@
- 17.11.26 13:59:24
+ 17.11.26 14:11:22
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SPI
@@ -27,4 +27,5 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1225 warning: exported variable base type is anonymous
   pos 1267 warning: exported variable base type is anonymous
   pos 1304 warning: exported variable base type is anonymous     5    40 5BC2EF97
-  compiling DBF  4059    44 865ED3B5
+  compiling DBF
+  pos 7976 warning: cannot assign entire extensible record  4035    44 865ED3B5

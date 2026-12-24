@@ -1,11 +1,11 @@
- 17.11.26 14:00:29
+ 17.11.26 14:12:33
 load DBFIndexSDWriteTest.bin
 DBFIndexSDWriteTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=60098645
-  #instr=40364610
-  #memrd=6307452
-  #memwr=1838807
+#clks=60098824
+  #instr=40364908
+  #memrd=6307443
+  #memwr=1838812
   #stack=5620

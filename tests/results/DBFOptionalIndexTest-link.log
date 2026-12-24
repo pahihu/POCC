@@ -1,4 +1,4 @@
- 17.11.26 13:59:24
+ 17.11.26 14:11:22
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -16,8 +16,8 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   FlatFiles          0000BC80       4   0000BC98    1248
   DateTime           0000C214       8   0000C230    2612
   DBFTypes           0000CCE0       0   0000CD08      20
-  DBF                0000CD84       4   0000CDB0   16236
-  DBFIndex           00010E00       4   00010E20    8720
-  DBFOptionalIndexTest   000130D0    8076   00015128    2604
+  DBF                0000CD84       4   0000CDB0   16140
+  DBFIndex           00010DA0       4   00010DC0    8544
+  DBFOptionalIndexTest   00012FC0    8076   00015018    2604
   initializing modules
-  total code=48444 data=37120 (89048 bytes)
+  total code=48172 data=37120 (88776 bytes)

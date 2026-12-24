@@ -243,7 +243,7 @@ MODULE DBFIndex;
             IF ~t.idx.open THEN res := IOError
             ELSE
               number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
-              IF loaded THEN FOR i := 0 TO t.recordSize-1 DO saved[i] := t.data[i] END END;
+              IF loaded THEN saved := t.data END;
               t.indexCount := 0; t.indexPos := -1; t.keyProc := callback;
               good := Attach(t);
               IF good THEN good := WriteHeader(t, FALSE) END;
@@ -258,7 +258,7 @@ MODULE DBFIndex;
               END;
               IF res = OK THEN good := Finish(t) END;
               code := res;
-              IF loaded THEN FOR i := 0 TO t.recordSize-1 DO t.data[i] := saved[i] END END;
+              IF loaded THEN t.data := saved END;
               t.recordNo := number; t.loaded := loaded; t.deleted := deleted;
               res := code
             END
@@ -282,7 +282,7 @@ MODULE DBFIndex;
       number, i, count, pos, code: INTEGER; loaded, deleted: BOOLEAN;
       b: ARRAY IndexEntry OF BYTE;
   BEGIN number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
-    IF loaded THEN FOR i := 0 TO t.recordSize-1 DO saved[i] := t.data[i] END END;
+    IF loaded THEN saved := t.data END;
     i := 0; count := 0;
     WHILE (i < t.recordCount) & (res = OK) DO
       IF ReadRecord(t, i) THEN
@@ -303,7 +303,7 @@ MODULE DBFIndex;
     END;
     IF (res = OK) & (count # t.indexCount) THEN res := StaleIndex END;
     code := res;
-    IF loaded THEN FOR i := 0 TO t.recordSize-1 DO t.data[i] := saved[i] END END;
+    IF loaded THEN t.data := saved END;
     t.recordNo := number; t.loaded := loaded; t.deleted := deleted;
     res := code
     RETURN res = OK

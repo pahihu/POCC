@@ -233,3 +233,41 @@ Validation: all 25 positive unit tests and seven expected assertion cases
 pass, along with memory checks and isolated DBF-only linkage. All nine SD
 programs compile and link; the two index SD tests and host index layout check
 pass. Independent dbfread interoperability also passes.
+
+## Whole-record and whole-array assignment review
+
+Reviewed the active package modules for fieldwise record copies and elementwise
+array copies. DBF.Create now copies each definition Field as a whole record.
+The loop over fields remains: its source is an open ARRAY OF Field and may
+contain fewer entries than Table.fields, so assigning the entire definition
+array would violate the equal-length requirement.
+
+The record assignment is inside a private CopyField(VAR target: Field;
+source: Field) helper. ORP currently treats a record array element as a tagged
+indirect record during direct assignment and generates a spurious type guard.
+Passing that element as a VAR record parameter supplies its actual static type
+tag; the helper performs target := source with runtime checks enabled. No
+compiler changes or disabled runtime checks are required. The compiler's
+existing warning about assigning an extensible record remains on the valid
+VAR-record assignment.
+
+DBFIndex.Build and ValidateRecords now use saved := t.data and t.data := saved.
+Both operands have length MaxRecord and base type BYTE. These four assignments
+save and restore the complete existing 4000-byte buffer, including the unused
+tail, with no additional buffer or heap allocation.
+
+Remaining loops handle serialization, CHAR/BYTE conversions, subranges,
+ring-buffer movement, transformations, or validation. FlatDir.Create retains
+its character loop because a valid short filename may be supplied in an array
+whose declared length exceeds NameSize; whole-array assignment could fail the
+source-length check. Other existing compatible record/array assignments are
+already expressed directly.
+
+Validation: production DBF/DBFIndex compilation; all 26 normal unit tests and
+7 expected-trap tests; all 7 DBF memory checks; and the isolated DBF-only build
+passed. Generated code/data fell by 96 bytes for DBFTest and 272 bytes for
+DBFIndexTest relative to v39; measured stack requirements stayed unchanged.
+Full results are in tests/results/assignment-unit.log. SD-card integration
+results are in tests/results/assignment-sd.log.
+All 9 SD/SPI simulator tests and 4 independent host checks also passed,
+including DBF index persistence after remount.

@@ -1,4 +1,4 @@
- 17.11.26 13:59:25
+ 17.11.26 14:11:31
 OR Boot linker/loader  AP 1.5.23
 
   linking              data      size     code      size  
@@ -17,8 +17,8 @@ OR Boot linker/loader  AP 1.5.23
   FlatFiles          00005C98       4   00005CB0    1248
   DateTime           0000622C       8   00006248    2612
   DBFTypes           00006CF8       0   00006D20      20
-  DBF                00006D9C       4   00006DC8   16236
-  DBFIndex           0000AE18       4   0000AE38    8720
-  DBFIndexSDReadTest   0000D0E8    7968   0000F038     620
+  DBF                00006D9C       4   00006DC8   16140
+  DBFIndex           0000ADB8       4   0000ADD8    8544
+  DBFIndexSDReadTest   0000CFD8    7968   0000EF28     620
   initializing modules
-  total code=46348 data=12304 (62256 bytes)
+  total code=46076 data=12304 (61984 bytes)

@@ -269,3 +269,10 @@ raw byte counts are retained. FlatFiles exports res, copied from FlatDrive.res
 after every typed read/write; typed transfer BOOLEAN results are retained.
 All DBF/index callers and filesystem tests use the new command API. The disk
 format remains version 3.
+
+### Record and array assignments
+
+DBF.Create copies whole Field records through a typed CopyField helper that
+avoids ORP's record-array-element type-tag bug. DBFIndex saves/restores its
+record buffers with whole-array assignment. See DBF-validation.md for the
+assignment audit and compiler compatibility detail.
