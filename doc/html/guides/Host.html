@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/OTLPHTTP.html">OTLPHTTP</a>, <a href="../modules/OTLPJSON.html">OTLPJSON</a>, <a href="../modules/OTLPLogs.html">OTLPLogs</a>, <a href="../modules/OTLPMetrics.html">OTLPMetrics</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#armv5te-linux">ARMv5TE Linux</a></li><li><a href="#syslog">Syslog</a></li><li><a href="#otlphttp-json-logs">OTLP/HTTP JSON logs</a></li><li><a href="#otlphttp-json-metrics">OTLP/HTTP JSON metrics</a></li><li><a href="#files">Files</a></li><li><a href="#sockets-and-scheduling">Sockets and scheduling</a></li></ul></details><article><h1 id="native-pocc-with-orpc">Native POCC with ORPC</h1>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#armv5te-linux">ARMv5TE Linux</a></li><li><a href="#syslog">Syslog</a></li><li><a href="#files">Files</a></li><li><a href="#sockets-and-scheduling">Sockets and scheduling</a></li></ul></details><article><h1 id="native-pocc-with-orpc">Native POCC with ORPC</h1>
 <p>Use a built ORPC from <a
 href="https://github.com/pahihu/Oberon07-tools">Oberon07-tools</a>, a
 native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use
@@ -72,111 +72,8 @@ module supplies named severities and the <code>User</code> and
 <code>Local0</code> facilities. Use 0X-terminated text. Tags are limited
 to 48 bytes and messages to 768 bytes. The native adapter normalizes
 line breaks and other control characters.</p>
-<p><code>SysLogRemote.Send(transport, host, port, timeout, facility, severity, app, message)</code>
-sends one RFC 5424 message over <code>SysLogRemote.UDP</code> or
-<code>SysLogRemote.TCP</code>. UDP takes an IPv4 address and uses an
-independent ephemeral socket. TCP accepts a hostname or address, uses a
-native TCP slot for the send, and frames the message with its byte count
-as described in RFC 6587. Timeout is in milliseconds. The function
-returns <code>OK</code> when the network stack accepts the message, or a
-status such as <code>Invalid</code>, <code>Failed</code>, or
-<code>Timeout</code>. It does not confirm that the receiving daemon
-recorded the message. Both transports are plaintext.</p>
-<h2 id="otlphttp-json-logs">OTLP/HTTP JSON logs</h2>
-<p><code>OTLPLogs.Capture</code> stores an event in a caller-owned
-<code>OTLPLogs.Record</code>. It can capture the wall-clock timestamp as
-decimal Unix nanoseconds. Supply 0X-terminated text. Syslog severities
-are mapped to OTLP severity numbers.</p>
-<p><code>OTLPLogs.Send</code> exports consecutive entries from a
-caller-owned ring by HTTP/1.1 POST to <code>/v1/logs</code>. It tags the
-batch with <code>service.name</code> and reports how many entries fit in
-its bounded payload. The caller keeps the ring entries live until the
-call returns. <code>Reply</code> provides HTTP and network status, a
-numeric retry delay in milliseconds, and the rejected-record count when
-available. <code>Partial</code> is an acknowledgement and the caller
-must retire that batch. <code>Retry</code> signals a transient transport
-or HTTP error. Callers own scheduling, retry limits, and the queue. Use
-a background coroutine when application requests must remain independent
-of the exporter.</p>
-<p>The exporter uses POCC's TCP stack and adds no external library
-dependency on Host. It uses plaintext HTTP.</p>
-<h2 id="otlphttp-json-metrics">OTLP/HTTP JSON metrics</h2>
-<p>Use <code>OTLPMetrics</code> to submit a snapshot of up to 16 named
-metrics to <code>/v1/metrics</code>. The default Collector port is 4318.
-A counter is an OTLP cumulative monotonic sum. Supply the current total
-on each send. A gauge holds its current value. <code>SetInt</code>
-encodes an Oberon INTEGER as a decimal string, and <code>SetReal</code>
-encodes a finite REAL as a JSON number. Use <code>Now</code> and
-<code>SetStart</code> to attach a known series start to a counter, and
-retain that timestamp across subsequent samples until the counter
-resets.</p>
-<p><code>AddProcess</code> appends whichever process samples the host
-can provide. It takes the current count by reference and stops when the
-output is full.</p>
-<table>
-<thead>
-<tr class="header">
-<th>OTLP name</th>
-<th>Typical Prometheus name</th>
-<th>Kind</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>process_cpu_seconds</code></td>
-<td><code>process_cpu_seconds_total</code></td>
-<td>CPU time counter including user and kernel time</td>
-</tr>
-<tr class="even">
-<td><code>process_resident_memory_bytes</code></td>
-<td><code>process_resident_memory_bytes</code></td>
-<td>Current resident-memory gauge</td>
-</tr>
-<tr class="odd">
-<td><code>process_virtual_memory_bytes</code></td>
-<td><code>process_virtual_memory_bytes</code></td>
-<td>Virtual address-space gauge on Linux and macOS</td>
-</tr>
-</tbody>
-</table>
-<p>The following example appends process metrics to an application
-counter and sends them. Capture <code>started</code> once when the
-counter begins.</p>
-<pre class="oberon"><code>IMPORT M := OTLPMetrics;
-
-VAR samples: ARRAY M.MaxSamples OF M.Sample;
-    started: M.Timestamp;
-    reply: M.Reply;
-    count, status, requests: INTEGER;
-
-(*At counter initialization*)
-M.Now(started);
-
-(*On each export*)
-ASSERT(M.SetInt(samples[0], M.Counter, &quot;pocc_requests&quot;, &quot;1&quot;, requests));
-M.SetStart(samples[0], started);
-count := 1;
-M.AddProcess(samples, count);
-status := M.Send(&quot;127.0.0.1&quot;, M.DefaultPort, 1000, &quot;POCC&quot;, samples, count, reply)</code></pre>
-<p>Scheduling and retries belong to the caller. The result and reply
-fields follow the same conventions as <code>OTLPLogs</code>. Enable the
-Collector's OTLP HTTP receiver in a metrics pipeline. Add its Prometheus
-exporter to expose that pipeline for scraping:</p>
-<pre class="yaml"><code>receivers:
-  otlp:
-    protocols:
-      http:
-        endpoint: 127.0.0.1:4318
-exporters:
-  prometheus:
-    endpoint: 127.0.0.1:9464
-service:
-  pipelines:
-    metrics:
-      receivers: [otlp]
-      exporters: [prometheus]</code></pre>
-<p>Run <code>make test-otlp-metrics</code> with the native ORPC
-toolchain to verify the request and acknowledgement handling.</p>
+<p>See <a href="Telemetry.html">Telemetry</a> for the common remote
+syslog and OTLP/HTTP exporters, including Host process metrics.</p>
 <h2 id="files">Files</h2>
 <p><code>FlatDrive.Mount</code> opens the directory named by
 <code>FLATDIR</code>, or the current directory when the variable is

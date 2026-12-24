@@ -15,8 +15,9 @@
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><h1>SysLogRemote</h1>
-<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/SysLogRemote.Mod">Lib/Host/SysLogRemote.Mod</a></p>
-<p>Imports: <a href="COberon.html">COberon</a>, <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a></p>
+<p>Guide: <a href="../guides/Telemetry.html">Remote telemetry</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SysLogRemote.Mod">Lib/SysLogRemote.Mod</a></p>
+<p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a>, <a href="SysLogWire.html">SysLogWire</a></p>
 <dl class="exports">
 <dt id="0-UDP"><a href="#0-UDP">UDP</a><span class="line">Line 5</span></dt><dd><pre><code>CONST UDP* = 1;</code></pre></dd>
 <dt id="0-TCP"><a href="#0-TCP">TCP</a><span class="line">Line 5</span></dt><dd><pre><code>CONST TCP* = 2;</code></pre></dd>
@@ -24,7 +25,7 @@
 <dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Invalid* = TCPNet.Invalid;</code></pre></dd>
 <dt id="0-Failed"><a href="#0-Failed">Failed</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Failed* = TCPNet.ATError;</code></pre></dd>
 <dt id="0-Timeout"><a href="#0-Timeout">Timeout</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Timeout* = TCPNet.Timeout;</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 14</span></dt><dd><pre><code>PROCEDURE Send*(transport: INTEGER; host: ARRAY OF CHAR; port, timeout, facility, severity: INTEGER;
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 9</span></dt><dd><pre><code>PROCEDURE Send*(transport: INTEGER; host: ARRAY OF CHAR; port, timeout, facility, severity: INTEGER;
       app, message: ARRAY OF CHAR): INTEGER;</code></pre></dd>
 </dl>
 </section></main>

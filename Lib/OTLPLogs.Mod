@@ -1,23 +1,27 @@
 MODULE OTLPLogs;
-  IMPORT O := OTLPJSON, SysLog;
+  IMPORT O := OTLPJSON;
 
-  CONST DefaultPort* = O.DefaultPort;
+  CONST DefaultPort* = O.DefaultPort; MaxMessage* = 768;
     OK* = O.OK; Partial* = O.Partial; Retry* = O.Retry; Rejected* = O.Rejected;
     Invalid* = O.Invalid; BadResponse* = O.BadResponse;
 
   TYPE
     Record* = RECORD
       level*: INTEGER;
-      message*: ARRAY SysLog.MaxMessage+1 OF CHAR;
+      message*: ARRAY MaxMessage+1 OF CHAR;
       timestamp: O.Timestamp
     END;
     Reply* = O.Reply;
+    Endpoint* = RECORD
+      host: ARRAY 254 OF CHAR;
+      port, timeout: INTEGER
+    END;
 
   PROCEDURE Capture*(VAR item: Record; level: INTEGER; message: ARRAY OF CHAR; timestamp: BOOLEAN);
     VAR i: INTEGER;
   BEGIN
     item.level := level; i := 0;
-    WHILE (i < SysLog.MaxMessage) & (message[i] # 0X) DO
+    WHILE (i < MaxMessage) & (message[i] # 0X) DO
       item.message[i] := message[i]; INC(i)
     END;
     item.message[i] := 0X; item.timestamp[0] := 0X;
@@ -27,6 +31,19 @@ MODULE OTLPLogs;
   PROCEDURE ValidHost*(host: ARRAY OF CHAR): BOOLEAN;
   BEGIN RETURN O.ValidHost(host)
   END ValidHost;
+
+  PROCEDURE SetEndpoint*(VAR endpoint: Endpoint; host: ARRAY OF CHAR; port, timeout: INTEGER): BOOLEAN;
+    VAR i: INTEGER; ok: BOOLEAN;
+  BEGIN
+    ok := ValidHost(host) & (port > 0) & (port <= 65535) & (timeout > 0);
+    endpoint.port := 0;
+    IF ok THEN
+      i := 0;
+      WHILE host[i] # 0X DO endpoint.host[i] := host[i]; INC(i) END;
+      endpoint.host[i] := 0X; endpoint.port := port; endpoint.timeout := timeout
+    END
+    RETURN ok
+  END SetEndpoint;
 
   PROCEDURE Severity(level: INTEGER): INTEGER;
     VAR value: INTEGER;
@@ -73,17 +90,16 @@ MODULE OTLPLogs;
     RETURN n
   END Batch;
 
-  PROCEDURE Send*(host: ARRAY OF CHAR; port, timeout: INTEGER; service: ARRAY OF CHAR;
+  PROCEDURE Send*(endpoint: Endpoint; service: ARRAY OF CHAR;
       VAR records: ARRAY OF Record; first, count: INTEGER; VAR used: INTEGER; VAR info: Reply): INTEGER;
     VAR payload: O.Payload; length, status: INTEGER;
   BEGIN
     CLEAR(info); status := Invalid; used := 0;
-    IF ValidHost(host) & (port > 0) & (port <= 65535) & (timeout > 0) &
+    IF (endpoint.port > 0) &
         (first >= 0) & (first < LEN(records)) & (count > 0) & (count <= LEN(records)) THEN
       length := Batch(payload, records, first, count, service, used);
       IF (length > 0) & (used > 0) THEN
-        status := O.Exchange(host, port, timeout, "/v1/logs", "partialSuccess.rejectedLogRecords",
-          payload, length, info)
+        status := O.Exchange(endpoint.host, endpoint.port, endpoint.timeout, O.Logs, payload, length, info)
       END
     END
     RETURN status

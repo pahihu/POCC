@@ -15,9 +15,9 @@
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><h1>OTLPMetrics</h1>
-<p>Guide: <a href="../guides/Host.html">Native POCC with ORPC</a></p>
-<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/OTLPMetrics.Mod">Lib/Host/OTLPMetrics.Mod</a></p>
-<p>Imports: <a href="OTLPJSON.html">OTLPJSON</a></p>
+<p>Guide: <a href="../guides/Telemetry.html">Remote telemetry</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/OTLPMetrics.Mod">Lib/OTLPMetrics.Mod</a></p>
+<p>Imports: <a href="OTLPJSON.html">OTLPJSON</a>, <a href="OTLPPlatform.html">OTLPPlatform</a></p>
 <dl class="exports">
 <dt id="0-DefaultPort"><a href="#0-DefaultPort">DefaultPort</a><span class="line">Line 5</span></dt><dd><pre><code>CONST DefaultPort* = O.DefaultPort;</code></pre></dd>
 <dt id="0-MaxSamples"><a href="#0-MaxSamples">MaxSamples</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxSamples* = 16;</code></pre></dd>
@@ -38,12 +38,12 @@
       number: ARRAY 32 OF CHAR;
       start: Timestamp
     END;</code></pre></dd>
-<dt id="0-Now"><a href="#0-Now">Now</a><span class="line">Line 25</span></dt><dd><pre><code>PROCEDURE Now*(VAR time: Timestamp);</code></pre></dd>
-<dt id="0-SetInt"><a href="#0-SetInt">SetInt</a><span class="line">Line 47</span></dt><dd><pre><code>PROCEDURE SetInt*(VAR item: Sample; kind: INTEGER; name, unit: ARRAY OF CHAR; value: INTEGER): BOOLEAN;</code></pre></dd>
-<dt id="0-SetReal"><a href="#0-SetReal">SetReal</a><span class="line">Line 56</span></dt><dd><pre><code>PROCEDURE SetReal*(VAR item: Sample; kind: INTEGER; name, unit: ARRAY OF CHAR; value: REAL): BOOLEAN;</code></pre></dd>
-<dt id="0-SetStart"><a href="#0-SetStart">SetStart</a><span class="line">Line 65</span></dt><dd><pre><code>PROCEDURE SetStart*(VAR item: Sample; time: Timestamp);</code></pre></dd>
-<dt id="0-AddProcess"><a href="#0-AddProcess">AddProcess</a><span class="line">Line 80</span></dt><dd><pre><code>PROCEDURE AddProcess*(VAR items: ARRAY OF Sample; VAR count: INTEGER);</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 126</span></dt><dd><pre><code>PROCEDURE Send*(host: ARRAY OF CHAR; port, timeout: INTEGER; service: ARRAY OF CHAR;
+<dt id="0-Now"><a href="#0-Now">Now</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Now*(VAR time: Timestamp);</code></pre></dd>
+<dt id="0-SetInt"><a href="#0-SetInt">SetInt</a><span class="line">Line 43</span></dt><dd><pre><code>PROCEDURE SetInt*(VAR item: Sample; kind: INTEGER; name, unit: ARRAY OF CHAR; value: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-SetReal"><a href="#0-SetReal">SetReal</a><span class="line">Line 52</span></dt><dd><pre><code>PROCEDURE SetReal*(VAR item: Sample; kind: INTEGER; name, unit: ARRAY OF CHAR; value: REAL): BOOLEAN;</code></pre></dd>
+<dt id="0-SetStart"><a href="#0-SetStart">SetStart</a><span class="line">Line 61</span></dt><dd><pre><code>PROCEDURE SetStart*(VAR item: Sample; time: Timestamp);</code></pre></dd>
+<dt id="0-AddProcess"><a href="#0-AddProcess">AddProcess</a><span class="line">Line 76</span></dt><dd><pre><code>PROCEDURE AddProcess*(VAR items: ARRAY OF Sample; VAR count: INTEGER);</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 122</span></dt><dd><pre><code>PROCEDURE Send*(host: ARRAY OF CHAR; port, timeout: INTEGER; service: ARRAY OF CHAR;
       VAR items: ARRAY OF Sample; count: INTEGER; VAR info: Reply): INTEGER;</code></pre></dd>
 </dl>
 </section></main>

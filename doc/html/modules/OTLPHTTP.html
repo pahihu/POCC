@@ -15,12 +15,18 @@
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><h1>OTLPHTTP</h1>
-<p>Guide: <a href="../guides/Host.html">Native POCC with ORPC</a></p>
-<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/OTLPHTTP.Mod">Lib/Host/OTLPHTTP.Mod</a></p>
+<p>Guide: <a href="../guides/Telemetry.html">Remote telemetry</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/OTLPHTTP.Mod">Lib/OTLPHTTP.Mod</a></p>
 <p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a></p>
 <dl class="exports">
-<dt id="0-Post"><a href="#0-Post">Post</a><span class="line">Line 247</span></dt><dd><pre><code>PROCEDURE Post*(host: ARRAY OF CHAR; port, timeout: INTEGER; path, request: ARRAY OF CHAR;
-      length: INTEGER; VAR body: ARRAY OF CHAR; VAR code, net, retryAfter: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-PayloadSize"><a href="#0-PayloadSize">PayloadSize</a><span class="line">Line 5</span></dt><dd><pre><code>CONST PayloadSize* = 8192;</code></pre></dd>
+<dt id="0-Payload"><a href="#0-Payload">Payload</a><span class="line">Line 6</span></dt><dd><pre><code>TYPE Payload* = ARRAY PayloadSize+1 OF CHAR;</code></pre></dd>
+<dt id="0-Response"><a href="#0-Response">Response</a><span class="line">Line 7</span></dt><dd><pre><code>TYPE Response* = RECORD
+      body*: ARRAY ResponseSize+1 OF CHAR;
+      code*, net*, retryAfter*: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Post"><a href="#0-Post">Post</a><span class="line">Line 253</span></dt><dd><pre><code>PROCEDURE Post*(host: ARRAY OF CHAR; port, timeout: INTEGER; path: ARRAY OF CHAR;
+      VAR request: Payload; length: INTEGER; VAR response: Response): BOOLEAN;</code></pre></dd>
 </dl>
 </section></main>
 </body>

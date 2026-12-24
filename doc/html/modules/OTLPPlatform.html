@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OTLPPlatform · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>OTLPPlatform</h1>
+<p>Guide: <a href="../guides/Telemetry.html">Remote telemetry</a></p>
+<p class="context">Source variants: <a href="#source-0">Native host</a> · <a href="#source-1">Shared library</a></p>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/OTLPPlatform.Mod">Lib/Host/OTLPPlatform.Mod</a></p>
+<dl class="exports">
+<dt id="0-Now"><a href="#0-Now">Now</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE Now* [&quot;pocc_host_unix_nanos&quot;](VAR text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-FormatInt"><a href="#0-FormatInt">FormatInt</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE FormatInt* [&quot;pocc_metrics_int&quot;](value: INTEGER; VAR text: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-FormatReal"><a href="#0-FormatReal">FormatReal</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE FormatReal* [&quot;pocc_metrics_real&quot;](value: REAL; VAR text: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Process"><a href="#0-Process">Process</a><span class="line">Line 6</span></dt><dd><pre><code>PROCEDURE Process* [&quot;pocc_metrics_process&quot;](VAR cpu, resident, virtual: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Shared library</h2><p><a href="../../../Lib/OTLPPlatform.Mod">Lib/OTLPPlatform.Mod</a></p>
+<p>Imports: <a href="DateTime.html">DateTime</a>, <a href="Calendar.html">Calendar</a>, <a href="Reals.html">Reals</a></p>
+<dl class="exports">
+<dt id="1-FormatInt"><a href="#1-FormatInt">FormatInt</a><span class="line">Line 5</span></dt><dd><pre><code>PROCEDURE FormatInt*(value: INTEGER; VAR text: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="1-FormatReal"><a href="#1-FormatReal">FormatReal</a><span class="line">Line 24</span></dt><dd><pre><code>PROCEDURE FormatReal*(value: REAL; VAR text: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="1-Now"><a href="#1-Now">Now</a><span class="line">Line 60</span></dt><dd><pre><code>PROCEDURE Now*(VAR text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="1-Process"><a href="#1-Process">Process</a><span class="line">Line 96</span></dt><dd><pre><code>PROCEDURE Process*(VAR cpu, resident, virtual: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

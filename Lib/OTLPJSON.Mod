@@ -1,19 +1,22 @@
 MODULE OTLPJSON;
-  (*Shared encoding and reply handling for hosted OTLP/HTTP JSON exporters.*)
-  IMPORT TCPNet, OTLPHTTP, UTF8, J := JSON, P := JSONParser, StringRiders;
+  (*Shared encoding and reply handling for OTLP/HTTP JSON exporters.*)
+  IMPORT TCPNet, OTLPHTTP, OTLPPlatform, UTF8, J := JSON, P := JSONParser, StringRiders;
 
   CONST DefaultPort* = 4318;
     OK* = 0; Partial* = 1; Retry* = 2; Rejected* = 3; Invalid* = 4; BadResponse* = 5;
-    PayloadSize* = 8192; EnvelopeEndSize* = 6; ResponseSize = 1024;
+    PayloadSize* = OTLPHTTP.PayloadSize; EnvelopeEndSize* = 6;
+    Logs* = 1; Metrics* = 2;
 
   TYPE
     Timestamp* = ARRAY 24 OF CHAR;
     Reply* = RECORD
       httpStatus*, netStatus*, retryAfter*, rejected*: INTEGER
     END;
-    Payload* = ARRAY PayloadSize+1 OF CHAR;
+    Payload* = OTLPHTTP.Payload;
 
-  PROCEDURE Now* ["pocc_host_unix_nanos"](VAR text: ARRAY OF CHAR);
+  PROCEDURE Now*(VAR text: ARRAY OF CHAR);
+  BEGIN OTLPPlatform.Now(text)
+  END Now;
 
   PROCEDURE ValidHost*(host: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER; ch: CHAR; ok: BOOLEAN;
@@ -131,14 +134,20 @@ MODULE OTLPJSON;
     RETURN status
   END Acknowledge;
 
-  PROCEDURE Exchange*(host: ARRAY OF CHAR; port, timeout: INTEGER; path, rejectedField: ARRAY OF CHAR;
+  PROCEDURE Exchange*(host: ARRAY OF CHAR; port, timeout, signal: INTEGER;
       VAR payload: Payload; length: INTEGER; VAR info: Reply): INTEGER;
-    VAR body: ARRAY ResponseSize+1 OF CHAR; status: INTEGER; received: BOOLEAN;
+    VAR response: OTLPHTTP.Response; path: ARRAY 12 OF CHAR; rejectedField: ARRAY 40 OF CHAR;
+      status: INTEGER; received: BOOLEAN;
   BEGIN
-    received := OTLPHTTP.Post(host, port, timeout, path, payload, length, body,
-      info.httpStatus, info.netStatus, info.retryAfter);
+    IF signal = Logs THEN path := "/v1/logs"; rejectedField := "partialSuccess.rejectedLogRecords"
+    ELSE path := "/v1/metrics"; rejectedField := "partialSuccess.rejectedDataPoints"
+    END;
+    received := OTLPHTTP.Post(host, port, timeout, path, payload, length, response);
+    info.httpStatus := response.code; info.netStatus := response.net; info.retryAfter := response.retryAfter;
     IF info.httpStatus = 200 THEN
-      IF received THEN status := Acknowledge(body, rejectedField, info.rejected) ELSE status := BadResponse END
+      IF received THEN status := Acknowledge(response.body, rejectedField, info.rejected)
+      ELSE status := BadResponse
+      END
     ELSIF (info.httpStatus = 429) OR (info.httpStatus = 502) OR
         (info.httpStatus = 503) OR (info.httpStatus = 504) THEN status := Retry
     ELSIF info.httpStatus = 0 THEN

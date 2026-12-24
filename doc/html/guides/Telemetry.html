@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote telemetry · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/OTLPHTTP.html">OTLPHTTP</a>, <a href="../modules/OTLPJSON.html">OTLPJSON</a>, <a href="../modules/OTLPLogs.html">OTLPLogs</a>, <a href="../modules/OTLPMetrics.html">OTLPMetrics</a>, <a href="../modules/OTLPPlatform.html">OTLPPlatform</a>, <a href="../modules/SysLogRemote.html">SysLogRemote</a>, <a href="../modules/SysLogWire.html">SysLogWire</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#embedded-setup">Embedded setup</a></li><li><a href="#remote-syslog">Remote syslog</a></li><li><a href="#otlphttp-json-logs">OTLP/HTTP JSON logs</a></li><li><a href="#otlphttp-json-metrics">OTLP/HTTP JSON metrics</a></li><li><a href="#verification">Verification</a></li></ul></details><article><h1 id="remote-telemetry">Remote telemetry</h1>
+<p><code>OTLPLogs</code>, <code>OTLPMetrics</code>, and
+<code>SysLogRemote</code> are available on native Host, Cortex-M, and
+RISC5. Local <code>SysLog</code> writes to the operating system's log on
+Host.</p>
+<h2 id="embedded-setup">Embedded setup</h2>
+<p>Run exports from a scheduler task. Initialize the network and join
+the Wi-Fi network if the ESP-AT device requires it. OTLP and TCP syslog
+use <code>TCPNet</code>. For UDP syslog, initialize and bind
+<code>UDPNet</code> before sending. These two stacks claim the same
+ESP-AT UART, so select one for a given UART.</p>
+<p>Configure the device's UTC clock before sending OTLP metrics. The
+port uses <code>DateTime</code> and <code>WatchDog.Seconds</code> on
+embedded targets, with one-second timestamp resolution. Call
+<code>RTC.SetEpoch</code> during startup where the platform provides an
+RTC, or set the UTC epoch through <code>DateTime</code>. Before an epoch
+is configured, OTLP log records omit the event timestamp, syslog uses a
+nil timestamp, and metrics export returns <code>Invalid</code>.</p>
+<p>Use a dedicated task stack for exporting. The embedded regression
+uses 16 KiB for the task that sends OTLP logs, metrics, and TCP syslog.
+OTLP payloads are bounded to 8 KiB and replies to 1 KiB.</p>
+<h2 id="remote-syslog">Remote syslog</h2>
+<p><code>SysLogRemote.Send(transport, host, port, timeout, facility, severity, app, message)</code>
+sends one RFC 5424 message over <code>SysLogRemote.UDP</code> or
+<code>SysLogRemote.TCP</code>. UDP takes an IPv4 address. On Host it
+uses an independent ephemeral socket. On embedded targets it sends
+through the caller's initialized and bound <code>UDPNet</code> endpoint.
+TCP accepts a hostname or address, uses a <code>TCPNet</code> slot, and
+frames the message with its byte count as described in RFC 6587. Timeout
+is in milliseconds. The function returns <code>OK</code> when the
+network stack accepts the message, or a status such as
+<code>Invalid</code>, <code>Failed</code>, or <code>Timeout</code>. It
+does not confirm that the receiving daemon recorded the message. Both
+transports are plaintext.</p>
+<h2 id="otlphttp-json-logs">OTLP/HTTP JSON logs</h2>
+<p><code>OTLPLogs.Capture</code> stores an event in a caller-owned
+<code>OTLPLogs.Record</code>. It can capture the wall-clock timestamp as
+decimal Unix nanoseconds. Supply 0X-terminated text. Syslog severities
+are mapped to OTLP severity numbers.</p>
+<p><code>OTLPLogs.SetEndpoint</code> initializes an endpoint with the
+collector host, port, and timeout. Pass it to <code>OTLPLogs.Send</code>
+as the first argument. The endpoint record keeps the parameter list
+within the RISC5 calling convention. <code>Send</code> exports
+consecutive entries from a caller-owned ring by HTTP/1.1 POST to
+<code>/v1/logs</code>. It tags the batch with <code>service.name</code>
+and reports how many entries fit in its bounded payload. The caller
+keeps the ring entries live until the call returns. <code>Reply</code>
+provides HTTP and network status, a numeric retry delay in milliseconds,
+and the rejected-record count when available. <code>Partial</code> is an
+acknowledgement and the caller must retire that batch.
+<code>Retry</code> signals a transient transport or HTTP error. Callers
+own scheduling, retry limits, and the queue. Use a background coroutine
+when application requests must remain independent of the exporter.</p>
+<p>The exporter uses POCC's TCP stack and plaintext HTTP.</p>
+<h2 id="otlphttp-json-metrics">OTLP/HTTP JSON metrics</h2>
+<p>Use <code>OTLPMetrics</code> to submit a snapshot of up to 16 named
+metrics to <code>/v1/metrics</code>. The default Collector port is 4318.
+A counter is an OTLP cumulative monotonic sum. Supply the current total
+on each send. A gauge holds its current value. <code>SetInt</code>
+encodes an Oberon INTEGER as a decimal string, and <code>SetReal</code>
+encodes a finite REAL as a JSON number. Use <code>Now</code> and
+<code>SetStart</code> to attach a known series start to a counter, and
+retain that timestamp across subsequent samples until the counter
+resets.</p>
+<p><code>AddProcess</code> appends whichever process samples the host
+can provide. It takes the current count by reference and stops when the
+output is full. On embedded targets, call <code>SetInt</code> or
+<code>SetReal</code> with the device's own metrics.
+<code>AddProcess</code> adds samples on Host.</p>
+<table>
+<thead>
+<tr class="header">
+<th>OTLP name</th>
+<th>Typical Prometheus name</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>process_cpu_seconds</code></td>
+<td><code>process_cpu_seconds_total</code></td>
+<td>CPU time counter including user and kernel time</td>
+</tr>
+<tr class="even">
+<td><code>process_resident_memory_bytes</code></td>
+<td><code>process_resident_memory_bytes</code></td>
+<td>Current resident-memory gauge</td>
+</tr>
+<tr class="odd">
+<td><code>process_virtual_memory_bytes</code></td>
+<td><code>process_virtual_memory_bytes</code></td>
+<td>Virtual address-space gauge on Linux and macOS</td>
+</tr>
+</tbody>
+</table>
+<p>The following example appends process metrics to an application
+counter and sends them. Capture <code>started</code> once when the
+counter begins.</p>
+<pre class="oberon"><code>IMPORT M := OTLPMetrics;
+
+VAR samples: ARRAY M.MaxSamples OF M.Sample;
+    started: M.Timestamp;
+    reply: M.Reply;
+    count, status, requests: INTEGER;
+
+(*At counter initialization*)
+M.Now(started);
+
+(*On each export*)
+ASSERT(M.SetInt(samples[0], M.Counter, &quot;pocc_requests&quot;, &quot;1&quot;, requests));
+M.SetStart(samples[0], started);
+count := 1;
+M.AddProcess(samples, count);
+status := M.Send(&quot;127.0.0.1&quot;, M.DefaultPort, 1000, &quot;POCC&quot;, samples, count, reply)</code></pre>
+<p>Scheduling and retries belong to the caller. The result and reply
+fields follow the same conventions as <code>OTLPLogs</code>. Enable the
+Collector's OTLP HTTP receiver in a metrics pipeline. Add its Prometheus
+exporter to expose that pipeline for scraping:</p>
+<pre class="yaml"><code>receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+exporters:
+  prometheus:
+    endpoint: 127.0.0.1:9464
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [prometheus]</code></pre>
+<p>Run <code>make test-otlp-metrics</code> with the native ORPC
+toolchain to verify the request and acknowledgement handling.</p>
+<h2 id="verification">Verification</h2>
+<pre class="sh"><code>make test-otlp-metrics
+make test-telemetry TELEMETRY_TARGET=cortexm
+make test-telemetry TELEMETRY_TARGET=risc5</code></pre>
+<p>Use the native ORPC toolchain for the first command and the simulator
+toolchains for the other two. The embedded regression receives OTLP logs
+and metrics and both syslog transports on loopback.</p>
+</article></main>
+</body>
+</html>

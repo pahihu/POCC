@@ -1,6 +1,6 @@
 MODULE OTLPMetrics;
-  (*A bounded snapshot of counters and gauges for the hosted OTLP/HTTP exporter.*)
-  IMPORT O := OTLPJSON;
+  (*A bounded snapshot of counters and gauges for the OTLP/HTTP exporter.*)
+  IMPORT O := OTLPJSON, OTLPPlatform;
 
   CONST DefaultPort* = O.DefaultPort; MaxSamples* = 16;
     Counter* = 1; Gauge* = 2;
@@ -17,10 +17,6 @@ MODULE OTLPMetrics;
       number: ARRAY 32 OF CHAR;
       start: Timestamp
     END;
-
-  PROCEDURE NativeInt ["pocc_metrics_int"](value: INTEGER; VAR text: ARRAY OF CHAR): BOOLEAN;
-  PROCEDURE NativeReal ["pocc_metrics_real"](value: REAL; VAR text: ARRAY OF CHAR): BOOLEAN;
-  PROCEDURE NativeProcess ["pocc_metrics_process"](VAR cpu, resident, virtual: ARRAY OF CHAR);
 
   PROCEDURE Now*(VAR time: Timestamp);
   BEGIN O.Now(time)
@@ -48,7 +44,7 @@ MODULE OTLPMetrics;
     VAR ok: BOOLEAN;
   BEGIN
     ok := Define(item, kind, name, unit, TRUE) & ((kind # Counter) OR (value >= 0)) &
-      NativeInt(value, item.number);
+      OTLPPlatform.FormatInt(value, item.number);
     IF ok THEN item.kind := kind END
     RETURN ok
   END SetInt;
@@ -57,7 +53,7 @@ MODULE OTLPMetrics;
     VAR ok: BOOLEAN;
   BEGIN
     ok := Define(item, kind, name, unit, FALSE) & ((kind # Counter) OR (value >= 0.0)) &
-      NativeReal(value, item.number);
+      OTLPPlatform.FormatReal(value, item.number);
     IF ok THEN item.kind := kind END
     RETURN ok
   END SetReal;
@@ -81,7 +77,7 @@ MODULE OTLPMetrics;
     VAR cpu, resident, virtual: ARRAY 32 OF CHAR;
   BEGIN
     ASSERT((count >= 0) & (count <= LEN(items)) & (count <= MaxSamples));
-    NativeProcess(cpu, resident, virtual);
+    OTLPPlatform.Process(cpu, resident, virtual);
     ProcessSample(items, count, Counter, "process_cpu_seconds", "s", cpu, FALSE);
     ProcessSample(items, count, Gauge, "process_resident_memory_bytes", "By", resident, TRUE);
     ProcessSample(items, count, Gauge, "process_virtual_memory_bytes", "By", virtual, TRUE)
@@ -139,8 +135,7 @@ MODULE OTLPMetrics;
         END;
         O.Finish(payload, n);
         IF n > 0 THEN
-          result := O.Exchange(host, port, timeout, "/v1/metrics", "partialSuccess.rejectedDataPoints",
-            payload, n, info)
+          result := O.Exchange(host, port, timeout, O.Metrics, payload, n, info)
         END
       END
     END

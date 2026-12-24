@@ -15,11 +15,12 @@
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><h1>OTLPLogs</h1>
-<p>Guide: <a href="../guides/Host.html">Native POCC with ORPC</a></p>
-<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/OTLPLogs.Mod">Lib/Host/OTLPLogs.Mod</a></p>
-<p>Imports: <a href="OTLPJSON.html">OTLPJSON</a>, <a href="SysLog.html">SysLog</a></p>
+<p>Guide: <a href="../guides/Telemetry.html">Remote telemetry</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/OTLPLogs.Mod">Lib/OTLPLogs.Mod</a></p>
+<p>Imports: <a href="OTLPJSON.html">OTLPJSON</a></p>
 <dl class="exports">
 <dt id="0-DefaultPort"><a href="#0-DefaultPort">DefaultPort</a><span class="line">Line 4</span></dt><dd><pre><code>CONST DefaultPort* = O.DefaultPort;</code></pre></dd>
+<dt id="0-MaxMessage"><a href="#0-MaxMessage">MaxMessage</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxMessage* = 768;</code></pre></dd>
 <dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = O.OK;</code></pre></dd>
 <dt id="0-Partial"><a href="#0-Partial">Partial</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Partial* = O.Partial;</code></pre></dd>
 <dt id="0-Retry"><a href="#0-Retry">Retry</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Retry* = O.Retry;</code></pre></dd>
@@ -28,13 +29,18 @@
 <dt id="0-BadResponse"><a href="#0-BadResponse">BadResponse</a><span class="line">Line 6</span></dt><dd><pre><code>CONST BadResponse* = O.BadResponse;</code></pre></dd>
 <dt id="0-Record"><a href="#0-Record">Record</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE Record* = RECORD
       level*: INTEGER;
-      message*: ARRAY SysLog.MaxMessage+1 OF CHAR;
+      message*: ARRAY MaxMessage+1 OF CHAR;
       timestamp: O.Timestamp
     END;</code></pre></dd>
 <dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Reply* = O.Reply;</code></pre></dd>
-<dt id="0-Capture"><a href="#0-Capture">Capture</a><span class="line">Line 16</span></dt><dd><pre><code>PROCEDURE Capture*(VAR item: Record; level: INTEGER; message: ARRAY OF CHAR; timestamp: BOOLEAN);</code></pre></dd>
-<dt id="0-ValidHost"><a href="#0-ValidHost">ValidHost</a><span class="line">Line 27</span></dt><dd><pre><code>PROCEDURE ValidHost*(host: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 76</span></dt><dd><pre><code>PROCEDURE Send*(host: ARRAY OF CHAR; port, timeout: INTEGER; service: ARRAY OF CHAR;
+<dt id="0-Endpoint"><a href="#0-Endpoint">Endpoint</a><span class="line">Line 15</span></dt><dd><pre><code>TYPE Endpoint* = RECORD
+      host: ARRAY 254 OF CHAR;
+      port, timeout: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Capture"><a href="#0-Capture">Capture</a><span class="line">Line 20</span></dt><dd><pre><code>PROCEDURE Capture*(VAR item: Record; level: INTEGER; message: ARRAY OF CHAR; timestamp: BOOLEAN);</code></pre></dd>
+<dt id="0-ValidHost"><a href="#0-ValidHost">ValidHost</a><span class="line">Line 31</span></dt><dd><pre><code>PROCEDURE ValidHost*(host: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-SetEndpoint"><a href="#0-SetEndpoint">SetEndpoint</a><span class="line">Line 35</span></dt><dd><pre><code>PROCEDURE SetEndpoint*(VAR endpoint: Endpoint; host: ARRAY OF CHAR; port, timeout: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 93</span></dt><dd><pre><code>PROCEDURE Send*(endpoint: Endpoint; service: ARRAY OF CHAR;
       VAR records: ARRAY OF Record; first, count: INTEGER; VAR used: INTEGER; VAR info: Reply): INTEGER;</code></pre></dd>
 </dl>
 </section></main>

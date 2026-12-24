@@ -2,7 +2,13 @@ MODULE OTLPHTTP;
   (*Bounded HTTP/1.1 exchange for OTLP JSON acknowledgements.*)
   IMPORT TCPNet, Timers;
   CONST CR = 0DX; LF = 0AX; MaxHeaders = 4096; RetryLimit = 30;
-  TYPE Stream = RECORD
+    PayloadSize* = 8192; ResponseSize = 1024;
+  TYPE Payload* = ARRAY PayloadSize+1 OF CHAR;
+    Response* = RECORD
+      body*: ARRAY ResponseSize+1 OF CHAR;
+      code*, net*, retryAfter*: INTEGER
+    END;
+    Stream = RECORD
     conn: TCPNet.Connection;
     start, timeout, status, pos, count: INTEGER;
     buf: ARRAY 256 OF BYTE
@@ -244,21 +250,23 @@ MODULE OTLPHTTP;
     RETURN ok
   END Receive;
 
-  PROCEDURE Post*(host: ARRAY OF CHAR; port, timeout: INTEGER; path, request: ARRAY OF CHAR;
-      length: INTEGER; VAR body: ARRAY OF CHAR; VAR code, net, retryAfter: INTEGER): BOOLEAN;
+  PROCEDURE Post*(host: ARRAY OF CHAR; port, timeout: INTEGER; path: ARRAY OF CHAR;
+      VAR request: Payload; length: INTEGER; VAR response: Response): BOOLEAN;
     VAR io: Stream; ok: BOOLEAN; closed: INTEGER;
   BEGIN
-    code := 0; retryAfter := 0; body[0] := 0X; ok := FALSE;
+    response.code := 0; response.retryAfter := 0; response.body[0] := 0X; ok := FALSE;
     io.start := Timers.Time(); io.timeout := timeout; io.count := 0; io.pos := 0;
     io.status := TCPNet.Status();
     IF io.status # TCPNet.OK THEN io.status := TCPNet.Init(timeout) END;
     IF io.status = TCPNet.OK THEN io.status := TCPNet.Open(host, port, timeout, io.conn) END;
     IF io.status = TCPNet.OK THEN
       Send(io, host, port, path, request, length);
-      IF io.status = TCPNet.OK THEN io.count := 0; ok := Receive(io, body, code, retryAfter) END;
+      IF io.status = TCPNet.OK THEN
+        io.count := 0; ok := Receive(io, response.body, response.code, response.retryAfter)
+      END;
       closed := TCPNet.Close(io.conn, timeout)
     END;
-    net := io.status
+    response.net := io.status
     RETURN ok
   END Post;
 END OTLPHTTP.

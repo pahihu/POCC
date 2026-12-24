@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SysLogWire · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SysLogWire</h1>
+<p>Guide: <a href="../guides/Telemetry.html">Remote telemetry</a></p>
+<p class="context">Source variants: <a href="#source-0">Native host</a> · <a href="#source-1">Shared library</a></p>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/SysLogWire.Mod">Lib/Host/SysLogWire.Mod</a></p>
+<p>Imports: <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a>, <a href="TCPNet.html">TCPNet</a></p>
+<dl class="exports">
+<dt id="0-Format"><a href="#0-Format">Format</a><span class="line">Line 4</span></dt><dd><pre><code>PROCEDURE Format* [&quot;pocc_syslog_format&quot;](tcp: BOOLEAN; facility, severity: INTEGER;
+      app, message: ARRAY OF CHAR; VAR packet: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-SendUDP"><a href="#0-SendUDP">SendUDP</a><span class="line">Line 9</span></dt><dd><pre><code>PROCEDURE SendUDP*(host: ARRAY OF CHAR; port: INTEGER; packet: ARRAY OF BYTE; length, timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section>
+<section><h2 id="source-1">Shared library</h2><p><a href="../../../Lib/SysLogWire.Mod">Lib/SysLogWire.Mod</a></p>
+<p>Imports: <a href="DateTime.html">DateTime</a>, <a href="UDPNet.html">UDPNet</a></p>
+<dl class="exports">
+<dt id="1-Format"><a href="#1-Format">Format</a><span class="line">Line 38</span></dt><dd><pre><code>PROCEDURE Format*(tcp: BOOLEAN; facility, severity: INTEGER;
+      app, message: ARRAY OF CHAR; VAR packet: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="1-SendUDP"><a href="#1-SendUDP">SendUDP</a><span class="line">Line 62</span></dt><dd><pre><code>PROCEDURE SendUDP*(host: ARRAY OF CHAR; port: INTEGER; packet: ARRAY OF BYTE; length, timeout: INTEGER): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

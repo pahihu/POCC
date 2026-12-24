@@ -714,5 +714,10 @@ host-test:
 test-otlp-metrics:
 	$(PYTHON) -B host/tests/otlp_metrics.py
 
+TELEMETRY_TARGET ?= cortexm
+.PHONY: test-telemetry
+test-telemetry:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/telemetry/check.py "$(TELEMETRY_TARGET)"
+
 test-memshare-channel:
 	$(PYTHON) -B orp/tests/memshare/interop.py

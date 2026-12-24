@@ -6,6 +6,7 @@ MODULE DateTime;
   TYPE Date* = RECORD year*, month*, day*: INTEGER END;
 
   VAR epochDay, epochTime: INTEGER;
+    epochSet*: BOOLEAN;
 
   PROCEDURE FirstDay(year: INTEGER): INTEGER;
     (*Days preceding January 1, with 0001-01-01 as day zero.*)
@@ -45,7 +46,7 @@ MODULE DateTime;
     days := FirstDay(year) + day - 1;
     FOR m := 1 TO month - 1 DO days := days + Calendar.MonthDays(year, m) END;
     epochDay := days;
-    epochTime := hour * 3600 + minute * 60 + second
+    epochTime := hour * 3600 + minute * 60 + second; epochSet := TRUE
   END SetEpoch;
 
   PROCEDURE Put2(value, pos: INTEGER; VAR text: ARRAY OF CHAR);
@@ -87,5 +88,5 @@ MODULE DateTime;
     (*Read Seconds once, so conversion uses one consistent second value.*)
   BEGIN Format(WatchDog.Seconds, text)
   END Now;
-BEGIN epochDay := FirstDay(1970); epochTime := 0
+BEGIN epochDay := FirstDay(1970); epochTime := 0; epochSet := FALSE
 END DateTime.
