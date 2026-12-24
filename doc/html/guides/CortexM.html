@@ -108,6 +108,7 @@ href="../../../cortexm/toolchain/orpc-stack-check.patch">ORPC
 stack-check patch</a> from the root of the pinned Oberon07-tools
 checkout and rebuild ORPC.</p>
 <pre class="sh"><code>git apply /path/to/POCC/cortexm/toolchain/orpc-stack-check.patch
+git apply /path/to/POCC/cortexm/toolchain/orpc-check-options.patch
 make -C ORPC -f Makefile.ocg</code></pre>
 <p>Put <code>(*$K+*)</code> before the procedure or module
 <code>BEGIN</code> to enable checking at entry. The option stays enabled
@@ -118,6 +119,13 @@ position. The check runs after the C prologue. Use
 <code>make test-orpc-stack</code> for the Cortex-M0/Thumbulator
 regression or <code>make test-orpc-stack STACK_TARGET=host</code> for
 native Host.</p>
+<p>The second patch enables command-line defaults for the C generator.
+For example, <code>ORPC Compile Main.Mod/bm0CKV</code> enables stack and
+INTEGER overflow checks and disables the <code>P</code>, <code>T</code>
+and <code>X</code> checks. Uppercase <code>A</code>, <code>P</code>,
+<code>T</code> and <code>X</code> also disable their respective checks
+individually. With <code>/b</code>, the defaults apply to each imported
+module, and source directives can override them.</p>
 <h2 id="thumbulator-io">Thumbulator I/O</h2>
 <p>Use aligned word accesses. The console remains on its original UART.
 The guest TCPNet and UDPNet use the independent ESP-AT UART through

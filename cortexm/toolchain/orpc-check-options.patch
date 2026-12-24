@@ -1,0 +1,385 @@
+diff --git a/ORPC/OCG.Mod b/ORPC/OCG.Mod
+index 084bc75..d67fa24 100644
+--- a/ORPC/OCG.Mod
++++ b/ORPC/OCG.Mod
+@@ -470,15 +470,26 @@ BEGIN rhs := y.e;
+   IF x.type.form = ORB.Pointer THEN rhs := C(Cat(Wrap("((", TypeName(x.type), ")"), rhs), ")") END;
+   Emit(C(Binary(x.e, " = ", rhs), ";"))
+ END Store;
++PROCEDURE CopyArrayBytes(VAR x, y: Item; elementSize: Text);
++  VAR size: Text;
++BEGIN
++  size := Binary(Wrap("(size_t)(", ArrayLen(y), ")"), " * ", elementSize);
++  Emit(C(Wrap("(void)(", ArrayLen(x), ")"), ";"));
++  Emit(C(Cat(Wrap("if (", Binary(ArrayLen(y), " != ", S("0")), ") "),
++             Invoke("memmove", x.e, Cat(C(y.e, ", "), size))), ";"))
++END CopyArrayBytes;
+ PROCEDURE StoreStruct*(VAR x, y: Item; ischar: BOOLEAN);
+   VAR args: Text;
+ BEGIN
+   IF x.type.form = ORB.Array THEN
+-    args := Cat(C(ArrayLen(x), ", "), y.e);
+-    args := Cat(C(args, ", "), ArrayLen(y));
+-    args := Cat(C(args, ", "), Wrap("sizeof(", TypeName(x.type.base), ")"));
+-    args := Cat(C(args, ", "), B(ischar));
+-    Emit(C(Invoke("ocg_arraycopy", x.e, args), ";"))
++    IF ORS.GetOption("X") THEN
++      args := Cat(C(ArrayLen(x), ", "), y.e);
++      args := Cat(C(args, ", "), ArrayLen(y));
++      args := Cat(C(args, ", "), Wrap("sizeof(", TypeName(x.type.base), ")"));
++      args := Cat(C(args, ", "), B(ischar));
++      Emit(C(Invoke("ocg_arraycopy", x.e, args), ";"))
++    ELSE CopyArrayBytes(x, y, Wrap("sizeof(", TypeName(x.type.base), ")"))
++    END
+   ELSE
+     args := Cat(C(Wrap("&(", y.e, ")"), ", "), Wrap("sizeof(", TypeName(x.type), ")"));
+     IF x.varRecord & ORS.GetOption("T") THEN
+@@ -488,7 +499,12 @@ BEGIN
+   END
+ END StoreStruct;
+ PROCEDURE CopyString*(VAR x, y: Item);
+-BEGIN Emit(C(Invoke("ocg_string", x.e, Cat(C(Cat(C(ArrayLen(x), ", "), y.e), ", "), ArrayLen(y))), ";")) END CopyString;
++BEGIN
++  IF ORS.GetOption("X") THEN
++    Emit(C(Invoke("ocg_string", x.e, Cat(C(Cat(C(ArrayLen(x), ", "), y.e), ", "), ArrayLen(y))), ";"))
++  ELSE CopyArrayBytes(x, y, S("sizeof(uint8_t)"))
++  END
++END CopyString;
+ PROCEDURE PrepCall*(VAR x: Item; VAR r: LONGINT);
+   VAR f: CallFrame;
+ BEGIN Freeze(x);
+@@ -571,13 +587,6 @@ BEGIN Emit(C(Binary(x.e, " = ", Invoke("ocg_add", x.e, w.e)), ";")) END For2;
+     ORS.SetOption("X", oldchecks[4])
+   END RestoreChecks;
+   
+-  PROCEDURE SetChecks(flag: BOOLEAN);
+-  BEGIN
+-    ORS.SetOption("P", flag);
+-    ORS.SetOption("T", flag);
+-    IF ~flag THEN ORS.SetOption("V", flag) END ;
+-    ORS.SetOption("X", flag)
+-  END SetChecks;
+ PROCEDURE StackEntry;
+ BEGIN
+   active.stackCheck := ORS.GetOption("K");
+@@ -592,12 +601,12 @@ BEGIN
+ END StackPrologue;
+ PROCEDURE Enter*(parblksize, locblksize: LONGINT; int, leaf: BOOLEAN);
+   VAR irq: INTEGER;
+-    check: BOOLEAN;
+ BEGIN
+   StackEntry;
+   SaveChecks;
+-  IF int OR leaf THEN check := FALSE ELSE check := ORS.GetOption("C") END ;
+-  SetChecks(check);
++  IF int OR leaf THEN
++    ORS.SetOption("P", FALSE); ORS.SetOption("T", FALSE); ORS.SetOption("X", FALSE)
++  END;
+   IF int THEN
+   IF Target.Cortex = 0 THEN ORS.Mark("OCG: interrupt procedure needs Cortex-M target")
+   ELSIF active.obj.lev # 0 THEN ORS.Mark("interrupt procedure must be global")
+@@ -623,15 +632,19 @@ END Return;
+ PROCEDURE CaseHead*(VAR x: Item; VAR L0: LONGINT);
+ BEGIN Freeze(x); L0 := pc; Emit(x.e) END CaseHead;
+ PROCEDURE CaseTail*(L0, L1: LONGINT; n: INTEGER; VAR tab: ARRAY OF LabelRange);
+-  VAR t, cond: Text; i: INTEGER;
++  VAR t, cond: Text; i: INTEGER; otherwise: LONGINT;
+ BEGIN t := S("");
+   FOR i := 0 TO n-1 DO
+     cond := Binary(Binary(code[L0].text, " >= ", N(tab[i].low)), " && ", Binary(code[L0].text, " <= ", N(tab[i].high)));
+     t := Cat(t, C(Cat(Wrap("if (", cond, ") goto ocg_L"), N(tab[i].label)), ";")); t := Cat(t, S(0AX));
+     code[tab[i].label].used := TRUE
+   END;
+-  IF L1 = 0 THEN t := Cat(t, C(Invoke("ocg_fail", S('"CASE"'), NIL), ";"))
+-  ELSE t := C(Cat(C(t, "goto ocg_L"), N(L1)), ";"); code[L1].used := TRUE END;
++  IF (L1 = 0) & ORS.GetOption("X") THEN
++    t := Cat(t, C(Invoke("ocg_fail", S('"CASE"'), NIL), ";"))
++  ELSE
++    otherwise := L1; IF otherwise = 0 THEN otherwise := pc END;
++    t := C(Cat(C(t, "goto ocg_L"), N(otherwise)), ";"); code[otherwise].used := TRUE
++  END;
+   code[L0].text := t
+ END CaseTail;
+ PROCEDURE Increment*(upordown: LONGINT; VAR x, y: Item);
+@@ -925,8 +938,7 @@ BEGIN IF drop THEN pc := sectionStart END END EndSection;
+ PROCEDURE CheckRegs*; BEGIN END CheckRegs;
+ PROCEDURE Open*(v: INTEGER);
+   VAR i: INTEGER;
+-BEGIN FOR i := 0 TO maxCode-1 DO code[i].used := FALSE END; ORS.SetOption("P", ORS.GetOption("C")); ORS.SetOption("T", ORS.GetOption("C"));
+-  ORS.SetOption("X", ORS.GetOption("C"));
++BEGIN FOR i := 0 TO maxCode-1 DO code[i].used := FALSE END;
+   pc := 1; symbols := NIL; types := NIL; lastType := NIL;
+   procs := NIL; lastProc := NIL; active := NIL; calls := NIL;
+   typeSerial := 0; procSerial := 0; tempSerial := 0; declarationOwner := NIL;
+@@ -1235,6 +1247,7 @@ BEGIN active.limit := pc; Emit(S(";"));
+       IF p.obj # NIL THEN
+         IF ~p.external THEN
+           t := Signature(p.obj); IF ~p.obj.interrupt & (~p.obj.expo OR (p.obj.lev > 0)) THEN t := Cat(S("static "), t) END;
++          IF p.stackCheck THEN t := Cat(S("__attribute__((noinline)) "), t) END;
+           Line(C(t, " {")); StackPrologue(p);
+           IF p.obj.interrupt THEN Line(S("ocg_arm_state ocg_irq_saved = {ocg_arm_cpu.apsr, ocg_arm_cpu.high};")) END;
+           Variables(p.scope, p.obj, FALSE);
+@@ -1251,8 +1264,9 @@ BEGIN active.limit := pc; Emit(S(";"));
+           END
+         END
+       ELSE
+-        Line(C(Cat(S("void "), C(ModulePrefix(0), "_init")), "(void) {"));
+-        Line(S("static unsigned char state;")); Line(S("if (state) return;"));
++        t := C(Cat(S("void "), C(ModulePrefix(0), "_init")), "(void) {");
++        IF p.stackCheck THEN t := Cat(S("__attribute__((noinline)) "), t) END;
++        Line(t); Line(S("static unsigned char state;")); Line(S("if (state) return;"));
+         StackPrologue(p); Line(S("state = 1;"));
+         o := moduleScope.next;
+         WHILE o # NIL DO
+diff --git a/ORPC/ORPC.Mod b/ORPC/ORPC.Mod
+index 193eaa4..2f9ab8f 100644
+--- a/ORPC/ORPC.Mod
++++ b/ORPC/ORPC.Mod
+@@ -1277,7 +1277,8 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+ 
+   PROCEDURE Option(VAR S: Texts.Scanner);
+     VAR i: INTEGER;   
+-  BEGIN optionString[0] := 0X; newSF := FALSE; build := FALSE; ORG.mainProgram := FALSE; ORG.astrobe := FALSE; ORG.SetTarget(0);
++  BEGIN ORS.InitCheckOptions;
++    optionString[0] := 0X; newSF := FALSE; build := FALSE; ORG.mainProgram := FALSE; ORG.astrobe := FALSE; ORG.SetTarget(0);
+     IF S.nextCh = "/" THEN
+       Texts.Scan(S); Texts.Scan(S); 
+       IF S.class = Texts.Name THEN
+@@ -1293,6 +1294,9 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+             ELSIF S.s[i+1] = "7" THEN ORG.SetTarget(7)
+             ELSE ORS.Mark("expected m0, m3, m4 or m7 target") END;
+             ORG.astrobe := TRUE
++          ELSIF (S.s[i] = "K") OR (S.s[i] = "V") THEN ORS.SetOption(S.s[i], TRUE)
++          ELSIF (S.s[i] = "A") OR (S.s[i] = "C") OR (S.s[i] = "P") OR
++                (S.s[i] = "T") OR (S.s[i] = "X") THEN ORS.SetOption(S.s[i], FALSE)
+           ELSIF S.s[i] = "e" THEN ORS.WarningIsError
+           ELSIF S.s[i] = "g" THEN ORS.warning := TRUE; ORS.debug := TRUE
+           ELSIF S.s[i] = "h" THEN ORS.SetOption("H", FALSE)
+@@ -1346,7 +1350,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+ 
+   PROCEDURE Help*;
+   BEGIN
+-    Ln; String("usage: ORPC Compile name[/abls]...");
++    Ln; String("usage: ORPC Compile name[/options]...");
+     Ln; String("options:");
+     Ln; String("  /b    - translate imports; emit root main() and Module.mk");
+     Ln; String("  /a    - enable Astrobe-compatibility");
+@@ -1355,6 +1359,13 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+     Ln; String("  /h    - don't convert type descriptor size for heap allocation");
+     Ln; String("  /l    - report position as line:char");
+     Ln; String("  /s    - enable new C symbol file (.csmb)");
++    Ln; String("  /A    - disable ASSERT generation");
++    Ln; String("  /C    - disable P, T and X checks");
++    Ln; String("  /K    - enable stack bounds checks");
++    Ln; String("  /P    - disable NIL pointer and procedure call checks");
++    Ln; String("  /T    - disable type guard checks");
++    Ln; String("  /V    - enable INTEGER arithmetic overflow checks");
++    Ln; String("  /X    - disable index, unmatched CASE and array/string length checks");
+     Ln; String("comment embedded options: opt=+|-");
+     Ln; String("  $Aopt - ASSERT generation");
+     Ln; String("  $Copt - run-time checks (toggles $P $T $X)");
+diff --git a/ORPC/ORS.Mod b/ORPC/ORS.Mod
+index b377f59..4c08cff 100644
+--- a/ORPC/ORS.Mod
++++ b/ORPC/ORS.Mod
+@@ -236,16 +236,26 @@ MODULE ORS; (* NW 19.9.93 / 15.3.2017  Scanner in Oberon-07*)
+   PROCEDURE SetOption*(ch: CHAR; flag: BOOLEAN);
+   BEGIN
+     ASSERT(("A" <= ch) & (ch <= "Z"));
+-    options[ORD(ch) - ORD("A")] := flag
++    options[ORD(ch) - ORD("A")] := flag;
++    IF ch = "C" THEN
++      options[ORD("P") - ORD("A")] := flag;
++      options[ORD("T") - ORD("A")] := flag;
++      options[ORD("X") - ORD("A")] := flag
++    END
+   END SetOption;
+ 
++  PROCEDURE InitCheckOptions*;
++  BEGIN
++    SetOption("A", TRUE); SetOption("C", TRUE);
++    SetOption("K", FALSE); SetOption("V", FALSE)
++  END InitCheckOptions;
++
+   (*compiler options: $<opt>+ $<opt>-*)
+   PROCEDURE InitOptions;
+     VAR i: INTEGER;
+   BEGIN
+     FOR i := 0 TO LEN(options) - 1 DO options[i] := FALSE END ;
+-    SetOption("A", TRUE); (*ASSERTs*)
+-    SetOption("C", TRUE)  (*run-time checks*)
++    InitCheckOptions
+   END InitOptions;
+ 
+   PROCEDURE SetDollarOption;
+diff --git a/ORPC/README.md b/ORPC/README.md
+index a7dff00..80d5cca 100644
+--- a/ORPC/README.md
++++ b/ORPC/README.md
+@@ -589,6 +589,27 @@ scanner supplied with the underscore change, extended for native numeric literal
+ supplied repository. Original author/provenance comments are
+ retained in the adapted source files.
+ 
++### Command-line run-time checks
++
++Append uppercase flags to the regular option suffix, for example
++`ORPC Compile Main.Mod/bCKV`. Each source argument starts from the
++standard defaults. With `/b`, every module starts from the same
++command-line settings. Source directives such as `(*$P+*)` can change
++those settings within their module.
++
++| Flag | Effect |
++| --- | --- |
++| `A` | Disable ASSERT generation |
++| `C` | Disable the checks controlled by `P`, `T` and `X` |
++| `K` | Enable stack bounds checks |
++| `P` | Disable NIL pointer and procedure call checks |
++| `T` | Disable type guard and exact-type VAR record assignment checks |
++| `V` | Enable INTEGER arithmetic overflow checks for operations such as addition, subtraction, multiplication, negation, INC and DEC |
++| `X` | Disable array index, array/string copy length and unmatched numeric CASE checks |
++
++`K` and `V` are independent of `C`. The uppercase flags can also be
++combined with a Cortex-M option, for example `Main.Mod/bm0CKV`.
++
+ ### Stack bounds checks
+ 
+ `(*$K+*)` emits a stack bounds check at the entry to subsequent procedure
+@@ -597,8 +618,9 @@ The compiler samples the directive before `BEGIN` or `RETURN`, and it
+ applies independently of `$C`. External C procedures have no generated
+ body. A module is checked when initialization starts.
+ 
+-The check samples the live stack pointer after the C prologue and before
+-Oberon local initialization. It traps with the module and source offset
++Checked bodies are kept out of line so each entry samples its own C
++frame. The check reads the live stack pointer after the C prologue and
++before Oberon local initialization. It traps with the module and source offset
+ if the pointer is outside the active stack or within the reporting reserve
+ at its lower end. This can catch cumulative stack growth. A single large
+ machine frame can fault during its prologue before the check runs.
+diff --git a/ORPC/tests/options.py b/ORPC/tests/options.py
+new file mode 100644
+index 0000000..9b9cfa2
+--- /dev/null
++++ b/ORPC/tests/options.py
+@@ -0,0 +1,110 @@
++#!/usr/bin/env python3
++"""Check ORPC's uppercase per-input flags and their C output."""
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++
++compiler = Path(sys.argv[1]).resolve()
++runtime = Path(__file__).resolve().parents[1]
++source = """MODULE {module};
++TYPE Base = RECORD value: INTEGER END;
++     Extended = RECORD (Base) extra: INTEGER END;
++     PBase = POINTER TO Base; PExtended = POINTER TO Extended;
++VAR pointer: PBase; callback: PROCEDURE;
++    number: INTEGER; array: ARRAY 4 OF INTEGER;
++{directive}
++PROCEDURE Checks*;
++BEGIN
++  ASSERT(number > 0);
++  number := pointer(PExtended).extra + number;
++  array[number] := number;
++  callback;
++  CASE number OF 1: number := 2 END
++END Checks;
++PROCEDURE Copy*(VAR dst: ARRAY OF CHAR; src: ARRAY OF CHAR);
++BEGIN dst := src; dst := "a"
++END Copy;
++BEGIN
++  ASSERT(number = 0);
++  array[number] := number + 1
++END {module}.
++"""
++markers = {
++    "A": ")==(0),",
++    "K": "ocg_stack_check_at(",
++    "P": "ocg_nonnull_at(",
++    "T": "ocg_is(",
++    "V": "ocg_addv_at(",
++    "X": "ocg_index_at(",
++}
++defaults = {"A", "P", "T", "X"}
++
++
++def run(*args, **kwargs):
++    result = subprocess.run(args, cwd=work, capture_output=True, text=True, **kwargs)
++    assert result.returncode == 0, (args, result.stdout, result.stderr)
++    return result.stdout
++
++
++def write(name, directive=""):
++    (work / (name + ".Mod")).write_text(source.format(module=name, directive=directive))
++
++
++def verify(name, expected):
++    code = (work / (name + ".c")).read_text()
++    for flag, marker in markers.items():
++        assert (marker in code) == (flag in expected), (name, flag, code)
++    for marker in ('ocg_fail("CASE"', "ocg_arraycopy_at(", "ocg_string_at("):
++        assert (marker in code) == ("X" in expected), (name, marker, code)
++    assert (" != (NULL)" in code) == ("P" in expected), code
++    if "X" not in expected:
++        assert code.count("memmove(") == 2, code
++    if "K" in expected:
++        assert code.count("ocg_stack_check_at(") == 3, code
++        assert code.count("__attribute__((noinline))") == 3, code
++
++
++with tempfile.TemporaryDirectory() as tmp:
++    work = Path(tmp)
++    write("Options")
++    for flag in "ACKPTVX":
++        run(compiler, "Compile", "Options.Mod/s" + flag)
++        expected = defaults - ({"P", "T", "X"} if flag == "C" else {flag})
++        if flag in "KV":
++            expected.add(flag)
++        verify("Options", expected)
++
++    write("Next")
++    run(compiler, "Compile", "Options.Mod/sACKV", "Next.Mod/s")
++    verify("Options", {"K", "V"})
++    verify("Next", defaults)
++
++    write("Options", "(*$C+*)(*$A+*)")
++    run(compiler, "Compile", "Options.Mod/sAC")
++    verify("Options", defaults)
++
++    write("Options", "(*$P+*)(*$K-*)(*$V-*)")
++    write("Sibling")
++    (work / "Graph.Mod").write_text("MODULE Graph; IMPORT Options, Sibling; END Graph.\n")
++    run(compiler, "Compile", "Graph.Mod/bACKV")
++    verify("Options", {"P"})
++    verify("Sibling", {"K", "V"})
++    makefile = (work / "Graph.mk").read_text()
++    assert "/bACKV" in makefile and "ocg_stack_runtime.o" in makefile, makefile
++    run("make", "-f", "Graph.mk", f"OCG_RUNTIME_DIR={runtime}")
++    run(work / "Graph")
++
++    (work / "UncheckedCase.Mod").write_text("""MODULE UncheckedCase;
++VAR value*: INTEGER;
++BEGIN
++  value := 2;
++  CASE value OF 1: value := 0 END;
++  ASSERT(value = 2)
++END UncheckedCase.
++""")
++    run(compiler, "Compile", "UncheckedCase.Mod/bX")
++    run("make", "-f", "UncheckedCase.mk", f"OCG_RUNTIME_DIR={runtime}")
++    run(work / "UncheckedCase")
++
++print("PASS: ORPC uppercase options, per-input defaults, graph and source directives")
+diff --git a/ORPC/tests/run.sh b/ORPC/tests/run.sh
+index def4c59..5d56554 100755
+--- a/ORPC/tests/run.sh
++++ b/ORPC/tests/run.sh
+@@ -50,5 +50,6 @@ python3 "$root/tests/recordassignment.py" "$compiler"
+ python3 "$root/tests/native.py" "$compiler"
+ 
+ python3 "$root/tests/positions.py" "$compiler"
++python3 "$root/tests/options.py" "$compiler"
+ 
+ python3 "$root/tests/cortex.py" "$compiler"

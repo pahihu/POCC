@@ -190,6 +190,10 @@ documented in `host/README.md`.
   applied to the pinned tools. The C check reads the active stack bounds
   after the C prologue. Run `make test-orpc-stack` on Cortex-M or with
   `STACK_TARGET=host` after changing the compiler or stack adapters.
+- Apply `cortexm/toolchain/orpc-check-options.patch` after the stack-check
+  patch. Uppercase ORPC options in the source suffix set defaults per
+  input and its import graph. `A`, `C`, `P`, `T`, and `X` disable checks,
+  `K` and `V` enable checks, and `C` controls only `P`, `T`, and `X`.
 - Build ORP with `make numcase`. Use upstream commit
   `84094a353a7f1705fa1686d99d8cfe67f84b6e03` or a revision containing its fix.
   It fixes the false-positive type test on record-array-element assignment in

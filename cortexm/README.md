@@ -94,6 +94,7 @@ the root of the pinned Oberon07-tools checkout and rebuild ORPC.
 
 ```sh
 git apply /path/to/POCC/cortexm/toolchain/orpc-stack-check.patch
+git apply /path/to/POCC/cortexm/toolchain/orpc-check-options.patch
 make -C ORPC -f Makefile.ocg
 ```
 
@@ -104,6 +105,13 @@ the reporting reserve, ORPC reports `stack overflow` with its source
 module and position. The check runs after the C prologue. Use
 `make test-orpc-stack` for the Cortex-M0/Thumbulator regression or
 `make test-orpc-stack STACK_TARGET=host` for native Host.
+
+The second patch enables command-line defaults for the C generator.
+For example, `ORPC Compile Main.Mod/bm0CKV` enables stack and INTEGER
+overflow checks and disables the `P`, `T` and `X` checks. Uppercase
+`A`, `P`, `T` and `X` also disable their respective checks individually.
+With `/b`, the defaults apply to each imported module, and source
+directives can override them.
 
 ## Thumbulator I/O
 
