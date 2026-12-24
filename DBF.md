@@ -131,6 +131,71 @@ last record after a successful export. On failure, the result contains the
 DBF read status or an exporter error such as `IOError`. The output may
 contain a partial export. Use a fresh empty file when retrying.
 
+## CSV import
+
+Build with `make dbf-import-csv`.
+
+```oberon
+PROCEDURE Import*(VAR t: DBF.Table; csv: FlatFiles.File);
+```
+
+Open the existing destination table and the CSV source. Set the source
+position to the start of the CSV header, then call
+`DBFImportCSV.Import(t, csv)`. The importer uses its own reader, so both
+handles stay open and the caller's CSV position stays unchanged.
+
+The header must name every destination field exactly once. Matching is
+case-insensitive and the header controls column order. An optional UTF-8
+BOM is accepted before the header. The importer accepts CRLF, LF and CR
+record endings, quoted commas and line breaks, doubled quotes, and a final
+record without a line ending. Empty cells produce blank DBF values. Numeric,
+date and logical values use the same text formats as CSV export.
+
+The call appends stored rows as active records. Save any pending edits in
+the table buffer before importing. The importer stops at the first error.
+Earlier records remain appended. It checks a complete row before writing
+its memo blocks, then saves it through `DBF.WriteRecord`.
+
+Check `DBFImportCSV.res` for `DBFImportCSV.OK`. A header mismatch gives
+`BadArgument`, malformed CSV gives `Corrupt`, and a field exceeding
+`MaxField` bytes gives `BufferSmall`. The fixed field buffer holds up to
+4,095 decoded bytes, including for memos. Values must also fit their
+destination field. The module uses one shared buffer and returns `Busy`
+for a concurrent import. Use `DBF.Sync` or close the table after import
+to flush storage.
+
+## JSON export
+
+Build the optional exporter with `make dbf-export-json`. Open the DBF
+table, then create an empty output file with `FlatDir.Create` and check
+`FlatDrive.res` before exporting.
+
+```oberon
+PROCEDURE Export*(VAR json: FlatFiles.File; VAR t: DBF.Table);
+```
+
+`DBFExportJSON.Export(json, t)` writes a UTF-8 JSON array. Each stored
+record, including a deleted record, becomes one object with field names
+as keys in definition order. An empty table produces an empty array.
+
+| DBF field | JSON representation |
+| --- | --- |
+| C, M | String. Empty values produce the empty string. Memo text streams through fixed-size buffers. |
+| N | Number. Formatting preserves stored decimal digits without converting through REAL. Blank values become null. |
+| L | Boolean. Blank or unknown values become null. |
+| D | YYYY-MM-DD string. Blank values become null. |
+
+String escaping covers quotes, backslashes and control bytes. Valid UTF-8
+passes through. Bytes outside valid UTF-8 sequences use U+00xx escapes.
+The exporter uses no DBF code-page conversion table.
+
+Check `DBFExportJSON.res` for `DBFExportJSON.OK`. The same file and record
+lifecycle as CSV export applies. Both handles stay open, the destination
+must be empty and positioned at zero, and a successful export leaves a
+nonempty table on its last stored record. Save pending edits first.
+A failed export may leave a partial file. Close the output with
+`FlatDir.Close` and check `FlatDrive.res`.
+
 ## Value representation
 
 C values are padded right with spaces; reads strip trailing spaces, preserving

@@ -117,11 +117,25 @@ filesystem: compile.stamp SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBF
 
 # Optional index layer; DBF itself does not import or link it.
 .PHONY: dbf-export-csv
-dbf-export-csv: filesystem DBFText.Mod DBFExportCSV.Mod
-	$(ORP) Compile DBFText.Mod/as DBFExportCSV.Mod/as > dbf-export-csv-compile.log
+dbf-export-csv: filesystem DBFText.Mod DBFExportIO.Mod DBFExportCSV.Mod
+	$(ORP) Compile DBFText.Mod/as DBFExportIO.Mod/as DBFExportCSV.Mod/as > dbf-export-csv-compile.log
 	cat dbf-export-csv-compile.log
 	! grep -E 'FAILED|error|not found' dbf-export-csv-compile.log
 	test -s DBFExportCSV.rsc
+
+.PHONY: dbf-export-json
+dbf-export-json: filesystem DBFText.Mod DBFExportIO.Mod DBFExportJSON.Mod
+	$(ORP) Compile DBFText.Mod/as DBFExportIO.Mod/as DBFExportJSON.Mod/as > dbf-export-json-compile.log
+	cat dbf-export-json-compile.log
+	! grep -E 'FAILED|error|not found' dbf-export-json-compile.log
+	test -s DBFExportJSON.rsc
+
+.PHONY: dbf-import-csv
+dbf-import-csv: filesystem DBFText.Mod DBFImportCSV.Mod
+	$(ORP) Compile DBFText.Mod/as DBFImportCSV.Mod/as > dbf-import-csv-compile.log
+	cat dbf-import-csv-compile.log
+	! grep -E 'FAILED|error|not found' dbf-import-csv-compile.log
+	test -s DBFImportCSV.rsc
 
 dbf-index: filesystem DBFIndex.Mod
 	$(ORP) Compile DBFIndex.Mod/as > dbf-index-compile.log
