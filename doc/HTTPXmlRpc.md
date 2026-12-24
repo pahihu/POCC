@@ -106,4 +106,5 @@ allowlist behavior.
 Run `make test-xmlrpc-static XMLRPC_TARGET=host` or set
 `XMLRPC_TARGET=cortexm` to exercise statically linked commands with a
 `NIL` loader. The Cortex-M test uses Thumbulator's standalone ESP-AT
-networking and requires support for the Thumb `SXTB` instruction.
+networking and requires support for the Thumb `SXTB` instruction. The
+[Cortex-M toolchain guide](../cortexm/README.md) links to the bundled patch.

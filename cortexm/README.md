@@ -31,6 +31,17 @@ export OCG_RUNTIME_DIR="$tools/ORPC"
 export PATH="/path/to/arm-gnu-toolchain/bin:$PATH"
 ```
 
+The [Thumbulator sign-extension patch](simulator/thumbulator-sxtb.patch)
+adds `SXTB` and `SXTH` to the standalone emulator. Apply it to
+`2197afe59d1e` before building, or use a revision that already implements
+both instructions.
+
+```sh
+git -C "$thumb" apply "$PWD/cortexm/simulator/thumbulator-sxtb.patch"
+make -C "$thumb" CC=cc
+```
+
+
 For Oberon07-tools `f328d83ee4a2`, apply the
 [full command-table patch](toolchain/orpc-command-tables.patch) in place of
 the POCC export patch. The current Thumbulator build has the network

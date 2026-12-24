@@ -44,6 +44,14 @@ make -C &quot;$thumb&quot; CC=cosmocc        # use CC=cc for a native POSIX exec
 export THUMBULATOR=&quot;$thumb/thumbulator&quot;
 export OCG_RUNTIME_DIR=&quot;$tools/ORPC&quot;
 export PATH=&quot;/path/to/arm-gnu-toolchain/bin:$PATH&quot;</code></pre>
+<p>The <a
+href="../../../cortexm/simulator/thumbulator-sxtb.patch">Thumbulator
+sign-extension patch</a> adds <code>SXTB</code> and <code>SXTH</code> to
+the standalone emulator. Apply it to <code>2197afe59d1e</code> before
+building, or use a revision that already implements both
+instructions.</p>
+<pre class="sh"><code>git -C &quot;$thumb&quot; apply &quot;$PWD/cortexm/simulator/thumbulator-sxtb.patch&quot;
+make -C &quot;$thumb&quot; CC=cc</code></pre>
 <p>For Oberon07-tools <code>f328d83ee4a2</code>, apply the <a
 href="../../../cortexm/toolchain/orpc-command-tables.patch">full
 command-table patch</a> in place of the POCC export patch. The current
@@ -87,29 +95,29 @@ The guest TCPNet and UDPNet use the independent ESP-AT UART through
 <code>Lib/CortexM/TCPUART.Mod</code>.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Address</th>
 <th>Access</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>0xE0000040</code></td>
 <td>Write</td>
 <td>ESP-AT UART TX. Write the low byte when TX-ready is set.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>0xE0000044</code></td>
 <td>Read</td>
 <td>ESP-AT UART RX. Consume one byte when RX-ready is set.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>0xE0000048</code></td>
 <td>Read</td>
 <td>Bit 0 is RX-ready. Bit 1 is TX-ready.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>0xE000004C</code></td>
 <td>Read</td>
 <td>Host Unix time in whole seconds, represented in a 32-bit word.</td>

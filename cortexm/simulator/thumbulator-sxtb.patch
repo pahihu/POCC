@@ -1,0 +1,21 @@
+diff --git a/thumbulator.c b/thumbulator.c
+--- a/thumbulator.c
++++ b/thumbulator.c
+@@ -2924,6 +2924,17 @@
+         goto Return;
+     }
+ 
++    //SXTB and SXTH
++    if((inst&0xFF80)==0xB200)
++    {
++        rd=inst&7;
++        rm=(inst>>3)&7;
++        rb=(inst&0x40)? 0x80 : 0x8000;
++        rc=read_register(rm)&((rb<<1)-1);
++        write_register(rd,(rc^rb)-rb);
++        goto Return;
++    }
++
+     //UXTH
+     if((inst&0xFFC0)==0xB280)
+     {
