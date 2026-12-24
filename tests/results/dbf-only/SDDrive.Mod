@@ -24,9 +24,9 @@ MODULE SDDrive;
   PROCEDURE LargeImage*(full: BOOLEAN);
   BEGIN
     IF full THEN imageData := 2097152; imageSize := 7FFFFFFFH
-    ELSE imageData := 64516; imageSize := imageData * SectorSize
+    ELSE imageData := 64262; imageSize := imageData * SectorSize
     END;
-    leaves := (imageData + 253) DIV 254; roots := (leaves + 253) DIV 254;
+    leaves := (imageData + 253) DIV 254; roots := (leaves + 252) DIV 253;
     leafStart := 2 + roots; dataStart := leafStart + leaves; imageEnd := dataStart + imageData;
     Reset(imageEnd + 16); large := TRUE
   END LargeImage;
@@ -35,7 +35,7 @@ MODULE SDDrive;
     VAR i, page, item: INTEGER;
   BEGIN
     IF number = 0 THEN
-      Word(s, 0, 3153464FH); Word(s, 4, 2); Word(s, 8, SectorSize);
+      Word(s, 0, 3153464FH); Word(s, 4, 3); Word(s, 8, SectorSize);
       Word(s, 12, capacity); Word(s, 20, imageEnd); Word(s, 24, 1)
     ELSIF number = 1 THEN
       Word(s, 0, 32524944H);
@@ -45,9 +45,10 @@ MODULE SDDrive;
     ELSIF (number >= 2) & (number < leafStart) THEN
       page := number - 2; Word(s, 0, 31584449H);
       IF page + 1 < roots THEN Word(s, 4, number + 1) END;
-      FOR i := 0 TO 253 DO
-        item := page * 254 + i;
-        IF item < leaves THEN Word(s, 8 + i * 4, leafStart + item) END
+      IF page > 0 THEN Word(s, 8, number - 1) END;
+      FOR i := 0 TO 252 DO
+        item := page * 253 + i;
+        IF item < leaves THEN Word(s, 12 + i * 4, leafStart + item) END
       END
     ELSIF (number >= leafStart) & (number < dataStart) THEN
       page := number - leafStart; Word(s, 0, 3146414CH);

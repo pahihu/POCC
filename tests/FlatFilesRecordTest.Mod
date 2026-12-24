@@ -27,7 +27,7 @@ BEGIN
 
   (*Read the filesystem's native records directly through the BYTE-array API.*)
   SDDrive.GetSector(0, header); SDDrive.GetSector(1, directory);
-  ASSERT((header.magic = 3153464FH) & (header.version = 2));
+  ASSERT((header.magic = 3153464FH) & (header.version = 3));
   ASSERT((header.sectorSize = 1024) & (header.capacity = 32));
   ASSERT((header.freeHead = 0) & (header.nextUnused = 5) & (header.directory = 1));
   ASSERT((directory.magic = 32524944H) & (directory.next = 0));
@@ -37,7 +37,9 @@ BEGIN
 
   (*Reject the old directory layout before interpreting its entries.*)
   header.version := 1; SDDrive.PutSector(0, header);
-  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt); header.version := 2;
+  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt);
+  header.version := 2; SDDrive.PutSector(0, header);
+  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt); header.version := 3;
 
   (*Write native records back and verify that FlatFiles reads those fields.*)
   directory.entries[0].name := "renamed"; directory.entries[0].modified := 789;

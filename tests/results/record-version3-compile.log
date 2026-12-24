@@ -1,0 +1,10 @@
+ 17.11.26 13:38:10
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling FlatFilesRecordTest
+  pos 1092 warning: formal parameter is BYTE array
+  pos 1125 warning: formal parameter is BYTE array
+  pos 1698 warning: formal parameter is BYTE array
+  pos 1800 warning: formal parameter is BYTE array
+  pos 2061 warning: formal parameter is BYTE array
+  pos 2094 warning: formal parameter is BYTE array   255  2180 920C0DD3

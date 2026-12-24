@@ -69,7 +69,7 @@ def check_raw():
 def check_persistent():
     with IMAGE.open('rb') as stream:
         header = struct.unpack_from('<7i', sector(stream, 0))
-        assert header[:5] == (0x3153464F, 2, 1024, 8192, 0)
+        assert header[:5] == (0x3153464F, 3, 1024, 8192, 0)
         assert header[6] == 1
         entries, at, visited = {}, 1, set()
         while at:
@@ -89,7 +89,8 @@ def check_persistent():
         assert size == 260 * 1024 + 17 and modified >= 123456
         root = sector(stream, rootno)
         assert word(root, 0) == 0x31584449 and word(root, 4) == 0
-        leafnos = [word(root, 8), word(root, 12)]
+        assert word(root, 8) == 0
+        leafnos = [word(root, 12), word(root, 16)]
         actual = bytearray()
         for index, leafno in enumerate(leafnos):
             leaf = sector(stream, leafno)
@@ -107,9 +108,9 @@ def check_persistent():
 
 
 def make_large():
-    #Valid 66,064,384-byte file, physically materialized in the SD image.
-    data_count = 254 * 254
-    leaves = 254
+    #Valid 65,804,288-byte file, physically materialized in the SD image.
+    data_count = 253 * 254
+    leaves = 253
     data_start = 3 + leaves
     image_end = data_start + data_count
     def put(stream, number, fields):
@@ -119,7 +120,7 @@ def make_large():
         stream.seek(number * SECTOR)
         stream.write(page)
     with IMAGE.open('r+b') as stream:
-        put(stream, 0, {0: 0x3153464F, 4: 2, 8: SECTOR, 12: 81920,
+        put(stream, 0, {0: 0x3153464F, 4: 3, 8: SECTOR, 12: 81920,
                         16: 0, 20: image_end, 24: 1})
         page = bytearray(SECTOR)
         struct.pack_into('<2i', page, 0, 0x32524944, 0)
@@ -127,27 +128,28 @@ def make_large():
         struct.pack_into('<3i', page, 28, data_count * SECTOR, 123, 2)
         stream.seek(SECTOR)
         stream.write(page)
-        put(stream, 2, {0: 0x31584449, **{8 + 4 * i: 3 + i for i in range(leaves)}})
+        put(stream, 2, {0: 0x31584449, **{12 + 4 * i: 3 + i for i in range(leaves)}})
         for i in range(leaves):
             put(stream, 3 + i, {0: 0x3146414C, 4: 4 + i if i + 1 < leaves else 0,
                                **{8 + 4 * j: data_start + i * 254 + j for j in range(254)}})
         stream.seek(data_start * SECTOR)
         for i in range(data_count):
             stream.write(bytes([i % 251]) * SECTOR)
-    print('Host large-file fixture ready (64,516 data sectors)', flush=True)
+    print('Host large-file fixture ready (64,262 data sectors)', flush=True)
 
 
 def check_large():
     with IMAGE.open('rb') as stream:
         directory = sector(stream, 1)
-        assert word(directory, 28) == 64516 * SECTOR + 3
+        assert word(directory, 28) == 64262 * SECTOR + 3
         root = sector(stream, 2)
         next_root = word(root, 4)
         assert next_root > 2
         new = sector(stream, next_root)
         assert word(new, 0) == 0x31584449 and word(new, 4) == 0
-        leafno = word(new, 8)
-        old_leaf = sector(stream, 256)
+        assert word(new, 8) == 2
+        leafno = word(new, 12)
+        old_leaf = sector(stream, 255)
         assert word(old_leaf, 4) == leafno
         leaf = sector(stream, leafno)
         assert word(leaf, 0) == 0x3146414C and word(leaf, 4) == 0
@@ -168,7 +170,7 @@ def check_index():
                 entries[name] = struct.unpack_from('<3i', entry, 20)
         size, _, rootno = entries['sdindex.IDX']
         root = sector(stream, rootno)
-        leaf = sector(stream, word(root, 8))
+        leaf = sector(stream, word(root, 12))
         data = b''.join(sector(stream, word(leaf, off))
                         for off in range(8, SECTOR, 4) if word(leaf, off))[:size]
     assert data[:5] == b'IDX1\0'

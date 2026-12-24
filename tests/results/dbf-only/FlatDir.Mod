@@ -2,7 +2,8 @@ MODULE FlatDir;
   IMPORT D := FlatDrive, WatchDog, SYSTEM;
   CONST NameSize* = 20; MaxName* = NameSize - 1; MaxFileSize* = 7FFFFFFFH;
     RootMagic = 31584449H; LeafMagic = 3146414CH;
-    Pointers = (D.SectorSize - 8) DIV 4;
+    RootPointers = (D.SectorSize - 12) DIV 4;
+    LeafPointers = (D.SectorSize - 8) DIV 4;
     EntrySize = 32; Entries = (D.SectorSize - 8) DIV EntrySize;
   TYPE
     Name* = ARRAY NameSize OF CHAR;
@@ -10,8 +11,19 @@ MODULE FlatDir;
       name*: Name;
       size*, modified*, head*, pos*: INTEGER;
       sector, slot: INTEGER;
+      root, rootIndex, leaf, leafIndex: INTEGER;
       open*: BOOLEAN
     END;
+    RootPage = RECORD
+      magic, next, previous: INTEGER;
+      leaves: ARRAY RootPointers OF INTEGER
+    END;
+    RootPtr = POINTER TO RootPage;
+    LeafPage = RECORD
+      magic, next: INTEGER;
+      sectors: ARRAY LeafPointers OF INTEGER
+    END;
+    LeafPtr = POINTER TO LeafPage;
     DirectoryEntry = RECORD
       name: Name;
       size, modified, head: INTEGER
@@ -27,6 +39,31 @@ MODULE FlatDir;
 
   PROCEDURE Page(sector: INTEGER): DirectoryPtr;
   BEGIN RETURN SYSTEM.VAL(DirectoryPtr, D.Address(sector)) END Page;
+
+  PROCEDURE Root(sector: INTEGER): RootPtr;
+  BEGIN RETURN SYSTEM.VAL(RootPtr, D.Address(sector)) END Root;
+
+  PROCEDURE Leaf(sector: INTEGER): LeafPtr;
+  BEGIN RETURN SYSTEM.VAL(LeafPtr, D.Address(sector)) END Leaf;
+
+  PROCEDURE CheckRoot(sector: INTEGER): BOOLEAN;
+    VAR good: BOOLEAN; p: RootPtr;
+  BEGIN good := (sector >= 2) & D.Valid(sector);
+    IF good THEN p := Root(sector); good := p.magic = RootMagic END;
+    IF ~good THEN D.SetResult(D.Corrupt) END
+    RETURN good
+  END CheckRoot;
+
+  PROCEDURE CheckLeaf(sector: INTEGER): BOOLEAN;
+    VAR good: BOOLEAN; p: LeafPtr;
+  BEGIN good := (sector >= 2) & D.Valid(sector);
+    IF good THEN p := Leaf(sector); good := p.magic = LeafMagic END;
+    IF ~good THEN D.SetResult(D.Corrupt) END
+    RETURN good
+  END CheckLeaf;
+
+  PROCEDURE ResetIndex(VAR f: File);
+  BEGIN f.root := 0; f.rootIndex := 0; f.leaf := 0; f.leafIndex := 0 END ResetIndex;
 
   PROCEDURE NameOK(name: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER; good: BOOLEAN;
@@ -99,7 +136,7 @@ MODULE FlatDir;
     entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
     f.name := entry.name; f.size := entry.size; f.modified := entry.modified;
     f.head := entry.head; f.pos := 0; f.sector := sector; f.slot := slot;
-    f.open := TRUE; D.Retain
+    ResetIndex(f); f.open := TRUE; D.Retain
   END LoadFile;
 
   PROCEDURE Valid*(VAR f: File): BOOLEAN;
@@ -151,7 +188,7 @@ MODULE FlatDir;
     ELSIF Find(name, sector, slot) THEN
       LoadFile(f, sector, slot);
       IF (f.size < 0) OR ((f.head = 0) & (f.size > 0)) THEN D.SetResult(D.Corrupt)
-      ELSIF (f.head # 0) & ~D.CheckPage(f.head, RootMagic) THEN D.SetResult(D.Corrupt) END;
+      ELSIF (f.head # 0) & ~CheckRoot(f.head) THEN D.SetResult(D.Corrupt) END;
       IF D.res # D.OK THEN ReleaseFile(f) END
     END
     RETURN D.res = D.OK
@@ -169,6 +206,7 @@ MODULE FlatDir;
         entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[e.slot]));
         entry.size := size; entry.modified := modified;
         entry.head := head; D.Dirty(e.sector);
+        IF e.head # head THEN ResetIndex(e) END;
         e.size := size; e.modified := modified; e.head := head
       END
     END
@@ -189,54 +227,93 @@ MODULE FlatDir;
   END Close;
 
   PROCEDURE DataSector(VAR f: File; number: INTEGER; grow: BOOLEAN): INTEGER;
-    VAR root, previous, leaf, previousLeaf, page, slot, data, steps: INTEGER;
+    VAR root, index, target, page, previous, leaf, previousLeaf, slot, data: INTEGER;
+      r: RootPtr; l: LeafPtr;
   BEGIN
-    root := f.head; previous := 0; steps := number DIV Pointers DIV Pointers;
+    (*Cache sector numbers, never addresses into the four-sector cache.*)
+    target := number DIV LeafPointers DIV RootPointers;
+    root := f.root; index := f.rootIndex; data := 0;
+    IF root = 0 THEN root := f.head; index := 0 END;
     IF (root = 0) & grow THEN
       root := D.Allocate();
-      IF root # 0 THEN D.SetWord(root, 0, RootMagic); f.head := root; Update(f, f.size, f.modified, f.head) END
-    END;
-    WHILE (root # 0) & (steps > 0) & (D.res = D.OK) DO
-      IF D.CheckPage(root, RootMagic) THEN
-        page := D.Word(root, 4);
-        IF (page = 0) & grow THEN
-          page := D.Allocate();
-          IF page # 0 THEN D.SetWord(page, 0, RootMagic); D.SetWord(root, 4, page) END
-        END;
-        previous := root; root := page; DEC(steps)
+      IF root # 0 THEN
+        r := Root(root); r.magic := RootMagic; D.Dirty(root);
+        Update(f, f.size, f.modified, root)
       END
     END;
-    data := 0;
-    IF (root # 0) & (D.res = D.OK) THEN
-      IF D.CheckPage(root, RootMagic) THEN
-        slot := (number DIV Pointers) MOD Pointers;
-        leaf := D.Word(root, 8 + slot * 4);
-        IF (leaf = 0) & grow THEN
-          previousLeaf := 0;
-          IF slot > 0 THEN previousLeaf := D.Word(root, 8 + (slot - 1) * 4)
-          ELSIF previous # 0 THEN previousLeaf := D.Word(previous, 8 + (Pointers - 1) * 4)
-          END;
-          IF number >= Pointers THEN
-            IF (previousLeaf = 0) OR ~D.CheckPage(previousLeaf, LeafMagic) THEN D.SetResult(D.Corrupt)
-            ELSIF D.Word(previousLeaf, 4) # 0 THEN D.SetResult(D.Corrupt)
+    WHILE (root # 0) & (index # target) & (D.res = D.OK) DO
+      IF CheckRoot(root) THEN
+        r := Root(root);
+        IF index < target THEN
+          page := r.next;
+          IF (page = 0) & grow THEN
+            page := D.Allocate();
+            IF page # 0 THEN
+              r := Root(page); r.magic := RootMagic; r.previous := root; D.Dirty(page);
+              r := Root(root); r.next := page; D.Dirty(root)
             END
           END;
-          IF D.res = D.OK THEN
-            leaf := D.Allocate();
-            IF leaf # 0 THEN
-              D.SetWord(leaf, 0, LeafMagic);
-              IF previousLeaf # 0 THEN D.SetWord(previousLeaf, 4, leaf) END;
-              D.SetWord(root, 8 + slot * 4, leaf)
+          IF (page # 0) & (D.res = D.OK) THEN
+            IF CheckRoot(page) THEN
+              r := Root(page); IF r.previous # root THEN D.SetResult(D.Corrupt) END
             END
-          END
+          END;
+          INC(index)
+        ELSE
+          page := r.previous;
+          IF page # 0 THEN
+            IF CheckRoot(page) THEN
+              r := Root(page); IF r.next # root THEN D.SetResult(D.Corrupt) END
+            END
+          END;
+          DEC(index)
         END;
-        IF (leaf # 0) & (D.res = D.OK) THEN
-          IF D.CheckPage(leaf, LeafMagic) THEN
-            slot := number MOD Pointers; data := D.Word(leaf, 8 + slot * 4);
-            IF (data = 0) & grow THEN
-              data := D.Allocate(); IF data # 0 THEN D.SetWord(leaf, 8 + slot * 4, data) END
-            END;
-            IF (data # 0) & ((data < 2) OR ~D.Valid(data)) THEN data := 0; D.SetResult(D.Corrupt) END
+        root := page
+      END
+    END;
+    IF (root # 0) & (D.res = D.OK) THEN
+      IF CheckRoot(root) THEN
+        r := Root(root);
+        IF (index = 0) & ((root # f.head) OR (r.previous # 0)) THEN D.SetResult(D.Corrupt)
+        ELSE
+          f.root := root; f.rootIndex := index;
+          index := number DIV LeafPointers;
+          IF (f.leaf # 0) & (f.leafIndex = index) THEN leaf := f.leaf
+          ELSE
+            slot := index MOD RootPointers; leaf := r.leaves[slot];
+            IF (leaf = 0) & grow THEN
+              previousLeaf := 0; previous := r.previous;
+              IF slot > 0 THEN previousLeaf := r.leaves[slot - 1]
+              ELSIF previous # 0 THEN
+                IF CheckRoot(previous) THEN
+                  r := Root(previous); previousLeaf := r.leaves[RootPointers - 1]
+                END
+              END;
+              IF number >= LeafPointers THEN
+                IF CheckLeaf(previousLeaf) THEN
+                  l := Leaf(previousLeaf); IF l.next # 0 THEN D.SetResult(D.Corrupt) END
+                END
+              END;
+              IF D.res = D.OK THEN
+                leaf := D.Allocate();
+                IF leaf # 0 THEN
+                  l := Leaf(leaf); l.magic := LeafMagic; D.Dirty(leaf);
+                  IF previousLeaf # 0 THEN l := Leaf(previousLeaf); l.next := leaf; D.Dirty(previousLeaf) END;
+                  r := Root(root); r.leaves[slot] := leaf; D.Dirty(root)
+                END
+              END
+            END
+          END;
+          IF (leaf # 0) & (D.res = D.OK) THEN
+            IF CheckLeaf(leaf) THEN
+              f.leaf := leaf; f.leafIndex := index;
+              l := Leaf(leaf); slot := number MOD LeafPointers; data := l.sectors[slot];
+              IF (data = 0) & grow THEN
+                data := D.Allocate();
+                IF data # 0 THEN l := Leaf(leaf); l.sectors[slot] := data; D.Dirty(leaf) END
+              END;
+              IF (data # 0) & ((data < 2) OR ~D.Valid(data)) THEN data := 0; D.SetResult(D.Corrupt) END
+            END
           END
         END
       END
@@ -307,22 +384,24 @@ MODULE FlatDir;
 
   PROCEDURE Delete*(name: ARRAY OF CHAR): BOOLEAN;
     VAR e: File;
-      root, nextRoot, leaf, data, i, j, steps: INTEGER; good: BOOLEAN;
+      root, nextRoot, previous, leaf, data, i, j, steps: INTEGER; good: BOOLEAN;
+      r: RootPtr; l: LeafPtr;
   BEGIN good := Open(e, name);
     IF good THEN
-      root := e.head; steps := 0;
+      root := e.head; previous := 0; steps := 0;
       WHILE (root # 0) & (D.res = D.OK) DO
         INC(steps);
-        IF (steps >= D.capacity) OR ~D.CheckPage(root, RootMagic) THEN D.SetResult(D.Corrupt)
+        IF (steps >= D.capacity) OR ~CheckRoot(root) THEN D.SetResult(D.Corrupt)
         ELSE
-          nextRoot := D.Word(root, 4); i := 0;
-          WHILE (i < Pointers) & (D.res = D.OK) DO
-            leaf := D.Word(root, 8 + i * 4);
+          r := Root(root); nextRoot := r.next; i := 0;
+          IF r.previous # previous THEN D.SetResult(D.Corrupt) END;
+          WHILE (i < RootPointers) & (D.res = D.OK) DO
+            r := Root(root); leaf := r.leaves[i];
             IF leaf # 0 THEN
-              IF D.CheckPage(leaf, LeafMagic) THEN
+              IF CheckLeaf(leaf) THEN
                 j := 0;
-                WHILE (j < Pointers) & (D.res = D.OK) DO
-                  data := D.Word(leaf, 8 + j * 4);
+                WHILE (j < LeafPointers) & (D.res = D.OK) DO
+                  l := Leaf(leaf); data := l.sectors[j];
                   IF data # 0 THEN
                     IF (data >= 2) & D.Valid(data) THEN D.Free(data) ELSE D.SetResult(D.Corrupt) END
                   END;
@@ -333,7 +412,7 @@ MODULE FlatDir;
             END;
             INC(i)
           END;
-          IF D.res = D.OK THEN D.Free(root); root := nextRoot END
+          IF D.res = D.OK THEN D.Free(root); previous := root; root := nextRoot END
         END
       END;
       IF D.res = D.OK THEN
@@ -346,6 +425,8 @@ MODULE FlatDir;
 
 
 BEGIN
+  ASSERT(SYSTEM.SIZE(RootPage) = D.SectorSize);
+  ASSERT(SYSTEM.SIZE(LeafPage) = D.SectorSize);
   ASSERT(SYSTEM.SIZE(DirectoryEntry) = EntrySize);
   ASSERT(SYSTEM.SIZE(DirectoryPage) = D.SectorSize);
   CLEAR(empty)

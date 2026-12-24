@@ -250,3 +250,13 @@ File I/O uses caller-owned FlatDir.File records passed by VAR. Open calls Init
 internally; first Create requires explicit FlatDir.Init. Open/Create return
 BOOLEAN; f.open replaces NIL checks. Close an active record before calling Open.
 FlatDir has no file-handle allocation, pointer lists, pools or lease tracking.
+
+### FlatDir seek index and filesystem version 3
+
+Open files retain the current root/leaf sector and page indices. Seek resumes
+from the cached root using its next/previous links. RootPage and LeafPage
+records overlay cached sectors; no heap allocation is added. Root pages now
+contain 253 leaf pointers and a previous link, so FlatDrive.FormatVersion is 3.
+Older volumes must be recreated or migrated using the previous implementation.
+See FlatFiles.md for the layout and FlatDirIndexTest for cache-eviction and
+bidirectional-seek regression checks.

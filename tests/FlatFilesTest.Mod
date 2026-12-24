@@ -150,12 +150,12 @@ BEGIN
   (*A generated, valid large image exercises a new root page and leaf link
     on append, without storing the 66 MB prefix in simulator RAM.*)
   SDDrive.LargeImage(FALSE); ASSERT(D.Mount()); fileOK := Raw.Open(f, "large");
-  boundary := 64516 * SDDrive.SectorSize;
+  boundary := 64262 * SDDrive.SectorSize;
   ASSERT(f.size = boundary); ASSERT(Raw.Seek(f, boundary));
   n := Raw.Write(f, patch, 3); ASSERT((n = 3) & (f.size = boundary + 3)); Raw.Close(f);
   ASSERT(D.Unmount()); ASSERT(D.Mount()); fileOK := Raw.Open(f, "large");
   ASSERT(Raw.Seek(f, boundary - 1)); n := Raw.Read(f, actual, 4);
-  ASSERT((n = 4) & (actual[0] = 64515 MOD 251));
+  ASSERT((n = 4) & (actual[0] = 64261 MOD 251));
   ASSERT((actual[1] = 77) & (actual[2] = 78) & (actual[3] = 79));
   Raw.Close(f); ASSERT(D.Unmount());
 

@@ -1,4 +1,4 @@
- 17.11.26 13:23:05
+ 17.11.26 13:37:34
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -14,8 +14,8 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   SDCard             00001824       4   00001828    1240
   SDDrive            00001D80       0   00001D80     124
   FlatDrive          00001E74    4180   00002F04    4088
-  FlatDir            00003FD8      32   00004034    6052
-  FlatFiles          0000586C       0   00005880    1104
-  SDPersistWriteTest   00005D68    1092   000061D0     836
+  FlatDir            00003FD8      32   0000405C    7240
+  FlatFiles          00005D38       0   00005D4C    1104
+  SDPersistWriteTest   00006234    1108   000066AC     836
   initializing modules
-  total code=17840 data=5408 (25984 bytes)
+  total code=19028 data=5424 (27228 bytes)

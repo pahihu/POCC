@@ -203,10 +203,10 @@ Initialization checks their sizes and requires 32-bit INTEGERs.
 
 FlatDrive passes SDDrive.Sector buffers directly to SDDrive.GetSector/PutSector.
 VolumeHeader is a typed view over the selected buffer. FlatDir overlays the cached storage with its
-typed directory RECORD and accesses named fields; it never issues physical
+typed directory, root and leaf RECORDs and accesses named fields; it never issues physical
 I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
 sector contents between layers. There are no additional sector buffers for directory
-views. The RISC5 32-bit little-endian layout remains version 2 with compact directory entries.
+views. The RISC5 32-bit little-endian layout is version 3 with compact directory entries and doubly linked root pages.
 
 FlatDir binds a DirectoryEntryPtr from
 `SYSTEM.ADR(p.entries[slot])` before repeated access to an entry. This keeps
@@ -218,11 +218,11 @@ removal still uses direct indexed assignment.
 
 All views are used only until the next possible cache fetch, preserving
 cache-view correctness even when the next fetch evicts the current view.
-Directory entries are initialized/deleted with RECORD assignment. Index/free-list words and typed application I/O
-retain their existing encodings. Application FlatDir.Read/Write still use open BYTE
+Directory entries are initialized/deleted with RECORD assignment. RootPage and LeafPage provide named fields and checked arrays for all index
+access. Only free-list words retain the FlatDrive word API. Application FlatDir.Read/Write still use open BYTE
 buffers.
 
-## Sector layout (version 2)
+## Sector layout (version 3)
 
 Every integer below is a 4-byte little-endian word. Sector address zero is a
 null link except for the superblock itself; directory sector 1 is reserved.
@@ -230,19 +230,33 @@ The current driver has 1024-byte sectors. File data sectors have no header.
 
 | Sector | Offsets in bytes |
 |---|---|
-| Superblock, sector 0 | 0: OFS1 magic (3153464FH), 4: version 2, 8: sector size, 12: capacity, 16: free-list head, 20: next unused sector, 24: directory head (1). |
+| Superblock, sector 0 | 0: OFS1 magic (3153464FH), 4: version 3, 8: sector size, 12: capacity, 16: free-list head, 20: next unused sector, 24: directory head (1). |
 | Directory page | 0: DIR2 magic (32524944H), 4: next directory page, 8 onward: 31 entries of 32 bytes; 24 trailing bytes reserved. |
 | Directory entry | 0: name[20], 20: byte size, 24: modification seconds, 28: first root index page; no entry padding. Name[0]=0 marks a reusable slot. |
-| Root index page | 0: IDX1 magic (31584449H), 4: next root page, 8 onward: 254 leaf-page addresses. |
+| Root index page | 0: IDX1 magic (31584449H), 4: next root page, 8: previous root page, 12 onward: 253 leaf-page addresses. |
 | Leaf index page | 0: LAF1 magic (3146414CH), 4: next leaf page, 8 onward: 254 data-sector addresses. Leaf links continue across root boundaries. |
 | Free sector | 0: next free sector. The rest is unspecified until allocation clears it. |
 
-For data sector number n within a file, walk `n DIV (254*254)` root links,
-select leaf pointer `(n DIV 254) MOD 254`, then data pointer `n MOD 254`.
-Seek uses this walk; no full in-memory FAT or per-file sector map is kept.
-One root page covers 66,064,384 data bytes. The maximum file uses 33 root pages
+For data sector number n within a file, the root index is
+`n DIV (253*254)`, the leaf slot is `(n DIV 254) MOD 253`, and the
+data slot is `n MOD 254`. Each open File caches a root sector and its index,
+and a leaf sector and its global leaf index (four INTEGERs, 16 bytes).
+DataSector starts at that root and follows next/previous links to the target;
+within the cached leaf it reuses the leaf sector directly. Both directions
+check reciprocal root links. Init, Open and a changed head in Update reset
+the cached indices. No heap allocation or persistent cache-buffer pointers
+are used. Views are reacquired after every operation that may fetch a sector.
+
+One root page covers 65,804,288 data bytes. The maximum file uses 33 root pages
 and 8,257 leaf pages. Root and leaf pointers are appended as the file grows;
-seeking within a file never allocates space.
+seeking within a file never allocates space. Newly allocated roots set their
+previous link before being linked from the preceding root. Leaf links continue
+across root boundaries. Delete uses typed records for both index levels.
+
+Version 3 rejects older volumes at Mount. Recreate them, or export their files
+with the previous version and import into a newly formatted volume. There is
+no in-place conversion. Directory entries, leaf pages and application file
+contents retain their previous layouts; root pages have changed.
 
 The directory is an unbounded linked chain subject only to card capacity.
 Empty directory pages are retained for reuse. Deleted file pages join a
@@ -310,7 +324,7 @@ records, reads a freshly created volume directly with SDDrive.GetSector,
 checks the fields, changes a name and timestamp, writes those records back
 with PutSector, and verifies that FlatFiles sees the changes after remount.
 The existing synthetic images still test compatibility with the byte-defined
-version-2 layout.
+version-3 layout.
 
 FlatDirTest additionally uses directory and volume functionality without
 importing FlatFiles: caller-owned records, active-file protection at the drive layer,
@@ -348,11 +362,10 @@ modified and head). A 1024-byte directory page holds 31 entries after its
 file records use the same smaller Name type. DBF basenames are limited to
 15 characters to leave room for the four-character suffix and terminator.
 
-The superblock version is now 2 and directory-page magic is DIR2. Mount
-rejects version-1 volumes before interpreting their 64-byte entries. Existing
-volumes must be recreated or migrated with the previous version; there is no
-in-place conversion. File data, root/leaf index pages and DBF/DBT/IDX contents
-retain their previous encodings.
+Version 2 introduced the compact directory and DIR2 page magic. Version 3
+retains that directory layout and adds the previous-root link described above.
+Mount rejects both version-1 and version-2 volumes. File data, leaf pages and
+DBF/DBT/IDX contents retain their previous encodings.
 
 ## Record File API
 
@@ -361,5 +374,15 @@ likewise for Create. Open initializes f internally; call FlatDir.Init explicitly
 before first Create. The caller must close an active record before calling Open.
 Replace `f # NIL` with `f.open`, and `f = NIL` with `~f.open`. All procedures
 accepting File now require VAR, including FlatFiles typed helpers. FileDesc
-and Entry pointer aliases no longer exist. The on-disk version-2 format is
+and Entry pointer aliases no longer exist. The directory-entry layout is
 unchanged; only the in-memory API and ownership model changed.
+
+## Cached seek validation (version 3)
+
+FlatDirIndexTest uses a generated maximum-size file to test nearby seeks at
+root 30 after forced eviction, movement in both directions across roots,
+return to the beginning, EOF seeks, and rejection of a broken previous link.
+Nearby seeks require at most four physical sector reads; adjacent-root seeks
+require at most five, independent of the root index. Existing unit tests and
+the SD-card fixtures use the new 253-by-254 root boundary. Host checks decode
+the new root header and verify its back link and cross-root leaf chain.

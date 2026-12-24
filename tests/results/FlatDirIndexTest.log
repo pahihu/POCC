@@ -1,0 +1,11 @@
+ 17.11.26 13:38:46
+load FlatDirIndexTest.bin
+FlatDirIndexTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=12097182
+  #instr=7347513
+  #memrd=2367929
+  #memwr=1200545
+  #stack=1248

@@ -5,7 +5,7 @@ MODULE FlatDrive;
     OK* = 0; NotMounted* = 1; NotFound* = 2; Exists* = 3;
     BadName* = 4; Busy* = 5; NoSpace* = 6; BadArgument* = 7;
     EndOfFile* = 8; Corrupt* = 9; Closed* = 10; TooLarge* = 11;
-    FormatVersion* = 2; DirectoryMagic* = 32524944H; SuperMagic = 3153464FH;
+    FormatVersion* = 3; DirectoryMagic* = 32524944H; SuperMagic = 3153464FH;
   TYPE
     VolumeHeader = RECORD
       magic, version, sectorSize, capacity, freeHead, nextUnused, directory: INTEGER;
