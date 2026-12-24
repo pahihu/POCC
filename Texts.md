@@ -11,6 +11,7 @@ the package and links into applications that import it.
 | `OpenReader(R, T, pos)`, `Read(R, ch)`, `Pos(R)` | Read one character and track the zero-based position of the next read. |
 | `OpenScanner(S, T, pos)`, `Scan(S)` | Read tokens using a reader with one character of lookahead. |
 | `OpenWriter(W, T, pos)`, `Write(W, ch)` | Write at the current position, replacing existing characters or extending the stream. |
+| `Append(T, W.buf)` | Copy the writer’s buffered text to the end of `T`, including an exported text such as `POShell.Log`. |
 | `WriteString`, `WriteLn`, `WriteInt`, `WriteHex`, `WriteReal`, `WriteRealFix`, `WriteClock` | Write formatted text. `WriteLn` emits CR. `WriteHex` emits a leading space and eight hex digits. |
 
 Positions passed to the open procedures are clamped to the current stream
@@ -29,6 +30,12 @@ failure, and an unrepresentable fixed-point format (`Texts.Range`).
 `WriteString` stops at `0X` or the end of the input array. A writer extends
 the stream by the characters it writes. Use `Write(W, 0X)` when a separate
 consumer requires a terminated string.
+
+To build a buffer for `Append`, open an empty text with `OpenArray` and
+bind a writer to it with `OpenWriter`. `W.buf` refers to the entire backing
+text. `Append` copies its contents without clearing the source and stops
+if the destination fills or I/O fails. A direct append updates the backing
+text. It does not send bytes through the `Out` callback.
 
 The scanner recognizes ASCII names (leading letter, then letters, digits or
 dots), quoted strings, signed decimal integers, hexadecimal integers with

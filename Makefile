@@ -6,7 +6,7 @@ ORTOOL0 ?= ORTool0
 PYTHON ?= python3
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
-          SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod \
+          SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
           Channels.Mod Math.Mod ComsTime.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
@@ -53,6 +53,18 @@ ShellConsole.bin: compile.stamp ShellConsole.Mod
 	$(ORL) Link ShellConsole/i > shell-link.log
 	cat shell-link.log
 	! grep -E 'Link error' shell-link.log
+	test -s $@
+
+.PHONY: poshell
+poshell: POShellConsole.bin
+
+POShellConsole.bin: compile.stamp POShellConsole.Mod
+	$(ORP) Compile POShellConsole.Mod/as > poshell-compile.log
+	cat poshell-compile.log
+	! grep -E 'FAILED|error|not found' poshell-compile.log
+	$(ORL) Link POShellConsole/i > poshell-link.log
+	cat poshell-link.log
+	! grep -E 'Link error' poshell-link.log
 	test -s $@
 
 .PHONY: dynamic-shell
@@ -353,3 +365,7 @@ test-texts: compile.stamp
 .PHONY: test-reals
 test-reals: compile.stamp
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/reals/check.py
+
+.PHONY: test-poshell
+test-poshell: poshell
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/poshell/check.py

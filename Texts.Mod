@@ -14,7 +14,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
       isFile: BOOLEAN;
       data, len, capacity: INTEGER
     END;
-    TextRef = POINTER TO Text;
+    Buffer* = POINTER TO Text;
 
     Reader* = RECORD
       eot*: BOOLEAN;
@@ -35,7 +35,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
 
     Writer* = RECORD
       pos*, res*: INTEGER;
-      text: TextRef;
+      buf*: Buffer;
       rider: Files.Rider
     END;
 
@@ -233,7 +233,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   PROCEDURE OpenWriter*(VAR W: Writer; VAR T: Text; pos: INTEGER);
     (*Borrow T and its backing storage until the writer is no longer used.*)
   BEGIN
-    W.text := SYSTEM.VAL(TextRef, SYSTEM.ADR(T)); W.res := OK;
+    W.buf := SYSTEM.VAL(Buffer, SYSTEM.ADR(T)); W.res := OK;
     Files.Set(W.rider, T.file, pos);
     IF T.isFile THEN W.pos := Files.Pos(W.rider)
     ELSE W.pos := StartPos(pos, T.len)
@@ -243,17 +243,34 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   PROCEDURE Write*(VAR W: Writer; ch: CHAR);
   BEGIN
     IF W.res = OK THEN
-      IF W.text.isFile THEN
+      IF W.buf.isFile THEN
         Files.Write(W.rider, ch);
         W.pos := Files.Pos(W.rider);
         IF W.rider.res # 0 THEN W.res := IOError END
-      ELSIF W.pos < W.text.capacity THEN
-        SYSTEM.PUT(W.text.data + W.pos, ch); INC(W.pos);
-        IF W.pos > W.text.len THEN W.text.len := W.pos END
+      ELSIF W.pos < W.buf.capacity THEN
+        SYSTEM.PUT(W.buf.data + W.pos, ch); INC(W.pos);
+        IF W.pos > W.buf.len THEN W.buf.len := W.pos END
       ELSE W.res := Full
       END
     END
   END Write;
+
+  PROCEDURE Append*(T: Text; buf: Buffer);
+    VAR r: Reader; w: Writer; target: Buffer; remaining: INTEGER; ch: CHAR;
+  BEGIN
+    IF buf # NIL THEN
+      (*Text parameters are passed by reference. Append also accepts exported
+        text descriptors, such as a console log, which callers cannot pass as VAR.*)
+      target := SYSTEM.VAL(Buffer, SYSTEM.ADR(T));
+      remaining := Length(buf^);
+      OpenReader(r, buf^, 0);
+      OpenWriter(w, target^, Length(T));
+      WHILE (remaining > 0) & ~r.eot & (w.res = OK) DO
+        Read(r, ch);
+        IF ~r.eot THEN Write(w, ch); DEC(remaining) END
+      END
+    END
+  END Append;
 
   PROCEDURE WriteLn*(VAR W: Writer);
   BEGIN Write(W, CR)

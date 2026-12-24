@@ -2,6 +2,7 @@ MODULE Shell;
   IMPORT Input, Out, Modules := ModuleInfo;
 
   TYPE Loader* = PROCEDURE(name: ARRAY OF CHAR);
+    Parameters* = PROCEDURE(text: ARRAY OF CHAR; pos: INTEGER);
 
   (*One console owns these buffers. Keep them off the coroutine stack.*)
   VAR running: BOOLEAN; loader: Loader;
@@ -61,18 +62,21 @@ MODULE Shell;
     END
   END ShowCommands;
 
-  PROCEDURE Invoke(m: Modules.Module; wanted: Modules.ModuleName);
+  PROCEDURE Invoke(m: Modules.Module; wanted: Modules.ModuleName;
+                   parameters: Parameters; args: INTEGER);
     VAR command: Modules.Command;
   BEGIN
     command := Modules.FindCommand(m, wanted);
-    IF command # NIL THEN command
+    IF command # NIL THEN
+      IF parameters # NIL THEN parameters(line, args) END;
+      command
     ELSE Out.String("Unknown command: "); Out.String(m.name); Out.Char(".");
       Out.String(wanted); Out.Ln
     END
   END Invoke;
 
-  PROCEDURE Execute;
-    VAR pos: INTEGER;
+  PROCEDURE Execute(home: ARRAY OF CHAR; parameters: Parameters);
+    VAR pos, args: INTEGER;
       m: Modules.Module; valid, show, load: BOOLEAN;
   BEGIN
     pos := 0; SkipSpace(line, pos);
@@ -85,15 +89,19 @@ MODULE Shell;
           show := first = "ShowCommands"; load := ~show;
           SkipSpace(line, pos); valid := ReadName(line, pos, first)
         ELSE
-          second := first; first := "Shell"
+          second := first; first := home
         END;
-        SkipSpace(line, pos); valid := valid & (line[pos] = 0X);
+        args := pos;
+        SkipSpace(line, args);
+        IF show OR load OR (parameters = NIL) THEN valid := valid & (line[args] = 0X)
+        ELSE valid := valid & ((line[args] = 0X) OR (args > pos))
+        END;
         IF valid THEN
           IF load THEN loader(first)
           ELSE
             m := FindModule(first);
             IF m # NIL THEN
-              IF show THEN ShowCommands(m) ELSE Invoke(m, second) END
+              IF show THEN ShowCommands(m) ELSE Invoke(m, second, parameters, args) END
             END
           END
         END
@@ -101,12 +109,14 @@ MODULE Shell;
       IF ~valid THEN
         Out.String("Use ");
         IF loader # NIL THEN Out.String("Load <Module>, ") END;
-        Out.String("ShowCommands <Module>, or [Module.]Command"); Out.Ln
+        Out.String("ShowCommands <Module>, or [Module.]Command");
+        IF parameters # NIL THEN Out.String(" [arguments]") END;
+        Out.Ln
       END
     END
   END Execute;
 
-  PROCEDURE ExecuteLine*(text: ARRAY OF CHAR);
+  PROCEDURE ExecuteLineAs*(text, home: ARRAY OF CHAR; parameters: Parameters);
     VAR n: INTEGER;
   BEGIN
     IF ~running THEN
@@ -115,12 +125,16 @@ MODULE Shell;
         line[n] := text[n]; INC(n)
       END;
       IF (n < LEN(text)) & (text[n] = 0X) THEN
-        line[n] := 0X; running := TRUE; Execute; running := FALSE
+        line[n] := 0X; running := TRUE; Execute(home, parameters); running := FALSE
       END
     END
+  END ExecuteLineAs;
+
+  PROCEDURE ExecuteLine*(text: ARRAY OF CHAR);
+  BEGIN ExecuteLineAs(text, "Shell", NIL)
   END ExecuteLine;
 
-  PROCEDURE Run*;
+  PROCEDURE RunAs*(home: ARRAY OF CHAR; parameters: Parameters);
     VAR len: INTEGER; ch: CHAR;
       afterCR, overflow: BOOLEAN;
   BEGIN
@@ -145,10 +159,14 @@ MODULE Shell;
         UNTIL (ch = 0DX) OR (ch = 0AX);
         afterCR := ch = 0DX; Out.Ln;
         IF overflow THEN Out.String("Line too long"); Out.Ln
-        ELSE line[len] := 0X; Execute
+        ELSE line[len] := 0X; Execute(home, parameters)
         END
       UNTIL FALSE
     END
+  END RunAs;
+
+  PROCEDURE Run*;
+  BEGIN RunAs("Shell", NIL)
   END Run;
 
 BEGIN running := FALSE; loader := NIL

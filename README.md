@@ -50,6 +50,32 @@ a low-priority task with the package's `RS232` driver. For a standalone
 blocking console, configure `Input.Init(UART.GetCh, UART.Available)` and
 `Out.Init(UART.PutCh)` before calling `Shell.Run`.
 
+### Project Oberon-style command parameters and log
+
+Build `POShellConsole.bin` with `make poshell`. Run
+`ORTool0 Execute POShellConsole.bin/is` with a Flat SD image named `risk.img`.
+The console accepts `Module.Command arg1 arg2 arg3/opt`, `ShowModules`, and
+`ShowCommands Module`. Embedded applications can install a loader with
+`POShell.SetLoader` and dispatch a command string with `POShell.ExecuteLine`.
+
+A parameterless command can read its arguments with
+`Texts.OpenScanner(s, POShell.Par.text, POShell.Par.pos)`. The text contains the
+command line. The zero-based position points to the first argument, or to the
+end of the text when there are no arguments. The next dispatched command
+replaces this context.
+
+`POShell.Log` is a `Texts.Text`. Call `POShell.Init(put)` to log `Out` output
+and forward it to a console or viewer callback. `POShell.SetLog(text)` attaches
+a file-backed or array-backed text and starts at its current end. Keep its
+backing alive while attached. `POShell.ResetLog` returns to the empty built-in
+2 KiB log. A full array log stops accumulating bytes while console output
+continues.
+
+Commands can also write to their own `Texts.Writer` and call
+`Texts.Append(POShell.Log, W.buf)` to append the buffer to the log backing.
+Subsequent `Out` output resumes at the new end. Run `make test-poshell` for
+the argument, dispatch, and log tests.
+
 ## Task priorities
 
 `COberon` now has `HiPri` and `LoPri` tasks with independent runnable and timer
