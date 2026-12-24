@@ -114,6 +114,19 @@ void host_coro_transfer(ocg_int *from, ocg_int to)
     if (*from != to) SwitchToFiber(((HostCoro *)(uintptr_t)to)->fiber);
 }
 #else
+#ifdef OCG_HAS_STACK_CHECK
+static _Thread_local const ucontext_t *active_context;
+
+bool ocg_host_coro_bounds(ocg_stack_range *range)
+{
+    if (!active_context || !active_context->uc_stack.ss_sp)
+        return false;
+    range->low = (uintptr_t)active_context->uc_stack.ss_sp;
+    range->high = range->low + active_context->uc_stack.ss_size;
+    return true;
+}
+#endif
+
 ocg_int host_coro_current_value(void)
 {
     static ucontext_t main;
@@ -140,9 +153,17 @@ void host_coro_make(void (*entry)(void), uint8_t *stack, ocg_int length, ocg_int
 
 void host_coro_transfer(ocg_int *from, ocg_int to)
 {
-    if (*from != to && swapcontext((ucontext_t *)(uintptr_t)*from,
-                                   (const ucontext_t *)(uintptr_t)to) < 0)
-        ocg_fail("swapcontext failed", "Coroutines", 0);
+    if (*from == to) return;
+    const ucontext_t *destination = (const ucontext_t *)(uintptr_t)to;
+#ifdef OCG_HAS_STACK_CHECK
+    const ucontext_t *previous = active_context;
+    active_context = destination;
+#endif
+    int status = swapcontext((ucontext_t *)(uintptr_t)*from, destination);
+#ifdef OCG_HAS_STACK_CHECK
+    active_context = previous;
+#endif
+    if (status < 0) ocg_fail("swapcontext failed", "Coroutines", 0);
 }
 #endif
 

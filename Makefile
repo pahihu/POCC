@@ -632,6 +632,11 @@ cortexm-test:
 	$(PYTHON) -B orp/tests/math/check.py cortexm
 	$(PYTHON) -B orp/tests/reals/check.py cortexm
 
+STACK_TARGET ?= cortexm
+.PHONY: test-orpc-stack
+test-orpc-stack:
+	$(PYTHON) -B cortexm/tests/stack_check.py "$(STACK_TARGET)"
+
 HOST_APP ?= ComsTime
 HOST_OUTPUT ?= $(CURDIR)/build/host/$(basename $(notdir $(HOST_APP)))
 HOST_EXEEXT ?= $(if $(filter Windows_NT,$(OS)),.exe)

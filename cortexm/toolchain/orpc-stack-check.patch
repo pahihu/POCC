@@ -1,0 +1,466 @@
+diff --git a/ORPC/OCG.Mod b/ORPC/OCG.Mod
+index 5748cd1..084bc75 100644
+--- a/ORPC/OCG.Mod
++++ b/ORPC/OCG.Mod
+@@ -21,8 +21,8 @@ TYPE
+   CTypeDesc = RECORD typ: ORB.Type; name: Text; state: INTEGER; layout: BOOLEAN;
+     next: CType END;
+   Proc = POINTER TO ProcDesc;
+-  ProcDesc = RECORD obj, scope: ORB.Object; first, limit: LONGINT; external: BOOLEAN;
+-    next: Proc END;
++  ProcDesc = RECORD obj, scope: ORB.Object; first, limit: LONGINT; external, stackCheck: BOOLEAN;
++    stackPosition: LONGINT; next: Proc END;
+   Instruction = RECORD text: Text; target, chain: LONGINT;
+     branch, used: BOOLEAN END;
+   CallFrame = POINTER TO CallDesc;
+@@ -578,10 +578,23 @@ BEGIN Emit(C(Binary(x.e, " = ", Invoke("ocg_add", x.e, w.e)), ";")) END For2;
+     IF ~flag THEN ORS.SetOption("V", flag) END ;
+     ORS.SetOption("X", flag)
+   END SetChecks;
++PROCEDURE StackEntry;
++BEGIN
++  active.stackCheck := ORS.GetOption("K");
++  active.stackPosition := ORS.Pos()
++END StackEntry;
++PROCEDURE StackPrologue(p: Proc);
++BEGIN
++  IF p.stackCheck THEN
++    Line(C(Cat(C(Cat(S('ocg_stack_check_at("'), S(moduleName)), '", '),
++              N(p.stackPosition)), ");"))
++  END
++END StackPrologue;
+ PROCEDURE Enter*(parblksize, locblksize: LONGINT; int, leaf: BOOLEAN);
+   VAR irq: INTEGER;
+     check: BOOLEAN;
+ BEGIN
++  StackEntry;
+   SaveChecks;
+   IF int OR leaf THEN check := FALSE ELSE check := ORS.GetOption("C") END ;
+   SetChecks(check);
+@@ -925,7 +938,7 @@ PROCEDURE Header*;
+   VAR p: Proc;
+ BEGIN NEW(p); p.first := pc; p.scope := moduleScope; p.obj := NIL;
+   IF procs = NIL THEN procs := p ELSE lastProc.next := p END;
+-  lastProc := p; active := p
++  lastProc := p; active := p; StackEntry
+ END Header;
+ 
+ PROCEDURE Params(t: ORB.Type; names: BOOLEAN): Text;
+@@ -1070,6 +1083,7 @@ PROCEDURE CollectCommands(node: OCGBuild.Node);
+ BEGIN
+   p := procs; tail := NIL; hasRoot := FALSE; hasLookup := FALSE;
+   WHILE p # NIL DO o := p.obj;
++    IF p.stackCheck THEN node.stackCheck := TRUE END;
+     IF (o # NIL) & (o.lev = 0) THEN
+       IF p.external THEN
+         IF o.externalName = "pocc_module_root" THEN hasRoot := TRUE
+@@ -1221,7 +1235,7 @@ BEGIN active.limit := pc; Emit(S(";"));
+       IF p.obj # NIL THEN
+         IF ~p.external THEN
+           t := Signature(p.obj); IF ~p.obj.interrupt & (~p.obj.expo OR (p.obj.lev > 0)) THEN t := Cat(S("static "), t) END;
+-          Line(C(t, " {"));
++          Line(C(t, " {")); StackPrologue(p);
+           IF p.obj.interrupt THEN Line(S("ocg_arm_state ocg_irq_saved = {ocg_arm_cpu.apsr, ocg_arm_cpu.high};")) END;
+           Variables(p.scope, p.obj, FALSE);
+           o := p.scope.next;
+@@ -1238,7 +1252,8 @@ BEGIN active.limit := pc; Emit(S(";"));
+         END
+       ELSE
+         Line(C(Cat(S("void "), C(ModulePrefix(0), "_init")), "(void) {"));
+-        Line(S("static unsigned char state;")); Line(S("if (state) return;")); Line(S("state = 1;"));
++        Line(S("static unsigned char state;")); Line(S("if (state) return;"));
++        StackPrologue(p); Line(S("state = 1;"));
+         o := moduleScope.next;
+         WHILE o # NIL DO
+           IF (o.class = ORB.Mod) & (o.dsc # ORB.system) THEN
+diff --git a/ORPC/OCGBuild.Mod b/ORPC/OCGBuild.Mod
+index a69d69a..c4ecf78 100644
+--- a/ORPC/OCGBuild.Mod
++++ b/ORPC/OCGBuild.Mod
+@@ -14,7 +14,7 @@ TYPE
+   NodeDesc = RECORD
+     name*: ORS.Ident; path*: ORS.Path; text*: Texts.Text;
+     next*: Node; allNext: Node; imports*: Edge; listed*: BOOLEAN; state: INTEGER;
+-    commands*: Command; moduleInfo*: BOOLEAN
++    commands*: Command; moduleInfo*, stackCheck*: BOOLEAN
+   END;
+ VAR all, first, last: Node; count: INTEGER; W: Texts.Writer;
+ 
+diff --git a/ORPC/OCGMake.Mod b/ORPC/OCGMake.Mod
+index 78c1a33..4bdf894 100644
+--- a/ORPC/OCGMake.Mod
++++ b/ORPC/OCGMake.Mod
+@@ -47,9 +47,11 @@ END END DependencyHeaders;
+ PROCEDURE WriteMakefile*(first: OCGBuild.Node; rootArg, flags: ARRAY OF CHAR);
+   VAR p, q, root: OCGBuild.Node; name: ARRAY 80 OF CHAR;
+     exe: ARRAY 256 OF CHAR; arg: ARRAY 320 OF CHAR;
+-    file: Files.File; i, j: INTEGER;
++    file: Files.File; i, j: INTEGER; stack: BOOLEAN;
+ BEGIN IF first # NIL THEN
+-  root := first; WHILE root.next # NIL DO root := root.next END;
++  root := first; stack := root.stackCheck;
++  WHILE root.next # NIL DO root := root.next; stack := stack OR root.stackCheck END;
++  stack := stack & (Target.Cortex = 0);
+   COPY(root.name, name); i := 0; WHILE name[i] # 0X DO INC(i) END;
+   name[i] := "."; name[i+1] := "m"; name[i+2] := "k"; name[i+3] := 0X;
+   file := Files.New(name);
+@@ -95,6 +97,12 @@ BEGIN IF first # NIL THEN
+     Write("MODULES :="); p := first;
+     WHILE p # NIL DO Write(" "); Write(p.name); p := p.next END; Ln;
+     Line("OBJECTS := $(addsuffix .o,$(MODULES))");
++    IF stack THEN
++      Line("OBJECTS += ocg_stack_runtime.o");
++      Line("OCG_STACK_LIBS ?= $(if $(findstring linux,$(shell $(CC) -dumpmachine)),-pthread)");
++      Line("ocg_stack_runtime.o: $(subst $(ocg_space),\$(ocg_space),$(OCG_RUNTIME_PATH))/host/stack.c $(OCG_RUNTIME_DEP)");
++      Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) -MMD -MP -c $(call ocg_shell_quote,$(OCG_RUNTIME_PATH)/host/stack.c) -o $@")
++    END;
+     Line("DEPS := $(OBJECTS:.o=.d) $(patsubst %.o,%.d,$(filter %.o,$(EXTRA_OBJS) $(STARTUP_OBJS)))");
+     Write("SOURCES :="); p := first;
+     WHILE p # NIL DO Write(" "); Path(p.path); p := p.next END; Ln; Ln;
+@@ -104,7 +112,10 @@ BEGIN IF first # NIL THEN
+     IF Target.Cortex # 0 THEN
+       Tab; Line('@test -n "$(LDSCRIPT)" || { echo "Set LDSCRIPT to your MCU linker script and STARTUP_OBJS to startup/vector objects"; exit 1; }');
+       Tab; Line("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS) -T$(call ocg_shell_quote,$(LDSCRIPT)) -o $@ $(OBJECTS) $(STARTUP_OBJS) $(EXTRA_OBJS) $(LDLIBS)")
+-    ELSE Tab; Line("$(CC) $(LDFLAGS) -o $@ $(OBJECTS) $(EXTRA_OBJS) $(LDLIBS)") END; Ln;
++    ELSE
++      Tab; Write("$(CC) $(LDFLAGS) -o $@ $(OBJECTS) $(EXTRA_OBJS) $(LDLIBS)");
++      IF stack THEN Write(" $(OCG_STACK_LIBS)") END; Ln
++    END; Ln;
+     Line("%.o: %.c");
+     Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) $(OCG_TARGET_FLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@"); Ln;
+     IF Target.Cortex # 0 THEN
+diff --git a/ORPC/ORPC.Mod b/ORPC/ORPC.Mod
+index cece837..193eaa4 100644
+--- a/ORPC/ORPC.Mod
++++ b/ORPC/ORPC.Mod
+@@ -1358,6 +1358,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+     Ln; String("comment embedded options: opt=+|-");
+     Ln; String("  $Aopt - ASSERT generation");
+     Ln; String("  $Copt - run-time checks (toggles $P $T $X)");
++    Ln; String("  $Kopt - stack bounds check at body entry (default disabled)");
+     Ln; String("  $Lopt - accept leaf procedures (ordinary C calling convention)");
+     Ln; String("  $Popt - NIL pointer, procedure call check");
+     Ln; String("  $Sopt - allow new symbol file");
+diff --git a/ORPC/README.md b/ORPC/README.md
+index 5faeca8..a7dff00 100644
+--- a/ORPC/README.md
++++ b/ORPC/README.md
+@@ -589,4 +589,30 @@ scanner supplied with the underscore change, extended for native numeric literal
+ supplied repository. Original author/provenance comments are
+ retained in the adapted source files.
+ 
++### Stack bounds checks
++
++`(*$K+*)` emits a stack bounds check at the entry to subsequent procedure
++and module bodies. Put `(*$K-*)` before a body to disable it again.
++The compiler samples the directive before `BEGIN` or `RETURN`, and it
++applies independently of `$C`. External C procedures have no generated
++body. A module is checked when initialization starts.
++
++The check samples the live stack pointer after the C prologue and before
++Oberon local initialization. It traps with the module and source offset
++if the pointer is outside the active stack or within the reporting reserve
++at its lower end. This can catch cumulative stack growth. A single large
++machine frame can fault during its prologue before the check runs.
++
++On Linux and macOS it uses the current thread's stack bounds, or the
++active coroutine's range when the runtime provides `ocg_host_coro_bounds`.
++On Windows it reads the active thread or fiber's stack reservation.
++The generated native makefile links `host/stack.c` when any module uses
++`$K`. For separate translation without `/b`, link that file explicitly.
++A board with its own Cortex-M linker script must provide
++`__ocg_stack_bottom` and `__ocg_stack_top` for the startup stack. The
++supplied Cortex-M coroutine runtime supplies the bounds for private
++stacks and uses the startup MSP bounds for interrupt handlers when
++thread mode uses PSP. `OCG_STACK_RESERVE` defaults to 256 bytes on
++Cortex-M and 8 KiB on native targets.
++
+ Runtime traps report the module name and scanner file position (`ORS.Pos()`, a character offset, not a line number). Generated checks pass this metadata explicitly to the runtime, including nested expressions and checks in imported modules. For example: `Oberon trap: index in module Main at position 123`. Rebuild ORPC and regenerate C files when updating the runtime. Cortex board code can define `OCG_TRAP_AT(reason,module,position)` to receive the same metadata; the existing `OCG_TRAP(reason)` hook remains supported.
+diff --git a/ORPC/cortexm/coro.c b/ORPC/cortexm/coro.c
+index 1a1b484..ec8841e 100644
+--- a/ORPC/cortexm/coro.c
++++ b/ORPC/cortexm/coro.c
+@@ -18,6 +18,9 @@
+ #endif
+ 
+ static coroutine_t main_co;
++const ocg_stack_range *volatile ocg_coro_stack;
++volatile uint32_t ocg_coro_uses_psp;
++_Static_assert(offsetof(coroutine_t, stack) == 4, "coro_transfer descriptor layout");
+ 
+ /*
+  * r4 initially contains proc.
+@@ -42,6 +45,7 @@ __attribute__((naked, noinline))
+ void coro_transfer(coroutine_t *from, coroutine_t *to)
+ {
+     __asm__(
++        ".syntax unified\n"
+         CORO_FP_SAVE
+ 
+         /* Save the original low registers before using them. */
+@@ -55,8 +59,21 @@ void coro_transfer(coroutine_t *from, coroutine_t *to)
+         /* from->sp = sp; sp = to->sp; */
+         "mov r2, sp\n"
+         "str r2, [r0]\n"
++        /* Update the checked bounds and SP together with IRQs masked. */
++        "mrs r3, primask\n"
++        "cpsid i\n"
+         "ldr r2, [r1]\n"
+-        "mov sp, r2\n"
++        "mov r12, r2\n"
++        "mrs r2, control\n"
++        "movs r0, #2\n"
++        "ands r2, r0\n"
++        "ldr r0, =ocg_coro_uses_psp\n"
++        "str r2, [r0]\n"
++        "adds r1, #4\n"
++        "ldr r0, =ocg_coro_stack\n"
++        "str r1, [r0]\n"
++        "mov sp, r12\n"
++        "msr primask, r3\n"
+ 
+         /* Restore high registers, then original low registers. */
+         "pop {r4-r7}\n"
+@@ -115,6 +132,8 @@ int coro_new(void (*proc)(void),
+     frame[8] = (uint32_t)(uintptr_t)coro_entry;
+ 
+     c->sp = frame;
++    c->stack.low = bottom + sizeof *c;
++    c->stack.high = end;
+     *coro = c;
+     return 0;
+ }
+diff --git a/ORPC/cortexm/coro.h b/ORPC/cortexm/coro.h
+index fd32a6e..3baaf8d 100644
+--- a/ORPC/cortexm/coro.h
++++ b/ORPC/cortexm/coro.h
+@@ -2,10 +2,11 @@
+ #ifndef CORO_H
+ #define CORO_H
+ 
+-#include <stdint.h>
++#include "ocg_runtime.h"
+ 
+ typedef struct {
+     uint32_t *sp;
++    ocg_stack_range stack;
+ } coroutine_t;
+ 
+ int coro_current(coroutine_t **coro);
+diff --git a/ORPC/cortexm/memmap.gnu b/ORPC/cortexm/memmap.gnu
+index e992dec..ca4231c 100644
+--- a/ORPC/cortexm/memmap.gnu
++++ b/ORPC/cortexm/memmap.gnu
+@@ -40,5 +40,8 @@ SECTIONS
+     PROVIDE(_data_load_start = LOADADDR(.data));
+ 
+     PROVIDE(end = .);
++    PROVIDE(__ocg_stack_top = ORIGIN(ram) + 512K);
++    PROVIDE(__ocg_stack_bottom = __ocg_stack_top - 64K);
++    ASSERT(end <= __ocg_stack_bottom, "static data overlaps the startup stack")
+ }
+ 
+diff --git a/ORPC/host/host.c b/ORPC/host/host.c
+index 8c66fc5..dbef9db 100644
+--- a/ORPC/host/host.c
++++ b/ORPC/host/host.c
+@@ -58,6 +58,16 @@ ocg_int host_utime(void)
+ #include <errno.h>
+ 
+ ucontext_t main_ctx;
++static _Thread_local const ucontext_t *active_context;
++
++bool ocg_host_coro_bounds(ocg_stack_range *range)
++{
++  if (!active_context || active_context == &main_ctx)
++    return false;
++  range->low = (uintptr_t)active_context->uc_stack.ss_sp;
++  range->high = range->low + active_context->uc_stack.ss_size;
++  return true;
++}
+ 
+ ocg_int host_coro_current(ocg_int *coro)
+ {
+@@ -118,7 +128,10 @@ void host_coro_transfer(ocg_int *p_from, ocg_int p_to)
+   assert(from != NULL && to != NULL);
+   assert(from != to);
+ 
++  const ucontext_t *previous = active_context;
++  active_context = to;
+   swapcontext(from, to);
++  active_context = previous;
+ }
+ #endif
+ 
+diff --git a/ORPC/host/stack.c b/ORPC/host/stack.c
+new file mode 100644
+index 0000000..2b3664c
+--- /dev/null
++++ b/ORPC/host/stack.c
+@@ -0,0 +1,99 @@
++#ifndef _GNU_SOURCE
++#define _GNU_SOURCE
++#endif
++#include "ocg_runtime.h"
++
++#ifdef _WIN32
++#define WIN32_LEAN_AND_MEAN
++#include <windows.h>
++#else
++#include <pthread.h>
++#include <unistd.h>
++#if defined(__APPLE__)
++extern bool ocg_host_coro_bounds(ocg_stack_range *) __attribute__((weak_import));
++#else
++extern bool ocg_host_coro_bounds(ocg_stack_range *) __attribute__((weak));
++#endif
++#endif
++
++#ifndef OCG_STACK_RESERVE
++#define OCG_STACK_RESERVE 8192u
++#endif
++
++static ocg_stack_range stack_bounds(void)
++{
++#ifdef _WIN32
++    /* The TIB follows the active fiber. Its StackLimit can change as the
++       stack commits, so use the base of the reservation for the lower bound. */
++    const NT_TIB *tib = (const NT_TIB *)NtCurrentTeb();
++    MEMORY_BASIC_INFORMATION memory;
++    if (!VirtualQuery(tib->StackLimit, &memory, sizeof memory))
++        return (ocg_stack_range){0, 0};
++    return (ocg_stack_range){(uintptr_t)memory.AllocationBase, (uintptr_t)tib->StackBase};
++#else
++    ocg_stack_range range;
++    if (ocg_host_coro_bounds && ocg_host_coro_bounds(&range))
++        return range;
++    static _Thread_local ocg_stack_range thread_stack;
++    if (thread_stack.high == 0) {
++#if defined(__APPLE__)
++        uintptr_t top = (uintptr_t)pthread_get_stackaddr_np(pthread_self());
++        thread_stack = (ocg_stack_range){top - pthread_get_stacksize_np(pthread_self()), top};
++#elif defined(__linux__)
++        pthread_attr_t attr;
++        if (pthread_getattr_np(pthread_self(), &attr) == 0) {
++            void *base;
++            size_t size;
++            if (pthread_attr_getstack(&attr, &base, &size) == 0)
++                thread_stack = (ocg_stack_range){(uintptr_t)base, (uintptr_t)base + size};
++            pthread_attr_destroy(&attr);
++        }
++#endif
++    }
++    return thread_stack;
++#endif
++}
++
++static _Noreturn void stack_overflow(const char *module, ocg_int position)
++{
++#if defined(OCG_TRAP_AT) || defined(OCG_TRAP)
++    ocg_fail("stack overflow", module, position);
++#else
++    /* Avoid stdio's formatter on the nearly exhausted stack. */
++    const char *prefix = "Oberon trap: stack overflow in module ";
++    const char *suffix = " at position ";
++    char message[160], digits[24];
++    size_t used = 0, count = 0;
++    while (*prefix) message[used++] = *prefix++;
++    if (!module) module = "<C>";
++    while (*module && used < 112) message[used++] = *module++;
++    while (*suffix) message[used++] = *suffix++;
++    ocg_uint magnitude = (ocg_uint)position;
++    if (position < 0) {
++        message[used++] = '-';
++        magnitude = 0 - magnitude;
++    }
++    do {
++        digits[count++] = (char)('0' + magnitude % 10);
++        magnitude /= 10;
++    } while (magnitude);
++    while (count) message[used++] = digits[--count];
++    message[used++] = '\n';
++#ifdef _WIN32
++    DWORD written;
++    WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, (DWORD)used, &written, NULL);
++#else
++    (void)write(STDERR_FILENO, message, used);
++#endif
++    abort();
++#endif
++}
++
++void ocg_stack_check_sp_at(uintptr_t sp, const char *module, ocg_int position)
++{
++    ocg_stack_range range = stack_bounds();
++    if (range.high <= range.low)
++        ocg_fail("stack bounds unavailable", module, position);
++    if (sp < range.low || sp > range.high || sp - range.low < OCG_STACK_RESERVE)
++        stack_overflow(module, position);
++}
+diff --git a/ORPC/ocg_runtime.h b/ORPC/ocg_runtime.h
+index 140d41a..bb906bc 100644
+--- a/ORPC/ocg_runtime.h
++++ b/ORPC/ocg_runtime.h
+@@ -63,6 +63,62 @@ static inline _Noreturn void ocg_fail(const char *why,const char *module,ocg_int
+ #endif
+   for(;;) {}
+ }
++/* A sampled stack pointer belongs to the current C frame, after its prologue. */
++#define OCG_HAS_STACK_CHECK 1
++typedef struct { uintptr_t low, high; } ocg_stack_range;
++
++#if defined(__i386__) || defined(__x86_64__)
++#if defined(__x86_64__)
++#define OCG_READ_SP(sp) __asm__ volatile("mov %%rsp, %0" : "=r"(sp) : : "memory")
++#else
++#define OCG_READ_SP(sp) __asm__ volatile("mov %%esp, %0" : "=r"(sp) : : "memory")
++#endif
++#elif defined(__arm__) || defined(__aarch64__)
++#define OCG_READ_SP(sp) __asm__ volatile("mov %0, sp" : "=r"(sp) : : "memory")
++#elif defined(__riscv)
++#define OCG_READ_SP(sp) __asm__ volatile("mv %0, sp" : "=r"(sp) : : "memory")
++#endif
++
++#ifdef OCG_CORTEX_M
++extern const char __ocg_stack_bottom[], __ocg_stack_top[];
++/* Optional when the image links without coro.c. */
++extern const ocg_stack_range *volatile ocg_coro_stack __attribute__((weak));
++extern volatile uint32_t ocg_coro_uses_psp __attribute__((weak));
++#ifndef OCG_STACK_RESERVE
++#define OCG_STACK_RESERVE 256u
++#endif
++static inline __attribute__((always_inline))
++void ocg_stack_check_at(const char *module, ocg_int position) {
++  uintptr_t sp, low = (uintptr_t)__ocg_stack_bottom, high = (uintptr_t)__ocg_stack_top;
++  OCG_READ_SP(sp);
++  if (&ocg_coro_stack && ocg_coro_stack) {
++    const ocg_stack_range *range = ocg_coro_stack;
++    uint32_t exception;
++    __asm__ volatile("mrs %0, ipsr" : "=r"(exception));
++    if (range->low && (!exception || !ocg_coro_uses_psp)) {
++      low = range->low;
++      high = range->high;
++    }
++  }
++  if (sp < low || sp > high || sp - low < OCG_STACK_RESERVE)
++    ocg_fail("stack overflow", module, position);
++}
++#else
++void ocg_stack_check_sp_at(uintptr_t sp, const char *module, ocg_int position);
++static inline __attribute__((always_inline))
++void ocg_stack_check_at(const char *module, ocg_int position) {
++  uintptr_t sp;
++#ifdef OCG_READ_SP
++  OCG_READ_SP(sp);
++#else
++  volatile unsigned char marker;
++  sp = (uintptr_t)&marker;
++#endif
++  ocg_stack_check_sp_at(sp, module, position);
++}
++#endif
++#undef OCG_READ_SP
++
+ static inline void ocg_assert_at(bool b,const char *module,ocg_int position) { if(!b) ocg_fail("ASSERT/type guard",module,position); }
+ static inline void *ocg_nonnull_at(void *p,const char *module,ocg_int position) { if(!p) ocg_fail("NIL",module,position); return p; }
+ static inline void *ocg_alloc_at(size_t n,const char *module,ocg_int position) { return ocg_nonnull_at(OCG_ALLOC(n),module,position); }

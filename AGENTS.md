@@ -186,6 +186,10 @@ documented in `host/README.md`.
   and raise trap 10. Main initializes that word for its startup stack.
   COberon uses private coroutine stacks and does not switch the limit word.
   Keep the option disabled for procedures that run on those stacks.
+- ORPC supports `(*$K+*)` with `cortexm/toolchain/orpc-stack-check.patch`
+  applied to the pinned tools. The C check reads the active stack bounds
+  after the C prologue. Run `make test-orpc-stack` on Cortex-M or with
+  `STACK_TARGET=host` after changing the compiler or stack adapters.
 - Build ORP with `make numcase`. Use upstream commit
   `84094a353a7f1705fa1686d99d8cfe67f84b6e03` or a revision containing its fix.
   It fixes the false-positive type test on record-array-element assignment in

@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#toolchains">Toolchains</a></li><li><a href="#build-and-run">Build and run</a></li><li><a href="#thumbulator-io">Thumbulator I/O</a></li></ul></details><article><h1 id="pocc-on-cortex-m0-and-thumbulator">POCC on Cortex-M0 and
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#toolchains">Toolchains</a></li><li><a href="#build-and-run">Build and run</a></li><li><a href="#orpc-stack-checks">ORPC stack checks</a></li><li><a href="#thumbulator-io">Thumbulator I/O</a></li></ul></details><article><h1 id="pocc-on-cortex-m0-and-thumbulator">POCC on Cortex-M0 and
 Thumbulator</h1>
 <p>Shared modules live in <code>Lib/</code>. The redirection files
 select <code>Lib/RISC5/</code> for ORP and <code>Lib/CortexM/</code> for
@@ -102,6 +102,22 @@ linked modules. RISC5 PROM boot, slot updates, and dynamic
 built with ORP. Cortex-M watchdog expiry halts the simulator, avoiding a
 context switch out of Handler mode. Cortex-M coroutine stacks use four
 times the RISC5 allocation.</p>
+<h2 id="orpc-stack-checks">ORPC stack checks</h2>
+<p>Apply the <a
+href="../../../cortexm/toolchain/orpc-stack-check.patch">ORPC
+stack-check patch</a> from the root of the pinned Oberon07-tools
+checkout and rebuild ORPC.</p>
+<pre class="sh"><code>git apply /path/to/POCC/cortexm/toolchain/orpc-stack-check.patch
+make -C ORPC -f Makefile.ocg</code></pre>
+<p>Put <code>(*$K+*)</code> before the procedure or module
+<code>BEGIN</code> to enable checking at entry. The option stays enabled
+for subsequent bodies in the source until <code>(*$K-*)</code>. When the
+stack pointer leaves the active range or enters the reporting reserve,
+ORPC reports <code>stack overflow</code> with its source module and
+position. The check runs after the C prologue. Use
+<code>make test-orpc-stack</code> for the Cortex-M0/Thumbulator
+regression or <code>make test-orpc-stack STACK_TARGET=host</code> for
+native Host.</p>
 <h2 id="thumbulator-io">Thumbulator I/O</h2>
 <p>Use aligned word accesses. The console remains on its original UART.
 The guest TCPNet and UDPNet use the independent ESP-AT UART through

@@ -87,6 +87,24 @@ dynamic `.rsc` loading use the RISC5 ABI. Their applications are built with ORP.
 Cortex-M watchdog expiry halts the simulator, avoiding a context switch out of
 Handler mode. Cortex-M coroutine stacks use four times the RISC5 allocation.
 
+## ORPC stack checks
+
+Apply the [ORPC stack-check patch](toolchain/orpc-stack-check.patch) from
+the root of the pinned Oberon07-tools checkout and rebuild ORPC.
+
+```sh
+git apply /path/to/POCC/cortexm/toolchain/orpc-stack-check.patch
+make -C ORPC -f Makefile.ocg
+```
+
+Put `(*$K+*)` before the procedure or module `BEGIN` to enable checking
+at entry. The option stays enabled for subsequent bodies in the source
+until `(*$K-*)`. When the stack pointer leaves the active range or enters
+the reporting reserve, ORPC reports `stack overflow` with its source
+module and position. The check runs after the C prologue. Use
+`make test-orpc-stack` for the Cortex-M0/Thumbulator regression or
+`make test-orpc-stack STACK_TARGET=host` for native Host.
+
 ## Thumbulator I/O
 
 Use aligned word accesses. The console remains on its original UART.
