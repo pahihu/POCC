@@ -1,11 +1,11 @@
- 15.11.26 17:07:26
+ 15.11.26 17:28:32
 load HiChannelTest.bin
 HiChannelTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=212655
-  #instr=144342
-  #memrd=47110
-  #memwr=16712
-  #stack=88
+#clks=236671
+  #instr=159409
+  #memrd=58146
+  #memwr=14028
+  #stack=92

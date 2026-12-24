@@ -1,11 +1,11 @@
- 15.11.26 17:07:26
+ 15.11.26 17:28:32
 load HiAltInvalidTest.bin
 
-TRAP #7 at 00002BEC pos 1410:  assertion failed
+TRAP #7 at 00002CCC pos 1410:  assertion failed
 LEDs=OO...OOO
 
-#clks=57135
-  #instr=44024
-  #memrd=2274
-  #memwr=1111
+#clks=57148
+  #instr=44026
+  #memrd=2288
+  #memwr=1116
   #stack=76

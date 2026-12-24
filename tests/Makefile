@@ -3,7 +3,7 @@ ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
 PASS_TESTS = SchedulerTest SequenceTest WatchDogTest AltReceiveTest AltTimeoutTest AltSkipTest \
-             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest
+             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)
 
@@ -12,7 +12,7 @@ test:
 	# Keep test symbols, linked programs and logs in this directory.
 	cp ../*.smb ../*.rsc .
 	mkdir -p results
-	$(ORP) Compile $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
+	$(ORP) Compile TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
 	cat results/compile.log
 	! grep -E 'FAILED|error' results/compile.log
 	@set -e; for name in $(TESTS); do \

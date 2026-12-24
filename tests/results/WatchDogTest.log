@@ -1,4 +1,4 @@
- 15.11.26 17:07:22
+ 15.11.26 17:28:27
 load WatchDogTest.bin
 
 LEDs=OO.O.O.O
@@ -8,8 +8,8 @@ WatchDogTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=6739097
-  #instr=5052864
-  #memrd=1121837
-  #memwr=2251
-  #stack=88
+#clks=6811104
+  #instr=5106136
+  #memrd=1134512
+  #memwr=2848
+  #stack=92

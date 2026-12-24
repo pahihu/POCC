@@ -1,11 +1,11 @@
- 15.11.26 17:07:24
+ 15.11.26 17:28:30
 load PriorityTimerTest.bin
 PriorityTimerTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=5436731
-  #instr=3693384
-  #memrd=1286719
-  #memwr=418660
+#clks=5436902
+  #instr=3697323
+  #memrd=1317721
+  #memwr=387777
   #stack=76

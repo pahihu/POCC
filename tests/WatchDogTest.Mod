@@ -5,6 +5,10 @@ MODULE WatchDogTest;
   BEGIN INC(fired) END Fired;
 BEGIN
   fired := 0; WatchDog.SetHandler(Fired);
+  WatchDog.Disable; WatchDog.StartSlice;
+  ASSERT(WatchDog.SliceLeft = WatchDog.TimeSlice);
+  Timers.MSecDelay(3); ASSERT(WatchDog.SliceLeft = 0);
+  Timers.MSecDelay(3); ASSERT((WatchDog.SliceLeft = 0) & (fired = 0));
   WatchDog.Reset; Timers.MSecDelay(120); ASSERT(fired = 1);
   WatchDog.Reset;
   FOR i := 1 TO 4 DO Timers.MSecDelay(50); WatchDog.Reset END;

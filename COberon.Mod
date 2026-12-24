@@ -122,7 +122,8 @@ MODULE COberon;
     ct := FPtr[pri]; ASSERT(ct # NIL); (*Idle remains runnable at LoPri.*)
     FPtr[pri] := ct.next;
     IF FPtr[pri] = NIL THEN BPtr[pri] := NIL END;
-    ct.next := NIL; ct.state := active; CurTask := ct
+    ct.next := NIL; ct.state := active; CurTask := ct;
+    IF pri = LoPri THEN WatchDog.StartSlice END
     RETURN ct
   END SelectTask;
 
@@ -149,11 +150,15 @@ MODULE COberon;
   BEGIN
     from := CurTask; ASSERT(from # NIL);
     IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
-    ASSERT((FPtr[HiPri] # NIL) OR (FPtr[LoPri] # NIL) OR (from.state = active));
-    to := NextTask();
-    (*$P-*)
-    IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
-    (*$P+*)
+    IF (from.state # active) OR (from.pri = HiPri) OR
+        (from = IdleTask) OR (FPtr[HiPri] # NIL) OR (WatchDog.SliceLeft = 0) THEN
+      ASSERT((FPtr[HiPri] # NIL) OR (FPtr[LoPri] # NIL) OR (from.state = active));
+      to := NextTask();
+      IF to.pri = LoPri THEN WatchDog.StartSlice END;
+      (*$P-*)
+      IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
+      (*$P+*)
+    END
   END Pause;
 
   PROCEDURE Loop*;

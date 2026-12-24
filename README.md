@@ -13,7 +13,10 @@ running task's priority, defaulting to low before scheduling starts. Both
 priorities use private coroutine stacks. High tasks can block on channels,
 and resume when communication completes. High `AltReceive` requires a
 positive timeout; channels may connect different priorities.
-See [Priorities.md](Priorities.md) for dispatch, timers and blocking rules.
+LoPri Pause calls retain execution for up to two millisecond ticks before
+rotating on the next Pause; blocking and ready HiPri work still schedule
+immediately. See [Priorities.md](Priorities.md) for dispatch, timers and
+blocking rules.
 
 ## Channels
 
@@ -107,13 +110,15 @@ receiver resumption without double Wake; selection and detachment; retention
 of the other ready sender; repeated channel use; timer-delayed arrival; and
 non-suspending consumption, including after one deliberate receiver yield.
 
-## Current ComsTime performance
+## ComsTime baseline before LoPri time slicing
 
-The current runtime measures **122.105 us per iteration**, approximately
+The pre-slicing runtime measured **122.105 us per iteration**, approximately
 30.526 us per channel communication plus context switch. Moving the TimerCheck
 queue guard to its call sites and reversing AltReceive's selection condition
 produced the same iteration mean as the immediately preceding version.
-See [Performance.md](Performance.md) for the comparison, settings and raw logs.
+See [Performance.md](Performance.md) for that comparison, settings and raw logs.
+Those measurements predate LoPri time slicing; this revision has not been
+benchmarked again.
 
 ## Historical ComsTime measurement (before task priorities)
 

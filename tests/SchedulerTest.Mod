@@ -1,11 +1,11 @@
 MODULE SchedulerTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Timers;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers;
   VAR a, b, c, timerA, timerB, timerC: O.Task;
     trace, order, deadline: INTEGER;
 
   PROCEDURE A;
   BEGIN
-    trace := trace * 10 + 1; O.Pause;
+    trace := trace * 10 + 1; TestSupport.Yield;
     trace := trace * 10 + 4; O.Stop;
     trace := trace * 10 + 7; O.Stop;
     Main.Abort
@@ -13,7 +13,7 @@ MODULE SchedulerTest;
 
   PROCEDURE B;
   BEGIN
-    trace := trace * 10 + 2; O.Pause;
+    trace := trace * 10 + 2; TestSupport.Yield;
     trace := trace * 10 + 5; O.Stop;
     trace := trace * 10 + 8; O.Stop;
     Main.Abort
@@ -21,7 +21,7 @@ MODULE SchedulerTest;
 
   PROCEDURE C;
   BEGIN
-    trace := trace * 10 + 3; O.Pause;
+    trace := trace * 10 + 3; TestSupport.Yield;
     trace := trace * 10 + 6; O.Stop;
     trace := trace * 10 + 9; O.Stop;
     Main.Abort
@@ -37,10 +37,10 @@ MODULE SchedulerTest;
   PROCEDURE Check;
     VAR t: INTEGER; removed: O.Task;
   BEGIN
-    ASSERT(trace = 123); O.Pause;
+    ASSERT(trace = 123); TestSupport.Yield;
     ASSERT(trace = 123456);
     ASSERT((a.state = O.sleep) & (b.state = O.sleep) & (c.state = O.sleep));
-    O.Wake(b); O.Wake(a); O.Wake(c); O.Pause;
+    O.Wake(b); O.Wake(a); O.Wake(c); TestSupport.Yield;
     ASSERT(trace = 123456879);
     t := Timers.Time(); O.Delay(5); ASSERT(Timers.Time() - t >= 5);
     O.Delay(0); O.After(Timers.Time() - 1);
@@ -52,7 +52,7 @@ MODULE SchedulerTest;
     O.Sleep(b); ASSERT(b.state = O.sleep);
     (*Remove a timer waiter from the sorted waiting list.*)
     deadline := Timers.Time();
-    removed := O.NewTask(TA, 0, 0); O.Install(removed); O.Pause;
+    removed := O.NewTask(TA, 0, 0); O.Install(removed); TestSupport.Yield;
     ASSERT(removed.state = O.waiting); O.Remove(removed);
     ASSERT(removed.state = O.off); O.Delay(40); ASSERT(order = 123);
     (*The original sleepers stay out of the timer queue.*)

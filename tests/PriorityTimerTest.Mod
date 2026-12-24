@@ -1,5 +1,5 @@
 MODULE PriorityTimerTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Timers;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers;
   VAR high: ARRAY 3 OF O.Task;
     calls: ARRAY 3 OF INTEGER;
     low, periodic, sleeping, cancelled: O.Task;
@@ -52,9 +52,9 @@ MODULE PriorityTimerTest;
     FOR j := 0 TO 2 DO
       order := 0; deadline := Timers.Time();
       FOR i := 0 TO 2 DO calls[i] := 0; O.Wake(high[i]) END;
-      O.Wake(low); O.Pause;
+      O.Wake(low); TestSupport.Yield;
       FOR i := 0 TO 2 DO ASSERT(high[i].state = O.waiting) END;
-      O.Wake(high[j]); O.Pause;
+      O.Wake(high[j]); TestSupport.Yield;
       ASSERT((calls[j] = 2) & (order = j + 1));
       O.Delay(70);
       FOR i := 0 TO 2 DO ASSERT((calls[i] = 2) & (high[i].state = O.sleep)) END;
@@ -64,7 +64,7 @@ MODULE PriorityTimerTest;
     (*Remove/sleep high timer waiters without disturbing other queues.*)
     deadline := Timers.Time();
     FOR i := 0 TO 2 DO calls[i] := 0; O.Wake(high[i]) END;
-    O.Pause;
+    TestSupport.Yield;
     O.Remove(high[1]); O.Sleep(high[0]); O.Remove(high[2]); O.Delay(70);
     FOR i := 0 TO 2 DO ASSERT(calls[i] = 1) END;
     ASSERT((high[0].state = O.sleep) & (high[1].state = O.off) & (high[2].state = O.off));

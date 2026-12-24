@@ -1,5 +1,5 @@
 MODULE PriorityTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Storage;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Storage;
   VAR h1, h2, child, explicitLo, inheritedLo, responder, burst, removed: O.Task;
     trace, step, runs: INTEGER;
     armed: BOOLEAN;
@@ -57,7 +57,7 @@ MODULE PriorityTest;
     ASSERT((me.pri = O.LoPri) & (trace = 1342));
     ASSERT((h1.state = O.sleep) & (h2.state = O.sleep) & (child.state = O.sleep));
     O.Install(inheritedLo); ASSERT(inheritedLo.pri = O.LoPri);
-    O.Pause; ASSERT(trace = 134256); ASSERT(O.CurTask = me);
+    TestSupport.Yield; ASSERT(trace = 134256); ASSERT(O.CurTask = me);
 
     (*High tasks now have private coroutine stacks and can yield to peers.*)
     allocated := Storage.allocated; count := O.NofTasks;
@@ -66,15 +66,15 @@ MODULE PriorityTest;
     O.InstallLo(burst); ASSERT(burst.pri = O.HiPri);
     ASSERT(O.NofTasks = count + 1); (*Already installed: no priority change.*)
     armed := TRUE;
-    O.Pause; ASSERT((step = 2) & (O.CurTask = me));
+    TestSupport.Yield; ASSERT((step = 2) & (O.CurTask = me));
     ASSERT((burst.state = O.sleep) & (responder.state = O.sleep));
 
     (*Remove and reinsert high FIFO entries, including its tail.*)
     O.InstallHi(removed); O.Remove(removed); ASSERT(removed.state = O.off);
-    O.Pause; ASSERT(runs = 0);
+    TestSupport.Yield; ASSERT(runs = 0);
     O.InstallHi(removed); O.Sleep(removed); ASSERT(removed.state = O.sleep);
-    ASSERT(runs = 0); O.Wake(removed); O.Pause; ASSERT(runs = 1);
-    O.Wake(removed); O.Pause; ASSERT(runs = 2);
+    ASSERT(runs = 0); O.Wake(removed); TestSupport.Yield; ASSERT(runs = 1);
+    O.Wake(removed); TestSupport.Yield; ASSERT(runs = 2);
     count := O.NofTasks; O.Remove(removed); ASSERT(O.NofTasks = count - 1);
     Out.String("PriorityTest PASS"); Out.Ln; Main.Abort
   END Check;

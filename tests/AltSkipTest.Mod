@@ -1,5 +1,5 @@
 MODULE AltSkipTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels;
   VAR inputs: ARRAY 3 OF Channels.Channel;
     single: ARRAY 1 OF Channels.Channel;
     selected: Channels.Channel;
@@ -49,20 +49,20 @@ MODULE AltSkipTest;
     ASSERT((single[0] = NIL) & (progress = before));
 
     (*Only the final slot is ready. Detaching does not wake its sender.*)
-    O.Wake(senderC); O.Pause;
+    O.Wake(senderC); TestSupport.Yield;
     ASSERT(inputs[2] = senderC);
     before := progress;
     selected := Channels.AltSkip(inputs); ASSERT(selected = senderC);
     ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
     ASSERT((progress = before) & (senderC.state = O.sleep));
-    O.Pause; ASSERT((completed = 0) & (senderC.state = O.sleep));
+    TestSupport.Yield; ASSERT((completed = 0) & (senderC.state = O.sleep));
     before := progress;
     value := Channels.ReceiveInt(selected); ASSERT(value = 33);
     ASSERT((selected = NIL) & (progress = before));
-    O.Pause; ASSERT((completed = 1) & (senderC.state = O.sleep));
+    TestSupport.Yield; ASSERT((completed = 1) & (senderC.state = O.sleep));
 
     (*Arrive in reverse order; selection must use array order, not arrival.*)
-    O.Wake(senderC); O.Wake(senderB); O.Wake(senderA); O.Pause;
+    O.Wake(senderC); O.Wake(senderB); O.Wake(senderA); TestSupport.Yield;
     ASSERT((inputs[0] = senderA) & (inputs[1] = senderB) & (inputs[2] = senderC));
     before := progress;
     selected := Channels.AltSkip(inputs); ASSERT(selected = senderA);
@@ -77,10 +77,10 @@ MODULE AltSkipTest;
     value := Channels.ReceiveInt(selected); ASSERT(value = 66); ASSERT(selected = NIL);
     selected := Channels.AltSkip(inputs); ASSERT(selected = NIL);
     ASSERT(progress = before);
-    O.Pause; ASSERT(completed = 4);
+    TestSupport.Yield; ASSERT(completed = 4);
 
     (*Single-element array: select index zero, consume, then poll empty.*)
-    O.Wake(senderD); O.Pause;
+    O.Wake(senderD); TestSupport.Yield;
     before := progress;
     selected := Channels.AltSkip(single); ASSERT(selected = senderD);
     ASSERT((single[0] = NIL) & (senderD.state = O.sleep));
@@ -88,7 +88,7 @@ MODULE AltSkipTest;
     ASSERT(selected = NIL);
     selected := Channels.AltSkip(single); ASSERT(selected = NIL);
     ASSERT((single[0] = NIL) & (progress = before));
-    O.Pause; ASSERT(completed = 5);
+    TestSupport.Yield; ASSERT(completed = 5);
     Out.String("AltSkipTest PASS"); Out.Ln; Main.Abort
   END Check;
 BEGIN

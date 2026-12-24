@@ -1,5 +1,5 @@
 MODULE AltTimeoutTest;
-  IMPORT Main, MainDebug, Out, Timers, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, Timers, O := COberon, Channels;
   VAR inputs: ARRAY 2 OF Channels.Channel;
     sender, senderB, checker, anchorA, anchorB: O.Task;
     selected: Channels.Channel;
@@ -57,9 +57,9 @@ MODULE AltTimeoutTest;
     ASSERT(sawWaiting);
 
     (*An immediately-ready sender after a timeout must not inherit timeout status.*)
-    mode := 0; delay := 0; data := 11; O.Wake(sender); O.Pause;
+    mode := 0; delay := 0; data := 11; O.Wake(sender); TestSupport.Yield;
     selected := Channels.AltReceive(inputs, 10); ASSERT(selected = sender);
-    value := Channels.ReceiveInt(selected); ASSERT(value = 11); O.Pause;
+    value := Channels.ReceiveInt(selected); ASSERT(value = 11); TestSupport.Yield;
 
     (*Wake removes a receiver at the head of WaitQ before its deadline.*)
     delay := 3; data := 22; O.Wake(sender);
@@ -70,12 +70,12 @@ MODULE AltTimeoutTest;
 
     (*Place the receiver between two timer waiters, then behind both of them.*)
     FOR i := 1 TO 2 DO
-      t := Timers.Time(); deadlineA := t + 10;
-      IF i = 1 THEN deadlineB := t + 50 ELSE deadlineB := t + 20 END;
-      O.Wake(anchorA); O.Wake(anchorB); O.Pause;
+      t := Timers.Time(); deadlineA := t + 20;
+      IF i = 1 THEN deadlineB := t + 60 ELSE deadlineB := t + 30 END;
+      O.Wake(anchorA); O.Wake(anchorB); TestSupport.Yield;
       ASSERT((anchorA.state = O.waiting) & (anchorB.state = O.waiting));
       delay := 3; data := 100 + i; O.Wake(sender);
-      selected := Channels.AltReceive(inputs, 30); ASSERT(selected = sender);
+      selected := Channels.AltReceive(inputs, 40); ASSERT(selected = sender);
       ASSERT((anchorA.state = O.waiting) & (anchorB.state = O.waiting));
       value := Channels.ReceiveInt(selected); ASSERT(value = 100 + i);
       t := Timers.Time(); O.Delay(60); ASSERT(Timers.Time() - t >= 60);

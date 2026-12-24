@@ -1,5 +1,5 @@
 MODULE AltReceiveTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels;
   VAR inputs: ARRAY 3 OF Channels.Channel;
     selected: Channels.Channel;
     senderA, senderB, senderC, checker: O.Task;
@@ -41,7 +41,7 @@ MODULE AltReceiveTest;
     ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
     value := Channels.ReceiveInt(selected); ASSERT(value = 33);
     ASSERT((selected = NIL) & (progress = before));
-    O.Pause;
+    TestSupport.Yield;
     ASSERT((senderA.state = O.sleep) & (senderB.state = O.sleep) & (senderC.state = O.sleep));
 
     (*Both senders run before the ALT task resumes. The second must not Wake
@@ -60,7 +60,7 @@ MODULE AltReceiveTest;
     value := Channels.ReceiveInt(selected); ASSERT(value = 22);
     ASSERT(progress = before);
     ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
-    O.Pause;
+    TestSupport.Yield;
 
     (*Reuse the actual array entries, then wait for a timer-delayed sender.*)
     O.Wake(senderA); O.Wake(senderC);
@@ -69,7 +69,7 @@ MODULE AltReceiveTest;
     value := Channels.ReceiveInt(selected); ASSERT(value = 44);
     ASSERT(progress = before);
     selected := Channels.AltReceive(inputs, 0); ASSERT(selected = senderC);
-    O.Pause; ASSERT(senderC.state = O.sleep); (*Detached sender stays reserved.*)
+    TestSupport.Yield; ASSERT(senderC.state = O.sleep); (*Detached sender stays reserved.*)
     before := progress;
     value := Channels.ReceiveInt(selected); ASSERT(value = 66);
     ASSERT(progress = before);

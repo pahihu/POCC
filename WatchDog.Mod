@@ -1,11 +1,13 @@
 MODULE WatchDog;
-	IMPORT Main;
+	IMPORT Main, SYSTEM;
 
   CONST Timeout* = 100; (*100ms*)
+    TimeSlice* = 2; (*LoPri dispatch budget in millisecond ticks*)
 
   TYPE Handler* = PROCEDURE;
 
   VAR WDT: INTEGER;
+      SliceLeft*: INTEGER;
   		SystemReset: Handler;
 
   PROCEDURE Disable*;
@@ -16,16 +18,24 @@ MODULE WatchDog;
   BEGIN WDT := Timeout
   END Reset;
 
+  PROCEDURE* StartSlice*;
+  BEGIN SliceLeft := TimeSlice
+  END StartSlice;
+
   PROCEDURE Fire;
   BEGIN
     LED(192 + 21); SystemReset
   END Fire;
 
   PROCEDURE INTHandler[0];
+    VAR lnk: INTEGER;
   BEGIN
+    lnk := SYSTEM.REG(15);
+    IF SliceLeft # 0 THEN DEC(SliceLeft) END;
   	IF WDT # 0 THEN
   		DEC(WDT); IF WDT = 0 THEN Fire END
-  	END
+  	END;
+    SYSTEM.LDREG(15, lnk)
   END INTHandler;
 
   PROCEDURE SetHandler*(R: Handler);
@@ -33,7 +43,7 @@ MODULE WatchDog;
   	SystemReset := R
   END SetHandler;
 
-BEGIN WDT := 0;
+BEGIN WDT := 0; SliceLeft := 0;
 	Main.Assign(INTHandler, 04H);
 	Main.EnableINT
 END WatchDog.

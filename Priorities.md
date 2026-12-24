@@ -26,12 +26,33 @@ A blocked task resumes the same invocation with its local variables intact.
 
 At every `Loop`, `Pause` and `Suspend` scheduling boundary, due high timers
 are checked. The scheduler selects a runnable high task whenever one exists;
-otherwise it selects a low task. `Pause` queues an active task at the tail
-of its own priority's FIFO. This gives round-robin scheduling among tasks of
-the same priority, while runnable high work takes precedence over low work.
+otherwise it selects a low task. `Pause` rotates active high tasks at the tail of the high FIFO. Active low
+tasks retain the CPU while their two-tick time slice has budget remaining.
+After expiry, their next Pause queues them at the low FIFO tail and selects
+the next runnable task. Runnable high work always takes precedence, even
+when the low task has budget left.
 Scheduling is cooperative: waking a high task does not interrupt the current
 procedure before its next scheduling boundary. The low Idle task services
 the low timer queue. Continuously runnable high tasks can starve low tasks.
+
+## LoPri time slices
+
+Each low-priority dispatch starts a fresh two-tick budget through
+`WatchDog.StartSlice`. `WatchDog.SliceLeft` is decremented, saturating at zero,
+by the existing millisecond interrupt, independently of the watchdog reset
+counter. `WatchDog.Disable` does not disable the slice countdown.
+
+An active low task's `Pause` returns without queueing or transferring while
+budget remains and no high task is ready. The interrupt only expires the
+budget; the next Pause performs the scheduling. A task that does not call
+Pause is not forcibly interrupted. With millisecond tick granularity, the
+budget expires in approximately one to two milliseconds, depending on tick
+phase. Each low task selected after a block or high task gets a fresh budget.
+
+Blocking always schedules immediately, regardless of remaining budget. Idle
+also yields immediately, rather than consuming a two-millisecond slice while
+application tasks wait. High tasks retain their existing scheduling rules.
+The interrupt preserves the link register across returning watchdog callbacks.
 
 For either priority, `Suspend` and blocking channel operations sleep until
 woken. `After` and `Delay` enter the task's priority-specific timer queue,
@@ -74,6 +95,11 @@ timer expiry has made it runnable, is unchanged.
 Run `make test` from the package directory. Sources and outputs are under
 `tests/`; simulator logs are under `tests/results/`.
 
+* `TimeSliceTest`: retained early Pause calls, interrupt-only expiry, rotation
+  at the next Pause, renewed budgets, immediate HiPri dispatch, blocking with
+  budget remaining, and high timer service before LoPri slice expiry.
+* `WatchDogTest`: independent slice countdown while the watchdog is disabled,
+  saturation at zero, and returning watchdog callbacks.
 * `PriorityTest`: high dispatch before low work, FIFO rotation on high Pause,
   inherited/explicit installation, private high stacks, wake, sleep, removal
   and task counts.
@@ -91,3 +117,7 @@ Run `make test` from the package directory. Sources and outputs are under
 The scheduler, sequence, watchdog, AltSkip and low-priority ALT regression
 tests also run. WakePreconditionTest and AltTimeoutInvalidTest retain their
 expected assertion traps.
+
+Older regression tests use TestSupport.Yield (Delay(0)) where their setup
+requires an unconditional scheduling boundary; the slice-specific test uses
+Pause directly.

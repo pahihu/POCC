@@ -1,0 +1,11 @@
+ 15.11.26 17:28:32
+load TimeSliceTest.bin
+TimeSliceTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=104902
+  #instr=72290
+  #memrd=23088
+  #memwr=5558
+  #stack=92
