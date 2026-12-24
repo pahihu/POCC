@@ -1,0 +1,18 @@
+ 15.11.26 16:32:30
+OR Boot linker/loader  AP 1.5.23
+Warning: Redirection table /home/agent/.orp.red does not exist.
+
+  linking              data      size     code      size  
+  Main               00000150      24   00000168     572
+  Machine            00000454       0   00000454      20
+  UART               000004C4       0   000004C4     148
+  Out                000005C0      40   00000638    1500
+  MainDebug          00000C9C       0   00000D94     480
+  Storage            00000FD8      12   00000FE4     516
+  Timers             00001258       0   00001258     132
+  WatchDog           00001348       8   00001350     276
+  Coroutines         000014E8       8   0000150C     204
+  COberon            00001644      52   000016A4    4504
+  HiSuspendInvalidTest   00002980       0   00002980      76
+  initializing modules
+  total code=8428 data=144 (10768 bytes)

@@ -63,6 +63,13 @@ This is not a strict rejection of every arrival after the wall-clock deadline.
 A cancelled timer cannot later enqueue the receiver again. Wake still rejects
 an already-runnable task; SendInt checks state so it does not invoke Wake twice.
 
+## Priority interaction
+
+High-priority handlers can use `AltSkip` and immediately completing channel
+operations. Blocking SendInt/ReceiveInt asserts through Suspend; AltReceive
+asserts if it would have to wait. A high handler must return from its call
+rather than suspend a coroutine. See Priorities.md.
+
 ## Channel contract
 
 Channel remains COberon.Task. Channels are unidirectional and connect exactly

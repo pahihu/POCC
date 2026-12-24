@@ -1,9 +1,17 @@
-# ComsTime with timed suspending ALT
+# ComsTime with task priorities and timed ALT
 
 The root package extends the user's suspending Channels.Mod with a timeout.
 It retains Channel = COberon.Task and implements ALT by registering, waiting
 and cleaning up. There is no polling or channel-descriptor allocation. The
 previous scheduler and Idle optimizations are retained.
+
+## Task priorities
+
+`COberon` now has `HiPri` and `LoPri` tasks with independent runnable and timer
+queues. `InstallHi` and `InstallLo` choose a priority; `Install` inherits the
+running task's priority, defaulting to low before scheduling starts. High
+handlers run by direct call and return normally; low tasks use coroutines.
+See [Priorities.md](Priorities.md) for dispatch, timers and blocking rules.
 
 ## Channels
 
@@ -82,7 +90,7 @@ sender remaining asleep until ReceiveInt, received values, and a one-element
 array. A probe task checks that polling and immediate receives do not yield.
 
 All current tests pass: SchedulerTest, SequenceTest (4,000 checked values),
-WatchDogTest, AltReceiveTest (unlimited ALT), AltTimeoutTest, and AltSkipTest.
+WatchDogTest, AltReceiveTest (unlimited ALT), AltTimeoutTest, and AltSkipTest. The priority-specific tests are described in Priorities.md.
 AltTimeoutInvalidTest deliberately produces trap #7 for a negative timeout.
 Timed tests cover expiry and cleanup, observed waiting state, timer queue
 removal at its head/middle/tail, no later duplicate timer wake-up, two arriving
@@ -96,7 +104,7 @@ receiver resumption without double Wake; selection and detachment; retention
 of the other ready sender; repeated channel use; timer-delayed arrival; and
 non-suspending consumption, including after one deliberate receiver yield.
 
-## ComsTime measurement
+## Historical ComsTime measurement (before task priorities)
 
 The original benchmark source is unchanged: ten runs of 20,000 iterations.
 All optimized runs use the same compiler/settings and simulated 12 MHz clock,
@@ -112,13 +120,13 @@ ComsTime does not itself execute ALT.
 | Supplied suspending ALT before timeout extension | 91.975 us |
 | Current timeout-capable ALT | 95.070 us |
 
-The current version is 7.63% less time than the prior
+The pre-priority version was 7.63% less time than the prior
 polling/shared-descriptor version and 3.37% more than the
 untimed suspending ALT version. The ordinary message path now checks both
 ALT markers, and Wake supports waiting-task cancellation. ComsTime itself
 still does not execute ALT. This is not an ALT latency measurement.
 
-Current timed total: 19,014 ms over 200,000 iterations; mean 95.070 us.
+Pre-priority timed total: 19,014 ms over 200,000 iterations; mean 95.070 us.
 Whole-program clocks: 240,216,267; instructions: 148,713,310.
 Counters include startup, output and the final one-second wait. Means are
 computed from ten millisecond measurements, not the benchmark's truncated
@@ -141,5 +149,5 @@ No compiler/simulator code was modified for measurement. The uploaded
 baseline used /ip for interrupts and profiling; profiling does not change
 simulated clock accounting. The current run used exactly /i.
 
-ComsTime.bin SHA-256:
+Pre-priority ComsTime.bin SHA-256:
 `57ab112f5182cc62ad6da58c523c018ed286df1f02dedd87eaccf2cb7a1ba958`

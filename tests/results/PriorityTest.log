@@ -1,0 +1,11 @@
+ 15.11.26 16:32:40
+load PriorityTest.bin
+PriorityTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=39862
+  #instr=28420
+  #memrd=5229
+  #memwr=2469
+  #stack=112

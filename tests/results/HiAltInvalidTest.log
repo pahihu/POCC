@@ -1,0 +1,11 @@
+ 15.11.26 16:32:41
+load HiAltInvalidTest.bin
+
+TRAP #7 at 00002C68 pos 1650:  assertion failed
+LEDs=OO...OOO
+
+#clks=54782
+  #instr=42503
+  #memrd=1718
+  #memwr=836
+  #stack=204

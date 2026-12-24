@@ -68,6 +68,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       INC(i)
     END ;
     IF rdy = NIL THEN
+      ASSERT(me.pri = Oberon.LoPri); (*HiPri handlers cannot wait for data.*)
       IF timeout = 0 THEN
         Oberon.Suspend(AltWait)
       ELSE
