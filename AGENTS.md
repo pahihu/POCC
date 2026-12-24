@@ -4,7 +4,8 @@ This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contain
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
 ESP8266 TCP/UDP networking, a serial console, a DS3234 RTC driver, an SSH
 client, an SCP server, HTTP, WebSocket,
-MQTT, Modbus ASCII/RTU/TCP slaves and master, and DBF/DBT database support
+MQTT, JSON parsing, Modbus ASCII/RTU/TCP slaves and master, and DBF/DBT
+database support
 with optional DBFIndex. It also includes a combined serial and Flat SD
 boot PROM and a host image tool. Keep `LICENSE.Project-Oberon.txt` and the
 provenance notes in README.md with the package. The bundled v98 license
@@ -75,6 +76,29 @@ explicitly asked to change them.
   can round a split constant differently and amplify the error.
 - Run `make test-math` to compare the target's binary32 outputs with host
   reference values on the same inputs. See Math.md for domains and accuracy.
+
+# JSON
+
+- Keep JSON.Mod heap-free. The scanner uses one bit per open container in
+  a RISC5 SET, with a limit of 32 nested arrays or objects. Opening a 33rd
+  returns JSON.maxDepth. The scanner uses constant stack space with respect
+  to nesting depth.
+- Search and Iterate return zero-based byte positions and lengths into the
+  caller's ARRAY OF CHAR, including for UTF-8. Keep the source bytes valid
+  while using the spans. Value spans cover the complete token and exclude
+  surrounding whitespace. Object key spans omit the quotes. Array items
+  report keyPos = -1 and keyLen = 0. Extract copies raw bytes, preserves
+  escapes and appends 0X. A short destination returns partial without writing.
+- Search validates the document before resolving a path. Bracket indices are
+  one-based, an empty path selects the root, and object segments compare
+  decoded keys. Use Iterate for empty keys or keys with path separators.
+- Start Iterate at the opening brace or bracket of a validated container.
+  Reuse its updated cursor, which points to the next comma or closing
+  delimiter. Check JSON.res after each call. The next JSON operation
+  overwrites it.
+- Run make test-json after parser changes. The tests cover 32- and 33-level
+  nesting, incomplete and illegal input, UTF-8 and escaped keys, span
+  boundaries, iteration and extraction. See JSON.md for the caller API.
 
 # Toolchain and build
 
