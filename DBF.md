@@ -99,6 +99,38 @@ WatchDog.Seconds to the intended current time for DBF update dates; the default
 epoch remains Unix time. DBF's one-byte year stores year minus 1900 and wraps
 outside 1900–2155; date field values themselves support 0001–9999.
 
+## CSV export
+
+Build the optional exporter with `make dbf-export-csv`. Pass an open
+DBF table and an empty, open `FlatFiles.File` at position zero.
+
+```oberon
+PROCEDURE Export*(VAR csv: FlatFiles.File; VAR t: DBF.Table);
+```
+
+For example, initialize the output handle with `FlatDir.Init(csv)`,
+create it with `FlatDir.Create(csv, "export.csv")`, and check
+`FlatDrive.res` before calling `DBFExportCSV.Export(csv, t)`.
+Check `DBFExportCSV.res` for `DBFExportCSV.OK`. Close the output with
+`FlatDir.Close(csv)` and check `FlatDrive.res` again.
+
+The first row contains the field names in definition order. Each stored
+record, including a deleted record, contributes one CSV row in physical
+record order. Rows end with CRLF. Fields containing commas, double quotes,
+CR or LF are enclosed in double quotes, with any embedded double quote
+written twice. Multiline fields retain their line breaks.
+
+Character fields keep leading spaces and drop trailing DBF padding.
+Numeric fields use their stored decimal text, including trailing zeroes.
+Dates use YYYYMMDD, logical values use T or F, and blank values give
+empty fields. Memo text is streamed through bounded buffers.
+
+Export reads stored records through `DBF.ReadRecord`. Save any pending
+edits first. Both handles stay open, and a nonempty table is left on the
+last record after a successful export. On failure, the result contains the
+DBF read status or an exporter error such as `IOError`. The output may
+contain a partial export. Use a fresh empty file when retrying.
+
 ## Value representation
 
 C values are padded right with spaces; reads strip trailing spaces, preserving

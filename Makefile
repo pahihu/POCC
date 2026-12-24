@@ -116,6 +116,13 @@ filesystem: compile.stamp SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBF
 	test -s DBF.rsc
 
 # Optional index layer; DBF itself does not import or link it.
+.PHONY: dbf-export-csv
+dbf-export-csv: filesystem DBFText.Mod DBFExportCSV.Mod
+	$(ORP) Compile DBFText.Mod/as DBFExportCSV.Mod/as > dbf-export-csv-compile.log
+	cat dbf-export-csv-compile.log
+	! grep -E 'FAILED|error|not found' dbf-export-csv-compile.log
+	test -s DBFExportCSV.rsc
+
 dbf-index: filesystem DBFIndex.Mod
 	$(ORP) Compile DBFIndex.Mod/as > dbf-index-compile.log
 	cat dbf-index-compile.log
