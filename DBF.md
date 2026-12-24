@@ -142,9 +142,10 @@ PROCEDURE Import*(VAR t: DBF.Table; VAR csv: FlatFiles.File);
 Open the existing destination table and the CSV source. Set the source
 position to the start of the CSV header, then call
 `DBFImportCSV.Import(t, csv)`. Both handles stay open. A successful import
-leaves the CSV position at end of file. On an error after reading starts,
-the importer seeks back to the parsing position before any read-ahead.
-If the seek itself fails, the handle keeps its last physical position.
+leaves the CSV position at end of file. The importer uses a
+`FlatFileRiders.Rider` for buffered reads and updates the caller's cursor
+to the parser's position, including on error. If the final seek fails,
+the caller's cursor stays at the initial position.
 
 The header must name every destination field exactly once. Matching is
 case-insensitive and the header controls column order. An optional UTF-8
