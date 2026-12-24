@@ -1,0 +1,11 @@
+ 14.11.26 21:32:39
+load ChannelReuseTest.bin
+ChannelReuseTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=32646
+  #instr=24448
+  #memrd=2563
+  #memwr=1251
+  #stack=76

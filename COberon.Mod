@@ -124,25 +124,28 @@ MODULE COberon;
     RETURN ct
   END SelectTask;
 
-  PROCEDURE Pause*;
-    VAR to, from: Task;
+  PROCEDURE* NextTask(): Task;
+    VAR from, to: Task;
   BEGIN
-    from := CurTask; ASSERT(from # NIL);
-    (*$P-*)
-    (*sleeping or removed tasks must not be requeued*)
+    (*The caller validates CurTask and availability before entering this leaf.*)
+    from := CurTask;
     IF from.state = active THEN
-      from.state := idle;
-      from.next := NIL;
+      from.state := idle; from.next := NIL;
       IF FPtr = NIL THEN FPtr := from ELSE BPtr.next := from END;
       BPtr := from
-    END ;
+    END;
+    to := FPtr; FPtr := to.next; to.next := NIL;
+    to.state := active; CurTask := to
+    RETURN to
+  END NextTask;
 
-    to := FPtr;
-    ASSERT(to # NIL);
-    FPtr := to.next;
-    to.next := NIL;
-    to.state := active; CurTask := to;
-
+  PROCEDURE Pause*;
+    VAR from, to: Task;
+  BEGIN
+    from := CurTask; ASSERT(from # NIL);
+    ASSERT((FPtr # NIL) OR (from.state = active));
+    to := NextTask();
+    (*$P-*)
     IF to # from THEN
       Coroutines.FastTransfer(from.handle, to.handle)
     END

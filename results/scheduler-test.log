@@ -1,11 +1,11 @@
- 14.11.26 21:09:26
+ 14.11.26 21:32:10
 load SchedulerTest.bin
 SchedulerTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=1052431
-  #instr=653017
-  #memrd=288098
-  #memwr=101366
+#clks=1052396
+  #instr=684273
+  #memrd=259136
+  #memwr=99166
   #stack=88

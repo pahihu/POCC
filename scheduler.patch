@@ -35,7 +35,7 @@
    END Wake;
  
    PROCEDURE TimerCheck;
-@@ -113,6 +118,7 @@
+@@ -113,32 +118,44 @@
      ct := FPtr;
      ASSERT(ct # NIL);  (*Idle remain runnable*)
      FPtr := ct.next;
@@ -43,31 +43,41 @@
      ct.state := active;
      CurTask := ct
      RETURN ct
-@@ -121,24 +127,32 @@
+   END SelectTask;
+ 
++  PROCEDURE* NextTask(): Task;
++    VAR from, to: Task;
++  BEGIN
++    (*The caller validates CurTask and availability before entering this leaf.*)
++    from := CurTask;
++    IF from.state = active THEN
++      from.state := idle; from.next := NIL;
++      IF FPtr = NIL THEN FPtr := from ELSE BPtr.next := from END;
++      BPtr := from
++    END;
++    to := FPtr; FPtr := to.next; to.next := NIL;
++    to.state := active; CurTask := to
++    RETURN to
++  END NextTask;
++
    PROCEDURE Pause*;
-     VAR to, from: Task;
-   BEGIN
+-    VAR to, from: Task;
+-  BEGIN
 -    from := CurTask;
-+    from := CurTask; ASSERT(from # NIL);
-+    (*$P-*)
-     (*sleeping or removed tasks must not be requeued*)
-     IF from.state = active THEN
-       from.state := idle;
+-    (*sleeping or removed tasks must not be requeued*)
+-    IF from.state = active THEN
+-      from.state := idle;
 -      EnQ(from)
 -    END ;
 -
 -    to := SelectTask();
-+      from.next := NIL;
-+      IF FPtr = NIL THEN FPtr := from ELSE BPtr.next := from END;
-+      BPtr := from
-+    END ;
-+
-+    to := FPtr;
-+    ASSERT(to # NIL);
-+    FPtr := to.next;
-+    to.next := NIL;
-+    to.state := active; CurTask := to;
- 
+-
++    VAR from, to: Task;
++  BEGIN
++    from := CurTask; ASSERT(from # NIL);
++    ASSERT((FPtr # NIL) OR (from.state = active));
++    to := NextTask();
++    (*$P-*)
      IF to # from THEN
 -      Coroutines.Transfer(from.handle, to.handle)
 -    END
@@ -84,7 +94,7 @@
    END Loop;
  
    PROCEDURE Delay*(delay: INTEGER);
-@@ -198,9 +212,19 @@
+@@ -198,9 +215,19 @@
    END Stop;
  
    PROCEDURE Suspend*(adr: INTEGER);

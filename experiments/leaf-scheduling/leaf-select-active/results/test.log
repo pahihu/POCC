@@ -1,0 +1,87 @@
+make: Entering directory '/workspace/scratch/0db4d89732cb/leaf-select-active'
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORP Compile Main.Mod/as Machine.Mod/as UART.Mod/as Out.Mod/as MainDebug.Mod/as Timers.Mod/as Storage.Mod/as Coroutines.Mod/as WatchDog.Mod/as COberon.Mod/as RS232.Mod/as COut.Mod/as Channels.Mod/as ComsTime.Mod/as > compile.log
+cat compile.log
+ 14.11.26 21:32:23
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling Main
+  pos 1654 warning: not writable
+  pos 1717 warning: not writable   143    24 64920A3E
+  compiling Machine     5     0 71B664E6
+  compiling UART    37     0 56443262
+  compiling Out   375    40 8DB3D057
+  compiling MainDebug   120     0 E3CCC6F8
+  compiling Timers    33     0 C03A8047
+  compiling Storage   129    12 9803A3AC
+  compiling Coroutines
+  pos 533 warning: not writable
+  pos 860 warning: not writable    51     8 39B8DAF3
+  compiling WatchDog    73     8 DED8386C
+  compiling COberon   737    84 B8E128B4
+  compiling RS232   251   208 24D9FEE4
+  compiling COut   332    40 B3D05FC7
+  compiling Channels    74     0 A5C5C0A1
+  compiling ComsTime   185    16 D8DAD897
+! grep -E 'FAILED|error' compile.log
+test -s ComsTime.rsc
+touch compile.stamp
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link ComsTime/i > link.log
+cat link.log
+ 14.11.26 21:32:23
+OR Boot linker/loader  AP 1.5.23
+Warning: Redirection table /home/agent/.orp.red does not exist.
+
+  linking              data      size     code      size  
+  Main               00000150      24   00000168     572
+  Machine            00000454       0   00000454      20
+  UART               000004C4       0   000004C4     148
+  Out                000005C0      40   00000638    1500
+  MainDebug          00000C9C       0   00000D94     480
+  Storage            00000FD8      12   00000FE4     516
+  Timers             00001258       0   00001258     132
+  WatchDog           00001348       8   00001350     292
+  Coroutines         000014F8       8   0000151C     204
+  COberon            00001654      40   000016A8    2948
+  RS232              00002358     188   00002428    1004
+  COut               000028A8      40   00002914    1328
+  Channels           00002EC8       0   00002EC8     296
+  ComsTime           0000305C      16   000030BC     740
+  initializing modules
+  total code=10180 data=376 (13328 bytes)
+! grep -E 'Link error' link.log
+test -s ComsTime.bin
+mkdir -p results
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORP Compile SchedulerTest.Mod/as SequenceTest.Mod/as WakePreconditionTest.Mod/as ChannelReuseTest.Mod/as > test-compile.log
+cat test-compile.log
+ 14.11.26 21:32:23
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SchedulerTest
+  new symbol file   352    36 3E3B2D9D
+  compiling SequenceTest
+  new symbol file   197    16 4F48390C
+  compiling WakePreconditionTest
+  new symbol file    24     4 151810DE
+  compiling ChannelReuseTest
+  new symbol file   114    12 9AB4A86A
+! grep -E 'FAILED|error' test-compile.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link SchedulerTest/i > scheduler-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute SchedulerTest.bin/i > results/scheduler-test.log
+grep 'SchedulerTest PASS' results/scheduler-test.log
+SchedulerTest PASS
+! grep 'TRAP' results/scheduler-test.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link SequenceTest/i > sequence-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute SequenceTest.bin/i > results/sequence-test.log
+grep 'SequenceTest PASS' results/sequence-test.log
+SequenceTest PASS
+! grep 'TRAP' results/sequence-test.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link WakePreconditionTest/i > wake-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute WakePreconditionTest.bin/i > results/wake-precondition-test.log
+grep 'TRAP #7' results/wake-precondition-test.log
+TRAP #7 at 00001700 pos 1292:  assertion failed
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link ChannelReuseTest/i > reuse-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute ChannelReuseTest.bin/i > results/reuse-test.log
+grep 'ChannelReuseTest PASS' results/reuse-test.log
+ChannelReuseTest PASS
+! grep 'TRAP' results/reuse-test.log
+make: Leaving directory '/workspace/scratch/0db4d89732cb/leaf-select-active'

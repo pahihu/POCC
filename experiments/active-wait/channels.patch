@@ -1,0 +1,30 @@
+--- suspend-wake/Channels.Mod
++++ active-wait/Channels.Mod
+@@ -8,10 +8,11 @@
+   BEGIN
+     IF C = NIL THEN
+       C := Oberon.CurTask;
+-      Oberon.Suspend(SYSTEM.ADR(data))
++      Oberon.Submit(SYSTEM.ADR(data));
++      Oberon.Wait
+     ELSE
+       SYSTEM.PUT(C.adr, data);
+-      Oberon.Wake(C);
++      Oberon.Signal(C);
+       C := NIL
+     END
+   END SendInt;
+@@ -21,10 +22,11 @@
+   BEGIN
+     IF C = NIL THEN
+       C := Oberon.CurTask;
+-      Oberon.Suspend(SYSTEM.ADR(data));
++      Oberon.Submit(SYSTEM.ADR(data));
++      Oberon.Wait;
+     ELSE
+       SYSTEM.GET(C.adr, data);
+-      Oberon.Wake(C);
++      Oberon.Signal(C);
+       C := NIL
+     END
+     RETURN data

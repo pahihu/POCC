@@ -1,0 +1,39 @@
+--- before/COberon.Mod
++++ leaf-select-suspend/COberon.Mod
+@@ -112,11 +112,11 @@
+     T.next := NIL
+   END Unlink;
+ 
+-  PROCEDURE SelectTask(): Task;
++  PROCEDURE* SelectTask(): Task;
+     VAR ct: Task;
+   BEGIN
+     ct := FPtr;
+-    ASSERT(ct # NIL);  (*Idle remain runnable*)
++    (*Caller guarantees a nonempty runnable queue. Leaf ASSERTs are omitted.*)
+     FPtr := ct.next;
+     ct.next := NIL;
+     ct.state := active;
+@@ -137,11 +137,8 @@
+       BPtr := from
+     END ;
+ 
+-    to := FPtr;
+-    ASSERT(to # NIL);
+-    FPtr := to.next;
+-    to.next := NIL;
+-    to.state := active; CurTask := to;
++    ASSERT(FPtr # NIL);
++    to := SelectTask();
+ 
+     IF to # from THEN
+       Coroutines.FastTransfer(from.handle, to.handle)
+@@ -151,7 +148,7 @@
+ 
+   PROCEDURE Loop*;
+     VAR T: Task;
+-  BEGIN T := SelectTask();
++  BEGIN ASSERT(FPtr # NIL); T := SelectTask();
+     Coroutines.FastTransfer(Tasker, T.handle)
+   END Loop;
+ 

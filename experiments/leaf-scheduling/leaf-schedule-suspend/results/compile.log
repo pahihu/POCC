@@ -1,0 +1,21 @@
+ 14.11.26 21:32:09
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling Main
+  pos 1654 warning: not writable
+  pos 1717 warning: not writable   143    24 64920A3E
+  compiling Machine     5     0 71B664E6
+  compiling UART    37     0 56443262
+  compiling Out   375    40 8DB3D057
+  compiling MainDebug   120     0 E3CCC6F8
+  compiling Timers    33     0 C03A8047
+  compiling Storage   129    12 9803A3AC
+  compiling Coroutines
+  pos 533 warning: not writable
+  pos 860 warning: not writable    51     8 39B8DAF3
+  compiling WatchDog    73     8 DED8386C
+  compiling COberon   766    84 B8E128B4
+  compiling RS232   251   208 24D9FEE4
+  compiling COut   332    40 B3D05FC7
+  compiling Channels    72     0 A5C5C0A1
+  compiling ComsTime   185    16 D8DAD897

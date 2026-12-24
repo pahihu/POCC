@@ -1,0 +1,16 @@
+ 14.11.26 21:32:22
+load SequenceTest.bin
+
+NofTasks=6     194
+     194
+Average =       97us / iteration
+Channel comm + Context Switch =       24us
+SequenceTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=16716311
+  #instr=10400519
+  #memrd=4379094
+  #memwr=1730950
+  #stack=96

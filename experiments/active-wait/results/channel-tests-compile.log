@@ -1,0 +1,7 @@
+ 14.11.26 21:26:06
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SequenceTest
+  new symbol file   197    16 4F48390C
+  compiling ChannelReuseTest
+  new symbol file   114    12 9AB4A86A
