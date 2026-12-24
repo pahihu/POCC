@@ -1,21 +1,21 @@
 MODULE FlatFiles;
   IMPORT D := FlatDrive, Dir := FlatDir, SYSTEM;
   CONST MaxName* = Dir.MaxName; MaxFileSize* = Dir.MaxFileSize;
-  TYPE Name* = Dir.Name; File* = Dir.File; FileDesc* = Dir.FileDesc;
+  TYPE Name* = Dir.Name; File* = Dir.File;
 
-  PROCEDURE ReadByte*(f: File; VAR value: BYTE): BOOLEAN;
+  PROCEDURE ReadByte*(VAR f: File; VAR value: BYTE): BOOLEAN;
     VAR b: ARRAY 1 OF BYTE; n: INTEGER;
   BEGIN n := Dir.Read(f, b, 1); IF n = 1 THEN value := b[0] END
     RETURN n = 1
   END ReadByte;
 
-  PROCEDURE WriteByte*(f: File; value: BYTE): BOOLEAN;
+  PROCEDURE WriteByte*(VAR f: File; value: BYTE): BOOLEAN;
     VAR b: ARRAY 1 OF BYTE; n: INTEGER;
   BEGIN b[0] := value; n := Dir.Write(f, b, 1)
     RETURN n = 1
   END WriteByte;
 
-  PROCEDURE ReadInt*(f: File; VAR value: INTEGER): BOOLEAN;
+  PROCEDURE ReadInt*(VAR f: File; VAR value: INTEGER): BOOLEAN;
     VAR b: ARRAY 4 OF BYTE; n: INTEGER;
   BEGIN n := 0;
     D.SetResult(D.OK);
@@ -27,25 +27,25 @@ MODULE FlatFiles;
     RETURN n = 4
   END ReadInt;
 
-  PROCEDURE WriteInt*(f: File; value: INTEGER): BOOLEAN;
+  PROCEDURE WriteInt*(VAR f: File; value: INTEGER): BOOLEAN;
     VAR b: ARRAY 4 OF BYTE; n: INTEGER;
   BEGIN D.Put32(b, 0, value); n := Dir.Write(f, b, 4)
     RETURN n = 4
   END WriteInt;
 
-  PROCEDURE ReadChar*(f: File; VAR value: CHAR): BOOLEAN;
+  PROCEDURE ReadChar*(VAR f: File; VAR value: CHAR): BOOLEAN;
     VAR b: BYTE; good: BOOLEAN;
   BEGIN good := ReadByte(f, b); IF good THEN value := CHR(b) END
     RETURN good
   END ReadChar;
 
-  PROCEDURE WriteChar*(f: File; value: CHAR): BOOLEAN;
+  PROCEDURE WriteChar*(VAR f: File; value: CHAR): BOOLEAN;
     VAR b: BYTE;
   BEGIN b := ORD(value)
     RETURN WriteByte(f, b)
   END WriteChar;
 
-  PROCEDURE ReadBoolean*(f: File; VAR value: BOOLEAN): BOOLEAN;
+  PROCEDURE ReadBoolean*(VAR f: File; VAR value: BOOLEAN): BOOLEAN;
     VAR b: BYTE; good: BOOLEAN;
   BEGIN good := ReadByte(f, b);
     IF good THEN
@@ -54,28 +54,28 @@ MODULE FlatFiles;
     RETURN good
   END ReadBoolean;
 
-  PROCEDURE WriteBoolean*(f: File; value: BOOLEAN): BOOLEAN;
+  PROCEDURE WriteBoolean*(VAR f: File; value: BOOLEAN): BOOLEAN;
     VAR b: BYTE;
   BEGIN IF value THEN b := 1 ELSE b := 0 END
     RETURN WriteByte(f, b)
   END WriteBoolean;
 
-  PROCEDURE ReadReal*(f: File; VAR value: REAL): BOOLEAN;
+  PROCEDURE ReadReal*(VAR f: File; VAR value: REAL): BOOLEAN;
     VAR bits: INTEGER; good: BOOLEAN;
   BEGIN good := ReadInt(f, bits); IF good THEN value := SYSTEM.VAL(REAL, bits) END
     RETURN good
   END ReadReal;
 
-  PROCEDURE WriteReal*(f: File; value: REAL): BOOLEAN;
+  PROCEDURE WriteReal*(VAR f: File; value: REAL): BOOLEAN;
   BEGIN RETURN WriteInt(f, SYSTEM.VAL(INTEGER, value)) END WriteReal;
 
-  PROCEDURE ReadSet*(f: File; VAR value: SET): BOOLEAN;
+  PROCEDURE ReadSet*(VAR f: File; VAR value: SET): BOOLEAN;
     VAR bits: INTEGER; good: BOOLEAN;
   BEGIN good := ReadInt(f, bits); IF good THEN value := SYSTEM.VAL(SET, bits) END
     RETURN good
   END ReadSet;
 
-  PROCEDURE WriteSet*(f: File; value: SET): BOOLEAN;
+  PROCEDURE WriteSet*(VAR f: File; value: SET): BOOLEAN;
   BEGIN RETURN WriteInt(f, SYSTEM.VAL(INTEGER, value)) END WriteSet;
 
 END FlatFiles.

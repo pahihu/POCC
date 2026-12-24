@@ -3,7 +3,7 @@
 DBF.Mod layers standard DBF/DBT file contents on FlatDir/FlatFiles. It supports only
 C, N, L, D and M fields (DBF versions 03H and 83H), with an optional DBFIndex extension and no heap
 allocations in DBF itself. Each caller owns a fixed Table record, approximately
-7.6 KB on RISC5. FlatDir supplies reusable, unified file/directory handles.
+7.6 KB on RISC5. Table embeds its FlatDir.File records; no file-handle heap allocation is needed.
 
 Build with `make filesystem`; run `make test` for the scheduler, filesystem,
 DBF and independent-format fixture tests. `python3 tests/check_dbf.py` additionally
@@ -131,8 +131,9 @@ Updates always append fresh memo blocks and replace the pointer in the record
 buffer only after writing the memo and allocation header. Old blocks are not
 reclaimed. Writing a memo, then discarding its record buffer, leaves unused
 blocks; there is no PACK operation. Sync or Close after WriteRecord when durable
-storage is required. Multiple tables may be open, but FlatDir leases prevent
-opening the same underlying file twice. Operations do not yield voluntarily;
+storage is required. Multiple tables may be open; callers coordinate access
+and avoid simultaneous modification of the same underlying file. FlatDir no
+longer tracks per-name exclusive opens. Operations do not yield voluntarily;
 serialize access to any Table shared between coroutines. The exported `res`
 variable follows the package's shared-status convention.
 

@@ -1,10 +1,11 @@
 MODULE SDPersistReadTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive, Raw := FlatDir, F := FlatFiles;
-  VAR f: F.File; data: ARRAY 1024 OF BYTE; name: ARRAY 4 OF CHAR; i, j, n, value, modified: INTEGER;
+  VAR fileOK: BOOLEAN; f: F.File; data: ARRAY 1024 OF BYTE; name: ARRAY 4 OF CHAR; i, j, n, value, modified: INTEGER;
 BEGIN
+  Raw.Init(f);
   WatchDog.Disable; SDCard.Init(); SDCard.SetVerify(TRUE);
   ASSERT(D.Mount()); ASSERT(D.capacity = 8192);
-  f := Raw.Open("persistent"); ASSERT(f # NIL);
+  fileOK := Raw.Open(f, "persistent"); ASSERT(f.open);
   ASSERT((f.size = 260 * 1024 + 17) & (f.modified >= 123456));
   modified := f.modified;
   FOR j := 0 TO 259 DO
@@ -22,12 +23,12 @@ BEGIN
   FOR j := 0 TO 39 DO
     name[0] := "f"; name[1] := CHR(ORD("0") + j DIV 10);
     name[2] := CHR(ORD("0") + j MOD 10); name[3] := 0X;
-    f := Raw.Open(name); ASSERT(f # NIL); ASSERT(F.ReadInt(f, value));
+    fileOK := Raw.Open(f, name); ASSERT(f.open); ASSERT(F.ReadInt(f, value));
     ASSERT(value = j * 12345); Raw.Close(f)
   END;
   ASSERT(Raw.Delete("persistent")); ASSERT(D.Unmount()); ASSERT(D.Mount());
-  f := Raw.Open("persistent"); ASSERT((f = NIL) & (D.res = D.NotFound));
-  f := Raw.Create("reused"); ASSERT(f # NIL);
+  fileOK := Raw.Open(f, "persistent"); ASSERT((~f.open) & (D.res = D.NotFound));
+  fileOK := Raw.Create(f, "reused"); ASSERT(f.open);
   FOR j := 0 TO 259 DO
     n := Raw.Write(f, data, 1024); ASSERT(n = 1024)
   END;

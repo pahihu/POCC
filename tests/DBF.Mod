@@ -50,7 +50,7 @@ MODULE DBF;
   BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n; n := ROR(n, 8) END
   END PutLE;
 
-  PROCEDURE ReadAt(f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
+  PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
     IF Raw.Seek(f, pos) THEN good := Raw.Read(f, b, n) = n END;
@@ -58,7 +58,7 @@ MODULE DBF;
     RETURN good
   END ReadAt;
 
-  PROCEDURE WriteAt(f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
+  PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
     IF Raw.Seek(f, pos) THEN good := Raw.Write(f, b, n) = n END;
@@ -67,7 +67,7 @@ MODULE DBF;
   END WriteAt;
 
   PROCEDURE Ready(VAR t: Table): BOOLEAN;
-  BEGIN res := OK; IF t.dbf = NIL THEN res := Closed END
+  BEGIN res := OK; IF ~t.dbf.open THEN res := Closed END
     RETURN res = OK
   END Ready;
 
@@ -144,7 +144,7 @@ MODULE DBF;
   PROCEDURE Header(VAR t: Table): BOOLEAN;
     VAR b: ARRAY 32 OF BYTE; i: INTEGER;
   BEGIN FOR i := 0 TO 31 DO b[i] := 0 END;
-    b[0] := 3; IF t.dbt # NIL THEN b[0] := 83H END; Stamp(b);
+    b[0] := 3; IF t.dbt.open THEN b[0] := 83H END; Stamp(b);
     PutLE(b, 4, 4, t.recordCount); PutLE(b, 8, 2, t.headerSize);
     PutLE(b, 10, 2, t.recordSize)
     RETURN WriteAt(t.dbf, 0, b, 32)
@@ -187,7 +187,7 @@ MODULE DBF;
 
   PROCEDURE Init*(VAR t: Table);
     (*Call once before first use; never on an open table.*)
-  BEGIN t.dbf := NIL; t.dbt := NIL; DetachHooks(t);
+  BEGIN Raw.Init(t.dbf); Raw.Init(t.dbt); Raw.Init(t.idx); DetachHooks(t);
     t.fieldCount := 0; t.recordCount := 0;
     t.recordSize := 0; t.recordNo := -1; t.loaded := FALSE; t.deleted := FALSE;
     t.headerSize := 0; t.nextBlock := 0; res := OK
@@ -198,9 +198,9 @@ MODULE DBF;
   BEGIN res := OK;
     IF t.onClose # NIL THEN res := t.onClose(t) END;
     IF res = OK THEN
-    IF t.dbt # NIL THEN Raw.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END END;
+    IF t.dbt.open THEN Raw.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END END;
     code := res;
-    IF t.dbf # NIL THEN Raw.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END END;
+    IF t.dbf.open THEN Raw.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END END;
     t.loaded := FALSE; res := code;
     IF res = OK THEN DetachHooks(t) END
     END
@@ -210,7 +210,7 @@ MODULE DBF;
   PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field): BOOLEAN;
     VAR a, m: F.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, good, madeMemo: BOOLEAN;
   BEGIN res := OK; good := FALSE; madeMemo := FALSE;
-    IF (t.dbf # NIL) OR (t.dbt # NIL) THEN res := BadArgument
+    IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
       t.fieldCount := LEN(definition);
       IF t.fieldCount > MaxFields THEN res := Unsupported
@@ -225,12 +225,12 @@ MODULE DBF;
           t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
           t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
           FOR i := 0 TO t.fieldCount-1 DO memo := memo OR (t.fields[i].type = "M") END;
-          t.dbf := Raw.Create(a);
-          IF t.dbf = NIL THEN res := IOError
+          good := Raw.Create(t.dbf, a);
+          IF ~t.dbf.open THEN res := IOError
           ELSE
             IF memo THEN
-              t.dbt := Raw.Create(m);
-              IF t.dbt = NIL THEN res := IOError
+              good := Raw.Create(t.dbt, m);
+              IF ~t.dbt.open THEN res := IOError
               ELSE
                 madeMemo := TRUE;
                 FOR i := 0 TO 511 DO b[i] := 0 END;
@@ -267,10 +267,10 @@ MODULE DBF;
   PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR): BOOLEAN;
     VAR a, m: F.Name; b: ARRAY 32 OF BYTE; i, j, size, code: INTEGER; memo, good: BOOLEAN;
   BEGIN res := OK;
-    IF (t.dbf # NIL) OR (t.dbt # NIL) THEN res := BadArgument
+    IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
-      t.loaded := FALSE; t.recordNo := -1; t.dbf := Raw.Open(a);
-      IF t.dbf = NIL THEN res := IOError
+      t.loaded := FALSE; t.recordNo := -1; good := Raw.Open(t.dbf, a);
+      IF ~t.dbf.open THEN res := IOError
       ELSE
         IF t.dbf.size < 33 THEN res := Corrupt
         ELSIF ReadAt(t.dbf, 0, b, 32) THEN
@@ -306,8 +306,8 @@ MODULE DBF;
                   IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
                 END;
                 IF memo & (res = OK) THEN
-                  t.dbt := Raw.Open(m);
-                  IF t.dbt = NIL THEN res := IOError
+                  good := Raw.Open(t.dbt, m);
+                  IF ~t.dbt.open THEN res := IOError
                   ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
                   ELSIF ReadAt(t.dbt, 0, b, 4) THEN
                     IF b[3] >= 128 THEN res := Corrupt

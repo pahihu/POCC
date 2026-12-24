@@ -1,4 +1,4 @@
- 17.11.26 11:41:45
+ 17.11.26 11:53:03
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
@@ -6,17 +6,17 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 3600 warning: not writable
   new symbol file   537 24716 F40B7821
   compiling FlatDrive  1022  4240 D3F29CCB
-  compiling FlatDir  1718   128 7502A35D
-  compiling FlatFiles   253    24 317E5A89
+  compiling FlatDir  1579    92 B503F13D
+  compiling FlatFiles   276    20 3D29D2A8
   compiling DBFTypes
   pos 896 warning: exported variable base type is anonymous
   pos 961 warning: exported variable base type is anonymous
   pos 1170 warning: exported variable base type is anonymous
   pos 1225 warning: exported variable base type is anonymous
   pos 1267 warning: exported variable base type is anonymous
-  pos 1304 warning: exported variable base type is anonymous     5    52 FF0316AD
-  compiling DBF  4058    56 8FC61BDD
-  compiling DBFIndex  2167    36 6F1456C0
+  pos 1304 warning: exported variable base type is anonymous     5    40 17AD5BB6
+  compiling DBF  4081    44 B704B08A
+  compiling DBFIndex  2188    24 1EAFED5C
   compiling TestSupport    12     0 500CC47C
   compiling SchedulerTest   352    36 3E3B2D9D
   compiling SequenceTest   197    16 4F48390C
@@ -33,21 +33,21 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling TimeSliceTest   282    44 3C3D2A80
   compiling DateTimeEpochTest   671    24 A1B78FB9
   compiling FlatDriveTest   194    16 5E313363
-  compiling FlatFilesTest  1803  8288 4D342A73
+  compiling FlatFilesTest  2085  8380 4D342A73
   compiling FlatFilesRecordTest
-  pos 1053 warning: formal parameter is BYTE array
-  pos 1086 warning: formal parameter is BYTE array
-  pos 1659 warning: formal parameter is BYTE array
-  pos 1920 warning: formal parameter is BYTE array
-  pos 1953 warning: formal parameter is BYTE array   220  2116 920C0DD3
-  compiling FlatDirTest   474    48 C94848EF
-  compiling DBFTest  1563 10548 54BAB5A9
-  compiling DBFInteropTest   408  7844 22009B94
-  compiling DBFIndexTest  1148  8040 361F0C06
-  compiling DBFIndexFullTest   255  7820 A28B814C
-  compiling DBFHooksTest   481 15620 30251707
-  compiling DBFOptionalIndexTest   635  7836 F4F4E1E4
-  compiling DBFIndexIsolationTest   216  7808 10EAE33E
+  pos 1092 warning: formal parameter is BYTE array
+  pos 1125 warning: formal parameter is BYTE array
+  pos 1698 warning: formal parameter is BYTE array
+  pos 1959 warning: formal parameter is BYTE array
+  pos 1992 warning: formal parameter is BYTE array   241  2164 920C0DD3
+  compiling FlatDirTest   579   228 C94848EF
+  compiling DBFTest  1646 10728 54BAB5A9
+  compiling DBFInteropTest   475  8024 22009B94
+  compiling DBFIndexTest  1183  8220 361F0C06
+  compiling DBFIndexFullTest   255  7952 A28B814C
+  compiling DBFHooksTest   481 15884 30251707
+  compiling DBFOptionalIndexTest   650  8016 F4F4E1E4
+  compiling DBFIndexIsolationTest   216  7940 10EAE33E
   compiling WakePreconditionTest    24     4 151810DE
   compiling AltTimeoutInvalidTest    15     8 0EF6046D
   compiling HiAltInvalidTest    27     8 BB8C8471

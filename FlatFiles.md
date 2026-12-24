@@ -12,7 +12,7 @@ The maximum file size is 2,147,483,647 bytes (the signed 32-bit, approximately
 | Module | Owns |
 |---|---|
 | FlatDrive | Volume header, Format/Mount/Sync/Unmount, cache, sector allocation/free list, raw cached access and shared status. |
-| FlatDir | Names, directory pages, one reusable file/entry handle, index lists, open/create/close/delete, seek and raw Read/Write. |
+| FlatDir | Names, directory pages, caller-owned File records, index lists, open/create/close/delete, seek and raw Read/Write. |
 | FlatFiles | Typed Byte/Char/Boolean/Integer/Real/Set I/O over FlatDir.File. |
 
 Dependencies are one-way: FlatFiles imports FlatDir and FlatDrive; FlatDir
@@ -41,28 +41,25 @@ continues to build the benchmark.
 `make test-sdcard` builds and tests the real SPI/SDCard stack with ORTool0 `/s`.
 See [tests/sdcard/README.md](tests/sdcard/README.md) for coverage and results.
 
-FlatDrive uses exactly four statically allocated 1024-byte sector buffers and
-does not allocate heap records. FlatDir uses NEW only when its reusable handle
-pool is empty. A file and its directory lease are the same record; there is no
-second FlatFiles handle allocation. FlatFiles allocates no handles. In this standalone runtime, import Storage to install
-the allocator for those handles, as COberon already does. There is one
-mounted volume; callers must serialize file-system operations, including any
-driver I/O. The module contains no scheduler dependency or internal locks.
+FlatDrive uses exactly four statically allocated 1024-byte sector buffers.
+FlatDir.File is a caller-owned RECORD; FlatDir and FlatFiles do not allocate
+file records or maintain lists, pools, leases or pointers to open files.
+Only a volume user count is retained so Format/Unmount reject active files.
+No allocator installation is needed for raw or typed file I/O. There is one
+mounted volume; callers serialize filesystem and driver operations.
 
 ## Example
 
 ```oberon
-IMPORT Storage, SDDrive, FlatDrive, FlatDir, FlatFiles, Out;
+IMPORT SDDrive, FlatDrive, FlatDir, FlatFiles, Out;
 VAR f: FlatDir.File;
     value: INTEGER;
     good: BOOLEAN;
 
-(*Initialize the card, then mount with four cached sectors.*)
+FlatDir.Init(f);
 SDDrive.Init;
-good := FlatDrive.Mount();
-IF good THEN
-  f := FlatDir.Create("example");
-  IF f # NIL THEN
+IF FlatDrive.Mount() THEN
+  IF FlatDir.Create(f, "example") THEN
     good := FlatFiles.WriteInt(f, 12345);
     good := FlatDir.Seek(f, 0);
     good := FlatFiles.ReadInt(f, value);
@@ -91,21 +88,30 @@ never formats the card.
 | FlatDrive.directory: INTEGER | Exported read-only directory head sector. |
 | FlatDrive.Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
 | FlatDrive.Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
-| FlatDir.Create(name): File | Create and open an empty file; fail if name already exists. |
-| FlatDir.Open(name): File | Open an existing file at byte offset zero. |
-| FlatDir.Close(VAR f) | Sync, release the handle, and set f to NIL. |
+| FlatDir.Init(VAR f) | Initialize a caller-owned File before first use. |
+| FlatDir.Create(VAR f, name): BOOLEAN | Create an empty file and fill f; fail if the name exists or f is already open. |
+| FlatDir.Open(VAR f, name): BOOLEAN | Fill f from an existing file at byte offset zero. |
+| FlatDir.Close(VAR f) | Sync and set f.open to FALSE. |
 | FlatDir.Delete(name): BOOLEAN | Free file data and both index levels, then reuse its directory slot. |
-| FlatDir.Seek(f, position): BOOLEAN | Walk the index list and set position, within 0..size inclusive. |
-| FlatDir.Read(f, VAR bytes, count): INTEGER | Read up to count bytes into an ARRAY OF BYTE; return bytes read. |
-| FlatDir.Write(f, bytes, count): INTEGER | Write from an ARRAY OF BYTE; return bytes written. |
+| FlatDir.Seek(VAR f, position): BOOLEAN | Walk the index list and set position, within 0..size inclusive. |
+| FlatDir.Read(VAR f, VAR bytes, count): INTEGER | Read up to count bytes into an ARRAY OF BYTE; return bytes read. |
+| FlatDir.Write(VAR f, bytes, count): INTEGER | Write from an ARRAY OF BYTE; return bytes written. |
 
-All open handles are read/write. A file can have only one open handle, and
-cannot be deleted while open. Close invalidates the handle and all aliases;
-do not retain or use aliases after closing. Handle objects are pooled for
-reuse, bounded by the greatest simultaneous open-handle count so far.
-Directory entry count does not impose a corresponding RAM allocation.
+All open files are read/write. Call Init once before first use. Every raw
+and typed file operation takes the original record by VAR. Do not copy an
+open File or reinitialize it; each successful Open/Create must be matched by
+Close or Remove. Reopening an already open destination record returns Busy
+without changing that record. A failed open into a closed record leaves it
+closed. Calling Close again returns Closed without decrementing the user count.
 
-The exported handle fields `name`, `size`, `modified`, and `pos` report its
+There is no per-name open tracking or exclusive-open lock. Distinct records
+can open the same name; callers must coordinate access and close all such
+records before Delete/Remove. Concurrent modifications through separate
+records can leave their cached size/head metadata inconsistent. Delete cannot
+detect another caller's open record. The volume user count still blocks
+Format/Unmount until every open record has been closed.
+
+The exported handle fields `name`, `size`, `modified`, `pos`, and `open` report its
 metadata and current byte position. Seek does not extend the file. Writes at
 EOF append; writes inside the file overwrite and extend if necessary. There
 are no holes. Counts must be nonnegative and no greater than LEN(bytes).
@@ -120,8 +126,8 @@ reports Corrupt and leaves the output value unchanged.
 
 ### Typed I/O
 
-Each FlatFiles Read procedure takes `(f, VAR value)` and returns BOOLEAN. Each FlatFiles Write
-procedure takes `(f, value)` and returns BOOLEAN. TRUE means the entire value
+Each FlatFiles Read procedure takes `(VAR f, VAR value)` and returns BOOLEAN. Each FlatFiles Write
+procedure takes `(VAR f, value)` and returns BOOLEAN. TRUE means the entire value
 was transferred. A failed typed write may have written a prefix, like Write.
 
 | Procedures | On-disk representation |
@@ -145,34 +151,32 @@ dependencies when a portable application format is needed.
 ### Status
 
 `FlatDrive.res` reports the most recent operation's status. Inspect it before
-another call overwrites it. Pointer-returning calls return NIL on failure;
-BOOLEAN calls return FALSE. Codes: OK, NotMounted, NotFound, Exists, BadName,
+another call overwrites it. Open/Create return BOOLEAN and fill a VAR File;
+other BOOLEAN calls return FALSE on failure. Codes: OK, NotMounted, NotFound, Exists, BadName,
 Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
 A NUL terminates a name. Other control characters, slash and backslash are
 rejected; a 19-byte array without a terminator is also accepted.
 
 ## Directory-layer API
 
-FlatDir can be used independently of FlatFiles for complete raw file I/O;
-FlatDirTest and FlatDirSDTest exercise this without importing FlatFiles.
-File and Entry are aliases for one exclusive, pooled handle. It contains name,
-size, modified, head and pos metadata and counts as a volume user, preventing
-Format/Unmount while active.
+FlatDir can be used independently of FlatFiles for complete raw file I/O.
+FlatDirTest and FlatDirSDTest exercise it without importing FlatFiles or Storage.
+File is a record with name, size, modified, head, pos and open metadata.
 
 | FlatDir operation | Meaning |
 |---|---|
-| FlatDir.Create(name): Entry | Create an empty entry and acquire its lease. |
-| FlatDir.Open(name): Entry | Look up a name and acquire its lease; fail if already leased. |
-| Update(entry, size, modified, head) | Update the record and lease metadata. |
-| Valid(entry): BOOLEAN | Check active lease and mounted volume. |
-| FlatDir.Close(VAR entry) | Sync the volume, release the handle and set it to NIL. |
-| Remove(VAR entry): BOOLEAN | Erase an empty entry and release it. |
+| Init(VAR f) | Initialize a closed record before first use. |
+| Create(VAR f, name): BOOLEAN | Create an empty file in f. |
+| Open(VAR f, name): BOOLEAN | Read file metadata into f. |
+| Update(VAR f, size, modified, head) | Update the directory and caller record metadata. |
+| Valid(VAR f): BOOLEAN | Check the mounted volume and f.open. |
+| Close(VAR f) | Sync, mark f closed and decrement the volume user count. |
+| Remove(VAR f): BOOLEAN | Erase an empty entry and mark f closed. |
 
-Remove rejects entries that still own a nonzero size or index head. Use
-FlatDir.Delete for complete file deletion; it frees file sectors, clears
-metadata and removes the entry. Close/Remove invalidate all aliases.
-FlatDir.Close flushes before releasing its handle; Remove/Delete retain their
-buffered directory/allocator updates until Sync, Close or Unmount.
+Remove rejects a nonzero size or index head. Use FlatDir.Delete(name) for
+complete file deletion; it frees sectors and clears the directory entry.
+Close flushes before marking the record closed. Remove/Delete keep their
+directory/allocator updates buffered until Sync, Close or Unmount.
 
 FlatDir.Update does not clear an existing error when it commits a short
 write's metadata. Other application-level operations begin a new status.
@@ -268,7 +272,7 @@ filesystem repair tool.
 FlatFilesTest runs against tests/SDDrive.Mod. It covers:
 
 * Invalid names and volume capacity, 19-byte names, case sensitivity,
-  duplicate creation, exclusive opens, independent simultaneous handles and
+  duplicate creation, already-open record rejection, independent file records and
   deletion/unmount while open.
 * All basic typed values, endian representation, an opaque record, short EOF
   reads, unchanged output on typed EOF, sector-boundary reads/writes,
@@ -296,7 +300,7 @@ The existing synthetic images still test compatibility with the byte-defined
 version-2 layout.
 
 FlatDirTest additionally uses directory and volume functionality without
-importing FlatFiles: entry leases, busy protection at the drive layer,
+importing FlatFiles: caller-owned records, active-file protection at the drive layer,
 metadata updates, remount persistence, removal, and allocator/free-list reuse.
 
 ## File-layer migration
@@ -306,7 +310,8 @@ metadata updates, remount persistence, removal, and allocator/free-list reuse.
 | FlatFiles.Create / Open / Close / Delete | FlatDir.Create / Open / Close / Delete |
 | FlatFiles.Seek / Read / Write | FlatDir.Seek / Read / Write |
 | FlatFiles.ReadByte / ReadInt / ReadReal and other typed operations | FlatFiles (unchanged) |
-| FlatFiles.File / FileDesc / Name | Type aliases for FlatDir.File / FileDesc / Name |
+| FlatFiles.File / Name | Aliases for FlatDir.File (a record) / Name |
+| FlatDir.Entry / FileDesc | Removed; declare FlatDir.File records |
 | Private duplicate Get32 / Put32 in FlatFiles | FlatDrive.Get32 / Put32 |
 
 There are no raw-operation forwarding wrappers in FlatFiles. Import FlatDir
@@ -314,9 +319,9 @@ before FlatFiles when using both: the typed module re-exports the raw handle
 types. Supplied DBF/index code, examples and tests use the current owners.
 FlatDrive.Get32(data, off) decodes a signed 32-bit little-endian value;
 FlatDrive.Put32(VAR data, off, value) stores its four bytes using ROR.
-File handles and directory leases share one pool, including the cursor pos,
-so metadata is no longer mirrored in a second descriptor. FlatDir.Close now
-provides the same sync-before-release guarantee as the former FlatFiles.Close.
+File records include their cursor pos and are supplied by the caller. There
+are no file-pointer lists, leases, handle pools or per-file heap allocation.
+FlatDir.Close retains the sync-before-close guarantee.
 The file-layer refactor preserves public error codes and file-data encodings.
 The compact directory change below uses a new filesystem version.
 
@@ -326,7 +331,7 @@ FlatDir.Name is ARRAY 20 OF CHAR: up to 19 name characters followed by NUL.
 The entry is exactly 32 bytes: 20 name bytes and three 32-bit words (size,
 modified and head). A 1024-byte directory page holds 31 entries after its
 8-byte header, with 24 reserved bytes at the end. The in-memory name and
-pooled handles use the same smaller Name type. DBF basenames are limited to
+file records use the same smaller Name type. DBF basenames are limited to
 15 characters to leave room for the four-character suffix and terminator.
 
 The superblock version is now 2 and directory-page magic is DIR2. Mount
@@ -334,3 +339,12 @@ rejects version-1 volumes before interpreting their 64-byte entries. Existing
 volumes must be recreated or migrated with the previous version; there is no
 in-place conversion. File data, root/leaf index pages and DBF/DBT/IDX contents
 retain their previous encodings.
+
+## Record File API
+
+Replace `f := FlatDir.Open(name)` with `good := FlatDir.Open(f, name)`, and
+likewise for Create. Initialize f with FlatDir.Init before its first use.
+Replace `f # NIL` with `f.open`, and `f = NIL` with `~f.open`. All procedures
+accepting File now require VAR, including FlatFiles typed helpers. FileDesc
+and Entry pointer aliases no longer exist. The on-disk version-2 format is
+unchanged; only the in-memory API and ownership model changed.

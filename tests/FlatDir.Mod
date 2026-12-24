@@ -6,15 +6,12 @@ MODULE FlatDir;
     EntrySize = 32; Entries = (D.SectorSize - 8) DIV EntrySize;
   TYPE
     Name* = ARRAY NameSize OF CHAR;
-    Entry* = POINTER TO EntryDesc;
-    EntryDesc* = RECORD
+    File* = RECORD
       name*: Name;
       size*, modified*, head*, pos*: INTEGER;
       sector, slot: INTEGER;
-      active: BOOLEAN;
-      next: Entry
+      open*: BOOLEAN
     END;
-    File* = Entry; FileDesc* = EntryDesc;
     DirectoryEntry = RECORD
       name: Name;
       size, modified, head: INTEGER
@@ -25,7 +22,7 @@ MODULE FlatDir;
       reserved: ARRAY D.SectorSize - 8 - Entries * EntrySize OF BYTE
     END;
     DirectoryPtr = POINTER TO DirectoryPage;
-  VAR opened, spare: Entry; empty: DirectoryEntry;
+  VAR empty: DirectoryEntry;
 
   PROCEDURE Page(sector: INTEGER): DirectoryPtr;
   BEGIN RETURN SYSTEM.VAL(DirectoryPtr, D.Address(sector)) END Page;
@@ -91,62 +88,40 @@ MODULE FlatDir;
     RETURN found
   END EmptySlot;
 
-  PROCEDURE InUse(sector, slot: INTEGER): BOOLEAN;
-    VAR e: Entry;
-  BEGIN e := opened;
-    WHILE (e # NIL) & ((e.sector # sector) OR (e.slot # slot)) DO e := e.next END
-    RETURN e # NIL
-  END InUse;
+  PROCEDURE Init*(VAR f: File);
+    (*Call before first use; never reinitialize an open file.*)
+  BEGIN CLEAR(f); f.sector := -1; f.slot := -1 END Init;
 
-  PROCEDURE Lease(sector, slot: INTEGER): Entry;
-    VAR e: Entry; p: DirectoryPtr; i: INTEGER;
-  BEGIN
-    IF spare = NIL THEN NEW(e) ELSE e := spare; spare := e.next END;
-    p := Page(sector);
-    FOR i := 0 TO NameSize - 1 DO e.name[i] := p.entries[slot].name[i] END;
-    e.size := p.entries[slot].size; e.modified := p.entries[slot].modified;
-    e.head := p.entries[slot].head; e.pos := 0; e.sector := sector; e.slot := slot;
-    e.active := TRUE; e.next := opened; opened := e; D.Retain
-    RETURN e
-  END Lease;
+  PROCEDURE LoadFile(VAR f: File; sector, slot: INTEGER);
+    VAR p: DirectoryPtr;
+  BEGIN p := Page(sector); f.name := p.entries[slot].name;
+    f.size := p.entries[slot].size; f.modified := p.entries[slot].modified;
+    f.head := p.entries[slot].head; f.pos := 0; f.sector := sector; f.slot := slot;
+    f.open := TRUE; D.Retain
+  END LoadFile;
 
-  PROCEDURE Valid*(e: Entry): BOOLEAN;
+  PROCEDURE Valid*(VAR f: File): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
-    ELSIF (e = NIL) OR ~e.active THEN D.SetResult(D.Closed)
-    ELSE good := TRUE
-    END
+    ELSIF ~f.open THEN D.SetResult(D.Closed)
+    ELSE good := TRUE END
     RETURN good
   END Valid;
 
-  PROCEDURE ReleaseEntry(VAR e: Entry);
-    VAR p, q: Entry;
-  BEGIN D.SetResult(D.OK);
-    IF Valid(e) THEN
-      p := NIL; q := opened;
-      WHILE (q # NIL) & (q # e) DO p := q; q := q.next END;
-      IF q = NIL THEN D.SetResult(D.Closed)
-      ELSE
-        IF p = NIL THEN opened := e.next ELSE p.next := e.next END;
-        e.active := FALSE; e.next := spare; spare := e; e := NIL; D.Release
-      END
-    END
-  END ReleaseEntry;
+  PROCEDURE ReleaseFile(VAR f: File);
+  BEGIN f.open := FALSE; D.Release END ReleaseFile;
 
-  PROCEDURE Drop(VAR e: Entry);
-    VAR code: INTEGER;
-  BEGIN code := D.res; ReleaseEntry(e); D.SetResult(code) END Drop;
-
-  PROCEDURE Ready(f: File): BOOLEAN;
+  PROCEDURE Ready(VAR f: File): BOOLEAN;
   BEGIN D.SetResult(D.OK)
     RETURN Valid(f)
   END Ready;
 
-  PROCEDURE Create*(name: ARRAY OF CHAR): Entry;
-    VAR sector, slot, i: INTEGER; p: DirectoryPtr; e: Entry;
-  BEGIN D.SetResult(D.OK); e := NIL;
+  PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
+    VAR sector, slot, i: INTEGER; p: DirectoryPtr;
+  BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
+    ELSIF f.open THEN D.SetResult(D.Busy)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
     ELSIF Find(name, sector, slot) THEN D.SetResult(D.Exists)
     ELSIF D.res = D.NotFound THEN
@@ -157,29 +132,28 @@ MODULE FlatDir;
           p.entries[slot].name[i] := name[i]; INC(i)
         END;
         p.entries[slot].modified := WatchDog.Seconds; D.Dirty(sector);
-        e := Lease(sector, slot)
+        LoadFile(f, sector, slot)
       END
     END
-    RETURN e
+    RETURN D.res = D.OK
   END Create;
 
-  PROCEDURE Open*(name: ARRAY OF CHAR): Entry;
-    VAR sector, slot: INTEGER; e: Entry;
-  BEGIN D.SetResult(D.OK); e := NIL;
+  PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
+    VAR sector, slot: INTEGER;
+  BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
+    ELSIF f.open THEN D.SetResult(D.Busy)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
     ELSIF Find(name, sector, slot) THEN
-      IF InUse(sector, slot) THEN D.SetResult(D.Busy)
-      ELSE e := Lease(sector, slot);
-        IF (e.size < 0) OR ((e.head = 0) & (e.size > 0)) THEN D.SetResult(D.Corrupt)
-        ELSIF (e.head # 0) & ~D.CheckPage(e.head, RootMagic) THEN D.SetResult(D.Corrupt) END;
-        IF D.res # D.OK THEN Drop(e) END
-      END
+      LoadFile(f, sector, slot);
+      IF (f.size < 0) OR ((f.head = 0) & (f.size > 0)) THEN D.SetResult(D.Corrupt)
+      ELSIF (f.head # 0) & ~D.CheckPage(f.head, RootMagic) THEN D.SetResult(D.Corrupt) END;
+      IF D.res # D.OK THEN ReleaseFile(f) END
     END
-    RETURN e
+    RETURN D.res = D.OK
   END Open;
 
-  PROCEDURE Update*(e: Entry; size, modified, head: INTEGER);
+  PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);
     (*Preserve an existing short-write error while committing its metadata.*)
     VAR p: DirectoryPtr;
   BEGIN
@@ -195,21 +169,21 @@ MODULE FlatDir;
     END
   END Update;
 
-  PROCEDURE Remove*(VAR e: Entry): BOOLEAN;
+  PROCEDURE Remove*(VAR e: File): BOOLEAN;
     VAR p: DirectoryPtr;
   BEGIN D.SetResult(D.OK);
     IF Valid(e) THEN
       IF (e.head # 0) OR (e.size # 0) THEN D.SetResult(D.BadArgument)
-      ELSE p := Page(e.sector); p.entries[e.slot] := empty; D.Dirty(e.sector); ReleaseEntry(e)
+      ELSE p := Page(e.sector); p.entries[e.slot] := empty; D.Dirty(e.sector); ReleaseFile(e)
       END
     END
     RETURN D.res = D.OK
   END Remove;
   PROCEDURE Close*(VAR f: File);
-  BEGIN IF Ready(f) THEN IF D.Sync() THEN ReleaseEntry(f) END END
+  BEGIN IF Ready(f) THEN IF D.Sync() THEN ReleaseFile(f) END END
   END Close;
 
-  PROCEDURE DataSector(f: File; number: INTEGER; grow: BOOLEAN): INTEGER;
+  PROCEDURE DataSector(VAR f: File; number: INTEGER; grow: BOOLEAN): INTEGER;
     VAR root, previous, leaf, previousLeaf, page, slot, data, steps: INTEGER;
   BEGIN
     root := f.head; previous := 0; steps := number DIV Pointers DIV Pointers;
@@ -266,7 +240,7 @@ MODULE FlatDir;
     RETURN data
   END DataSector;
 
-  PROCEDURE Seek*(f: File; position: INTEGER): BOOLEAN;
+  PROCEDURE Seek*(VAR f: File; position: INTEGER): BOOLEAN;
     VAR sector: INTEGER;
   BEGIN
     IF Ready(f) THEN
@@ -281,7 +255,7 @@ MODULE FlatDir;
     RETURN D.res = D.OK
   END Seek;
 
-  PROCEDURE Read*(f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;
+  PROCEDURE Read*(VAR f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;
     VAR done, n, sector, off, chunk: INTEGER;
   BEGIN done := 0;
     IF Ready(f) THEN
@@ -303,7 +277,7 @@ MODULE FlatDir;
     RETURN done
   END Read;
 
-  PROCEDURE Write*(f: File; data: ARRAY OF BYTE; count: INTEGER): INTEGER;
+  PROCEDURE Write*(VAR f: File; data: ARRAY OF BYTE; count: INTEGER): INTEGER;
     VAR done, n, sector, off, chunk: INTEGER;
   BEGIN done := 0;
     IF Ready(f) THEN
@@ -327,10 +301,10 @@ MODULE FlatDir;
   END Write;
 
   PROCEDURE Delete*(name: ARRAY OF CHAR): BOOLEAN;
-    VAR e: Entry;
+    VAR e: File;
       root, nextRoot, leaf, data, i, j, steps: INTEGER; good: BOOLEAN;
-  BEGIN e := Open(name);
-    IF e # NIL THEN
+  BEGIN Init(e); good := Open(e, name);
+    IF good THEN
       root := e.head; steps := 0;
       WHILE (root # 0) & (D.res = D.OK) DO
         INC(steps);
@@ -360,7 +334,7 @@ MODULE FlatDir;
       IF D.res = D.OK THEN
         Update(e, 0, e.modified, 0); good := Remove(e)
       END;
-      IF e # NIL THEN Drop(e) END
+      IF e.open THEN ReleaseFile(e) END
     END
     RETURN D.res = D.OK
   END Delete;
@@ -369,5 +343,5 @@ MODULE FlatDir;
 BEGIN
   ASSERT(SYSTEM.SIZE(DirectoryEntry) = EntrySize);
   ASSERT(SYSTEM.SIZE(DirectoryPage) = D.SectorSize);
-  CLEAR(empty); opened := NIL; spare := NIL
+  CLEAR(empty)
 END FlatDir.

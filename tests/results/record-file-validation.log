@@ -1,0 +1,56 @@
+SchedulerTest PASS
+SequenceTest PASS
+WatchDogTest PASS
+WatchDogTimeTest PASS
+DateTimeTest PASS
+AltReceiveTest PASS
+AltTimeoutTest PASS
+AltSkipTest PASS
+PriorityTest PASS
+PriorityTimerTest PASS
+PriorityChannelTest PASS
+HiChannelTest PASS
+TimeSliceTest PASS
+DateTimeEpochTest PASS
+FlatDriveTest PASS
+FlatFilesTest PASS
+FlatFilesRecordTest PASS
+FlatDirTest PASS
+DBFTest PASS
+DBFInteropTest PASS
+DBFIndexTest PASS
+DBFIndexFullTest PASS
+DBFHooksTest PASS
+DBFOptionalIndexTest PASS
+DBFIndexIsolationTest PASS
+TRAP #7 at 00001C44 pos 2794:  assertion failed
+TRAP #7 at 00002D1C pos 1330:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00001900 pos 3004:  assertion failed
+TRAP #7 at 00001778 pos 2328:  assertion failed
+TRAP #7 at 0000199C pos 3350:  assertion failed
+DBFTest: code/data 86128, stack 1888, free 10288 bytes PASS
+DBFInteropTest: code/data 79744, stack 1332, free 17228 bytes PASS
+DBFIndexTest: code/data 90652, stack 5932, free 1720 bytes PASS
+DBFIndexFullTest: code/data 86348, stack 5744, free 6212 bytes PASS
+DBFHooksTest: code/data 86248, stack 1904, free 10152 bytes PASS
+DBFOptionalIndexTest: code/data 88136, stack 5932, free 4236 bytes PASS
+DBFIndexIsolationTest: code/data 86216, stack 9800, free 2288 bytes PASS
+DBF-only isolated compile/link/run PASS (DBFIndex absent)
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 2 directory pages, 2 leaves)
+SDPersistReadTest PASS
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+DBFIndexSDWriteTest PASS
+DBFIndexSDReadTest PASS
+Host DBF index header/key/record layout PASS
+SD card integration: 9 simulator tests + 4 host checks PASS
+FlatDirTest / FlatDirSDTest link and run without Storage or FlatFiles
+Independent dbfread interoperability PASS

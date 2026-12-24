@@ -4,7 +4,7 @@ Each table has at most one `base.IDX` sidecar and one attached callback.
 This is a package-specific sorted index, **not a dBase NDX/CDX format**.
 DBF/DBT contents stay compatible with their documented formats. No heap records
 or whole-table key array are added: keys and entries use fixed local buffers.
-The optional index handle uses FlatDir's existing reusable handle pool.
+The index File record is embedded in the table; no heap handle is allocated.
 
 The callback type is:
 

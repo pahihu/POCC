@@ -11,7 +11,7 @@ MODULE DBFIndex;
   VAR res*: INTEGER;
 
   PROCEDURE Init(VAR t: Table);
-  BEGIN t.idx := NIL; t.keyProc := NIL; t.indexName := "";
+  BEGIN F.Init(t.idx); t.keyProc := NIL; t.indexName := "";
     t.indexCount := 0; t.indexPos := -1; t.indexValid := FALSE
   END Init;
 
@@ -27,7 +27,7 @@ MODULE DBFIndex;
   BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n; n := ROR(n, 8) END
   END PutLE;
 
-  PROCEDURE ReadAt(f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
+  PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
     IF F.Seek(f, pos) THEN good := F.Read(f, b, n) = n END;
@@ -35,7 +35,7 @@ MODULE DBFIndex;
     RETURN good
   END ReadAt;
 
-  PROCEDURE WriteAt(f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
+  PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
     IF F.Seek(f, pos) THEN good := F.Write(f, b, n) = n END;
@@ -44,7 +44,7 @@ MODULE DBFIndex;
   END WriteAt;
 
   PROCEDURE Ready(VAR t: Table): BOOLEAN;
-  BEGIN res := OK; IF t.dbf = NIL THEN res := Closed END
+  BEGIN res := OK; IF ~t.dbf.open THEN res := Closed END
     RETURN res = OK
   END Ready;
 
@@ -197,10 +197,10 @@ MODULE DBFIndex;
   PROCEDURE CloseIndex*(VAR t: Table): BOOLEAN;
   BEGIN res := OK;
     IF t.beforeWrite = BeforeWrite THEN
-      IF t.idx # NIL THEN
+      IF t.idx.open THEN
         F.Close(t.idx); IF Drive.res # Drive.OK THEN res := IOError END
       END;
-      IF t.idx = NIL THEN
+      IF ~t.idx.open THEN
         DBF.DetachHooks(t); t.keyProc := NIL; t.indexValid := FALSE; t.indexPos := -1
       END
     END
@@ -222,7 +222,7 @@ MODULE DBFIndex;
   PROCEDURE BuildIndex(VAR t: Table; callback: KeyProc; replace: BOOLEAN): BOOLEAN;
     VAR saved: ARRAY MaxRecord OF BYTE; i, number, code: INTEGER;
       loaded, deleted, good: BOOLEAN; key: Key; f: F.File;
-  BEGIN IF Ready(t) THEN
+  BEGIN F.Init(f); IF Ready(t) THEN
       IF (callback = NIL) OR
         (((t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR
           (t.onClose # NIL) OR (t.onSelect # NIL)) &
@@ -231,16 +231,16 @@ MODULE DBFIndex;
         good := CloseIndex(t);
         IF good THEN
           Init(t); SetName(t, t.dbf.name);
-          f := F.Open(t.indexName);
-          IF f # NIL THEN
+          good := F.Open(f, t.indexName);
+          IF f.open THEN
             F.Close(f);
             IF Drive.res # Drive.OK THEN res := IOError
             ELSIF ~replace THEN res := BadArgument
             ELSIF ~F.Delete(t.indexName) THEN res := IOError END
           ELSIF Drive.res # Drive.NotFound THEN res := IOError END;
           IF res = OK THEN
-            t.idx := F.Create(t.indexName);
-            IF t.idx = NIL THEN res := IOError
+            good := F.Create(t.idx, t.indexName);
+            IF ~t.idx.open THEN res := IOError
             ELSE
               number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
               IF loaded THEN FOR i := 0 TO t.recordSize-1 DO saved[i] := t.data[i] END END;
@@ -315,8 +315,8 @@ MODULE DBFIndex;
   BEGIN IF Ready(t) THEN
       IF (t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR (t.onClose # NIL) OR
         (t.onSelect # NIL) OR (callback = NIL) THEN res := BadArgument
-      ELSE Init(t); SetName(t, t.dbf.name); t.idx := F.Open(t.indexName);
-        IF t.idx = NIL THEN
+      ELSE Init(t); SetName(t, t.dbf.name); good := F.Open(t.idx, t.indexName);
+        IF ~t.idx.open THEN
           IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END
         ELSIF t.idx.size < IndexHeader THEN res := Corrupt
         ELSIF ReadAt(t.idx, 0, h, IndexHeader) THEN
@@ -352,7 +352,7 @@ MODULE DBFIndex;
         IF res = OK THEN t.indexValid := TRUE; t.indexPos := -1
         ELSE
           code := res;
-          IF t.idx # NIL THEN F.Close(t.idx) END;
+          IF t.idx.open THEN F.Close(t.idx) END;
           t.keyProc := NIL; res := code
         END
       END

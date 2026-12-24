@@ -1,7 +1,7 @@
 MODULE DBFIndexTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
     Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex;
-  VAR t: DBF.Table; def: ARRAY 1 OF DBF.Field;
+  VAR fileOK: BOOLEAN; t: DBF.Table; def: ARRAY 1 OF DBF.Field;
     key: IX.Key; text: ARRAY 110 OF CHAR; f: F.File;
     i, n: INTEGER; invalid: BOOLEAN;
 
@@ -21,6 +21,7 @@ MODULE DBFIndexTest;
   END Is;
 
 BEGIN
+  Raw.Init(f);
   WatchDog.Disable; SDDrive.Reset(512); ASSERT(D.Format(512)); invalid := FALSE;
   def[0].name := "KEY"; def[0].type := "C"; def[0].length := 100; def[0].precision := 0;
   DBF.Init(t); ASSERT(DBF.Create(t, "index", def));
@@ -83,14 +84,14 @@ BEGIN
   END;
   ASSERT(IX.CloseIndex(t));
   (*Invalid dirty flag, malformed key, and out-of-range record pointer.*)
-  f := Raw.Open("index.IDX"); ASSERT(f # NIL); ASSERT(Raw.Seek(f, 4)); ASSERT(F.WriteByte(f, 1)); Raw.Close(f);
+  fileOK := Raw.Open(f, "index.IDX"); ASSERT(f.open); ASSERT(Raw.Seek(f, 4)); ASSERT(F.WriteByte(f, 1)); Raw.Close(f);
   ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.StaleIndex);
   ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.CloseIndex(t));
-  f := Raw.Open("index.IDX"); ASSERT(Raw.Seek(f, 32));
+  fileOK := Raw.Open(f, "index.IDX"); ASSERT(Raw.Seek(f, 32));
   FOR i := 0 TO 100 DO ASSERT(F.WriteByte(f, 88)) END; Raw.Close(f);
   ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.Corrupt);
   ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.CloseIndex(t));
-  f := Raw.Open("index.IDX"); ASSERT(Raw.Seek(f, 32+104)); ASSERT(F.WriteInt(f, 999)); Raw.Close(f);
+  fileOK := Raw.Open(f, "index.IDX"); ASSERT(Raw.Seek(f, 32+104)); ASSERT(F.WriteInt(f, 999)); Raw.Close(f);
   ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.Corrupt);
   ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.DropIndex(t));
   ASSERT(~IX.First(t)); ASSERT(IX.res = IX.NoIndex);

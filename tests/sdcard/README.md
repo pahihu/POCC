@@ -41,7 +41,7 @@ The image is generated on demand and excluded from the delivered ZIP.
 | SDCardIOTest | Card initialization; verified writes; native 1024-byte RECORD arguments; adjacent sectors and both constituent 512-byte blocks; last logical sector of the auto-created image. |
 | FlatFilesSDTest | Adapted existing filesystem suite through the real driver: names/errors, typed values, timestamps, handles, overwrite/append, cross-sector I/O, two directory pages, fixed four-sector cache and repeated remounts, short writes on a full volume, deletion/free-list reuse and failed index allocations. |
 | FlatFilesRecordSDTest | Native volume/directory RECORD reads and writes through the real sector API, including metadata edits and remount. |
-| FlatDirSDTest | Independent raw-file, directory and volume APIs with no FlatFiles import; byte I/O, seek, busy handles, delete, metadata and allocator persistence. |
+| FlatDirSDTest | Independent raw-file, directory and volume APIs with no FlatFiles import; byte I/O, seek, already-open destination rejection, delete, metadata and allocator persistence. |
 | SDPersistWriteTest | Creates 41 files and two directory pages, writes a 266,257-byte patterned file across the 254-sector leaf boundary with the fixed four-sector cache, and closes/unmounts. |
 | SDPersistReadTest | In a separate ORTool0 process, mounts without formatting; checks every patterned byte, timestamps, typed boundary overwrite and 40 other file values; deletes/reuses file pages. |
 | SDRootBoundaryTest | Mounts a host-generated, fully materialized 66,064,384-byte file; appends past data sector 64,516, allocating a second root and a linked leaf; checks data after remount. |
@@ -64,3 +64,7 @@ Set `SD_TEST_TIMEOUT` in seconds to override it on slower hosts.
 
 Directory fixtures use format version 2, DIR2 pages, 20-byte names and
 32-byte entries. Forty-one files occupy two directory pages.
+
+FlatDirSDTest uses caller-owned File records and links without Storage or
+FlatFiles. It exercises same-name opens in independent records, already-open
+record rejection, double-close and volume user-count protection.

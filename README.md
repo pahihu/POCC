@@ -51,10 +51,10 @@ an explicit seconds offset relative to the selected base. See [DateTime.md](Date
 ## Flat SD-card filesystem
 
 The single-directory filesystem is split into `FlatDrive.Mod` (volume and
-cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, unified handles,
+cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, caller-owned File records,
 index lists and raw file I/O), and `FlatFiles.Mod` (typed I/O). Only FlatDrive calls the supplied SDDrive.
 The filesystem supports 19-character names in 20-byte name fields, byte sizes, WatchDog timestamps,
-seekable File handles, basic typed I/O, opaque byte buffers, linked directory
+seekable File records, basic typed I/O, opaque byte buffers, linked directory
 and two-level linked index pages, a reusable free-sector list, and four statically
 allocated cached sectors. Cache housekeeping (sector, dirty, idx) is separate
 from the SDDrive.Sector buffer array; idx selects each buffer. FlatDrive exports mounted, capacity and directory
@@ -245,3 +245,7 @@ processes and independently checks the index bytes from the SD image.
 
 DBF index build tools: Oberon07-tools `61512d6787b9dd6a78792ccba31a29ba9d91492b`,
 refreshed from upstream with no local source patches. See [DBF-validation.md](DBF-validation.md).
+
+File I/O uses caller-owned FlatDir.File records, initialized with FlatDir.Init
+and passed by VAR. Open/Create return BOOLEAN; f.open replaces NIL checks.
+FlatDir has no file-handle allocation, pointer lists, pools or lease tracking.

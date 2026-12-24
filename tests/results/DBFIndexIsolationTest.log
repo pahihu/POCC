@@ -1,11 +1,11 @@
- 17.11.26 11:42:04
+ 17.11.26 11:53:22
 load DBFIndexIsolationTest.bin
 DBFIndexIsolationTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=844475
-  #instr=461772
-  #memrd=136133
-  #memwr=61987
-  #stack=9656
+#clks=840132
+  #instr=459641
+  #memrd=135525
+  #memwr=62154
+  #stack=9800

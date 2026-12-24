@@ -104,7 +104,7 @@ independent host layout checks verify the resulting on-disk bytes.
 ## File ownership and common codecs
 
 FlatDir now owns open/create/close/delete, seek, raw read/write, and index-page
-traversal/allocation. File/Entry share one reusable descriptor and one cursor;
+traversal/allocation. File is a caller-owned record with its own cursor;
 FlatFiles retains typed I/O only, with raw-operation callers migrated to
 FlatDir. Get32 and Put32 have one canonical implementation, exported by
 FlatDrive and called by FlatFiles. File data and directory bytes are unchanged.
@@ -113,7 +113,7 @@ All 25 unit tests and seven expected assertion checks pass, as do the isolated
 DBF-only build and all code/data/stack checks. The nine production SD tests and
 four independent host checks pass; dbfread interoperability also passes. The
 expanded FlatDirTest and FlatDirSDTest directly exercise create/open/close,
-read/write/seek, busy-open/delete rejection, and complete deletion without a
+read/write/seek, record reuse rejection, and complete deletion without a
 FlatFiles import. The focused final SD link map confirms FlatFiles is absent.
 TCPNet was unchanged and was not rerun for this refactor.
 
@@ -127,3 +127,22 @@ record tests verify that rejection. DBF filename limits are derived from Name;
 DBFTest checks a 15-character basename with DBF/DBT sidecars and rejects 16.
 The host image checker verifies two directory pages for the 41-file fixture.
 File data and DBF/DBT/IDX encodings are unchanged.
+
+## Caller-owned File records
+
+FlatDir.File is a caller-owned record passed by VAR, including through all
+FlatFiles typed helpers and DBF/index byte-transfer helpers. Open/Create now
+take (VAR f, name), return BOOLEAN and set f.open on success. FlatDir.Init
+initializes a record before its first use. DBF.Table embeds three file records.
+There are no Entry/FileDesc pointer aliases, lease routines, pointer lists,
+handle pools or file-handle allocations. Only the volume user count remains.
+
+The 25 positive unit tests, seven expected assertion cases, isolated DBF-only
+build, memory-budget checks, nine production SD tests and four independent
+host checks pass. dbfread interoperability passes. FlatDirTest and FlatDirSDTest
+link and run without either Storage or FlatFiles. They cover independent
+records opening the same name, rejection of reopening/creating into an already
+open record, double-close without a user-count decrement, and active-record
+Format/Unmount protection. No file-name exclusivity or delete-while-open
+tracking remains; callers coordinate same-name access and close records before
+deleting their files. The on-disk version-2 layout is unchanged.

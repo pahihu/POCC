@@ -1,7 +1,7 @@
 MODULE DBFTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
     Raw := FlatDir, F := FlatFiles, DateTime, DBF;
-  VAR t: DBF.Table; def: ARRAY 6 OF DBF.Field;
+  VAR fileOK: BOOLEAN; t: DBF.Table; def: ARRAY 6 OF DBF.Field;
     date, actualDate: DateTime.Date;
     text: ARRAY 1025 OF CHAR; memo: ARRAY 1025 OF CHAR;
     small: ARRAY 3 OF CHAR; raw: ARRAY 512 OF BYTE;
@@ -14,7 +14,7 @@ MODULE DBFTest;
 
   PROCEDURE Dump(name: ARRAY OF CHAR);
     VAR f: F.File; b: BYTE; good: BOOLEAN; i: INTEGER;
-  BEGIN f := Raw.Open(name); ASSERT(f # NIL); Out.String("FILE "); Out.String(name); Out.Ln;
+  BEGIN Raw.Init(f); fileOK := Raw.Open(f, name); ASSERT(f.open); Out.String("FILE "); Out.String(name); Out.Ln;
     FOR i := 0 TO f.size-1 DO
       good := F.ReadByte(f, b); ASSERT(good);
       Out.Char(CHR(ORD("A") + b DIV 16)); Out.Char(CHR(ORD("A") + b MOD 16))
@@ -23,6 +23,7 @@ MODULE DBFTest;
   END Dump;
 
 BEGIN
+  Raw.Init(file);
   WatchDog.Disable; SDDrive.Reset(256); ASSERT(D.Format(256));
   DateTime.SetEpoch(2026, 11, 16, 0, 0, 0); WatchDog.SetSeconds(0);
   Field(0, "NAME", "C", 12, 0); Field(1, "COUNT", "N", 11, 0);
@@ -80,7 +81,7 @@ BEGIN
   ASSERT(DBF.SetDeleted(t, FALSE)); ASSERT(DBF.WriteRecord(t));
   ASSERT(DBF.Close(t));
   (*Inspect actual disk layout independently of DBF decoding.*)
-  file := Raw.Open("people.DBF"); ASSERT(file # NIL); n := Raw.Read(file, raw, 32); ASSERT(n = 32);
+  fileOK := Raw.Open(file, "people.DBF"); ASSERT(file.open); n := Raw.Read(file, raw, 32); ASSERT(n = 32);
   ASSERT(raw[0] = 83H); ASSERT(raw[1] = 126); ASSERT(raw[2] = 11); ASSERT(raw[3] = 16);
   ASSERT(raw[4] = 2); ASSERT(raw[8] = 225); ASSERT(raw[10] = 55);
   ASSERT(Raw.Seek(file, 224)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 0DH);
@@ -89,13 +90,13 @@ BEGIN
   ASSERT(raw[0] = ORD("-")); ASSERT(raw[1] = ORD("2"));
   ASSERT(Raw.Seek(file, 335)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH);
   Raw.Close(file);
-  file := Raw.Open("people.DBT"); ASSERT(file # NIL); ASSERT(file.size = 3584);
+  fileOK := Raw.Open(file, "people.DBT"); ASSERT(file.open); ASSERT(file.size = 3584);
   ASSERT(F.ReadInt(file, value)); ASSERT(value = 7);
   ASSERT(Raw.Seek(file, 4*512+511)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH);
   ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH); Raw.Close(file);
   Dump("people.DBF"); Dump("people.DBT");
   (*Externally produced text variants and malformed field data.*)
-  file := Raw.Open("people.DBF"); ASSERT(Raw.Seek(file, 225+36)); ASSERT(F.WriteChar(file, "y"));
+  fileOK := Raw.Open(file, "people.DBF"); ASSERT(Raw.Seek(file, 225+36)); ASSERT(F.WriteChar(file, "y"));
   ASSERT(Raw.Seek(file, 225+13));
   FOR i := 0 TO 10 DO ASSERT(F.WriteChar(file, "9")) END;
   Raw.Close(file); ASSERT(DBF.Open(t, "people")); ASSERT(DBF.ReadRecord(t, 0));
@@ -103,10 +104,10 @@ BEGIN
   value := 42; ASSERT(~DBF.ReadInteger(t, 1, value)); ASSERT(DBF.res = DBF.Overflow); ASSERT(value = 42);
   ASSERT(DBF.Close(t));
   (*Create must not remove an existing memo sidecar if it fails.*)
-  file := Raw.Create("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.WriteInt(file, 123)); Raw.Close(file);
+  fileOK := Raw.Create(file, "occupied.DBT"); ASSERT(file.open); ASSERT(F.WriteInt(file, 123)); Raw.Close(file);
   ASSERT(~DBF.Create(t, "occupied", def)); ASSERT(DBF.res = DBF.IOError);
-  file := Raw.Open("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.ReadInt(file, value)); ASSERT(value = 123); Raw.Close(file);
-  file := Raw.Open("occupied.DBF"); ASSERT(file = NIL); ASSERT(D.res = D.NotFound);
+  fileOK := Raw.Open(file, "occupied.DBT"); ASSERT(file.open); ASSERT(F.ReadInt(file, value)); ASSERT(value = 123); Raw.Close(file);
+  fileOK := Raw.Open(file, "occupied.DBF"); ASSERT(~file.open); ASSERT(D.res = D.NotFound);
   (*The 20-byte Name leaves 15 basename characters plus .DBF/.DBT and NUL.*)
   ASSERT(~DBF.Create(t, "1234567890123456", def)); ASSERT(DBF.res = DBF.BadArgument);
   ASSERT(DBF.Create(t, "123456789012345", def)); ASSERT(DBF.Close(t));
