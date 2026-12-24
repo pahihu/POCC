@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Exercise the Flat host CLI and exchange one image with ORTool0."""
+
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+PACKAGE = HERE.parents[1]
+SECTOR = 1024
+BOUNDARY = 253 * 254 * SECTOR
+
+
+def command(args, cwd, expected=0):
+    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, timeout=120)
+    assert result.returncode == expected, (args, result.stdout)
+    assert not any(s in result.stdout for s in ("TRAP", "FAILED", "Link error", "usage: OR")), result.stdout
+    return result.stdout
+
+
+def host(work, *args, expected=0):
+    return command([sys.executable, str(PACKAGE / "flatsystem.py"),
+                    "--image", str(work / "risk.img"), *map(str, args)], work, expected)
+
+
+def tool(name, default=None):
+    path = shutil.which(os.environ.get(name, default or name))
+    assert path, f"missing {name}"
+    return str(Path(path).resolve())
+
+
+def host_tests(work):
+    image = work / "risk.img"
+    host(work, "mkfs", "--sectors", 128)
+    empty = work / "empty"
+    empty.touch()
+    for i in range(32):
+        host(work, "put", empty, f"empty{i:02}")
+    assert len(host(work, "ls", "empty*").splitlines()) == 32
+
+    text = work / "input"
+    raw = b"x" * (1024 * 1024 - 1) + b"\r\ny\rz\r"
+    text.write_bytes(raw)
+    host(work, "mkfs", "--sectors", 2200, "--force")
+    host(work, "put", text, "lines")
+    host(work, "get", "lines", work / "exact")
+    assert (work / "exact").read_bytes() == raw
+    host(work, "get", "--text", "lines", work / "normalized")
+    normalized = b"x" * (1024 * 1024 - 1) + b"\ny\nz\n"
+    assert (work / "normalized").read_bytes() == normalized
+    host(work, "put", "--text", text, "téxt")
+    host(work, "mv", "téxt", "renamed")
+    host(work, "rm", "lines")
+    host(work, "cp", "renamed", "copy")
+    host(work, "get", "copy", work / "exact", "--force")
+    assert (work / "exact").read_bytes() == normalized
+    assert len(host(work, "ls", "-l").splitlines()) == 2
+
+    host(work, "mkfs", "--sectors", 7, "--force")
+    text.write_bytes(b"original")
+    host(work, "put", text, "keep")
+    before = image.read_bytes()
+    text.write_bytes(bytes(range(256)) * 16)
+    assert "no space" in host(work, "put", "-f", text, "keep", expected=1)
+    assert image.read_bytes() == before
+    host(work, "rm", "keep", "missing", expected=1)
+    assert image.read_bytes() == before
+    host(work, "put", empty, "bad/name", expected=1)
+    assert image.read_bytes() == before
+    host(work, "rm", "keep")
+    text.write_bytes(b"reused")
+    host(work, "put", text, "again")
+    assert struct.unpack_from("<i", image.read_bytes(), 20) == (5,)
+
+    with image.open("r+b") as stream:
+        stream.seek(SECTOR + 4)
+        stream.write(struct.pack("<i", 1))
+    before = image.read_bytes()
+    assert "multiply referenced sector" in host(work, "rm", "again", expected=1)
+    assert image.read_bytes() == before
+    print("Flat host CLI PASS", flush=True)
+
+
+def guest_test(work):
+    fixture = "FlatHostInterop"
+    for glob in ("*.smb", "*.rsc"):
+        for built in PACKAGE.glob(glob):
+            shutil.copyfile(built, work / built.name)
+    shutil.copyfile(HERE / f"{fixture}.Mod", work / f"{fixture}.Mod")
+    command([tool("ORP"), "Compile", f"{fixture}.Mod/as"], work)
+    command([tool("ORL"), "Link", f"{fixture}/i"], work)
+
+    host(work, "mkfs", "--sectors", 67000)
+    binary = work / "upload"
+    with binary.open("wb") as output:
+        output.write(bytes([123]))
+        output.seek(BOUNDARY - 1)
+        output.write(bytes([201, 17, 33, 49]))
+    host(work, "put", binary, "large.bin")
+    (work / "delete").write_bytes(b"delete")
+    host(work, "put", work / "delete", "remove.me")
+
+    output = command([tool("ORTOOL0", "ORTool0"), "Execute", f"{fixture}.bin/is"], work)
+    assert "FlatHostInterop PASS" in output, output
+    assert host(work, "ls").splitlines() == ["guest.bin", "large.bin"]
+    host(work, "get", "guest.bin", work / "guest")
+    assert (work / "guest").read_bytes() == b"\0\xff\r\n"
+    host(work, "get", "large.bin", work / "download")
+    with (work / "download").open("rb") as download, binary.open("rb") as upload:
+        while block := upload.read(1024 * 1024):
+            assert download.read(len(block)) == block
+        assert download.read() == b"X"
+    host(work, "rm", "large.bin")
+    host(work, "put", binary, "roundtrip.bin")
+    assert "roundtrip.bin" in host(work, "ls")
+    print("Flat host ↔ ORTool0 PASS (second root, append, delete and reuse)", flush=True)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        (work / "host").mkdir()
+        (work / "guest").mkdir()
+        host_tests(work / "host")
+        guest_test(work / "guest")

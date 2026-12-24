@@ -72,6 +72,9 @@ an explicit seconds offset relative to the selected base. See [DateTime.md](Date
 
 ## Flat SD-card filesystem
 
+Use [flatsystem.py](FlatSystem.md) to list, import, extract, rename, copy, or
+delete files in a raw Flat filesystem image from the host.
+
 The single-directory filesystem is split into `FlatDrive.Mod` (volume and
 cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, caller-owned File records,
 index lists and raw file I/O), and `FlatFiles.Mod` (typed I/O). Only FlatDrive calls the supplied SDDrive.

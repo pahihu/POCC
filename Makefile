@@ -2,11 +2,12 @@
 ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
+PYTHON ?= python3
 SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod Shell.Mod MainDebug.Mod DateTime.Mod \
           Channels.Mod ComsTime.Mod
 
-.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
+.PHONY: all shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 all: ComsTime.bin
 
 shell: ShellConsole.bin
@@ -142,6 +143,9 @@ test: ComsTime.bin
 
 test-sdcard: dbf-index
 	$(MAKE) -C tests/sdcard test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
+
+test-flat-host: filesystem
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/sdcard/test_flatsystem.py
 
 clean:
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log
