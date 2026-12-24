@@ -387,6 +387,11 @@ Build the SCP endpoint with `make ssh-server`. It authenticates passwords
 from `ssh.users` on FlatDrive and transfers one file per connection using
 legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tests.
 
+Build the interactive SSH client with `make ssh-client`. It opens a VT100
+shell over TCPNet using a pinned Ed25519 host key and password
+authentication. See [SSHClient.md](SSHClient.md) for the serial companion
+and integration API.
+
 ### HTTP daemon
 
 `make http-server` builds `HTTPDevice.bin`. The HTTP/1.0 endpoint supports

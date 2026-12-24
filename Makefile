@@ -141,6 +141,21 @@ ssh-server: filesystem network ssh-crypto SSHServer.Mod SSHUART.Mod SSHPasswd.Mo
 test-ssh-server: ssh-server
 	$(MAKE) -C tests/sshserver test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
+.PHONY: ssh-client test-ssh-client
+ssh-client: network ssh-crypto VT100.rsc SSHClient.Mod SSHClientUART.Mod SSHClientDevice.Mod
+	$(ORP) Compile SSHClient.Mod/as SSHClientUART.Mod/as SSHClientDevice.Mod/as > ssh-client-compile.log
+	cat ssh-client-compile.log
+	! grep -E 'FAILED|error|not found' ssh-client-compile.log
+	rm -f SSHClientDevice.bin
+	$(ORL) Link SSHClientDevice/i > ssh-client-link.log
+	cat ssh-client-link.log
+	! grep 'Link error' ssh-client-link.log
+	test -s SSHClientDevice.bin
+	test "$$(wc -c < SSHClientDevice.bin)" -le $$((108 * 1024))
+
+test-ssh-client: ssh-client
+	$(PYTHON) tests/sshclient/interop.py "$(ORTOOL0)" SSHClientDevice.bin
+
 http-server: HTTPDevice.bin
 
 http-core: network HTTP.Mod
