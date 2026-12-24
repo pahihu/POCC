@@ -100,9 +100,7 @@ MODULE AESCTR;
   END Apply;
 
   PROCEDURE Clear*(VAR s: State);
-    VAR i: INTEGER;
-  BEGIN
-    FOR i := 0 TO SYSTEM.SIZE(State) DIV 4 - 1 DO SYSTEM.PUT(SYSTEM.ADR(s)+4*i, 0) END
+  BEGIN CLEAR(s)
   END Clear;
 BEGIN Cipher := "aes128-ctr"
 END AESCTR.

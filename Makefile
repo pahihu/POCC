@@ -7,7 +7,7 @@ PYTHON ?= python3
 RISC5_ORPRED ?= $(CURDIR)/orp.red
 vpath %.Mod Lib/RISC5 Lib
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
-          WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
+          WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
           SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
           Math.Mod UTF8.Mod JSONParser.Mod JSON.Mod
 
@@ -514,3 +514,17 @@ cortexm-run: cortexm
 
 cortexm-test:
 	$(PYTHON) -B cortexm/tests/verify.py
+
+HOST_APP ?= ComsTime
+HOST_OUTPUT ?= $(CURDIR)/build/host/$(basename $(notdir $(HOST_APP)))
+HOST_EXEEXT ?= $(if $(filter Windows_NT,$(OS)),.exe)
+
+.PHONY: host host-run host-test
+host:
+	./host/build.sh "$(HOST_APP)" "$(HOST_OUTPUT)"
+
+host-run: host
+	"$(HOST_OUTPUT)/$(basename $(notdir $(HOST_APP)))$(HOST_EXEEXT)" $(HOST_RUN_ARGS)
+
+host-test:
+	$(PYTHON) -B host/tests/verify.py

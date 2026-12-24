@@ -1,6 +1,6 @@
 # Project
 
-This is an Oberon-07 package for the RISC5 and Cortex-M0/Thumbulator targets. It contains
+This is an Oberon-07 package for the RISC5, Cortex-M0/Thumbulator and native ORPC host targets. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
 ESP8266 TCP/UDP networking, a serial console, a DS3234 RTC driver, an SSH
 client, an SCP server, HTTP, WebSocket,
@@ -11,10 +11,11 @@ boot PROM and a host image tool. Keep `LICENSE.Project-Oberon.txt` and the
 provenance notes in README.md with the package. The bundled v98 license
 review describes that archive.
 Put top-level applications in the package root. Edit reusable code in `Lib/`
-and platform modules in `Lib/RISC5/` or `Lib/CortexM/`. RISC5 tests copy
+and platform modules in `Lib/RISC5/`, `Lib/CortexM/` or `Lib/Host/`. RISC5 tests copy
 selected reusable sources from `Lib/`, so edit the originals. The `orp/`
 directory holds RISC5 tests, results, and simulator material. Cortex-M builds
-and tests are documented in `cortexm/README.md`.
+and tests are documented in `cortexm/README.md`. Native builds and tests are
+documented in `host/README.md`.
 
 # Oberon-07 language and compiler usage
 
@@ -80,7 +81,7 @@ and tests are documented in `cortexm/README.md`.
   arrays. Each channel has one sending and one receiving endpoint. Keep
   both arrays live until the calls return. For AltReceive, consume the
   selected sender with Channels.Receive on the returned handle.
-- Compile all modules defining channel message types with ORP `/h`.
+- For RISC5, compile all modules defining channel message types with ORP `/h`.
   SendMessage and ReceiveMessage capture the hidden RISC5 type tag in R2
   at entry. The descriptor must use the unrounded size plus eight-byte
   header encoding. Compare the two tags before copying the record.
@@ -151,7 +152,7 @@ and tests are documented in `cortexm/README.md`.
   it is not evidence that the old false type-guard trap remains.
 - The compiler/simulator are written in Oberon-2. Build them using
   https://github.com/pahihu/o2c/tree/feature-64bit-port.
-- Host build prerequisites: Git, GNU Make, GCC, and Boehm GC development files.
+- Oberon-2 tool build prerequisites: Git, GNU Make, GCC, and Boehm GC development files.
   Debian/Ubuntu: `sudo apt-get install build-essential git libgc-dev`.
   The GC runtime library alone is insufficient for linking with `-lgc`.
 - Distinguish target Oberon-07 integers from host o2c types. Under o2c, INTEGER
@@ -164,6 +165,9 @@ and tests are documented in `cortexm/README.md`.
 | Command | Purpose |
 | --- | --- |
 | `make all` | Compile and link ComsTime. |
+| `make host-run` / `make host HOST_APP=POShellConsole` | Run native ComsTime or build a selected host application. |
+| `make host-test` | Check native scheduling, persisted DBF data, filesystem modes, TCP/UDP, WebSocket and crypto vectors. |
+| `make cortexm-run` / `make cortexm-test` | Build and run a Cortex-M0 application or run the Thumbulator tests. |
 | `make prom` | Compile BootLoad.Mod with ORP, convert it with ORX and enforce the 512-word PROM limit. |
 | `make shell` | Build the standalone serial console, ShellConsole.bin. |
 | `make poshell` | Build the Project Oberon-style serial console, POShellConsole.bin. |
@@ -209,6 +213,53 @@ runtime checks enabled for validation (the package uses Compile /as). Do not
 claim a test passed unless it was run against the resulting sources/binaries.
 Documentation-only changes do not require rebuilding or rerunning simulators.
 
+# Native ORPC host
+
+- Set `OCG_RUNTIME_DIR` to the Oberon07-tools `ORPC/` directory and override
+  `ORPC` when the compiler executable lives elsewhere. `host/build.sh`
+  stages the selected sources under `build/host/<module>/sources/` before
+  translating. ORPC searches beside the importing source first, so preserve
+  the staging step when shared modules need host overrides. The driver
+  generates the static command table when the application imports
+  `ModuleInfo`. See `host/README.md` and `orpc.host.red`.
+- Keep host-specific Oberon modules in `Lib/Host/` and native adapters in
+  `host/`. ORPC uses pointer-width `INTEGER` for this target and binary64
+  `REAL` on 64-bit hosts. Preserve binary32 REAL, little-endian 32-bit
+  integers and sets, and signed 32-bit compressed numbers at file boundaries.
+  Use `Float32` for disk REAL conversion and `Word32` where a hash needs a
+  32-bit rotate or load.
+- Host `FlatDrive.Mount` resolves an existing directory from `FLATDIR` or
+  the current directory. `FlatDir` opens regular native files by a single
+  name. Preserve caller-owned file records, positional reads, native file
+  identity for alias checks, and mount lifetime until all files close.
+  `Files.Register` publishes a staged file by a same-directory rename.
+- Host `TCPNet` and `UDPNet` can run concurrently. The OS owns the receive
+  queues. TCP is nonblocking with background DNS, five generation-stamped
+  links and one accepted connection at a time. The listener binds all IPv4
+  interfaces. UDP has one IPv4 endpoint and returns the sender address and
+  port. Use the native loopback regression when changing either backend.
+- Keep the caller's task descriptor and stack storage alive through
+  suspensions and reinstalls. The host runtime uses POSIX contexts on
+  Linux/macOS and OS-managed fibers on Windows. Host watchdog deadlines are
+  checked at cooperative scheduler checkpoints.
+- The v135 host suite passed on Linux with Oberon07-tools `f328d83ee4a2`.
+  It checked both filesystem modes, all 251 Collatz DBF rows, TCP/UDP
+  loopback, a WebSocket handshake, and the SSH crypto and AES-CTR vectors.
+  RISC5 Collatz and crypto regressions passed with the same tools checkout.
+  Windows and macOS still need runtime verification.
+
+# Cortex-M0 and Thumbulator
+
+- Use Oberon07-tools `f328d83ee4a2` or later and Thumbulator `2197afe59d1e`
+  or later. The ORPC fixes and standalone ESP-AT UART are upstream in those
+  revisions. Refer to `cortexm/README.md` for the toolchain and archived patch
+  bases. Build guest firmware with `arm-none-eabi-gcc` and Thumbulator with
+  `cosmocc` or a native POSIX C compiler. Thumbulator `2197afe59d1e` built
+  with `cc` on Linux and passed its ESP-AT UART regression.
+- Use Thumbulator's block-based IDE image interface for storage. The second
+  UART uses TX at `0xE0000040`, RX at `0xE0000044`, and status at
+  `0xE0000048`. Status bit 0 is RX-ready and bit 1 is TX-ready.
+
 # Memory and filesystem conventions
 
 - GateMateA1 RISC5 builds use 112 KiB of BRAM or 8 MiB of PSRAM. The PROM
@@ -226,7 +277,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   is valid while its owning procedure activation stays live. Release
   every borrowed view before that activation returns or the owner
   reuses the storage.
-- FlatDrive owns exactly four static sector buffers. D.Address returns a
+- The RISC5 and Cortex-M sector backend owns exactly four static sector
+  buffers. D.Address returns a
   temporary view into that cache, valid only until a later cache fetch can
   evict it. Reacquire typed views after allocation, freeing, or another operation
   that may fetch a sector. Store sector numbers/indices, not persistent cache
@@ -404,7 +456,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - make test includes callback capture and interactive UART RX/TX regressions.
   See Out.md for the v47 review, behavior and validation results.
 
-# TCPNet size and invariants
+# ESP-AT TCPNet size and invariants
 
 - TCPNet-size.md records the v48 code-size measurements and networking tests.
 - TCPNet link pointers always refer to their statically allocated linkStore

@@ -1,5 +1,5 @@
 MODULE Files;
-  IMPORT D := FlatDrive, Dir := FlatDir, FlatFiles, WatchDog, DateTime, Storage, SYSTEM;
+  IMPORT Float32, D := FlatDrive, Dir := FlatDir, FlatFiles, WatchDog, DateTime, Storage, SYSTEM;
 
   TYPE
     File* = POINTER TO FileDesc;
@@ -53,7 +53,7 @@ MODULE Files;
     ELSIF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF f.disk.open THEN D.SetResult(D.OK)
     ELSIF f.registered THEN Dir.OpenExact(f.disk, f.name)
-    ELSE Dir.OpenStaged(f.disk, f.name); D.SetResult(D.OK)
+    ELSE Dir.OpenStaged(f.disk, f.name)
     END
     RETURN D.res = D.OK
   END Activate;
@@ -130,29 +130,9 @@ MODULE Files;
   END CloseKeepingError;
 
   PROCEDURE InstallName(VAR f: Dir.File; name: ARRAY OF CHAR): BOOLEAN;
-    VAR sector, slot, retired: INTEGER; exact: FlatFiles.Name;
-      found, installed: BOOLEAN;
-  BEGIN
-    installed := FALSE; retired := 0;
-    found := Dir.FindExact(name, sector, slot);
-    IF found THEN retired := Dir.EntryHead(sector, slot)
-    ELSIF D.res = D.NotFound THEN
-      D.SetResult(D.OK);
-      IF f.sector >= 0 THEN sector := f.sector; slot := f.slot; found := TRUE
-      ELSE found := Dir.EmptySlot(sector, slot)
-      END
-    END;
-    IF found THEN D.Sync() END;
-    IF found & (D.res = D.OK) THEN
-      IF (sector = f.sector) & (slot = f.slot) THEN retired := 0 END;
-      CopyName(name, exact); Dir.BindName(f, exact, sector, slot);
-      D.Sync(); installed := TRUE;
-      IF (retired # 0) & (D.res = D.OK) THEN
-        Dir.FreeChain(retired, NIL);
-        IF D.res = D.OK THEN D.Sync() END
-      END
-    END
-    RETURN installed
+    VAR exact: FlatFiles.Name;
+  BEGIN CopyName(name, exact)
+    RETURN Dir.Publish(f, exact)
   END InstallName;
 
   PROCEDURE Register*(f: File);
@@ -175,18 +155,10 @@ MODULE Files;
   END Register;
 
   PROCEDURE Purge*(f: File);
-    VAR retired: INTEGER;
   BEGIN
     IF (f # NIL) & f.valid & (f.registered OR f.disk.open) THEN
       IF Activate(f) THEN
-        retired := f.disk.head;
-        Dir.Update(f.disk, 0, WatchDog.Seconds, 0);
-        IF D.res = D.OK THEN Dir.Seek(f.disk, 0) END;
-        IF (D.res = D.OK) & (retired # 0) THEN
-          IF f.disk.sector >= 0 THEN D.Sync() END;
-          Dir.FreeChain(retired, NIL)
-        END;
-        IF D.res = D.OK THEN D.Sync() END;
+        Dir.Truncate(f.disk);
         IF (D.res = D.OK) & ~f.registered THEN Dir.Close(f.disk) END
       END
     ELSE D.SetResult(D.OK)
@@ -327,7 +299,7 @@ MODULE Files;
 
   PROCEDURE ReadReal*(VAR r: Rider; VAR x: REAL);
     VAR bits: INTEGER;
-  BEGIN ReadInt(r, bits); x := SYSTEM.VAL(REAL, bits)
+  BEGIN ReadInt(r, bits); x := Float32.Value(bits)
   END ReadReal;
 
   PROCEDURE ReadString*(VAR r: Rider; VAR x: ARRAY OF CHAR);
@@ -341,18 +313,19 @@ MODULE Files;
   END ReadString;
 
   PROCEDURE ReadNum*(VAR r: Rider; VAR x: INTEGER);
-    VAR n, y: INTEGER; b: BYTE;
-  BEGIN n := 32; y := 0; ReadByte(r, b);
-    WHILE (b >= 80H) & (n > 4) & (r.res = 0) DO
-      y := ROR(y + b - 80H, 7); DEC(n, 7); ReadByte(r, b)
+    VAR remaining, scale, low, final: INTEGER; b: BYTE;
+  BEGIN remaining := 32; scale := 1; low := 0; ReadByte(r, b);
+    WHILE (b >= 80H) & (remaining > 4) & (r.res = 0) DO
+      INC(low, (b - 80H) * scale); scale := scale * 128;
+      DEC(remaining, 7); ReadByte(r, b)
     END;
     x := 0;
     IF r.res = 0 THEN
-      IF n = 4 THEN
-        IF (b < 8) OR ((b >= 78H) & (b < 80H)) THEN x := ROR(y + b MOD 10H, 4)
-        ELSE r.res := 1; D.SetResult(D.Corrupt)
-        END
-      ELSE x := ASR(ROR(y + b, 7), n - 7)
+      IF (remaining = 4) & (b >= 8) & ((b < 78H) OR (b >= 80H)) THEN
+        r.res := 1; D.SetResult(D.Corrupt)
+      ELSE
+        final := b; IF final >= 40H THEN DEC(final, 80H) END;
+        x := low + final * scale
       END
     END
   END ReadNum;
@@ -390,7 +363,7 @@ MODULE Files;
   BEGIN WriteInt(r, SYSTEM.VAL(INTEGER, s)) END WriteSet;
 
   PROCEDURE WriteReal*(VAR r: Rider; x: REAL);
-  BEGIN WriteInt(r, SYSTEM.VAL(INTEGER, x)) END WriteReal;
+  BEGIN WriteInt(r, Float32.Bits(x)) END WriteReal;
 
   PROCEDURE WriteString*(VAR r: Rider; x: ARRAY OF CHAR);
     VAR i: INTEGER;
@@ -403,6 +376,7 @@ MODULE Files;
 
   PROCEDURE WriteNum*(VAR r: Rider; x: INTEGER);
   BEGIN r.res := 0;
+    IF (x < (-7FFFFFFFH - 1)) OR (x > 7FFFFFFFH) THEN r.res := 1; D.SetResult(D.TooLarge) END;
     WHILE ((x < -40H) OR (x >= 40H)) & (r.res = 0) DO
       WriteByte(r, x MOD 80H + 80H); x := ASR(x, 7)
     END;

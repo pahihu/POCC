@@ -64,8 +64,7 @@ MODULE LZ77;
   PROCEDURE Same(VAR a, b: FlatFiles.File): BOOLEAN;
   BEGIN
     RETURN (SYSTEM.ADR(a) = SYSTEM.ADR(b)) OR
-      ((a.sector >= 0) & (a.sector = b.sector) & (a.slot = b.slot)) OR
-      ((a.head # 0) & (a.head = b.head))
+      Raw.SameFile(a, b)
   END Same;
 
   PROCEDURE Begin(VAR dest, source: FlatFiles.File): BOOLEAN;

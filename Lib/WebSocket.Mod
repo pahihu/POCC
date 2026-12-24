@@ -1,5 +1,5 @@
 MODULE WebSocket;
-  IMPORT HTTP, O := COberon, UTF8, SYSTEM;
+  IMPORT HTTP, O := COberon, UTF8, Word32, SYSTEM;
 
   CONST MaxMessage* = 1024; Text* = 1; Binary* = 2;
     Close = 8; Ping = 9; Pong = 10;
@@ -82,7 +82,7 @@ MODULE WebSocket;
         IF i >= 16 THEN
           bits := SYSTEM.VAL(SET, w[(i-3) MOD 16]) / SYSTEM.VAL(SET, w[(i-8) MOD 16]) /
                   SYSTEM.VAL(SET, w[(i-14) MOD 16]) / SYSTEM.VAL(SET, w[j]);
-          w[j] := ROR(SYSTEM.VAL(INTEGER, bits),31)
+          w[j] := Word32.Rotate(SYSTEM.VAL(INTEGER, bits),31)
         END;
         bs := SYSTEM.VAL(SET,b); cs := SYSTEM.VAL(SET,c); ds := SYSTEM.VAL(SET,d);
         IF i < 20 THEN bits := bs*cs + (-bs)*ds; k := 5A827999H
@@ -91,13 +91,13 @@ MODULE WebSocket;
         ELSE bits := bs/cs/ds; k := 0CA62C1D6H
         END;
         f := SYSTEM.VAL(INTEGER,bits); x := w[j];
-        next := ROR(a,27)+f+e+k+x;
-        e := d; d := c; c := ROR(b,2); b := a; a := next
+        next := Word32.Rotate(a,27)+f+e+k+x;
+        e := d; d := c; c := Word32.Rotate(b,2); b := a; a := next
       END;
       INC(hash[0],a); INC(hash[1],b); INC(hash[2],c); INC(hash[3],d); INC(hash[4],e)
     END;
     FOR i := 0 TO 4 DO
-      FOR j := 0 TO 3 DO digest[4*i+j] := ROR(hash[i],24-8*j) MOD 256 END
+      FOR j := 0 TO 3 DO digest[4*i+j] := Word32.Rotate(hash[i],24-8*j) MOD 256 END
     END;
     Encode(digest, Alphabet, response)
   END AcceptKey;

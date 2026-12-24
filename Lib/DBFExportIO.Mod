@@ -15,7 +15,7 @@ MODULE DBFExportIO;
     END;
 
   PROCEDURE SameFile(a, b: FlatFiles.File): BOOLEAN;
-  BEGIN RETURN b.open & (a.sector = b.sector) & (a.slot = b.slot)
+  BEGIN RETURN Raw.SameFile(a, b)
   END SameFile;
 
   PROCEDURE Begin*(VAR dest: FlatFiles.File; t: DBF.Table; VAR buf: Buffer): INTEGER;

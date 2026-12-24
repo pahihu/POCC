@@ -1,5 +1,5 @@
 MODULE Reals;
-  IMPORT SYSTEM;
+  IMPORT Float32, SYSTEM;
 
   CONST FractionBase = 800000H; MaxPlaces = 149;
   TYPE Decimal = RECORD
@@ -79,7 +79,7 @@ MODULE Reals;
   BEGIN
     IF LEN(s) > 0 THEN
       s[0] := 0X;
-      raw := SYSTEM.VAL(INTEGER, x); bits := LSR(LSL(raw, 1), 1); sign := "+";
+      raw := Float32.Bits(x); bits := raw MOD 40000000H + (raw DIV 40000000H MOD 2) * 40000000H; sign := "+";
       IF raw < 0 THEN sign := "-" END;
       IF bits >= 7F800000H THEN
         IF (bits > 7F800000H) & (LEN(s) >= 4) THEN s := "NaN"

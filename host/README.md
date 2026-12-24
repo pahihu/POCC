@@ -1,0 +1,62 @@
+# Native ComsTime with ORPC
+
+Use a built ORPC from [Oberon07-tools](https://github.com/pahihu/Oberon07-tools),
+a native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use a
+MinGW-w64 compiler and a shell such as MSYS2. The build uses the ORPC host ABI
+and links directly to the system C and socket libraries. The Linux verification
+used Oberon07-tools at commit `f328d83ee4a2`.
+
+```sh
+export OCG_RUNTIME_DIR=/path/to/Oberon07-tools/ORPC
+make host-run
+make host HOST_APP=POShellConsole
+make host-test
+```
+
+Set `ORPC` if the executable is elsewhere. The output is under
+`build/host/<module>/`, with an `.exe` suffix on Windows. Use
+`HOST_APP=path/to/Module.Mod` for an application outside the package root.
+`host/build.sh` also accepts a module and an output directory directly.
+
+`Lib/Host/` provides the native platform modules. The build selects host
+variants before shared modules and gives ORPC the resulting source view using
+`ORPRED`. This matters because ORPC also resolves imports beside the importing
+source. `orpc.host.red` shows the directory order for manual builds.
+The script adds the native adapter objects and generates the static shell command
+table for applications that import `ModuleInfo`.
+
+## Files
+
+`FlatDrive.Mount` opens the directory named by `FLATDIR`, or the current
+directory when the variable is empty or unset. Mount requires an existing
+directory. Relative paths resolve at mount time. The shared `FlatFiles`,
+`Files`, DBF and other library modules use ordinary native files there.
+
+```sh
+mkdir -p data
+FLATDIR="$PWD/data" make host-run HOST_APP=CollatzBench
+```
+
+The Flat API keeps its 19-byte filename limit and 2 GiB minus one file-size
+limit. It opens regular files by a single name. Directory components, symlink
+entries, and Windows device names on Windows are rejected. Name case follows
+the native filesystem. `Files.Register` publishes the staged file via a
+same-directory rename. Native modification times are returned as Unix seconds.
+Integer, set, real, and compressed number riders keep their 32-bit disk
+encodings when ORPC uses 64-bit `INTEGER` and `REAL` in memory.
+
+## Sockets and scheduling
+
+`TCPNet` uses native nonblocking sockets with asynchronous DNS for outgoing
+TCP. The IPv4 listener binds all local interfaces and supports one accepted
+connection at a time, with five TCP connection slots in total.
+`UDPNet` provides one native IPv4 datagram endpoint with sender address and
+port. The two modules can run at the same time. `Join` succeeds after
+initialization for compatibility with applications that configure Wi-Fi.
+The OS owns the receive buffers and queues.
+
+The scheduler uses POSIX contexts on Linux/macOS and Windows fibers on Windows.
+Preserve caller-owned task descriptor and stack storage for the task's lifetime.
+A Windows fiber has its own OS-managed stack. Host time is monotonic and the
+watchdog checks its deadline at scheduler checkpoints. The hardware boot and
+flash applications continue to target their respective platforms.

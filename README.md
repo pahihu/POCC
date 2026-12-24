@@ -8,10 +8,11 @@ previous scheduler and Idle optimizations are retained.
 ## Source layout
 
 Top-level `.Mod` files are applications. `Lib/` contains reusable Oberon-07
-modules, and `Lib/RISC5/` and `Lib/CortexM/` supply platform-specific modules.
+modules. `Lib/RISC5/`, `Lib/CortexM/` and `Lib/Host/` supply platform-specific modules.
 The RISC5 tools, tests, measurements, and archives are grouped under `orp/`.
 See [Cortex-M0 and Thumbulator](cortexm/README.md) for setup and verification.
-The root Makefile continues to build RISC5 by default using `orp.red`.
+The root Makefile builds RISC5 by default using `orp.red`. Use `make host-run`
+with ORPC for a [native host build](host/README.md).
 
 ## Simulator speed
 

@@ -1,5 +1,5 @@
 MODULE SSHCrypto;
-  IMPORT SYSTEM;
+  IMPORT Word32, SYSTEM;
 
   CONST
     Limbs = 20; Radix = 8192;
@@ -157,7 +157,7 @@ MODULE SSHCrypto;
     Product(work, work.x2, work.x2, work.a);
     good := Encode(work.x2, work.b, value);
     (*Wipe field intermediates and clear the checkpoint.*)
-    FOR i := 0 TO SYSTEM.SIZE(Work) DIV 4 - 1 DO SYSTEM.PUT(SYSTEM.ADR(work) + 4*i, 0) END
+    CLEAR(work)
     RETURN good
   END X25519;
 
@@ -178,18 +178,18 @@ MODULE SSHCrypto;
       j := i MOD 16;
       IF i >= 16 THEN
         x := hash.block[(i-15) MOD 16]; y := hash.block[(i-2) MOD 16];
-        s0 := SYSTEM.VAL(SET, ROR(x, 7)) / SYSTEM.VAL(SET, ROR(x, 18)) /
-              SYSTEM.VAL(SET, ROR(x, 3) MOD 20000000H);
-        s1 := SYSTEM.VAL(SET, ROR(y, 17)) / SYSTEM.VAL(SET, ROR(y, 19)) /
-              SYSTEM.VAL(SET, ROR(y, 10) MOD 400000H);
+        s0 := SYSTEM.VAL(SET, Word32.Rotate(x, 7)) / SYSTEM.VAL(SET, Word32.Rotate(x, 18)) /
+              SYSTEM.VAL(SET, Word32.Rotate(x, 3) MOD 20000000H);
+        s1 := SYSTEM.VAL(SET, Word32.Rotate(y, 17)) / SYSTEM.VAL(SET, Word32.Rotate(y, 19)) /
+              SYSTEM.VAL(SET, Word32.Rotate(y, 10) MOD 400000H);
         INC(hash.block[j], SYSTEM.VAL(INTEGER, s0) + hash.block[(i-7) MOD 16] + SYSTEM.VAL(INTEGER, s1))
       END;
-      s0 := SYSTEM.VAL(SET, ROR(a, 2)) / SYSTEM.VAL(SET, ROR(a, 13)) / SYSTEM.VAL(SET, ROR(a, 22));
-      s1 := SYSTEM.VAL(SET, ROR(e, 6)) / SYSTEM.VAL(SET, ROR(e, 11)) / SYSTEM.VAL(SET, ROR(e, 25));
+      s0 := SYSTEM.VAL(SET, Word32.Rotate(a, 2)) / SYSTEM.VAL(SET, Word32.Rotate(a, 13)) / SYSTEM.VAL(SET, Word32.Rotate(a, 22));
+      s1 := SYSTEM.VAL(SET, Word32.Rotate(e, 6)) / SYSTEM.VAL(SET, Word32.Rotate(e, 11)) / SYSTEM.VAL(SET, Word32.Rotate(e, 25));
       ch := SYSTEM.VAL(SET, g) / (SYSTEM.VAL(SET, e) * (SYSTEM.VAL(SET, f) / SYSTEM.VAL(SET, g)));
       maj := (SYSTEM.VAL(SET, a) * SYSTEM.VAL(SET, b)) +
              (SYSTEM.VAL(SET, c) * (SYSTEM.VAL(SET, a) + SYSTEM.VAL(SET, b)));
-      SYSTEM.GET(SYSTEM.ADR(RoundConstants) + 4*i, k);
+      k := Word32.LoadLE(SYSTEM.ADR(RoundConstants) + 4*i);
       t := h + SYSTEM.VAL(INTEGER, s1) + SYSTEM.VAL(INTEGER, ch) + k + hash.block[j];
       h := g; g := f; f := e; e := d + t; d := c; c := b; b := a;
       a := t + SYSTEM.VAL(INTEGER, s0) + SYSTEM.VAL(INTEGER, maj)
@@ -217,7 +217,7 @@ MODULE SSHCrypto;
 
   PROCEDURE Word(VAR hash: Hash; n: INTEGER);
     VAR i: INTEGER;
-  BEGIN FOR i := 24 TO 0 BY -8 DO Put(hash, ROR(n, i) MOD 256) END
+  BEGIN FOR i := 24 TO 0 BY -8 DO Put(hash, Word32.Rotate(n, i) MOD 256) END
   END Word;
 
   PROCEDURE Span*(VAR hash: Hash; data: ARRAY OF BYTE; start, n: INTEGER);
@@ -240,11 +240,11 @@ MODULE SSHCrypto;
   BEGIN
     length := hash.length; Put(hash, 128);
     WHILE hash.length MOD 64 # 56 DO Put(hash, 0) END;
-    Word(hash, ROR(length, 29) MOD 8); Word(hash, LSL(length, 3));
+    Word(hash, Word32.Rotate(length, 29) MOD 8); Word(hash, LSL(length, 3));
     FOR i := 0 TO 7 DO
-      FOR j := 0 TO 3 DO digest[4*i+j] := ROR(hash.h[i], 24-8*j) MOD 256 END
+      FOR j := 0 TO 3 DO digest[4*i+j] := Word32.Rotate(hash.h[i], 24-8*j) MOD 256 END
     END;
-    FOR i := 0 TO SYSTEM.SIZE(Hash) DIV 4 - 1 DO SYSTEM.PUT(SYSTEM.ADR(hash) + 4*i, 0) END
+    CLEAR(hash)
   END Finish;
 
   PROCEDURE Secret*(VAR hash: Hash; shared: Bytes32);

@@ -1,5 +1,5 @@
 MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
-  IMPORT SYSTEM, Files, Machine;
+  IMPORT Float32, SYSTEM, Files, Machine;
 
   CONST
     Inval* = 0; Name* = 1; String* = 2; Int* = 3; Real* = 4; Char* = 6;
@@ -367,7 +367,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   PROCEDURE WriteReal*(VAR W: Writer; x: REAL; n: INTEGER);
     VAR exponent, places, p, m, bits: INTEGER; neg: BOOLEAN;
   BEGIN
-    bits := ASR(SYSTEM.VAL(INTEGER, x), 23) MOD 256;
+    bits := ASR(Float32.Bits(x), 23) MOD 256;
     IF bits = 0 THEN
       WriteString(W, "  0"); IF n > 3 THEN Pad(W, n-3) END
     ELSIF bits = 255 THEN WriteString(W, " NaN ")
@@ -393,7 +393,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
     VAR p, m, i, digits, bits: INTEGER; neg: BOOLEAN; scaled: REAL;
   BEGIN
     IF W.res = OK THEN
-      bits := ASR(SYSTEM.VAL(INTEGER, x), 23) MOD 256;
+      bits := ASR(Float32.Bits(x), 23) MOD 256;
       k := StartPos(k, 7); p := Ten(k); neg := x < 0.0;
       IF (bits < 255) & (ABS(x) < 4F000000R / FLT(p)) THEN
         scaled := ABS(x) * FLT(p);

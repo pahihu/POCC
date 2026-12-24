@@ -8,38 +8,29 @@ generated C, symbols, ELF and binary files live under `build/cortexm/Module/`.
 
 ## Toolchains
 
-The port was tested against Oberon07-tools revision
-`d15dc7b35148ce2d4ad57ced9589d95e218867ba` and Thumbulator revision
-`9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8`. Use the
-[Oberon07-tools](https://github.com/pahihu/Oberon07-tools) and
-[Thumbulator](https://github.com/pahihu/thumbulator) checkouts.
+The current build uses Oberon07-tools commit `f328d83ee4a2` or later
+and Thumbulator commit `2197afe59d1e` or later. The ORPC changes needed by the
+port and the standalone ESP-AT UART are included in those revisions.
+[Oberon07-tools](https://github.com/pahihu/Oberon07-tools) ·
+[Thumbulator](https://github.com/pahihu/thumbulator)
 
-From this package root, apply the ORPC patch and build ORPC and ORTool0
-with the host `o2c` toolchain. The ORPC patch adds a byte size to each C record
-descriptor for Channels, allows callbacks that take their enclosing record
-by reference, fixes `SYSTEM.ADR` for open arrays, and connects the Cortex-M
-startup vector to ORPC's SysTick alias. Apply patches once to their
-respective checkouts. The guest binaries were compiled with the compatible
-Debian `arm-none-eabi-gcc` 14.2.1 toolchain.
+Build ORPC with the host `o2c` toolchain. Build Thumbulator with the
+Cosmopolitan compiler or a native POSIX C compiler. Use the ARM GNU Toolchain
+or a compatible `arm-none-eabi-gcc` to build the firmware.
 
 ```sh
 tools=/path/to/Oberon07-tools
 thumb=/path/to/thumbulator
-git -C "$tools" apply "$PWD/cortexm/toolchain/orpc.patch"
-git -C "$thumb" apply "$PWD/cortexm/simulator/thumbulator.patch"
-```
-
-Build ORTool0 in `Oberon0/` so the host ESP-AT objects are available in
-`Oberon0/obj/`. The network-enabled simulator uses the same ESP-AT parser
-and socket transport as ORTool0. Its POSIX build needs a native C compiler,
-pthread, Boehm GC headers and library, and o2c's `_OGCC.h`.
-
-```sh
-cortexm/simulator/build.sh "$thumb" "$tools" /path/to/o2c/system "$PWD/thumbulator"
-export THUMBULATOR="$PWD/thumbulator"
+make -C "$thumb" CC=cosmocc        # use CC=cc for a native POSIX executable
+export THUMBULATOR="$thumb/thumbulator"
 export OCG_RUNTIME_DIR="$tools/ORPC"
 export PATH="/path/to/arm-gnu-toolchain/bin:$PATH"
 ```
+
+The archived patches were made for Oberon07-tools
+`d15dc7b35148ce2d4ad57ced9589d95e218867ba` and Thumbulator
+`9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8`. The current Thumbulator
+build has the network transport in its single C source.
 
 ## Build and run
 

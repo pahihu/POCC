@@ -1,5 +1,5 @@
 MODULE FlatFiles;
-  IMPORT D := FlatDrive, Dir := FlatDir, SYSTEM;
+  IMPORT Float32, D := FlatDrive, Dir := FlatDir, SYSTEM;
   CONST MaxName* = Dir.MaxName; MaxFileSize* = Dir.MaxFileSize;
   TYPE Name* = Dir.Name; File* = Dir.File; FilePtr* = POINTER TO File;
   VAR res*: INTEGER;
@@ -68,12 +68,12 @@ MODULE FlatFiles;
 
   PROCEDURE ReadReal*(VAR f: File; VAR value: REAL): BOOLEAN;
     VAR bits: INTEGER; good: BOOLEAN;
-  BEGIN good := ReadInt(f, bits); IF good THEN value := SYSTEM.VAL(REAL, bits) END; res := D.res
+  BEGIN good := ReadInt(f, bits); IF good THEN value := Float32.Value(bits) END; res := D.res
     RETURN good
   END ReadReal;
 
   PROCEDURE WriteReal*(VAR f: File; value: REAL): BOOLEAN;
-  BEGIN RETURN WriteInt(f, SYSTEM.VAL(INTEGER, value)) END WriteReal;
+  BEGIN RETURN WriteInt(f, Float32.Bits(value)) END WriteReal;
 
   PROCEDURE ReadSet*(VAR f: File; VAR value: SET): BOOLEAN;
     VAR bits: INTEGER; good: BOOLEAN;

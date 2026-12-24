@@ -222,7 +222,7 @@ MODULE DBFImportJSON;
   END Row;
 
   PROCEDURE SameFile(a, b: FlatFiles.File): BOOLEAN;
-  BEGIN RETURN b.open & (a.sector = b.sector) & (a.slot = b.slot)
+  BEGIN RETURN Raw.SameFile(a, b)
   END SameFile;
 
   PROCEDURE Import*(VAR t: DBF.Table; VAR json: FlatFiles.File);

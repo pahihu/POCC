@@ -140,7 +140,7 @@ MODULE COberon;
   PROCEDURE Pause*;
     VAR from, to: Task;
   BEGIN
-    from := CurTask; ASSERT(from # NIL);
+    from := CurTask; ASSERT(from # NIL); WatchDog.Poll;
     IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
     IF (from.state # active) OR (from.pri = HiPri) OR
         (from = IdleTask) OR (FPtr[HiPri] # NIL) OR (WatchDog.SliceLeft = 0) THEN

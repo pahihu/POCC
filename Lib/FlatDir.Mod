@@ -496,6 +496,51 @@ MODULE FlatDir;
   END DeleteExact;
 
 
+  PROCEDURE SameFile*(VAR a, b: File): BOOLEAN;
+  BEGIN RETURN a.open & b.open &
+    (((a.sector >= 0) & (a.sector = b.sector) & (a.slot = b.slot)) OR
+      ((a.head # 0) & (a.head = b.head)))
+  END SameFile;
+  
+  PROCEDURE Truncate*(VAR f: File);
+    VAR retired: INTEGER;
+  BEGIN
+    retired := f.head; Update(f, 0, WatchDog.Seconds, 0);
+    IF D.res = D.OK THEN Seek(f, 0) END;
+    IF (D.res = D.OK) & (retired # 0) THEN
+      IF f.sector >= 0 THEN D.Sync() END;
+      IF D.res = D.OK THEN FreeChain(retired, NIL) END
+    END;
+    IF D.res = D.OK THEN D.Sync() END
+  END Truncate;
+
+  PROCEDURE Publish*(VAR f: File; name: Name): BOOLEAN;
+    VAR sector, slot, retired: INTEGER;
+      found, installed: BOOLEAN;
+  BEGIN
+    installed := FALSE; retired := 0;
+    found := FindExact(name, sector, slot);
+    IF found THEN retired := EntryHead(sector, slot)
+    ELSIF D.res = D.NotFound THEN
+      D.SetResult(D.OK);
+      IF f.sector >= 0 THEN sector := f.sector; slot := f.slot; found := TRUE
+      ELSE found := EmptySlot(sector, slot)
+      END
+    END;
+    IF found THEN D.Sync() END;
+    IF found & (D.res = D.OK) THEN
+      IF (sector = f.sector) & (slot = f.slot) THEN retired := 0 END;
+      BindName(f, name, sector, slot);
+      D.Sync(); installed := TRUE;
+      IF (retired # 0) & (D.res = D.OK) THEN
+        FreeChain(retired, NIL);
+        IF D.res = D.OK THEN D.Sync() END
+      END
+    END
+    RETURN installed
+  END Publish;
+
+
 BEGIN
   CLEAR(empty)
 END FlatDir.

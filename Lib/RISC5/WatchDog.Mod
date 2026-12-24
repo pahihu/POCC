@@ -53,6 +53,11 @@ MODULE WatchDog;
   	SystemReset := R
   END SetHandler;
 
+  PROCEDURE* Poll*;
+    (*The interrupt already updates the timers on this target.*)
+  BEGIN
+  END Poll;
+
 BEGIN WDT := 0; SliceLeft := 0; Milliseconds := 0; Seconds := 0;
 	Main.Assign(INTHandler, 04H);
 	Main.EnableINT
