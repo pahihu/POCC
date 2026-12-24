@@ -63,7 +63,7 @@ host basename.</td>
 <td>Create a 512 MiB image with a Flat volume that fills it.</td>
 </tr>
 <tr>
-<td><code>python3 flatsystem.py boot POCC.bin</code></td>
+<td><code>python3 flatsystem.py boot ComsTime.bin</code></td>
 <td>Install or replace the raw SD boot program.</td>
 </tr>
 </tbody>
@@ -91,7 +91,7 @@ ORX from Oberon07-tools). The build checks the 512-word limit and emits
 a padded <code>prom.mem</code>. Prepare and boot an SD image as
 follows.</p>
 <pre class="sh"><code>python3 flatsystem.py mkfs
-python3 flatsystem.py boot POCC.bin
+python3 flatsystem.py boot ComsTime.bin
 ORTool0 Execute prom.mem/s</code></pre>
 <p>An existing Flat v3 image only needs the <code>boot</code> command.
 It writes the ORL-linked, address-zero <code>.bin</code> at byte offset

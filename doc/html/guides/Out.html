@@ -58,11 +58,11 @@ entire number, including its sign.</p>
 </tbody>
 </table>
 <p>UART.PutCh adapts the existing blocking UART.Send BYTE interface to
-CHAR. POCC and SequenceTest explicitly select RS232.PutCh and perform
-their output from Consume. Configuring the writer at module
-initialization does not perform output. The old startup banner is
-printed from Consume instead of before Loop. RS232 output requires a
-current task; there is no pre-Loop fallback.</p>
+CHAR. ComsTime and SequenceTest explicitly select RS232.PutCh and
+perform their output from Consume. Configuring the writer at module
+initialization does not perform output. ComsTime prints the benchmark
+title at the beginning of Consume. RS232 output requires a current task;
+there is no pre-Loop fallback.</p>
 <p>Out is a global console, so applications should configure it once
 during setup. MainDebug installs UART.PutCh as its default and selects
 blocking UART output for fatal diagnostics, which cannot depend on
@@ -101,9 +101,9 @@ available.</li>
 <p>RS232.Flush drains the software queue into the UART. It does not
 claim to wait for the physical serial line's final stop bit; this UART
 interface exposes transmit readiness rather than a separate
-shift-register-empty flag. POCC and SequenceTest explicitly Flush before
-Main.Abort. Out.Ln remains portable and has no device-specific flushing
-policy.</p>
+shift-register-empty flag. ComsTime and SequenceTest explicitly Flush
+before Main.Abort. Out.Ln remains portable and has no device-specific
+flushing policy.</p>
 <p>No changes were made to COberon, its default stack size, or its
 public API. No output serialization was added: concurrent tasks can
 interleave formatted messages when PutCh waits. Applications needing

@@ -21,12 +21,14 @@ formerly called ComsTime. Its coroutine scheduler lives in
 suspending, and cleaning up.</p>
 <h2 id="source-layout">Source layout</h2>
 <p>Top-level <code>.Mod</code> files are applications.
-<code>POCC.Mod</code> is the default benchmark application, built as
-<code>POCC.bin</code> on RISC5. <code>Lib/</code> contains reusable
-Oberon-07 modules. <code>Lib/RISC5/</code>, <code>Lib/CortexM/</code>
-and <code>Lib/Host/</code> supply platform-specific modules. The RISC5
-tools, tests, measurements, and archives are grouped under
-<code>orp/</code>. Module guides are in <a
+<code>ComsTime.Mod</code> is the default application on all three
+targets. It prints the title “Communication Time benchmark” before
+reporting channel and context-switch timings. The RISC5 and Cortex-M
+builds produce <code>ComsTime.bin</code>. <code>Lib/</code> contains
+reusable Oberon-07 modules. <code>Lib/RISC5/</code>,
+<code>Lib/CortexM/</code> and <code>Lib/Host/</code> supply
+platform-specific modules. The RISC5 tools, tests, measurements, and
+archives are grouped under <code>orp/</code>. Module guides are in <a
 href="../../README.md"><code>doc/</code></a>. Open the <a
 href="../index.html">HTML documentation</a> for the guides and
 searchable API reference. Rebuild it with <code>make docs</code>. See <a
@@ -258,7 +260,7 @@ host-tool builds and configure the host compiler's source/symbol
 redirection.</p>
 <p>From this package directory:</p>
 <pre class="sh"><code>make ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL
-ORTool0 Execute POCC.bin/i
+ORTool0 Execute ComsTime.bin/i
 make test ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL \
   ORTOOL0=/path/to/Oberon0/ORTool0</code></pre>
 <p>Compilation uses /as, linking uses /i to initialize modules, and
@@ -460,7 +462,7 @@ DBFIndex.md for migration examples.</p>
 <h3 id="shared-spi-and-optional-rtc">Shared SPI and optional RTC</h3>
 <p><code>SPI.Mod</code> drives the shared SD/DS3234 bus.
 <code>RTC.Mod</code> exposes <code>GetHMS</code>, <code>GetDMY</code>,
-and the packed <code>Clock</code> value. POCC calls
+and the packed <code>Clock</code> value. <code>ComsTime</code> calls
 <code>RTC.SetEpoch</code> at startup. See <a href="RTC.html">RTC.md</a>
 for time conventions, absent-device behavior, and the ORTool0 patch.</p>
 <h2 id="tcp-listener-and-scp-server">TCP listener and SCP server</h2>

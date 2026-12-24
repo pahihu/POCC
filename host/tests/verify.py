@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build native executables and verify POCC, native files and sockets."""
+"""Build native executables and verify ComsTime, native files and sockets."""
 import os
 from pathlib import Path
 import re
@@ -127,9 +127,10 @@ def main():
         work = Path(directory)
         env = dict(os.environ)
         env.pop("FLATDIR", None)
-        out = run(build("POCC", work), work, env)
-        assert "Channel comm" in out, out
-        print("POCC benchmark passed", flush=True)
+        out = run(build("ComsTime", work), work, env)
+        assert out.startswith("Communication Time benchmark\nNofTasks="), out
+        assert "Channel comm + Context Switch" in out, out
+        print("ComsTime benchmark passed", flush=True)
 
         data = work / "native data"
         data.mkdir()

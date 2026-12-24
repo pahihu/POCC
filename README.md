@@ -6,8 +6,10 @@ implement timed ALT by registering, suspending, and cleaning up.
 
 ## Source layout
 
-Top-level `.Mod` files are applications. `POCC.Mod` is the default benchmark
-application, built as `POCC.bin` on RISC5. `Lib/` contains reusable Oberon-07
+Top-level `.Mod` files are applications. `ComsTime.Mod` is the default
+application on all three targets. It prints the title “Communication Time
+benchmark” before reporting channel and context-switch timings. The RISC5
+and Cortex-M builds produce `ComsTime.bin`. `Lib/` contains reusable Oberon-07
 modules. `Lib/RISC5/`, `Lib/CortexM/` and `Lib/Host/` supply platform-specific modules.
 The RISC5 tools, tests, measurements, and archives are grouped under `orp/`.
 Module guides are in [`doc/`](doc/README.md). Open the
@@ -225,7 +227,7 @@ From this package directory:
 
 ```sh
 make ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL
-ORTool0 Execute POCC.bin/i
+ORTool0 Execute ComsTime.bin/i
 make test ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL \
   ORTOOL0=/path/to/Oberon0/ORTool0
 ```
@@ -406,7 +408,7 @@ disk formats are unchanged; see DBF.md and DBFIndex.md for migration examples.
 ### Shared SPI and optional RTC
 
 `SPI.Mod` drives the shared SD/DS3234 bus. `RTC.Mod` exposes `GetHMS`,
-`GetDMY`, and the packed `Clock` value. POCC calls `RTC.SetEpoch` at
+`GetDMY`, and the packed `Clock` value. `ComsTime` calls `RTC.SetEpoch` at
 startup. See [RTC.md](doc/RTC.md) for time conventions, absent-device behavior,
 and the ORTool0 patch.
 

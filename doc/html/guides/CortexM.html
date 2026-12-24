@@ -56,14 +56,16 @@ make cortexm-run CORTEXM_APP=ShellConsole
 python3 flatsystem.py -i flat.img mkfs --sectors 96
 make cortexm-run CORTEXM_APP=CollatzBench CORTEXM_RUN_ARGS=&quot;-h flat.img&quot;
 make cortexm-test</code></pre>
-<p>The driver runs <code>ORPC Compile Module.Mod/albsm0</code>, invokes
-the generated <code>Module.mk</code> with the startup and coroutine
-objects, and calls ORPC's <code>elf2bin.sh</code> to produce the ROM and
-symbol map. Like ORPC's <code>mkthul.sh</code>, it uses the runtime
-linker script. It detects indirect imports of Timers and MainDebug from
-the generated import graph. <code>cortexm/run.sh</code> accepts
-additional Thumbulator options and defaults to 12 MHz. Set
-<code>THUMBULATOR_HZ</code> to change it. Use
+<p><code>make cortexm-run</code> runs the default benchmark from
+<code>build/cortexm/ComsTime/ComsTime.bin</code>. The driver runs
+<code>ORPC Compile Module.Mod/albsm0</code>, invokes the generated
+<code>Module.mk</code> with the startup and coroutine objects, and calls
+ORPC's <code>elf2bin.sh</code> to produce the ROM and symbol map. Like
+ORPC's <code>mkthul.sh</code>, it uses the runtime linker script. It
+detects indirect imports of Timers and MainDebug from the generated
+import graph. <code>cortexm/run.sh</code> accepts additional Thumbulator
+options and defaults to 12 MHz. Set <code>THUMBULATOR_HZ</code> to
+change it. Use
 <code>cortexm/build.sh path/to/Module.Mod [output-directory]</code> for
 a top-level module outside the package root.</p>
 <p>ORPC writes the shell's static command tables into the main module's

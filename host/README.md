@@ -16,7 +16,8 @@ make host HOST_APP=POShellConsole
 make host-test
 ```
 
-Set `ORPC` if the executable is elsewhere. The output is under
+The default application is the ComsTime benchmark. Set `ORPC` if the
+compiler executable is elsewhere. The output is under
 `build/host/<module>/`, with an `.exe` suffix on Windows. Use
 `HOST_APP=path/to/Module.Mod` for an application outside the package root.
 `host/build.sh` also accepts a module and an output directory directly.

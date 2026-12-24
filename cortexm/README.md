@@ -47,7 +47,8 @@ make cortexm-run CORTEXM_APP=CollatzBench CORTEXM_RUN_ARGS="-h flat.img"
 make cortexm-test
 ```
 
-The driver runs `ORPC Compile Module.Mod/albsm0`, invokes the generated
+`make cortexm-run` runs the default benchmark from
+`build/cortexm/ComsTime/ComsTime.bin`. The driver runs `ORPC Compile Module.Mod/albsm0`, invokes the generated
 `Module.mk` with the startup and coroutine objects, and calls ORPC's
 `elf2bin.sh` to produce the ROM and symbol map. Like ORPC's `mkthul.sh`, it
 uses the runtime linker script. It detects indirect imports of Timers and

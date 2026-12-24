@@ -21,7 +21,7 @@ datetime. <code>WatchDog.Seconds</code> and explicit Format inputs are
 interpreted as seconds relative to that base. It formats UTC timestamps
 as <code>YYYY-MM-DDTHH:MM:SSZ</code>, using Gregorian leap-year rules
 and whole seconds. No local-time or daylight saving adjustment is
-applied. POCC can seed this epoch at startup with
+applied. ComsTime can seed this epoch at startup with
 <code>RTC.SetEpoch</code>. See <a href="RTC.html">RTC.md</a> for clock
 validity and UTC configuration.</p>
 <pre class="oberon"><code>VAR stamp: ARRAY DateTime.ISOSize OF CHAR;

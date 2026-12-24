@@ -1,4 +1,4 @@
-MODULE POCC;
+MODULE ComsTime;
   IMPORT Main, MainDebug, Oberon := COberon, Out, Timers, Channels, RS232, RTC;
 
   VAR
@@ -41,6 +41,7 @@ MODULE POCC;
     VAR start, stop, sum: INTEGER;
       x, i, j: INTEGER;
   BEGIN
+    Out.String("Communication Time benchmark"); Out.Ln;
     Out.String("NofTasks="); Out.Int(Oberon.NofTasks, 0); Out.Ln;
     sum := 0;
     FOR j := 1 TO runs DO
@@ -65,7 +66,7 @@ MODULE POCC;
     RS232.Flush; Main.Abort
   END Consume;
 
-  PROCEDURE POCC;
+  PROCEDURE InstallTasks;
     (* Each round in the ring requires:
        4 channel comms + 4 process context switches.
 
@@ -85,9 +86,9 @@ MODULE POCC;
     Oberon.Install(Oberon.NewTask(deltaDesc, Delta, 0, 1), deltaStack);
     Oberon.Install(Oberon.NewTask(succDesc, Succ, 0, 2), succStack);
     Oberon.Install(Oberon.NewTask(consumeDesc, Consume, 0, 99), consumeStack)
-  END POCC;
+  END InstallTasks;
 
-BEGIN RTC.SetEpoch; Out.Init(RS232.PutCh); POCC;
+BEGIN RTC.SetEpoch; Out.Init(RS232.PutCh); InstallTasks;
   Oberon.Loop
-END POCC.
+END ComsTime.
 (* vim:set ts=2 sw=2 et: *)

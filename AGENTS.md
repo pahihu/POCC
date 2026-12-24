@@ -190,8 +190,8 @@ documented in `host/README.md`.
 
 | Command | Purpose |
 | --- | --- |
-| `make all` | Compile and link POCC. |
-| `make host-run` / `make host HOST_APP=POShellConsole` | Run native POCC or build a selected host application. |
+| `make all` | Compile and link `ComsTime.bin`. |
+| `make host-run` / `make host HOST_APP=POShellConsole` | Run native ComsTime or build a selected host application. |
 | `make host-test` | Check native scheduling, persisted DBF data, filesystem modes, TCP/UDP, WebSocket and crypto vectors. |
 | `make cortexm-run` / `make cortexm-test` | Build and run a Cortex-M0 application or run the Thumbulator tests. |
 | `make prom` | Compile BootLoad.Mod with ORP, convert it with ORX and enforce the 512-word PROM limit. |
@@ -363,7 +363,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   reading. A missing device, invalid calendar or reported oscillator stop
   also zeroes the individual getters. Older ORTool0 builds return FF for the
   unimplemented status register. Accept that value only with a valid calendar.
-- POCC calls RTC.SetEpoch during startup while WatchDog.Seconds is zero.
+- ComsTime calls RTC.SetEpoch during startup while WatchDog.Seconds is zero.
   The clock represents UTC. A failed read preserves the configured DateTime
   epoch. Filesystem timestamps still come from WatchDog.Seconds. See doc/RTC.md.
 - Standard ORTool0 supports the shared SPI map. Use TZ=UTC on POSIX. The
@@ -454,8 +454,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - Run `make sim-speed` for a standalone comparison with the 12 MHz simulation
   clock. ORTool0's `/a` option makes Timers.Time read host milliseconds while
   Timers.UTime still reads simulated microseconds. See the README for usage.
-- `ORTool0 Execute POCC.bin/ip` produces profiling data; /i enables interrupts.
-- `o7prof.sh POCC` produces an annotated address/module listing.
+- `ORTool0 Execute ComsTime.bin/ip` produces profiling data; /i enables interrupts.
+- `o7prof.sh ComsTime` produces an annotated address/module listing.
 - `o7disasm.sh <modulename>` interleaves source and disassembly with cycle data
   from profiling. Validate performance claims with the actual generated code
   and relevant benchmark; do not infer speed from source-code brevity alone.

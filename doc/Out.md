@@ -24,9 +24,9 @@ Integer output pads on the left of the entire number, including its sign.
 | `Out.Init(MyWriter)` | Caller procedure taking CHAR | Another device or captured output |
 
 UART.PutCh adapts the existing blocking UART.Send BYTE interface to CHAR.
-POCC and SequenceTest explicitly select RS232.PutCh and perform their output
+ComsTime and SequenceTest explicitly select RS232.PutCh and perform their output
 from Consume. Configuring the writer at module initialization does not perform
-output. The old startup banner is printed from Consume instead of before Loop.
+output. ComsTime prints the benchmark title at the beginning of Consume.
 RS232 output requires a current task; there is no pre-Loop fallback.
 
 Out is a global console, so applications should configure it once during setup.
@@ -59,7 +59,7 @@ Applications can select RS232.PutCh after MainDebug initialization.
 
 RS232.Flush drains the software queue into the UART. It does not claim to wait
 for the physical serial line's final stop bit; this UART interface exposes
-transmit readiness rather than a separate shift-register-empty flag. POCC
+transmit readiness rather than a separate shift-register-empty flag. ComsTime
 and SequenceTest explicitly Flush before Main.Abort. Out.Ln remains portable
 and has no device-specific flushing policy.
 

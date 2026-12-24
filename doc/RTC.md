@@ -14,7 +14,7 @@ before it can supply time.
 
 `RTC.SetEpoch` applies a valid UTC snapshot to DateTime. It uses 2000–2099
 when the century bit is clear, and 2100–2199 when set. Call it during startup
-while WatchDog.Seconds is zero, as POCC does. When the RTC cannot supply
+while WatchDog.Seconds is zero, as ComsTime does. When the RTC cannot supply
 time, the current DateTime epoch is preserved. Set the hardware clock to UTC.
 SetEpoch changes DateTime's interpretation of elapsed seconds, so applications
 using persistent timestamps must choose a consistent epoch across boots.
