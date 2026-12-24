@@ -46,7 +46,7 @@ MODULE DBF;
   BEGIN FOR i := 0 TO n-1 DO b[off+i] := ORD(text[i]) END
   END PutChars;
 
-  PROCEDURE Upper(ch: CHAR): CHAR;
+  PROCEDURE* Upper(ch: CHAR): CHAR;
   BEGIN IF (ch >= "a") & (ch <= "z") THEN ch := CHR(ORD(ch) - 32) END
     RETURN ch
   END Upper;

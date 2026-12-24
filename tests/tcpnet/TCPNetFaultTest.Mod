@@ -2,7 +2,7 @@ MODULE TCPNetFaultTest;
   IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR
     checkDesc, receiverDesc: O.TaskDesc;
-    checkStack, receiverStack: ARRAY 256 OF BYTE;
+    checkStack: ARRAY 576 OF BYTE; receiverStack: ARRAY 256 OF BYTE;
     c: TCPNet.Connection;
     buffer: ARRAY 8 OF BYTE;
     receiver: O.Task;

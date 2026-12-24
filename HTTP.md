@@ -126,3 +126,24 @@ HTTPDevice. HTTPDevice remains within the 114,688-byte build limit. The ORTool0
 HTTP, DBF and WebSocket integration tests passed with 34, 18 and 15 exchanges,
 respectively. The WebSocket test runs without an SD image and covers an
 unmatched file request and POST with both handlers omitted.
+
+
+## BRAM build
+
+The standalone `HTTPDevice.bin` is 113,696 bytes with numeric-case ORP and
+ORL from Oberon07-tools `8b4e0be`, leaving 992 bytes below the 112 KiB
+limit for the main stack and startup. The 1,536-byte HTTP coroutine stack
+is included in the image.
+
+| Linked change | Size reduction |
+| --- | ---: |
+| TCPNet command storage, net of 184 extra code bytes | 1,764 bytes |
+| Scalar leaf routines in HTTP, HTTPPost, DBF and DBFWeb | 236 bytes |
+| Total | 2,000 bytes |
+
+The largest static allocations in this image are HTTP (8,540 bytes),
+DBFWeb (7,700), FlatDrive (4,180), and TCPNet (3,740 after the change).
+The HTTP receive ring and request limits, DBF limits, and four sector
+buffers retain their capacities. ORTool0 can run the standalone image
+with `HTTPDevice.bin/ism` to place its initial stack at the 112 KiB RAM
+limit. Use an unprivileged listener port when the host restricts port 80.

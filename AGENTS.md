@@ -318,6 +318,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   The v78 relay build measured `HTTPDevice.bin` at 114,536 bytes against the
   114,688-byte RAM limit with a 1,536-byte coroutine stack. The DBF web
   fixture uses a 1,472-byte stack and checks its guard before reporting success.
+  The v93 build measured `HTTPDevice.bin` at 113,696 bytes. Test the BRAM
+  image with the initial SP at the RAM limit (ORTool0 `/m` for direct boot).
+- Queued Join and Open/OpenRelay commands borrow snapshots on the calling
+  task's stack until completion. Allow the 256-byte formatter array in
+  caller stack budgets. The worker formats fixed commands into one 32-byte
+  buffer. Preserve the eight request slots and the receive-buffer capacities.
 - AttachReceiveBuffer can lend one larger ring to a validated connection.
   Preserve unread bytes when changing rings. The caller owns the storage
   until Close succeeds, the handle is retired on link-ID reuse, or Recover

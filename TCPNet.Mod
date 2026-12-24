@@ -26,7 +26,7 @@ MODULE TCPNet;
       deadline, result, adr, length: INTEGER;
       handle: Connection; (*owner of a queued send or close*)
       op, step: BYTE;
-      text: ARRAY 256 OF CHAR
+      text, textSize: INTEGER  (*caller-owned command for Join/Open*)
     END;
   VAR
     (*Every link pointer is permanently bound to its static linkStore slot.*)
@@ -40,6 +40,8 @@ MODULE TCPNet;
     ready, started, listening, configuring: BOOLEAN;
     fault, phase, tx, textLen, lineLen, remaining, rxID, i, generation: INTEGER;
     line: ARRAY 256 OF CHAR;
+    commandText: ARRAY 32 OF CHAR;
+    txAddress: INTEGER;
     receiveOwner: Link;
     receiveAddress, receiveSize, listenerAddress, listenerSize: INTEGER;
 
@@ -52,8 +54,8 @@ MODULE TCPNet;
 
   PROCEDURE Finish(result: INTEGER);
     VAR r: Request;
-  BEGIN r := current; current := NIL;
-    r.result := result;
+  BEGIN r := current; current := NIL; txAddress := 0;
+    r.text := 0; r.result := result;
     O.Wake(r.task)
   END Finish;
 
@@ -155,25 +157,51 @@ MODULE TCPNet;
     Notify(acceptor)
   END Inbound;
 
+  PROCEDURE EndCommand(VAR text: ARRAY OF CHAR): INTEGER;
+    VAR n: INTEGER;
+  BEGIN
+    n := Length(text); text[n] := 0DX; text[n + 1] := 0AX
+    RETURN n + 2
+  END EndCommand;
+
+  PROCEDURE SetCommand(VAR text: ARRAY OF CHAR; r: Request);
+    (*The submitting task keeps these bytes live until Finish wakes it.*)
+  BEGIN
+    r.text := SYSTEM.ADR(text); r.textSize := EndCommand(text)
+  END SetCommand;
+
   PROCEDURE Prepare;
     VAR r: Request;
   BEGIN r := current;
-    IF r.op = init THEN
-      CASE r.step OF
-        0: r.text := "AT" |
-        1: r.text := "ATE0" |
-        2: r.text := "AT+CWMODE=1" |
-        3: r.text := "AT+CIPMODE=0" |
-        4: r.text := "AT+CIPMUX=1" |
-        5: r.text := "AT+CIPDINFO=0" |
-        6: r.text := "AT+CIPRECVMODE=0"
-      END
-    ELSIF (r.op = listen) & (r.step = 1) THEN
-      r.text := "AT+CIPSERVER=1,"; Number(r.text, r.length)
+    IF (r.op = join) OR (r.op = open) THEN
+      txAddress := r.text; textLen := r.textSize
+    ELSE
+      CASE r.op OF
+        init:
+          CASE r.step OF
+            0: commandText := "AT" |
+            1: commandText := "ATE0" |
+            2: commandText := "AT+CWMODE=1" |
+            3: commandText := "AT+CIPMODE=0" |
+            4: commandText := "AT+CIPMUX=1" |
+            5: commandText := "AT+CIPDINFO=0" |
+            6: commandText := "AT+CIPRECVMODE=0"
+          END |
+        close:
+          commandText := "AT+CIPCLOSE="; Number(commandText, r.c.id) |
+        send:
+          commandText := "AT+CIPSEND="; Number(commandText, r.c.id);
+          Add(commandText, ","); Number(commandText, r.length) |
+        listen:
+          IF r.step = 0 THEN commandText := "AT+CIPSERVERMAXCONN=1"
+          ELSE commandText := "AT+CIPSERVER=1,"; Number(commandText, r.length)
+          END |
+        unlisten:
+          commandText := "AT+CIPSERVER=0,1"
+      END;
+      txAddress := SYSTEM.ADR(commandText); textLen := EndCommand(commandText)
     END;
-    textLen := Length(r.text);
-    r.text[textLen] := 0DX; r.text[textLen + 1] := 0AX;
-    INC(textLen, 2); tx := 0; phase := command
+    tx := 0; phase := command
   END Prepare;
 
   PROCEDURE Line;
@@ -326,7 +354,7 @@ MODULE TCPNet;
       r := current; budget := 64; available := TRUE;
       WHILE (r # NIL) & (budget > 0) & available &
           ((phase = command) OR (phase = payload)) DO
-        IF phase = command THEN b := ORD(r.text[tx])
+        IF phase = command THEN SYSTEM.GET(txAddress + tx, b)
         ELSE SYSTEM.GET(r.adr + tx, b) END;
         available := TCPUART.Write(b);
         IF available THEN
@@ -392,7 +420,7 @@ MODULE TCPNet;
   END Init;
 
   PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;
-    VAR r: Request;
+    VAR r: Request; text: ARRAY 256 OF CHAR;
       result: INTEGER;
   BEGIN result := NotReady;
     IF timeout <= 0 THEN result := Invalid
@@ -401,10 +429,10 @@ MODULE TCPNet;
       r := New(join, timeout);
       IF r = NIL THEN result := Busy
       ELSE
-        r.text := "AT+CWJAP=";
-        IF Quote(r.text, ssid) THEN
-          Add(r.text, ",");
-          IF Quote(r.text, password) THEN result := Submit(r) ELSE result := Invalid END
+        text := "AT+CWJAP=";
+        IF Quote(text, ssid) THEN
+          Add(text, ",");
+          IF Quote(text, password) THEN SetCommand(text, r); result := Submit(r) ELSE result := Invalid END
         ELSE result := Invalid END;
         r.task := NIL
       END
@@ -427,9 +455,8 @@ MODULE TCPNet;
         r := New(op, timeout);
         IF r = NIL THEN result := Busy
         ELSE
-          IF port = 0 THEN r.text := "AT+CIPSERVER=0,1"
-          ELSE
-            r.length := port; r.text := "AT+CIPSERVERMAXCONN=1";
+          IF port # 0 THEN
+            r.length := port;
             listenerAddress := address; listenerSize := size
           END;
           configuring := TRUE; result := Submit(r);
@@ -485,7 +512,7 @@ MODULE TCPNet;
 
   PROCEDURE OpenLink(host: ARRAY OF CHAR; port, timeout: INTEGER; relay: BOOLEAN;
                      VAR c: Connection): INTEGER;
-    VAR r: Request;
+    VAR r: Request; text: ARRAY 256 OF CHAR;
       p: Link;
       id, result, peer: INTEGER;
   BEGIN c := 0; result := NotReady; peer := ListenerPeer();
@@ -500,14 +527,14 @@ MODULE TCPNet;
         r := New(open, timeout);
         IF r = NIL THEN result := Busy
         ELSE
-          r.text := "AT+CIPSTART="; Number(r.text, id);
-          Add(r.text, $2C22544350222C00$); (* ,"TCP", *)
-          IF Quote(r.text, host) THEN
-            Add(r.text, ","); Number(r.text, port);
+          text := "AT+CIPSTART="; Number(text, id);
+          Add(text, $2C22544350222C00$); (* ,"TCP", *)
+          IF Quote(text, host) THEN
+            Add(text, ","); Number(text, port);
             p := links[id];
             Reserve(p); p.handle := Handle(p);
             r.c := p; r.adr := peer; r.length := p.handle;
-            result := Submit(r);
+            SetCommand(text, r); result := Submit(r);
             IF result = OK THEN c := p.handle
             ELSIF (fault = OK) & (p.handle = r.length) THEN p.reserved := FALSE END
           ELSE result := Invalid END;
@@ -560,7 +587,6 @@ MODULE TCPNet;
         IF r = NIL THEN result := Busy
         ELSE
           p.writing := TRUE; r.c := p; r.handle := c;
-          r.text := "AT+CIPCLOSE="; Number(r.text, p.id);
           result := Submit(r); r.task := NIL;
           IF p.handle # c THEN result := Invalid
           ELSE
@@ -596,7 +622,6 @@ MODULE TCPNet;
           ELSE
             r.deadline := deadline; r.c := p; r.handle := c;
             r.adr := SYSTEM.ADR(data) + count; r.length := chunk;
-            r.text := "AT+CIPSEND="; Number(r.text, p.id); Add(r.text, ","); Number(r.text, chunk);
             result := Submit(r);
             IF result = OK THEN INC(count, chunk) END;
             IF (p.handle # c) & (count < length) THEN result := Closed END;

@@ -2,7 +2,7 @@ MODULE TCPNetExample;
   IMPORT O := COberon, TCPNet;
   TYPE Buffer* = ARRAY 512 OF BYTE;
   VAR task: O.Task;
-    taskStack: ARRAY 256 OF BYTE;
+    taskStack: ARRAY 576 OF BYTE;
     taskDesc: O.TaskDesc;
     result*, received*: INTEGER;
     reply*: Buffer;

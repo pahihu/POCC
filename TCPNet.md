@@ -10,16 +10,18 @@ convention. The first UART and its console driver are unchanged.
 All TCPNet connection descriptors, receive buffers and request records are
 statically allocated in the code/data region. TCPNet contains no `NEW` calls.
 Defaults are five connection slots, 512 receive bytes per slot, and eight
-296-byte command request slots. A NIL task pointer marks a free request slot.
-The caller releases the slot after consuming its completion or rejecting the
+44-byte request records. A NIL task pointer marks a free request slot. The
+caller releases the slot after consuming its completion or rejecting the
 request before submission. The listener and optional receive ring reuse this
-pool. The linker reports 5,416 bytes of static module data and 12,848 bytes
-of code with numeric-case ORP at Oberon07-tools 00ffda58. Historical size
-measurements are in TCPNet-size.md.
+pool. Historical size measurements are in TCPNet-size.md.
 
-TCPNet owns one static worker task descriptor and its 256-byte stack. Commands,
-send, receive, open, close and recovery use fixed storage. Transmit data is
-sent directly from the caller's buffer.
+TCPNet owns a static worker descriptor, a 256-byte worker stack, and one
+32-byte command buffer for the serialized worker. Join and Open/OpenRelay
+format the full command into a 256-byte local array on the calling task's
+stack. The queued request refers to that snapshot until completion. Budget
+an additional 256 bytes of stack for those calls plus normal call overhead.
+The echo-client example provides a 576-byte stack. Send streams directly
+from the caller's buffer.
 
 `BufferSize` and `MaxRequests` are compile-time constants; adjust them for the
 112 KiB code/data/stack limit. Increasing BufferSize consumes

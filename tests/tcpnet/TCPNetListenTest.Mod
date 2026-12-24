@@ -2,7 +2,7 @@ MODULE TCPNetListenTest;
   IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR
     injectDesc, secondInjectDesc, bufferedInjectDesc, collisionDesc, checkDesc: O.TaskDesc;
-    injectStack, secondInjectStack, bufferedInjectStack, collisionStack, checkStack: ARRAY 256 OF BYTE;
+    injectStack, secondInjectStack, bufferedInjectStack, collisionStack: ARRAY 256 OF BYTE; checkStack: ARRAY 576 OF BYTE;
     c, next: TCPNet.Connection;
     buffer: ARRAY 8 OF BYTE;
     ring: ARRAY 2048 OF BYTE;

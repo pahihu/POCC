@@ -1,4 +1,4 @@
- 20.11.26 22:13:46
+ 20.11.26 22:28:35
 OR Boot linker/loader  AP 1.5.23
 
   linking              data      size     code      size  
@@ -12,19 +12,17 @@ OR Boot linker/loader  AP 1.5.23
   Coroutines         0000146C       8   00001490     204
   FilePrefix         000015C8       4   000015CC      68
   COberon            00001674     336   000017DC    4684
-  Input              00002B54       8   00002B5C     208
-  RS232              00002C94     484   00002E8C    1132
-  ModuleInfo         000033A0       4   000033BC     760
-  Shell              0000372C     184   000038BC    2552
-  Storage            00004344      28   00004360    2948
-  SDCard             00004F70       4   00004F74    2372
-  SDDrive            00005934       0   00005934     124
-  FlatDrive          00005A28    4180   00006AB8    4012
-  FlatDir            00007B64      32   00007BE8    8772
-  FlatFiles          00009EEC       4   00009F04    1248
-  DateTime           0000A480       8   0000A49C    2612
-  Files              0000AF4C       4   0000AF80    6752
-  Modules            0000CAFC     604   0000CD70    6756
-  DynamicConsole     0000E870    6184   000100A8     308
+  SDCard             00002B54       4   00002B58    2372
+  SDDrive            00003518       0   00003518     124
+  FlatDrive          0000360C    4180   0000469C    4012
+  TCPUART            00005748       4   0000574C     276
+  TCPNet             000058C8    3740   000068CC   14568
+  SSHCrypto          0000A2F8       0   0000A454    7032
+  AESCTR             0000C060       0   0000C180    2444
+  FlatDir            0000CB78      32   0000CBFC    8772
+  SSHServer          0000EF00   15328   00012C8C   15932
+  SSHUART            00016B48       4   00016B4C     684
+  SSHPasswd          00016E70     128   00016EFC    1088
+  SSHDevice          000173A4    2120   00017BF8     408
   initializing modules
-  total code=49044 data=12168 (66164 bytes)
+  total code=66200 data=25980 (97824 bytes)

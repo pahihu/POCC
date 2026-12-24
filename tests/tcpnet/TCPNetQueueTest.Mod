@@ -2,9 +2,9 @@ MODULE TCPNetQueueTest;
   IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR
     checkDesc: O.TaskDesc;
-    checkStack: ARRAY 256 OF BYTE;
+    checkStack: ARRAY 576 OF BYTE;
     joinDesc: ARRAY TCPNet.MaxRequests OF O.TaskDesc;
-    joinStack: ARRAY TCPNet.MaxRequests, 256 OF BYTE;
+    joinStack: ARRAY TCPNet.MaxRequests, 576 OF BYTE;
     done: INTEGER;
 
   PROCEDURE Join;

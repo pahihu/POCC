@@ -13,7 +13,7 @@ MODULE HTTPPost;
     IF limit >= 0 THEN bodyLimit := limit END
   END SetBodyLimit;
 
-  PROCEDURE White(ch: CHAR): BOOLEAN;
+  PROCEDURE* White(ch: CHAR): BOOLEAN;
   BEGIN RETURN (ch = " ") OR (ch = 09X)
   END White;
 

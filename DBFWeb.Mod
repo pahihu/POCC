@@ -11,7 +11,7 @@ MODULE DBFWeb;
     pos, count: INTEGER;
     readOK, hasMemo: BOOLEAN;
 
-  PROCEDURE Lower(c: CHAR): CHAR;
+  PROCEDURE* Lower(c: CHAR): CHAR;
   BEGIN
     IF (c >= "A") & (c <= "Z") THEN c := CHR(ORD(c)+32) END
     RETURN c
@@ -295,7 +295,7 @@ MODULE DBFWeb;
     RETURN b
   END ByteIn;
 
-  PROCEDURE Hex(b: INTEGER): INTEGER;
+  PROCEDURE* Hex(b: INTEGER): INTEGER;
   BEGIN
     IF (b >= 48) & (b <= 57) THEN b := b-48
     ELSIF (b >= 65) & (b <= 70) THEN b := b-55

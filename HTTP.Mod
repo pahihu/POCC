@@ -106,7 +106,7 @@ MODULE HTTP;
     RETURN CHR(b)
   END Next;
 
-  PROCEDURE Hex(ch: CHAR): INTEGER;
+  PROCEDURE* Hex(ch: CHAR): INTEGER;
     VAR n: INTEGER;
   BEGIN
     n := -1;
