@@ -121,6 +121,23 @@ disabled. Each run timed ten batches of 20,000 iterations.
 The linked image saves 32 bytes and the mean iteration time drops
 by 0.53%.
 
+## Channel check order in v189
+
+`Channels.Transfer` and `Channels.SendInt` first check that a peer is
+present, then take the ordinary rendezvous path when the peer's
+address does not encode an ALT marker.
+
+| ComsTimeRR at 12 MHz in ORTool0 | v188 | v189 |
+|---|---:|---:|
+| Mean time per iteration | 78.180 µs | 77.260 µs |
+| Mean time divided by four rendezvous | 19.545 µs | 19.315 µs |
+| Linked binary | 20,776 bytes | 20,776 bytes |
+
+Both versions run ten batches of 20,000 iterations with interrupts
+enabled and cache disabled. The mean iteration time drops by 1.18%.
+A separate 10,000-iteration run using one-integer arrays measured
+121.800 µs per iteration in v188 and 121.300 µs in v189.
+
 ## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.

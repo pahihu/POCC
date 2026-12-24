@@ -19,28 +19,32 @@ MODULE Channels; (*CSP Phu 10.11.26*)
   PROCEDURE Transfer(VAR C: Channel; address, count, tag: INTEGER; sending: BOOLEAN);
     VAR pending: Pending; peer: PendingPtr;
   BEGIN
-    IF C = NIL THEN
+    IF C # NIL THEN
+      (*$P-*)
+      IF ASR(C.adr, 1) # AltWait THEN
+        peer := SYSTEM.VAL(PendingPtr, C.adr);
+        (*$P+*)
+        ASSERT((peer.sending # sending) & (peer.count = count) & (peer.tag = tag));
+        IF count > 0 THEN
+          IF sending THEN SYSTEM.COPY(address, peer.address, count)
+          ELSE SYSTEM.COPY(peer.address, address, count)
+          END
+        END;
+        Oberon.Wake(C);
+        C := NIL
+      ELSE
+        ASSERT(sending);
+        pending.address := address; pending.count := count;
+        pending.tag := tag; pending.sending := TRUE;
+        Oberon.WakeWithAdr(C, AltReady);
+        C := Oberon.CurTask;
+        Oberon.Suspend(SYSTEM.ADR(pending))
+      END
+    ELSE
       pending.address := address; pending.count := count;
       pending.tag := tag; pending.sending := sending;
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(pending))
-    ELSIF ASR(C.adr, 1) = AltWait THEN
-      ASSERT(sending);
-      pending.address := address; pending.count := count;
-      pending.tag := tag; pending.sending := TRUE;
-      Oberon.WakeWithAdr(C, AltReady);
-      C := Oberon.CurTask;
-      Oberon.Suspend(SYSTEM.ADR(pending))
-    ELSE
-      peer := SYSTEM.VAL(PendingPtr, C.adr);
-      ASSERT((peer.sending # sending) & (peer.count = count) & (peer.tag = tag));
-      IF count > 0 THEN
-        IF sending THEN SYSTEM.COPY(address, peer.address, count)
-        ELSE SYSTEM.COPY(peer.address, address, count)
-        END
-      END;
-      Oberon.Wake(C);
-      C := NIL
     END
   END Transfer;
 
@@ -67,26 +71,22 @@ MODULE Channels; (*CSP Phu 10.11.26*)
   END ReceiveMessage;
 
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
-    VAR peer: Oberon.Task;
   BEGIN
-    peer := C;
-    IF peer = NIL THEN
-      C := Oberon.CurTask;
-      Oberon.Suspend(SYSTEM.ADR(data))
-    ELSE
+    IF C # NIL THEN
       (*$P-*)
-      IF ASR(peer.adr, 1) = AltWait THEN
+      IF ASR(C.adr, 1) # AltWait THEN
+        SYSTEM.PUT(C.adr, data);
         (*$P+*)
-        Oberon.WakeWithAdr(peer, AltReady);
+        Oberon.Wake(C);
+        C := NIL
+      ELSE
+        Oberon.WakeWithAdr(C, AltReady);
         C := Oberon.CurTask;
         Oberon.Suspend(SYSTEM.ADR(data))
-      ELSE
-        (*$P-*)
-        SYSTEM.PUT(peer.adr, data);
-        (*$P+*)
-        Oberon.Wake(peer);
-        C := NIL
       END
+    ELSE
+      C := Oberon.CurTask;
+      Oberon.Suspend(SYSTEM.ADR(data))
     END
   END SendInt;
 

@@ -21,11 +21,11 @@
 <dl class="exports">
 <dt id="0-Channel"><a href="#0-Channel">Channel</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE Channel* = Oberon.Task;</code></pre></dd>
 <dt id="0-Message"><a href="#0-Message">Message</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Message* = RecordInfo.Base;</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 47</span></dt><dd><pre><code>PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);</code></pre></dd>
-<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);</code></pre></dd>
-<dt id="0-SendMessage"><a href="#0-SendMessage">SendMessage</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE SendMessage*(VAR C: Channel; M: Message);</code></pre></dd>
-<dt id="0-ReceiveMessage"><a href="#0-ReceiveMessage">ReceiveMessage</a><span class="line">Line 62</span></dt><dd><pre><code>PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);</code></pre></dd>
-<dt id="0-SendInt"><a href="#0-SendInt">SendInt</a><span class="line">Line 69</span></dt><dd><pre><code>PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);</code></pre></dd>
+<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);</code></pre></dd>
+<dt id="0-SendMessage"><a href="#0-SendMessage">SendMessage</a><span class="line">Line 59</span></dt><dd><pre><code>PROCEDURE SendMessage*(VAR C: Channel; M: Message);</code></pre></dd>
+<dt id="0-ReceiveMessage"><a href="#0-ReceiveMessage">ReceiveMessage</a><span class="line">Line 66</span></dt><dd><pre><code>PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);</code></pre></dd>
+<dt id="0-SendInt"><a href="#0-SendInt">SendInt</a><span class="line">Line 73</span></dt><dd><pre><code>PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);</code></pre></dd>
 <dt id="0-ReceiveInt"><a href="#0-ReceiveInt">ReceiveInt</a><span class="line">Line 93</span></dt><dd><pre><code>PROCEDURE ReceiveInt*(VAR C: Channel): INTEGER;</code></pre></dd>
 <dt id="0-AltSkip"><a href="#0-AltSkip">AltSkip</a><span class="line">Line 107</span></dt><dd><pre><code>PROCEDURE AltSkip*(VAR c: ARRAY OF Channel): Channel;</code></pre></dd>
 <dt id="0-AltReceive"><a href="#0-AltReceive">AltReceive</a><span class="line">Line 120</span></dt><dd><pre><code>PROCEDURE AltReceive*(VAR c: ARRAY OF Channel; timeout: INTEGER): Channel;</code></pre></dd>
