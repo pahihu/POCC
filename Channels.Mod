@@ -37,6 +37,19 @@ MODULE Channels; (*CSP Phu 10.11.26*)
     RETURN data
   END ReceiveInt;
 
+  PROCEDURE AltSkip*(VAR c: ARRAY OF Channel): Channel;
+    VAR rdy: Channel;
+      i: INTEGER;
+  BEGIN
+    rdy := NIL; i := 0;
+    WHILE (rdy = NIL) & (i < LEN(c)) DO
+      rdy := c[i];
+      IF rdy # NIL THEN c[i] := NIL END;
+      INC(i)
+    END
+    RETURN rdy
+  END AltSkip;
+
   PROCEDURE AltReceive*(VAR c: ARRAY OF Channel; timeout: INTEGER): Channel;
     VAR me: Oberon.Task;
       rdy: Channel;

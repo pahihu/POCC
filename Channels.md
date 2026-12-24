@@ -1,3 +1,15 @@
+# Non-blocking ALT
+
+```oberon
+PROCEDURE AltSkip*(VAR c: ARRAY OF Channel): Channel;
+```
+
+Checks incoming channels in array order without suspending or registering the
+receiver. Returns the first non-NIL channel and clears that array entry to NIL.
+Other entries remain unchanged. If no channel is ready (including an empty
+array), returns NIL. Consume a returned channel with `ReceiveInt`, as for
+`AltReceive` below. The same channel contract applies.
+
 # Suspending ALT with timeout
 
 ```oberon
