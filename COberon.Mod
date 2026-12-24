@@ -57,12 +57,10 @@ MODULE COberon;
     VAR T: Task;
       now: INTEGER;
   BEGIN
-    IF WPtr[pri] # NIL THEN
-      SYSTEM.GET(timer, now);
-      WHILE (WPtr[pri] # NIL) & (WPtr[pri].nextTime <= now) DO
-        T := WPtr[pri]; WPtr[pri] := T.next;
-        T.state := idle; EnQ(T)
-      END
+    SYSTEM.GET(timer, now);
+    WHILE (WPtr[pri] # NIL) & (WPtr[pri].nextTime <= now) DO
+      T := WPtr[pri]; WPtr[pri] := T.next;
+      T.state := idle; EnQ(T)
     END
   END TimerCheck;
 
@@ -160,7 +158,9 @@ MODULE COberon;
 
   PROCEDURE Loop*;
     VAR T: Task;
-  BEGIN TimerCheck(HiPri); T := SelectTask();
+  BEGIN
+    IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
+    T := SelectTask();
     Coroutines.FastTransfer(Tasker, T.handle)
   END Loop;
 

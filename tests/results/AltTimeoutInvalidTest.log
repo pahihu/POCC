@@ -1,7 +1,7 @@
- 15.11.26 16:57:25
+ 15.11.26 17:07:26
 load AltTimeoutInvalidTest.bin
 
-TRAP #7 at 00002BD4 pos 1330:  assertion failed
+TRAP #7 at 00002BC0 pos 1330:  assertion failed
 LEDs=OO...OOO
 
 #clks=54026

@@ -1,11 +1,11 @@
- 15.11.26 16:57:23
+ 15.11.26 17:07:24
 load AltSkipTest.bin
 AltSkipTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=48703
-  #instr=34190
-  #memrd=7648
-  #memwr=3476
+#clks=48701
+  #instr=34189
+  #memrd=7646
+  #memwr=3474
   #stack=92

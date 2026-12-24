@@ -107,6 +107,14 @@ receiver resumption without double Wake; selection and detachment; retention
 of the other ready sender; repeated channel use; timer-delayed arrival; and
 non-suspending consumption, including after one deliberate receiver yield.
 
+## Current ComsTime performance
+
+The current runtime measures **122.105 us per iteration**, approximately
+30.526 us per channel communication plus context switch. Moving the TimerCheck
+queue guard to its call sites and reversing AltReceive's selection condition
+produced the same iteration mean as the immediately preceding version.
+See [Performance.md](Performance.md) for the comparison, settings and raw logs.
+
 ## Historical ComsTime measurement (before task priorities)
 
 The original benchmark source is unchanged: ten runs of 20,000 iterations.

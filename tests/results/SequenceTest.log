@@ -1,4 +1,4 @@
- 15.11.26 16:57:16
+ 15.11.26 17:07:16
 load SequenceTest.bin
 
 NofTasks=6     252
@@ -9,8 +9,8 @@ SequenceTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=18108372
-  #instr=12058750
-  #memrd=4364208
-  #memwr=1499187
+#clks=18108555
+  #instr=12031545
+  #memrd=4347174
+  #memwr=1541277
   #stack=96
