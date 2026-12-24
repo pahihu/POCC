@@ -2,7 +2,8 @@
 
 This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
-ESP8266 UART networking, and DBF/DBT database support with optional DBFIndex.
+ESP8266 UART networking, serial and SSH consoles, and DBF/DBT database
+support with optional DBFIndex.
 Modify the active modules in the package root. Tests contain regenerated copies
 of some production modules; update their root originals and let the test build
 refresh the copies. Preserve historical experiments and archived variants unless
@@ -74,10 +75,14 @@ explicitly asked to change them.
 | Command | Purpose |
 | --- | --- |
 | `make all` | Compile and link ComsTime. |
+| `make shell` | Build the standalone serial console, ShellConsole.bin. |
 | `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
-| `make test-tcpnet` | Build and run networking tests when networking changes. |
+| `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
+| `make ssh-server` | Build SSHDevice.bin and enforce its 96 KiB image limit. |
+| `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
+| `make test-ssh-server` | Run OpenSSH interop against the RISC5 SSH server. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -179,6 +184,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - TCPNet link pointers always refer to their statically allocated linkStore
   entries; reservation and generation identify whether a public handle is valid.
   Never clear those internal pointers when closing/recovering a connection.
+- The ESP-AT listener accepts one peer. Keep the TCPNet results and
+  generation checks valid when a remote close races CIPCLOSE or the ESP
+  reuses a link ID. Bytes received before Accept belong to that same peer.
+- AttachReceiveBuffer can lend one larger ring to a validated connection.
+  Preserve unread bytes when changing rings. The caller owns the storage
+  until Close succeeds, the handle is retired on link-ID reuse, or Recover
+  succeeds. The SSH server lends a static 2 KiB ring.
 - TCPUART.Read/Write must remain nonblocking and must not yield or parse replies.
   The TX service loop caches its current request on that basis.
 - Preserve quoted argument escaping/length checks, protocol state, request
@@ -203,3 +215,34 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   terminates the table. Do not treat command offsets as absolute addresses.
 - ModulesTest reads the real linked metadata and invokes discovered commands;
   see Modules.md for the format and validation details.
+
+# Shell and SSH
+
+- Shell resolves parameterless commands in linked module tables. An
+  unqualified name resolves in Shell. Use Shell.ExecuteLine to dispatch
+  an SSH command. The standalone serial console uses Shell.Run.
+- The standalone SSHDevice image uses UART for the trusted entropy and
+  Ed25519 signing provider and TCPUART for ESP-AT traffic. Keep the two byte
+  streams independent. Preserve the per-byte acknowledgement in SSHUART
+  and ssh_host.py for hardware with a single-byte UART receive register.
+  Use disposable keys and credentials for tests.
+- SSHPasswd reads the FlatDrive file `ssh.users` for each attempt. Preserve
+  byte-exact `user:password` records, splitting only at the first colon.
+  Missing or unreadable credential data denies access. See SSHServer.md
+  for the plaintext format and provisioning.
+- SSHServer negotiates one suite with strict KEX and supports peer-initiated
+  rekey. Keep directional keys and sequence counters separate. Reset each
+  sequence counter at its NEWKEYS transition and verify the inbound EtM tag
+  over the ciphertext before decrypting. Preserve the coroutine checkpoints
+  in long cryptographic operations.
+- The SSH image uses an 8 KiB transport packet cap, one session channel and
+  a caller-owned 2 KiB coroutine stack via COberon.InstallLoWithStack.
+  Keep that stack word-aligned and alive for the task. Recheck the linked
+  footprint after changing packet, ring, output or stack storage. The v54
+  reference image is 97,108 bytes against the 98,304-byte limit.
+- Validate with OpenSSH and OpenSSL 3 using `make test-ssh-server`. It
+  creates disposable media and a test host key and uses a loopback relay
+  over a guest outbound TCP connection because the host ESP-AT emulator
+  provides only outgoing sockets. Validate the inbound AT listener
+  separately with `make test-tcpnet`. Report simulator and hardware
+  results according to the paths actually exercised.
