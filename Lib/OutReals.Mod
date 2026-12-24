@@ -1,7 +1,7 @@
 MODULE OutReals;
-  IMPORT Out, Reals;
+  IMPORT Machine, Out, Reals;
 
-  TYPE Buffer = ARRAY 191 OF CHAR; (*sign, 39 integer digits, point, 149 places, 0X*)
+  TYPE Buffer = ARRAY Machine.RealTextSize OF CHAR; (*sign, integer digits, point, places, 0X*)
 
   PROCEDURE Fixed*(x: REAL; digits, width: INTEGER);
     VAR s: Buffer;

@@ -1,9 +1,16 @@
 MODULE Math;   (*Standard functions;  NW 12.10.2013*)
 
   (*Hex REAL literals keep the range-reduction splits exact in ORP.*)
-  CONST MinNormal = 00800000R;
-    HalfPi = 3FC90FDBR;
-    QuarterPi = 3F490FDBR;
+  CONST
+    pi*        = 040490FDBR;
+    twoDivPi*  = 03F22F983R;
+    fourDivPi* = 03FA2F983R;
+    piDivTwo*  = 03FC90FDBR;
+    piDivFour* = 03F490FDBR;
+    ln2*       = 03F317218R;
+    e*         = 0402DF854R;
+
+    MinNormal = 00800000R;
     Ln2Hi = 3F317200R;
     Ln2Lo = 35BFBE8ER;
 
@@ -58,11 +65,10 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
   END ln;
 
   PROCEDURE Reduce(x: REAL; VAR r: REAL; VAR n: INTEGER);
-    CONST invHalfPi = 3F22F983R;
     VAR k: REAL;
   BEGIN
     ASSERT(ABS(x) <= 1.0E6);
-    n := FLOOR(x * invHalfPi + 0.5); k := FLT(n);
+    n := FLOOR(x * twoDivPi + 0.5); k := FLT(n);
     (*Hexadecimal digits of pi/2 split into exactly representable products.
       At this input limit |n| * 25 fits in the REAL significand.*)
     r := x - k * 3FC80000R;
@@ -110,7 +116,7 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
     VAR a, r, z, p: REAL;
   BEGIN
     a := ABS(x);
-    IF a >= 1.0E8 THEN p := HalfPi
+    IF a >= 1.0E8 THEN p := piDivTwo
     ELSIF a < 1.0E-4 THEN p := a
     ELSE
       IF a > tan3Pi8 THEN r := 1.0/a
@@ -123,8 +129,8 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
            z * (-0.09090909090909091 + z * (0.07692307692307692 +
            z * (-0.06666666666666667 + z * (0.05882352941176471 -
            z * 0.05263157894736842))))))));
-      IF a > tan3Pi8 THEN p := HalfPi - p
-      ELSIF a > tanPi8 THEN p := QuarterPi + p
+      IF a > tan3Pi8 THEN p := piDivTwo - p
+      ELSIF a > tanPi8 THEN p := piDivFour + p
       END
     END;
     IF x < 0.0 THEN p := -p END

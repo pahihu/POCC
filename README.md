@@ -490,7 +490,10 @@ Run `make test-json` for the ORTool0 tests.
 
 ## REAL math
 
-Import `Math` for `sqrt`, `exp`, `ln`, `sin`, `cos`, or `arctan`.
+Import `Math` on RISC5 and Cortex-M for `sqrt`, `exp`, `ln`, `sin`, `cos`,
+or `arctan`. Cortex-M also provides `MathLib`, and the native host provides
+`MathLib` and `MathLibL`. Each exports `pi`, `twoDivPi`, `fourDivPi`,
+`piDivTwo`, `piDivFour`, `ln2`, and `e` at the target's native REAL precision.
 Trigonometric arguments and the result of `arctan` use radians.
 See [Math.md](Math.md) for supported domains and precision measurements.
 Run `make test-math` to reproduce the ORTool0 check.
@@ -502,14 +505,17 @@ Run `make test-math` to reproduce the ORTool0 check.
 that is a multiple of three. For example, `12500.0` with two fractional digits
 formats as `+12500.00` or `+12.50E+03`, respectively.
 
-`digits` is the number of fractional places, clamped to 0–149. Both routines
-round the exact binary32 value to the nearest result, with ties away from zero.
-They write a `0X` terminator. A buffer too short for the complete result
-receives an empty string if it has room for the terminator. An array of 191
-characters can hold any result, including the sign and terminator.
-Special values format as `+Inf`, `-Inf`, or `NaN`.
+`digits` is the number of fractional places, clamped to 0–149 for binary32
+and 0–1074 for binary64. RISC5 and Cortex-M use binary32. The 64-bit ORPC host
+uses binary64. Both routines round the exact native REAL value to the nearest
+result, with ties away from zero. Engineering exponents have at least two
+digits. A buffer of `Machine.RealTextSize` characters holds any result,
+including the sign and `0X` terminator. A shorter buffer receives an empty
+string when the complete result will not fit and the buffer has room for
+the terminator. Special values format as `+Inf`, `-Inf`, or `NaN`.
 
 `OutReals.Fixed(x, digits, width)` and `OutReals.Real(x, digits, width)` format
 through `Reals` and print through the configured `Out` callback. `width` is a
-minimum field width with padding on the left. Run `make test-reals` to check
-both formats and field widths in ORTool0.
+minimum field width with padding on the left. Run `make test-reals` for
+ORTool0, `make cortexm-test` for Thumbulator, or `make host-test` for the
+native host.

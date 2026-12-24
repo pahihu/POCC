@@ -8,5 +8,18 @@ MODULE Machine;
     MostNeg* = LSL(1, BitsPerWord - 1);
     MostPos* = -(MostNeg + 1);
 
+    RealSize* = SYSTEM.SIZE(REAL);
+    DoubleReal = RealSize DIV 8;
+    RealFractionBits* = 23 + 29 * DoubleReal;
+    RealExponentBits = 8 + 3 * DoubleReal;
+    RealFractionBase* = LSL(1, RealFractionBits);
+    RealSpecialExponent* = LSL(1, RealExponentBits) - 1;
+    RealExponentBias* = RealSpecialExponent DIV 2;
+    RealMaxPlaces* = RealExponentBias + RealFractionBits - 1;
+    (* Bounds for exact decimal conversion, including a rounding carry. *)
+    RealDecimalDigits* = 113 + 655 * DoubleReal;
+    RealMaxIntegerDigits = 39 + 270 * DoubleReal;
+    RealTextSize* = 3 + RealMaxIntegerDigits + RealMaxPlaces;
+
 END Machine.
 (* vim:set ts=2 sw=2 et: *)

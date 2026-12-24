@@ -514,6 +514,7 @@ cortexm-run: cortexm
 
 cortexm-test:
 	$(PYTHON) -B cortexm/tests/verify.py
+	$(PYTHON) -B orp/tests/reals/check.py cortexm
 
 HOST_APP ?= ComsTime
 HOST_OUTPUT ?= $(CURDIR)/build/host/$(basename $(notdir $(HOST_APP)))
@@ -528,3 +529,4 @@ host-run: host
 
 host-test:
 	$(PYTHON) -B host/tests/verify.py
+	$(PYTHON) -B orp/tests/reals/check.py host

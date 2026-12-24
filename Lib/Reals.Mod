@@ -1,9 +1,8 @@
 MODULE Reals;
-  IMPORT Float32, SYSTEM;
+  IMPORT Machine, SYSTEM;
 
-  CONST FractionBase = 800000H; MaxPlaces = 149;
   TYPE Decimal = RECORD
-    digit: ARRAY 113 OF BYTE; (*up to 112 digits for M*5^149, plus a rounding carry*)
+    digit: ARRAY Machine.RealDecimalDigits OF BYTE;
     count, scale: INTEGER
   END;
 
@@ -20,12 +19,14 @@ MODULE Reals;
     END
   END Multiply;
 
-  PROCEDURE Decode(bits: INTEGER; VAR d: Decimal);
-    VAR mantissa, exponent, factor, step: INTEGER;
+  PROCEDURE Decode(mantissa, exponent: INTEGER; VAR d: Decimal);
+    VAR factor, step: INTEGER;
   BEGIN
-    exponent := bits DIV FractionBase; mantissa := bits MOD FractionBase;
-    IF exponent = 0 THEN exponent := -149
-    ELSE INC(mantissa, FractionBase); DEC(exponent, 150)
+    IF exponent = 0 THEN
+      IF mantissa # 0 THEN exponent := -Machine.RealMaxPlaces END
+    ELSE
+      INC(mantissa, Machine.RealFractionBase);
+      DEC(exponent, Machine.RealExponentBias + Machine.RealFractionBits)
     END;
     WHILE (exponent < 0) & ~ODD(mantissa) & (mantissa # 0) DO
       mantissa := mantissa DIV 2; INC(exponent)
@@ -34,21 +35,19 @@ MODULE Reals;
     REPEAT
       d.digit[d.count] := mantissa MOD 10; INC(d.count); mantissa := mantissa DIV 10
     UNTIL mantissa = 0;
-    IF bits # 0 THEN
-      (*For a negative binary exponent, M/2^k = (M*5^k)/10^k.*)
-      IF exponent < 0 THEN
-        d.scale := -exponent;
-        WHILE exponent < 0 DO
-          factor := 1;
-          REPEAT factor := 5*factor; INC(exponent)
-          UNTIL (exponent = 0) OR (factor = 78125);
-          Multiply(d, factor)
-        END
-      ELSE
-        WHILE exponent > 0 DO
-          step := exponent; IF step > 16 THEN step := 16 END;
-          Multiply(d, LSL(1, step)); DEC(exponent, step)
-        END
+    (*For a negative binary exponent, M/2^k = (M*5^k)/10^k.*)
+    IF exponent < 0 THEN
+      d.scale := -exponent;
+      WHILE exponent < 0 DO
+        factor := 1;
+        REPEAT factor := 5*factor; INC(exponent)
+        UNTIL (exponent = 0) OR (factor = 78125);
+        Multiply(d, factor)
+      END
+    ELSE
+      WHILE exponent > 0 DO
+        step := exponent; IF step > 16 THEN step := 16 END;
+        Multiply(d, LSL(1, step)); DEC(exponent, step)
       END
     END
   END Decode;
@@ -75,29 +74,35 @@ MODULE Reals;
 
   PROCEDURE Format(x: REAL; places: INTEGER; engineering: BOOLEAN; VAR s: ARRAY OF CHAR);
     VAR d: Decimal;
-      raw, bits, exponent, first, last, total, i, j, extra: INTEGER; sign: CHAR;
+      bits, mantissa, binaryExponent, exponent, first, last, total, i, j: INTEGER;
+      sign: CHAR;
   BEGIN
     IF LEN(s) > 0 THEN
       s[0] := 0X;
-      raw := Float32.Bits(x); bits := raw MOD 40000000H + (raw DIV 40000000H MOD 2) * 40000000H; sign := "+";
-      IF raw < 0 THEN sign := "-" END;
-      IF bits >= 7F800000H THEN
-        IF (bits > 7F800000H) & (LEN(s) >= 4) THEN s := "NaN"
-        ELSIF (bits = 7F800000H) & (LEN(s) >= 5) THEN s := "+Inf"; s[0] := sign
+      bits := SYSTEM.VAL(INTEGER, x); sign := "+";
+      IF bits < 0 THEN sign := "-"; bits := bits - Machine.MostNeg END;
+      binaryExponent := bits DIV Machine.RealFractionBase;
+      mantissa := bits MOD Machine.RealFractionBase;
+      IF binaryExponent = Machine.RealSpecialExponent THEN
+        IF (mantissa # 0) & (LEN(s) >= 4) THEN s := "NaN"
+        ELSIF (mantissa = 0) & (LEN(s) >= 5) THEN s := "+Inf"; s[0] := sign
         END
       ELSE
-        IF places < 0 THEN places := 0 ELSIF places > MaxPlaces THEN places := MaxPlaces END;
-        Decode(bits, d); exponent := 0; extra := 0;
-        IF engineering THEN
-          exponent := (d.count-1-d.scale) DIV 3 * 3; extra := 4
+        IF places < 0 THEN places := 0
+        ELSIF places > Machine.RealMaxPlaces THEN places := Machine.RealMaxPlaces
         END;
+        Decode(mantissa, binaryExponent, d); exponent := 0;
+        IF engineering THEN exponent := (d.count-1-d.scale) DIV 3 * 3 END;
         Round(d, d.scale+exponent-places);
         first := d.count-1-d.scale;
         IF engineering THEN exponent := first DIV 3 * 3
         ELSIF first < 0 THEN first := 0
         END;
-        last := exponent-places; total := first-last+2+extra;
+        last := exponent-places; total := first-last+2;
         IF places > 0 THEN INC(total) END;
+        IF engineering THEN
+          INC(total, 4); IF ABS(exponent) >= 100 THEN INC(total) END
+        END;
         IF total < LEN(s) THEN
           s[0] := sign; j := 1;
           FOR i := first TO last BY -1 DO
@@ -107,8 +112,10 @@ MODULE Reals;
           IF engineering THEN
             s[j] := "E"; s[j+1] := "+";
             IF exponent < 0 THEN s[j+1] := "-"; exponent := -exponent END;
-            s[j+2] := CHR(ORD("0") + exponent DIV 10);
-            s[j+3] := CHR(ORD("0") + exponent MOD 10); INC(j, 4)
+            INC(j, 2);
+            IF exponent >= 100 THEN s[j] := CHR(ORD("0") + exponent DIV 100); INC(j) END;
+            s[j] := CHR(ORD("0") + exponent DIV 10 MOD 10);
+            s[j+1] := CHR(ORD("0") + exponent MOD 10); INC(j, 2)
           END;
           s[j] := 0X
         END
