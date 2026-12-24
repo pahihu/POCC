@@ -145,6 +145,9 @@ def main():
         assert rows == expected_rows(maximum)
         print(f"Collatz DBF verified ({len(rows)} rows)", flush=True)
 
+        out = run(build(FIXTURES / "HostNumericBuffers.Mod", work), work, dict(env, FLATDIR=str(data)))
+        assert "HostNumericBuffers PASS" in out, out
+
         exe = build(FIXTURES / "HostFiles.Mod", work)
         for target, settings in ((work, env), (data, dict(env, FLATDIR=str(data)))):
             (target / "seed.bin").write_bytes(PAYLOAD)

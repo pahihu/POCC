@@ -51,11 +51,19 @@ MODULE UDPNet;
     RETURN result
   END Close;
 
+  PROCEDURE TerminatedHost(host: ARRAY OF CHAR): BOOLEAN;
+    VAR i: INTEGER;
+  BEGIN
+    i := 0;
+    WHILE (i < LEN(host)) & (host[i] # 0X) DO INC(i) END
+    RETURN (i > 0) & (i < LEN(host))
+  END TerminatedHost;
+
   PROCEDURE SendTo*(host: ARRAY OF CHAR; port: INTEGER; data: ARRAY OF BYTE; length, timeout: INTEGER): INTEGER;
     VAR n, start, result: INTEGER;
   BEGIN
     IF (port < 1) OR (port > 65535) OR (length < 1) OR (length > LEN(data)) OR
-       (length > MaxDatagram) OR (timeout <= 0) THEN result := Invalid
+       (length > MaxDatagram) OR (timeout <= 0) OR ~TerminatedHost(host) THEN result := Invalid
     ELSIF ~bound THEN result := Closed ELSIF sending THEN result := Busy
     ELSE
       sending := TRUE; start := Timers.Time();

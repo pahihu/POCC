@@ -54,8 +54,9 @@ sender metadata.</td>
 </tr>
 <tr>
 <td><code>SendTo(host, port, data, length, timeout)</code></td>
-<td>Send one datagram of 1–1,460 bytes to a dotted-decimal IPv4
-address.</td>
+<td>Send one datagram of 1–1,460 bytes to a dotted-decimal IPv4 address
+terminated by <code>0X</code>. An unterminated address returns
+<code>Invalid</code>.</td>
 </tr>
 <tr>
 <td><code>ReceiveFrom(VAR data, VAR host, VAR port, VAR length)</code></td>

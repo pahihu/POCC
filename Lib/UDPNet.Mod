@@ -321,7 +321,7 @@ MODULE UDPNet;
     at := 0; result := Invalid;
     IF (port > 0) & (port <= 65535) & (length > 0) & (length <= LEN(data)) &
        (length <= MaxDatagram) & IPv4(host, at, LEN(host)) &
-       ((at = LEN(host)) OR (host[at] = 0X)) THEN
+       (at < LEN(host)) & (host[at] = 0X) THEN
       result := Begin(timeout);
       IF result = OK THEN
         IF bound THEN

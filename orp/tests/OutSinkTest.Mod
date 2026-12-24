@@ -34,5 +34,10 @@ BEGIN
   ASSERT((count = 80) & (text[38] = " ") & (text[39] = "x") &
          (text[40] = "y") & (text[41] = " ") & (text[79] = " "));
   Out.Init(Other); Out.Char("Z"); ASSERT(second); ASSERT(text[count-1] = "Z");
+  count := 0; Out.IntB(Machine.MostPos, 0, 2);
+  ASSERT((count = 31) & (text = "1111111111111111111111111111111"));
+  count := 0; Out.IntB(Machine.MostNeg, 0, 2);
+  ASSERT((count = 33) & (text = "-10000000000000000000000000000000"));
+  count := 0; Out.IntB(-255, 5, 16); ASSERT(text = "  -FF");
   Out.Init(UART.PutCh); Out.String("OutSinkTest PASS"); Out.Ln; Main.Abort
 END OutSinkTest.

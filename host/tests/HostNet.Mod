@@ -4,7 +4,8 @@ MODULE HostNet;
   CONST PeerTCP = 49160; LocalTCP = 49161;
     PeerUDP = 49162; LocalUDP = 49163; Timeout = 3000;
   VAR c: TCPNet.Connection; host: UDPNet.Host;
-    data: ARRAY 8 OF BYTE; n, port, result, start: INTEGER;
+    rawHost: ARRAY 9 OF CHAR;
+    data: ARRAY 8 OF BYTE; n, port, result, start, i: INTEGER;
 
   PROCEDURE Echo(c: TCPNet.Connection);
     VAR received, sent: INTEGER;
@@ -23,6 +24,9 @@ BEGIN
   ASSERT(TCPNet.Open("localhost", PeerTCP, Timeout, c) = TCPNet.OK); Echo(c);
   ASSERT(TCPNet.Accept(Timeout, c) = TCPNet.OK); Echo(c);
   ASSERT(TCPNet.Listen(0, Timeout) = TCPNet.OK);
+  host := "127.0.0.1";
+  FOR i := 0 TO LEN(rawHost)-1 DO rawHost[i] := host[i] END;
+  ASSERT(UDPNet.SendTo(rawHost, PeerUDP, data, 3, Timeout) = UDPNet.Invalid);
   ASSERT(UDPNet.SendTo("127.0.0.1", PeerUDP, data, 3, Timeout) = UDPNet.OK);
   start := Timers.Time();
   REPEAT

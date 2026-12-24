@@ -4,6 +4,7 @@ MODULE Machine;
   CONST
     WordSize* = SYSTEM.SIZE(INTEGER);
     BitsPerWord* = 8 * WordSize;
+    IntegerDigits* = 1 + (BitsPerWord - 1) * 3 DIV 10; (* 10 or 19 digits, excluding the sign. *)
     MSB* = BitsPerWord - 1;
     MostNeg* = LSL(1, BitsPerWord - 1);
     MostPos* = -(MostNeg + 1);

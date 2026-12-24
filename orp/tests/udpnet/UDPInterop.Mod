@@ -6,6 +6,7 @@ MODULE UDPInterop;
     data: ARRAY UDPNet.MaxDatagram OF BYTE;
     small: ARRAY 3 OF BYTE;
     host: UDPNet.Host;
+    rawHost: ARRAY 9 OF CHAR;
 
   PROCEDURE Line(msg: ARRAY OF CHAR);
     VAR i: INTEGER;
@@ -21,6 +22,10 @@ MODULE UDPInterop;
     status := TCPNet.Init(4000); ASSERT(status = TCPNet.Busy);
     status := UDPNet.Join("test-wifi", "test-password", 4000); ASSERT(status = UDPNet.OK);
     status := UDPNet.Bind(Port, 4000); ASSERT(status = UDPNet.OK);
+    host := "127.0.0.1";
+    FOR i := 0 TO LEN(rawHost)-1 DO rawHost[i] := host[i] END;
+    data[0] := 0;
+    ASSERT(UDPNet.SendTo(rawHost, Port, data, 1, 4000) = UDPNet.Invalid);
     status := UDPNet.ReceiveFrom(data, host, port, length);
     ASSERT(status = UDPNet.WouldBlock);
     Line("UDP READY");

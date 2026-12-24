@@ -22,7 +22,7 @@ directly after `Init`. Otherwise call `Join` first.
 | `Init(timeout)` | Claim the UART and configure normal AT mode with active receive and sender metadata. |
 | `Join(ssid, password, timeout)` | Join an access point before binding. |
 | `Bind(port, timeout)` | Bind the endpoint to a local UDP port in the range 1–65535. |
-| `SendTo(host, port, data, length, timeout)` | Send one datagram of 1–1,460 bytes to a dotted-decimal IPv4 address. |
+| `SendTo(host, port, data, length, timeout)` | Send one datagram of 1–1,460 bytes to a dotted-decimal IPv4 address terminated by `0X`. An unterminated address returns `Invalid`. |
 | `ReceiveFrom(VAR data, VAR host, VAR port, VAR length)` | Return one queued datagram and its source. Returns `WouldBlock` immediately when the queue is empty. |
 | `Close(timeout)` | Close the endpoint and discard queued data. |
 | `Recover(timeout)` | Reinitialize the driver after an external ESP reset, once the ESP is ready and stale UART data has been drained. Bind again afterward. |

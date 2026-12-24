@@ -306,7 +306,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   END Pad;
 
   PROCEDURE WriteInt*(VAR W: Writer; x, n: INTEGER);
-    VAR i, d: INTEGER; neg: BOOLEAN; a: ARRAY 10 OF CHAR;
+    VAR i, d: INTEGER; neg: BOOLEAN; a: ARRAY Machine.IntegerDigits OF CHAR;
   BEGIN
     i := 0; neg := x < 0;
     IF x > 0 THEN x := -x END;

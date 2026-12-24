@@ -16,6 +16,7 @@ select another sink. It changes only the writer, preserving formatting behavior.
 right. Use `Out.DefaultWidth` (80 columns) for a full-width field. A width
 of zero writes the value without padding, as does `Out.String(text)`.
 Integer output pads on the left of the entire number, including its sign.
+`Out.IntB(n, width, base)` formats signed integers in bases 2 through 36.
 
 | Initialization | Character writer | Use |
 | --- | --- | --- |

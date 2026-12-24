@@ -6,7 +6,6 @@ MODULE Out; (*Phu 11.9.26*)
     crlf = $0D0A00$;
     Left* = 0; Right* = 1; Center* = 2;
     DefaultWidth* = 80;
-    MaxLen = 22;
 
   TYPE Writer* = PROCEDURE(ch: CHAR);
 
@@ -71,40 +70,23 @@ MODULE Out; (*Phu 11.9.26*)
   END RevField;
 
   PROCEDURE* IntToBased(VAR s: ARRAY OF CHAR; n, base: INTEGER): INTEGER;
-    VAR i: INTEGER;
-        sign: BOOLEAN;
-  BEGIN i := 0; sign := FALSE;
-    IF (base = 10) & (n < 0) THEN
-      sign := TRUE; n := ABS(n)
-    END ;
+    VAR i, digit: INTEGER; sign: BOOLEAN;
+  BEGIN i := 0; sign := n < 0;
+    IF n > 0 THEN n := -n END;
     REPEAT
-      s[i] := digits[n MOD base]; INC(i);
-      n := n DIV base
+      digit := n MOD base;
+      IF digit # 0 THEN digit := base - digit END;
+      s[i] := digits[digit]; INC(i); n := (n + digit) DIV base
     UNTIL n = 0 ;
     IF sign THEN s[i] := "-"; INC(i) END ;
     RETURN i
   END IntToBased;
 
-  PROCEDURE MostNegInt(width: INTEGER);
-    VAR s: ARRAY MaxLen OF CHAR; len: INTEGER;
-  BEGIN
-    IF Machine.WordSize = 4 THEN
-      s := "-2147483648"; len := 11
-    ELSE
-      s := "-9223372036854775808"; len := 20
-    END;
-    Pad(len, width); Field(s, 0, Left)
-  END MostNegInt;
-
   PROCEDURE IntB*(n, width, base: INTEGER);
-    VAR s: ARRAY MaxLen OF CHAR;
+    VAR s: ARRAY Machine.BitsPerWord + 1 OF CHAR;
         i: INTEGER;
   BEGIN ASSERT((1 < base) & (base < 37), 10);
-    IF (base = 10) & (n = Machine.MostNeg) THEN
-      MostNegInt(width)
-    ELSE
-      i := IntToBased(s, n, base); RevField(s, i, width)
-    END
+    i := IntToBased(s, n, base); RevField(s, i, width)
   END IntB;
 
   PROCEDURE Int*(n, width: INTEGER);

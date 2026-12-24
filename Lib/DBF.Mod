@@ -1,5 +1,5 @@
 MODULE DBF;
-  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes;
+  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, Machine, T := DBFTypes;
   CONST
     MaxFields* = T.MaxFields; MaxRecord* = T.MaxRecord;
     OK* = T.OK; IOError* = T.IOError; BadArgument* = T.BadArgument; Closed* = T.Closed;
@@ -551,7 +551,7 @@ MODULE DBF;
   END PutText;
 
   PROCEDURE WriteInteger*(VAR t: Table; index, value: INTEGER);
-    VAR text: ARRAY 12 OF CHAR; n: INTEGER;
+    VAR text: ARRAY Machine.IntegerDigits + 1 OF CHAR; n: INTEGER;
   BEGIN Check(t, index, "N");
     IF res = OK THEN
       IF t.fields[index].precision # 0 THEN res := WrongType

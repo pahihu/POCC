@@ -24,7 +24,7 @@ Their lengths and precisions are stored as `BYTE` after validation.
 | Type | Length | Access |
 | --- | --- | --- |
 | C | 1–254 | ReadString / WriteString, ARRAY OF CHAR |
-| N, precision = 0 | 1–20 | ReadInteger / WriteInteger, signed 32-bit INTEGER |
+| N, precision = 0 | 1–20 | ReadInteger for signed 32-bit values, WriteInteger for native INTEGER values that fit the field |
 | N, precision > 0 | 3–20 | ReadReal / WriteReal, RISC5 REAL |
 | L | 1 | ReadBoolean / WriteBoolean, BOOLEAN |
 | D | 8 | ReadDate / WriteDate, DateTime.Date |

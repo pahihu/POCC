@@ -5,11 +5,15 @@ MODULE CortexUdpTest;
   VAR desc: O.TaskDesc; stack: ARRAY 1536 * O.StackScale OF BYTE;
 
   PROCEDURE Run;
-    VAR payload: ARRAY 4 OF BYTE; sender: UDPNet.Host; port, length, status, start: INTEGER;
+    VAR payload: ARRAY 4 OF BYTE; sender: UDPNet.Host; rawHost: ARRAY 9 OF CHAR;
+      port, length, status, start, i: INTEGER;
   BEGIN
     ASSERT(UDPNet.Init(Timeout) = UDPNet.OK);
     ASSERT(UDPNet.Bind(LocalPort, Timeout) = UDPNet.OK);
     payload[0] := 17; payload[1] := 0; payload[2] := 255; payload[3] := 42;
+    sender := "127.0.0.1";
+    FOR i := 0 TO LEN(rawHost)-1 DO rawHost[i] := sender[i] END;
+    ASSERT(UDPNet.SendTo(rawHost, PeerPort, payload, LEN(payload), Timeout) = UDPNet.Invalid);
     ASSERT(UDPNet.SendTo("127.0.0.1", PeerPort, payload, LEN(payload), Timeout) = UDPNet.OK);
     start := Timers.Time();
     REPEAT
