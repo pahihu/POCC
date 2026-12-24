@@ -1,0 +1,126 @@
+make: Entering directory '/workspace/scratch/eb08a77f92f2/package'
+make -C tests test ORP="ORP" ORL="ORL" ORTOOL0="ORTool0"
+make[1]: Entering directory '/workspace/scratch/eb08a77f92f2/package/tests'
+# Keep test symbols, linked programs and logs in this directory.
+cp ../*.smb ../*.rsc .
+cp ../FlatDrive.Mod ../FlatDir.Mod ../FlatFiles.Mod ../DBFTypes.Mod ../DBFIndex.Mod ../DBF.Mod .
+mkdir -p results
+ORP Compile SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as DBFIndex.Mod/as TestSupport.Mod/as SchedulerTest.Mod/as SequenceTest.Mod/as WatchDogTest.Mod/as WatchDogTimeTest.Mod/as DateTimeTest.Mod/as AltReceiveTest.Mod/as AltTimeoutTest.Mod/as AltSkipTest.Mod/as PriorityTest.Mod/as PriorityTimerTest.Mod/as PriorityChannelTest.Mod/as HiChannelTest.Mod/as TimeSliceTest.Mod/as DateTimeEpochTest.Mod/as FlatDriveTest.Mod/as FlatFilesTest.Mod/as FlatFilesRecordTest.Mod/as FlatDirTest.Mod/as FlatDirIndexTest.Mod/as DBFTest.Mod/as DBFInteropTest.Mod/as DBFIndexTest.Mod/as DBFIndexFullTest.Mod/as DBFHooksTest.Mod/as DBFOptionalIndexTest.Mod/as DBFIndexIsolationTest.Mod/as WakePreconditionTest.Mod/as AltTimeoutInvalidTest.Mod/as HiAltInvalidTest.Mod/as HiAltReadyInvalidTest.Mod/as DateTimeBufferInvalidTest.Mod/as DateTimeEpochInvalidTest.Mod/as DateTimeRangeInvalidTest.Mod/as > results/compile.log
+cat results/compile.log
+ 17.11.26 20:53:33
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SDDrive
+  new symbol file   545 24716 F30B7820
+  compiling FlatDrive  1003  4240 CDEB9CBD
+  compiling FlatDir  1780   132 9D6C6AF7
+  compiling FlatFiles   312    24 F3F84CB0
+  compiling DBFTypes
+  pos 896 warning: exported variable base type is anonymous
+  pos 961 warning: exported variable base type is anonymous
+  pos 1170 warning: exported variable base type is anonymous
+  pos 1225 warning: exported variable base type is anonymous
+  pos 1267 warning: exported variable base type is anonymous
+  pos 1304 warning: exported variable base type is anonymous     5    40 5BC2FBA3
+  compiling DBF
+  pos 4876 warning: not a scalar
+  pos 6222 warning: not a scalar
+  pos 6521 warning: not a scalar
+  pos 9143 warning: cannot assign entire extensible record  3743    84 D9E046DD
+  compiling DBFIndex
+  pos 2433 warning: not a scalar
+  pos 2725 warning: not a scalar
+  pos 2924 warning: not a scalar
+  pos 3537 warning: not a scalar
+  pos 4650 warning: not a scalar
+  pos 4760 warning: not a scalar
+  pos 4892 warning: not a scalar
+  pos 5497 warning: not a scalar
+  pos 11485 warning: not a scalar  1853    64 B57B8882
+  compiling TestSupport    12     0 500CC57C
+  compiling SchedulerTest   352    36 3E3B2D9D
+  compiling SequenceTest   197    16 4F483A0C
+  compiling WatchDogTest    85     8 3F570C13
+  compiling WatchDogTimeTest   194    20 A4C47567
+  compiling DateTimeTest   738    36 3F5530EC
+  compiling AltReceiveTest   401    40 222EA98F
+  compiling AltTimeoutTest   570    64 2A2EC292
+  compiling AltSkipTest   580    44 A8594912
+  compiling PriorityTest   434    48 5D514216
+  compiling PriorityTimerTest   532    68 C1B199FC
+  compiling PriorityChannelTest   188    28 AC201CD9
+  compiling HiChannelTest   459    64 41182C89
+  compiling TimeSliceTest   282    44 3C3D2A80
+  compiling DateTimeEpochTest   671    24 A1B78FB9
+  compiling FlatDriveTest   202    16 5E313363
+  compiling FlatFilesTest  2346  8408 4D342A73
+  compiling FlatFilesRecordTest
+  pos 1093 warning: formal parameter is BYTE array
+  pos 1126 warning: formal parameter is BYTE array
+  pos 1699 warning: formal parameter is BYTE array
+  pos 1814 warning: formal parameter is BYTE array
+  pos 2088 warning: formal parameter is BYTE array
+  pos 2121 warning: formal parameter is BYTE array   255  2176 920C0DD4
+  compiling FlatDirTest   615   288 C94848F0
+  compiling FlatDirIndexTest   340    84 AAACA04C
+  compiling DBFTest  1713 10788 54BAB5AA
+  compiling DBFInteropTest   483  8084 22009B94
+  compiling DBFIndexTest  1260  8280 361F0D06
+  compiling DBFIndexFullTest   268  7996 A28B824C
+  compiling DBFHooksTest   507 15980 30251807
+  compiling DBFOptionalIndexTest   688  8076 F4F4E2E4
+  compiling DBFIndexIsolationTest   232  7988 10EAE33E
+  compiling WakePreconditionTest    24     4 151811DE
+  compiling AltTimeoutInvalidTest    15     8 0EF6046D
+  compiling HiAltInvalidTest    27     8 BB8C8571
+  compiling HiAltReadyInvalidTest    42     8 18C2EB6E
+  compiling DateTimeBufferInvalidTest    10    20 7C64688D
+  compiling DateTimeEpochInvalidTest    12     0 7D9C56FA
+  compiling DateTimeRangeInvalidTest    17    24 819B4804
+! grep -E 'FAILED|error' results/compile.log
+SchedulerTest PASS
+SequenceTest PASS
+WatchDogTest PASS
+WatchDogTimeTest PASS
+DateTimeTest PASS
+AltReceiveTest PASS
+AltTimeoutTest PASS
+AltSkipTest PASS
+PriorityTest PASS
+PriorityTimerTest PASS
+PriorityChannelTest PASS
+HiChannelTest PASS
+TimeSliceTest PASS
+DateTimeEpochTest PASS
+FlatDriveTest PASS
+FlatFilesTest PASS
+FlatFilesRecordTest PASS
+FlatDirTest PASS
+FlatDirIndexTest PASS
+DBFTest PASS
+DBFInteropTest PASS
+DBFIndexTest PASS
+DBFIndexFullTest PASS
+DBFHooksTest PASS
+DBFOptionalIndexTest PASS
+DBFIndexIsolationTest PASS
+TRAP #7 at 00001C44 pos 2794:  assertion failed
+TRAP #7 at 00002D1C pos 1330:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 000018EC pos 2994:  assertion failed
+TRAP #7 at 00001764 pos 2318:  assertion failed
+TRAP #7 at 00001988 pos 3340:  assertion failed
+python3 check_dbf_memory.py
+DBFTest: code/data 86116, stack 1896, free 10292 bytes PASS
+DBFInteropTest: code/data 79496, stack 1352, free 17456 bytes PASS
+DBFIndexTest: code/data 89380, stack 5940, free 2984 bytes PASS
+DBFIndexFullTest: code/data 84804, stack 5768, free 7732 bytes PASS
+DBFHooksTest: code/data 86108, stack 1896, free 10300 bytes PASS
+DBFOptionalIndexTest: code/data 86708, stack 5940, free 5656 bytes PASS
+DBFIndexIsolationTest: code/data 84688, stack 9852, free 3764 bytes PASS
+ORP="ORP" ORL="ORL" ORTOOL0="ORTool0" python3 check_dbf_optional.py
+DBF-only isolated compile/link/run PASS (DBFIndex absent)
+make[1]: Leaving directory '/workspace/scratch/eb08a77f92f2/package/tests'
+make: Leaving directory '/workspace/scratch/eb08a77f92f2/package'
+Independent dbfread interoperability PASS

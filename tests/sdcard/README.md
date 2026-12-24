@@ -9,9 +9,9 @@ module initialization. SPI.Mod is no longer needed. SDDrive.Mod adapts the same
 1024-byte sector buffers using VAR parameters. Init is an idempotent compatibility
 entry point; SDCardAutoInitTest deliberately never calls it.
 
-The upstream emulator at 84094a3 stubs CMD8/CMD58 rather than returning complete
-R7/OCR replies. Before testing this standards-based initialization, apply
-simulator-r7-ocr.patch to an isolated Oberon07-tools checkout and rebuild ORTool0:
+Current upstream (tested at 00ffda58) already contains complete CMD8 R7 and
+CMD58 OCR replies; no patch is needed. For older revisions such as 84094a3,
+apply simulator-r7-ocr.patch to an isolated checkout and rebuild ORTool0:
 
 ```sh
 cd /path/to/Oberon07-tools

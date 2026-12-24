@@ -8,6 +8,18 @@ MODULE DBF;
     StaleIndex* = T.StaleIndex; NoIndex* = T.NoIndex;
   TYPE
     FieldNameBytes = ARRAY 11 OF BYTE;
+    FieldPtr = POINTER TO Field;
+    HeaderBytes = ARRAY 32 OF BYTE;
+    (*RISC5 little-endian layout; 16-bit lengths remain explicit bytes.*)
+    Header = RECORD
+      stamp: ARRAY 4 OF BYTE;
+      count: INTEGER;
+      headerLo, headerHi, recordLo, recordHi: BYTE;
+      reserved: ARRAY 20 OF BYTE
+    END;
+    HeaderPtr = POINTER TO Header;
+    MemoAllocation = RECORD next: INTEGER END;
+    MemoAllocationPtr = POINTER TO MemoAllocation;
     FieldName* = T.FieldName; Field* = T.Field; Definition* = T.Definition;
     Table* = T.Table; Hook* = T.Hook; Notification* = T.Notification;
   VAR res*: INTEGER;
@@ -21,6 +33,16 @@ MODULE DBF;
   PROCEDURE Fill*(VAR data: ARRAY OF BYTE; value: BYTE);
     (*Fill the whole array; leave module status unchanged.*)
   BEGIN FillRange(data, 0, LEN(data), value) END Fill;
+
+  PROCEDURE GetChars(b: ARRAY OF BYTE; off, n: INTEGER; VAR text: ARRAY OF CHAR);
+    VAR i: INTEGER;
+  BEGIN FOR i := 0 TO n-1 DO text[i] := CHR(b[off+i]) END
+  END GetChars;
+
+  PROCEDURE PutChars(VAR b: ARRAY OF BYTE; off, n: INTEGER; text: ARRAY OF CHAR);
+    VAR i: INTEGER;
+  BEGIN FOR i := 0 TO n-1 DO b[off+i] := ORD(text[i]) END
+  END PutChars;
 
   PROCEDURE Upper(ch: CHAR): CHAR;
   BEGIN IF (ch >= "a") & (ch <= "z") THEN ch := CHR(ORD(ch) - 32) END
@@ -46,18 +68,6 @@ MODULE DBF;
     IF found < 0 THEN res := NotFound END
     RETURN found
   END FieldIndex;
-
-  PROCEDURE GetLE(b: ARRAY OF BYTE; off, count: INTEGER): INTEGER;
-    VAR i, n: INTEGER;
-  BEGIN n := 0;
-    FOR i := count - 1 TO 0 BY -1 DO n := n * 256 + b[off + i] END
-    RETURN n
-  END GetLE;
-
-  PROCEDURE PutLE(VAR b: ARRAY OF BYTE; off, count, n: INTEGER);
-    VAR i: INTEGER;
-  BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n; n := ROR(n, 8) END
-  END PutLE;
 
   PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER);
     VAR count: INTEGER;
@@ -103,25 +113,27 @@ MODULE DBF;
   END Names;
 
   PROCEDURE Schema(VAR t: Table);
-    VAR i, j, k, n: INTEGER; ch: CHAR;
+    VAR i, j, k, n: INTEGER; ch: CHAR; field: FieldPtr;
   BEGIN t.recordSize := 1;
     IF (t.fieldCount < 1) OR (t.fieldCount > MaxFields) THEN res := Unsupported END;
     i := 0;
     WHILE (i < t.fieldCount) & (res = OK) DO
+      (*Bind each field through its checked array access.*)
+      field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
       k := 0;
-      WHILE (k < 11) & (t.fields[i].name[k] # 0X) DO
-        ch := Upper(t.fields[i].name[k]); t.fields[i].name[k] := ch;
+      WHILE (k < 11) & (field.name[k] # 0X) DO
+        ch := Upper(field.name[k]); field.name[k] := ch;
         IF ~(((ch >= "A") & (ch <= "Z")) OR (ch = "_") OR
           ((k > 0) & (ch >= "0") & (ch <= "9"))) THEN res := BadArgument END;
         INC(k)
       END;
       IF (k = 0) OR (k > 10) THEN res := BadArgument
-      ELSE FillRange(SYSTEM.VAL(FieldNameBytes, t.fields[i].name), k, 11-k, 0)
+      ELSE FillRange(SYSTEM.VAL(FieldNameBytes, field.name), k, 11-k, 0)
       END;
       FOR j := 0 TO i - 1 DO
-        IF Same(t.fields[i].name, t.fields[j].name) THEN res := BadArgument END
+        IF Same(field.name, t.fields[j].name) THEN res := BadArgument END
       END;
-      ch := t.fields[i].type; n := t.fields[i].length; k := t.fields[i].precision;
+      ch := field.type; n := field.length; k := field.precision;
       IF ch = "C" THEN
         IF (n < 1) OR (n > 254) OR (k # 0) THEN res := BadArgument END
       ELSIF ch = "N" THEN
@@ -147,14 +159,15 @@ MODULE DBF;
     b[3] := (ORD(text[8])-48)*10 + ORD(text[9])-48
   END Stamp;
 
-  PROCEDURE Header(VAR t: Table);
-    VAR b: ARRAY 32 OF BYTE;
-  BEGIN Fill(b, 0);
-    b[0] := 3; IF t.dbt.open THEN b[0] := 83H END; Stamp(b);
-    PutLE(b, 4, 4, t.recordCount); PutLE(b, 8, 2, t.headerSize);
-    PutLE(b, 10, 2, t.recordSize);
-    WriteAt(t.dbf, 0, b, 32)
-  END Header;
+  PROCEDURE WriteHeader(VAR t: Table);
+    VAR b: Header;
+  BEGIN Fill(SYSTEM.VAL(HeaderBytes, b), 0);
+    b.stamp[0] := 3; IF t.dbt.open THEN b.stamp[0] := 83H END; Stamp(b.stamp);
+    b.count := t.recordCount;
+    b.headerLo := t.headerSize; b.headerHi := ROR(t.headerSize, 8);
+    b.recordLo := t.recordSize; b.recordHi := ROR(t.recordSize, 8);
+    WriteAt(t.dbf, 0, SYSTEM.VAL(HeaderBytes, b), 32)
+  END WriteHeader;
 
   PROCEDURE ReadRecord*(VAR t: Table; number: INTEGER);
   BEGIN
@@ -217,7 +230,7 @@ MODULE DBF;
   END Close;
 
   PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field);
-    VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, madeMemo: BOOLEAN;
+    VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, code: INTEGER; memo, madeMemo: BOOLEAN;
   BEGIN res := OK; madeMemo := FALSE;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
@@ -245,11 +258,11 @@ MODULE DBF;
                   WriteAt(t.dbt, 0, b, 512)
                 END
               END;
-              IF res = OK THEN Header(t) END;
+              IF res = OK THEN WriteHeader(t) END;
               i := 0;
               WHILE (i < t.fieldCount) & (res = OK) DO
                 FillRange(b, 0, 32, 0);
-                FOR j := 0 TO 10 DO b[j] := ORD(t.fields[i].name[j]) END;
+                PutChars(b, 0, 11, t.fields[i].name);
                 b[11] := ORD(t.fields[i].type); b[16] := t.fields[i].length;
                 b[17] := t.fields[i].precision;
                 WriteAt(t.dbf, 32 + i*32, b, 32); INC(i)
@@ -272,7 +285,7 @@ MODULE DBF;
   END Create;
 
   PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR);
-    VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, j, size, code: INTEGER; memo: BOOLEAN;
+    VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, size, code: INTEGER; memo: BOOLEAN; h: HeaderPtr; allocation: MemoAllocationPtr;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
@@ -289,8 +302,9 @@ MODULE DBF;
               IF (b[0] # 3) & ~memo THEN res := Unsupported
               ELSIF b[7] >= 128 THEN res := Unsupported
               ELSE
-                t.recordCount := GetLE(b, 4, 4); t.headerSize := GetLE(b, 8, 2);
-                size := GetLE(b, 10, 2); t.fieldCount := (t.headerSize - 33) DIV 32;
+                h := SYSTEM.VAL(HeaderPtr, SYSTEM.ADR(b));
+                t.recordCount := h.count; t.headerSize := h.headerLo + 256*h.headerHi;
+                size := h.recordLo + 256*h.recordHi; t.fieldCount := (t.headerSize - 33) DIV 32;
                 IF (t.headerSize < 65) OR ((t.headerSize-33) MOD 32 # 0) OR
                   (t.fieldCount > MaxFields) OR (size < 1) OR (size > MaxRecord) THEN res := Unsupported
                 ELSIF (t.headerSize > t.dbf.size) OR
@@ -300,7 +314,7 @@ MODULE DBF;
                   WHILE (i < t.fieldCount) & (res = OK) DO
                     ReadAt(t.dbf, 32+i*32, b, 32);
                     IF res = OK THEN
-                      FOR j := 0 TO 10 DO t.fields[i].name[j] := CHR(b[j]) END;
+                      GetChars(b, 0, 11, t.fields[i].name);
                       t.fields[i].type := CHR(b[11]); t.fields[i].length := b[16];
                       t.fields[i].precision := b[17]
                     END; INC(i)
@@ -329,7 +343,8 @@ MODULE DBF;
                         ReadAt(t.dbt, 0, b, 4);
                         IF res = OK THEN
                           IF b[3] >= 128 THEN res := Corrupt
-                          ELSE t.nextBlock := GetLE(b, 0, 4);
+                          ELSE allocation := SYSTEM.VAL(MemoAllocationPtr, SYSTEM.ADR(b));
+                            t.nextBlock := allocation.next;
                             IF (t.nextBlock < 1) OR (t.nextBlock > t.dbt.size DIV 512) THEN res := Corrupt
                             ELSE t.nextBlock := t.dbt.size DIV 512 END
                           END
@@ -380,7 +395,7 @@ MODULE DBF;
               WriteAt(t.dbf, endpos, b, 1);
               IF res = OK THEN INC(t.recordCount) END
             END;
-            IF res = OK THEN Header(t) END
+            IF res = OK THEN WriteHeader(t) END
           END;
           IF (res = OK) & (t.afterWrite # NIL) THEN res := t.afterWrite(t) END
         END
@@ -411,13 +426,13 @@ MODULE DBF;
   END Bounds;
 
   PROCEDURE ReadString*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR);
-    VAR lo, hi, i: INTEGER;
+    VAR lo, hi: INTEGER;
   BEGIN Check(t, index, "C");
     IF res = OK THEN
       lo := t.offsets[index]; hi := lo+t.fields[index].length;
       WHILE (hi > lo) & (t.data[hi-1] = 20H) DO DEC(hi) END;
       IF LEN(text) <= hi-lo THEN res := BufferSmall
-      ELSE FOR i := lo TO hi-1 DO text[i-lo] := CHR(t.data[i]) END; text[hi-lo] := 0X END
+      ELSE GetChars(t.data, lo, hi-lo, text); text[hi-lo] := 0X END
     END
   END ReadString;
 
@@ -428,13 +443,13 @@ MODULE DBF;
   END TextLength;
 
   PROCEDURE WriteString*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);
-    VAR n, i, off: INTEGER;
+    VAR n, off: INTEGER;
   BEGIN Check(t, index, "C");
     IF res = OK THEN
       n := TextLength(text);
       IF n > t.fields[index].length THEN res := Overflow
       ELSE ClearField(t, index); off := t.offsets[index];
-        FOR i := 0 TO n-1 DO t.data[off+i] := ORD(text[i]) END
+        PutChars(t.data, off, n, text)
       END
     END
   END WriteString;
@@ -458,23 +473,23 @@ MODULE DBF;
   END WriteBoolean;
 
   PROCEDURE ReadDate*(VAR t: Table; index: INTEGER; VAR date: DateTime.Date);
-    VAR text: ARRAY 9 OF CHAR; i, lo, hi: INTEGER;
+    VAR text: ARRAY 9 OF CHAR; lo, hi: INTEGER;
   BEGIN Check(t, index, "D");
     IF res = OK THEN
       Bounds(t, index, lo, hi);
       IF lo = hi THEN res := Empty
-      ELSE FOR i := 0 TO 7 DO text[i] := CHR(t.data[t.offsets[index]+i]) END;
+      ELSE GetChars(t.data, t.offsets[index], 8, text);
         text[8] := 0X; IF ~DateTime.ParseDate(text, date) THEN res := Corrupt END
       END
     END
   END ReadDate;
 
   PROCEDURE WriteDate*(VAR t: Table; index: INTEGER; date: DateTime.Date);
-    VAR text: ARRAY 9 OF CHAR; i: INTEGER;
+    VAR text: ARRAY 9 OF CHAR;
   BEGIN Check(t, index, "D");
     IF res = OK THEN
       IF ~DateTime.FormatDate(date, text) THEN res := BadArgument
-      ELSE FOR i := 0 TO 7 DO t.data[t.offsets[index]+i] := ORD(text[i]) END
+      ELSE PutChars(t.data, t.offsets[index], 8, text)
       END
     END
   END WriteDate;
@@ -521,10 +536,10 @@ MODULE DBF;
   END IntText;
 
   PROCEDURE PutText(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR; n: INTEGER);
-    VAR i, off: INTEGER;
+    VAR off: INTEGER;
   BEGIN IF n > t.fields[index].length THEN res := Overflow
     ELSE ClearField(t, index); off := t.offsets[index]+t.fields[index].length-n;
-      FOR i := 0 TO n-1 DO t.data[off+i] := ORD(text[i]) END
+      PutChars(t.data, off, n, text)
     END
   END PutText;
 
@@ -631,7 +646,7 @@ MODULE DBF;
   END ReadMemo;
 
   PROCEDURE WriteMemo*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);
-    VAR b: ARRAY 512 OF BYTE; ptr: ARRAY 12 OF CHAR; n, blocks, start, i, j, count, length, next: INTEGER;
+    VAR b: ARRAY 512 OF BYTE; ptr: ARRAY 12 OF CHAR; n, blocks, start, i, j, count, length, next: INTEGER; allocation: MemoAllocationPtr;
   BEGIN Check(t, index, "M");
     IF res = OK THEN
       n := TextLength(text); i := 0;
@@ -655,7 +670,8 @@ MODULE DBF;
               WriteAt(t.dbt, (start+i)*512, b, 512); INC(i)
             END;
             IF res = OK THEN
-              PutLE(b, 0, 4, next); WriteAt(t.dbt, 0, b, 4);
+              allocation := SYSTEM.VAL(MemoAllocationPtr, SYSTEM.ADR(b));
+              allocation.next := next; WriteAt(t.dbt, 0, b, 4);
               IF res = OK THEN t.nextBlock := next;
                 IntText(start, ptr, length); PutText(t, index, ptr, length)
               END
@@ -666,6 +682,8 @@ MODULE DBF;
     END
   END WriteMemo;
 BEGIN
+  ASSERT(SYSTEM.SIZE(Header) = SYSTEM.SIZE(HeaderBytes));
+  ASSERT(SYSTEM.SIZE(MemoAllocation) = 4);
   ASSERT(SYSTEM.SIZE(FieldNameBytes) = SYSTEM.SIZE(FieldName));
   res := OK
 END DBF.

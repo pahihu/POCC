@@ -135,7 +135,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   SectorSize/Init/SetVerify compatibility entry points. SPI word mode is used
   only for reading payload words; command/CRC/status transfers use byte mode.
   The SD test simulator needs complete CMD8 R7 and CMD58 OCR replies; see the
-  supplied simulator-r7-ocr.patch and tests/sdcard/README.md.
+  supplied simulator-r7-ocr.patch and tests/sdcard/README.md. Upstream 00ffda58
+  already includes that simulator support; do not apply the patch again.
 - SD-card tests own their disposable risk.img. Never format, replace or delete
   an application/user image to run a test. ORTool0's /s option enables SD emulation.
 
@@ -146,3 +147,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - `o7disasm.sh <modulename>` interleaves source and disassembly with cycle data
   from profiling. Validate performance claims with the actual generated code
   and relevant benchmark; do not infer speed from source-code brevity alone.
+
+# Code-size measurements
+
+- DBF-size.md records the v46 same-toolchain baseline and reductions. Count
+  instruction words from ORP output separately from loaded descriptor data.
+- Keep the DBF/DBT/IDX typed disk records at their asserted sizes. RISC5 uses
+  32-bit little-endian INTEGERs; compiler alignment supplies reserved padding.
+- Retain runtime checks in these high-level modules. PROCEDURE* implicitly
+  disables checks in the current compiler; do not use it solely to shrink code.

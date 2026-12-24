@@ -1,35 +1,45 @@
- 17.11.26 17:05:21
+ 17.11.26 20:53:33
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
   new symbol file   545 24716 F30B7820
   compiling FlatDrive  1003  4240 CDEB9CBD
-  compiling FlatDir  1780   132 9D6C5EF7
-  compiling FlatFiles   312    24 F3F840A4
+  compiling FlatDir  1780   132 9D6C6AF7
+  compiling FlatFiles   312    24 F3F84CB0
   compiling DBFTypes
   pos 896 warning: exported variable base type is anonymous
   pos 961 warning: exported variable base type is anonymous
   pos 1170 warning: exported variable base type is anonymous
   pos 1225 warning: exported variable base type is anonymous
   pos 1267 warning: exported variable base type is anonymous
-  pos 1304 warning: exported variable base type is anonymous     5    40 5BC2EF97
+  pos 1304 warning: exported variable base type is anonymous     5    40 5BC2FBA3
   compiling DBF
-  pos 4335 warning: not a scalar
-  pos 8495 warning: cannot assign entire extensible record  3845    44 CDBBFEAD
+  pos 4876 warning: not a scalar
+  pos 6222 warning: not a scalar
+  pos 6521 warning: not a scalar
+  pos 9143 warning: cannot assign entire extensible record  3743    84 D9E046DD
   compiling DBFIndex
-  pos 3402 warning: not a scalar  1997    24 91635846
-  compiling TestSupport    12     0 500CC47C
+  pos 2433 warning: not a scalar
+  pos 2725 warning: not a scalar
+  pos 2924 warning: not a scalar
+  pos 3537 warning: not a scalar
+  pos 4650 warning: not a scalar
+  pos 4760 warning: not a scalar
+  pos 4892 warning: not a scalar
+  pos 5497 warning: not a scalar
+  pos 11485 warning: not a scalar  1853    64 B57B8882
+  compiling TestSupport    12     0 500CC57C
   compiling SchedulerTest   352    36 3E3B2D9D
-  compiling SequenceTest   197    16 4F48390C
-  compiling WatchDogTest    85     8 3F570B13
-  compiling WatchDogTimeTest   194    20 A4C47467
-  compiling DateTimeTest   738    36 3F552FEC
+  compiling SequenceTest   197    16 4F483A0C
+  compiling WatchDogTest    85     8 3F570C13
+  compiling WatchDogTimeTest   194    20 A4C47567
+  compiling DateTimeTest   738    36 3F5530EC
   compiling AltReceiveTest   401    40 222EA98F
   compiling AltTimeoutTest   570    64 2A2EC292
-  compiling AltSkipTest   580    44 A8594911
-  compiling PriorityTest   434    48 5D514116
+  compiling AltSkipTest   580    44 A8594912
+  compiling PriorityTest   434    48 5D514216
   compiling PriorityTimerTest   532    68 C1B199FC
-  compiling PriorityChannelTest   188    28 AC201CD8
+  compiling PriorityChannelTest   188    28 AC201CD9
   compiling HiChannelTest   459    64 41182C89
   compiling TimeSliceTest   282    44 3C3D2A80
   compiling DateTimeEpochTest   671    24 A1B78FB9
@@ -41,20 +51,20 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1699 warning: formal parameter is BYTE array
   pos 1814 warning: formal parameter is BYTE array
   pos 2088 warning: formal parameter is BYTE array
-  pos 2121 warning: formal parameter is BYTE array   255  2176 920C0DD3
-  compiling FlatDirTest   615   288 C94848EF
-  compiling FlatDirIndexTest   340    84 AAAC9F4C
-  compiling DBFTest  1713 10788 54BAB5A9
+  pos 2121 warning: formal parameter is BYTE array   255  2176 920C0DD4
+  compiling FlatDirTest   615   288 C94848F0
+  compiling FlatDirIndexTest   340    84 AAACA04C
+  compiling DBFTest  1713 10788 54BAB5AA
   compiling DBFInteropTest   483  8084 22009B94
-  compiling DBFIndexTest  1260  8280 361F0C06
-  compiling DBFIndexFullTest   268  7996 A28B814C
-  compiling DBFHooksTest   507 15980 30251707
-  compiling DBFOptionalIndexTest   688  8076 F4F4E1E4
+  compiling DBFIndexTest  1260  8280 361F0D06
+  compiling DBFIndexFullTest   268  7996 A28B824C
+  compiling DBFHooksTest   507 15980 30251807
+  compiling DBFOptionalIndexTest   688  8076 F4F4E2E4
   compiling DBFIndexIsolationTest   232  7988 10EAE33E
-  compiling WakePreconditionTest    24     4 151810DE
+  compiling WakePreconditionTest    24     4 151811DE
   compiling AltTimeoutInvalidTest    15     8 0EF6046D
-  compiling HiAltInvalidTest    27     8 BB8C8471
+  compiling HiAltInvalidTest    27     8 BB8C8571
   compiling HiAltReadyInvalidTest    42     8 18C2EB6E
   compiling DateTimeBufferInvalidTest    10    20 7C64688D
-  compiling DateTimeEpochInvalidTest    12     0 7D9C55FA
-  compiling DateTimeRangeInvalidTest    17    24 819B4704
+  compiling DateTimeEpochInvalidTest    12     0 7D9C56FA
+  compiling DateTimeRangeInvalidTest    17    24 819B4804

@@ -1,3 +1,10 @@
+# Latest: code-size reduction — 2026-11-17
+
+See DBF-size.md for the same-toolchain baseline, exact instruction and loaded
+size reductions, changes, and current validation results. This revision uses
+upstream Oberon07-tools 00ffda58db63fd5fd70a0c4acca2a21902e6f462.
+All runtime checks remain enabled. Earlier sections below describe prior revisions.
+
 # DBF and index validation — 2026-11-17
 
 Toolchain: Oberon07-tools 61512d6787b9dd6a78792ccba31a29ba9d91492b,
