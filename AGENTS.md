@@ -2,7 +2,8 @@
 
 This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
-ESP8266 TCP/UDP networking, a serial console, SCP over SSH, HTTP, WebSocket,
+ESP8266 TCP/UDP networking, a serial console, a DS3234 RTC driver, an SSH
+client, an SCP server, HTTP, WebSocket,
 MQTT, Modbus ASCII/RTU/TCP slaves and master, and DBF/DBT database support
 with optional DBFIndex. It also includes a combined serial and Flat SD
 boot PROM and a host image tool. Keep `LICENSE.Project-Oberon.txt` and the
@@ -105,11 +106,14 @@ explicitly asked to change them.
 | `make prom` | Compile BootLoad.Mod with ORP, convert it with ORX and enforce the 512-word PROM limit. |
 | `make shell` | Build the standalone serial console, ShellConsole.bin. |
 | `make poshell` | Build the Project Oberon-style serial console, POShellConsole.bin. |
+| `make dynamic-shell` | Build DynamicConsole.bin, SEditor.rsc and VT100.rsc. |
+| `make test-seditor` | Exercise the editor and workspace in direct and PROM-booted consoles. |
 | `make test-poshell` | Verify command arguments, dispatch, and log backings in ORTool0. |
 | `make test-texts` | Verify text streams, scanning, and append behavior in ORTool0. |
 | `make test-reals` | Compare REAL formatting with a host decimal reference and check field padding. |
 | `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
+| `make test-rtc` | Verify the RTC against host UTC and interleave SD traffic. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
 | `make test-flat-host` | Verify flatsystem.py commands and host/guest I/O across the second FlatDir index root. |
 | `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
@@ -117,6 +121,8 @@ explicitly asked to change them.
 | `make test-udpnet` | Test datagram I/O across real host IPv4 sockets using the patched ORTool0. |
 | `make ssh-server` | Build SSHDevice.bin and enforce its 112 KiB image limit. |
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
+| `make ssh-client` | Build SSHClientDevice.bin and enforce its 108 KiB image limit. |
+| `make test-ssh-client` | Check SSH terminal traffic, rekey, host-key mismatch and failed authentication. |
 | `make test-ssh-server` | Run OpenSSH SCP interop against the RISC5 endpoint. |
 | `make test-http-server` | Build HTTPDevice.bin and run HTTP and DBF web form tests. |
 | `make test-websocket-server` | Build WebSocketDevice.bin and exercise the HTTP upgrade and frame handling. |
@@ -194,7 +200,21 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   is used only for reading payload words. Commands, CRC and status use bytes.
 - SPI.Mod is shared by SDCard and the optional read-only RTC. Bit 0 selects SD,
   bit 1 selects RTC, bit 3 is FAST and bit 4 is WORD. Keep the standalone boot
-  PROM and simulator aligned with this mapping. See simulator/README.md.
+  PROM and simulator aligned with this mapping. RTC selects slow byte mode,
+  deselects after each transaction and reads the calendar in one burst. Both
+  drivers run synchronously. Keep SPI access out of interrupt handlers.
+- RTC.Clock packs the low six bits of the two-digit year at bits 31–26.
+  A valid packed time can be negative. Use zero to detect an unavailable
+  reading. A missing device, invalid calendar or reported oscillator stop
+  also zeroes the individual getters. Older ORTool0 builds return FF for the
+  unimplemented status register. Accept that value only with a valid calendar.
+- ComsTime calls RTC.SetEpoch during startup while WatchDog.Seconds is zero.
+  The clock represents UTC. A failed read preserves the configured DateTime
+  epoch. Filesystem timestamps still come from WatchDog.Seconds. See RTC.md.
+- Standard ORTool0 supports the shared SPI map. Use TZ=UTC on POSIX. The
+  optional simulator/ORTool0-spi-rtc.patch adds status emulation and the `r`
+  flag for absent hardware. With that patch, RTC_TEST_ABSENT=1 make test-rtc
+  exercises the absent-device fallback. See simulator/README.md.
 - SD-card tests own their disposable risk.img. Never format, replace or delete
   an application/user image to run a test. ORTool0's /s option enables SD emulation.
 
@@ -370,8 +390,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   Input.Init(UART.GetCh, UART.Available).
 - Preserve Available(): INTEGER as 0/1 and Read(VAR ch: CHAR). Callback-based
   Input routines must remain ordinary procedures, not PROCEDURE* leaf routines.
-- make test covers injected callbacks and delayed 256-byte input through both
-  the blocking UART and coroutine-aware RS232 paths. See Input.md.
+- Set up Out.Init before Input.ReadLine(VAR s: ARRAY OF CHAR). ReadLine owns
+  echo, CR/LF/CRLF handling and Backspace/Delete. Reserve space for the 0X
+  terminator. If input exceeds capacity, consume the rest of the line, keep the
+  terminated prefix and set Input.res to Input.overflow. Successful reads
+  set Input.res to Input.done. Input.Init resets CRLF state and result.
+- make test covers injected callbacks, line editing and overflow, and delayed
+  256-byte input through the blocking UART and coroutine-aware RS232. See Input.md.
 
 # Linked module metadata
 
@@ -387,7 +412,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   for stack and interior pointers, and coalesces free blocks in sweep. Keep
   collection synchronous with respect to coroutine transfers.
 - DynamicConsole uses a 6 KiB coroutine stack and opts into a below-stack
-  heap after PROM handoff. ShellConsole uses metadata only.
+  heap after PROM handoff. On 112 KiB systems it reserves 4 KiB for the main
+  stack and caps this heap at 3840 bytes so the loader can fit SEditor and
+  VT100. Recheck both direct and PROM boot with make test-seditor when their
+  memory footprint changes. ShellConsole uses metadata only.
 - Run `make test-dynamic` for RSC loading, heap collection and Files
   compatibility on disposable SD media. See Modules.md for the memory layout
   and use of ORTool0 `/u` during collection.
@@ -408,8 +436,17 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   unwritten suffix, and preserves file-backed sources. Appending to the
   same text preserves the appended result. A reused array writer clamps
   its cursor to the shortened length on the next write.
-- Shell resolves parameterless commands in linked module tables. An
-  unqualified name resolves in Shell. The standalone serial console uses Shell.Run.
+- Shell resolves parameterless commands in linked module tables. Unqualified
+  names resolve in the session's home module. The standalone serial console
+  uses Shell.Run with Shell as its home module.
+- RunSession reads through Input.ReadLine and executes only on Input.done.
+  Invoke handles ShowCommands and Load through the command table. Each checks
+  for exactly one module name, and Load calls the configured loader. POShell
+  and DynamicConsole forward these commands so their short forms still work.
+- A NIL parameters callback rejects arguments to ordinary commands. Use
+  RunWithArguments for consumers of Shell.GetArgument and the POShell callback
+  for consumers of Par.text and Par.pos. The argument view lasts through the
+  synchronous command call.
 - POShell shares Shell's parser and dispatcher. Unqualified commands resolve
   in POShell. Before dispatch, Par.text holds the entire command line and
   Par.pos points to the first argument or the end of the line. Keep plain
@@ -419,6 +456,18 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   sink. `Texts.Append(POShell.Log, W.buf)` writes to the backing text
   directly. The Out callback resynchronizes to the new end before writing.
   Run `make test-texts` and `make test-poshell` for changes here.
+
+# SSH client
+
+- SSHClient uses TCPNet for one session and passes terminal bytes through
+  Input and Out. Its VT100 terminal profile is 80 by 24. Keep the raw byte
+  path for terminal escape sequences.
+- Preserve host-key pinning and signature verification before password
+  authentication. SSHClientDevice uses ssh_client_host.py over a trusted UART
+  for configuration, entropy and signature verification. TCPUART handles
+  ESP-AT traffic. See SSHClient.md for host setup and the simulator workflow.
+- make test-ssh-client uses Paramiko and disposable loopback credentials.
+  Check the 108 KiB image limit after changing buffers, dependencies or stacks.
 
 # SCP
 
