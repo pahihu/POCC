@@ -1,5 +1,5 @@
 MODULE SNTPClient;
-  IMPORT SYSTEM, O := COberon, Timers, UDPNet, DateTime, WatchDog;
+  IMPORT O := COberon, Timers, UDPNet, DateTime, WatchDog;
 
   CONST
     ServerPort* = 123; DefaultTimeout* = 5000;
@@ -18,8 +18,8 @@ MODULE SNTPClient;
   PROCEDURE GetWord(data: ARRAY OF BYTE; pos: INTEGER): INTEGER;
     VAR value, i: INTEGER;
   BEGIN
-    value := 0;
-    FOR i := pos TO pos + 3 DO value := LSL(value, 8) + data[i] END
+    value := data[pos]; IF value >= 128 THEN DEC(value, 256) END;
+    FOR i := pos + 1 TO pos + 3 DO value := 256*value + data[i] END
     RETURN value
   END GetWord;
 
@@ -46,7 +46,7 @@ MODULE SNTPClient;
     (*Interpret the wire seconds in the window from 1970 through January 2038.
       The sign bit selects the two sides of the February 2036 NTP rollover.*)
     IF ntp < 0 THEN
-      ntp := SYSTEM.VAL(INTEGER, SYSTEM.VAL(SET, ntp) - {31});
+      ntp := ntp - (-MaxSeconds - 1);
       IF ntp >= UnixBiasLow THEN unixSeconds := ntp - UnixBiasLow; result := OK END
     ELSIF ntp <= MaxSeconds - UnixAtRollover THEN
       unixSeconds := UnixAtRollover + ntp; result := OK

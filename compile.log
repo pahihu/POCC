@@ -1,11 +1,12 @@
- 22.11.26 18:07:35
+ 22.11.26 18:46:24
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Main
   pos 1822 warning: not writable
   pos 1885 warning: not writable   165    28 F9552A10
   compiling Machine     5     0 71B664ED
-  compiling UART    51     0 5992FF0D
+  compiling UART
+  new symbol file    65     0 DAC1C175
   compiling Timers    37     0 C03A804B
   compiling Storage   737    28 1DB2C30A
   compiling Coroutines
@@ -48,13 +49,13 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling UTF8   173    20 275E4E02
   compiling JSONParser  1114    20 3C7AFC88
   compiling JSON  1234    24 42FA0BD9
- 22.11.26 18:07:35
+ 22.11.26 18:46:24
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Channels
   pos 1446 warning: not writable
   pos 2062 warning: not writable   478    40 9C3AA26E
- 22.11.26 18:07:35
+ 22.11.26 18:46:24
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling ComsTime   218  1200 D8DAD997

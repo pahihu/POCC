@@ -12,6 +12,13 @@ MODULE UART; (*Phu 30.10.26*)
     SYSTEM.PUT(data, b)
   END Send;
 
+  PROCEDURE* TrySend*(b: BYTE): BOOLEAN;
+    VAR ready: BOOLEAN;
+  BEGIN ready := SYSTEM.BIT(stat, rdyTx);
+    IF ready THEN SYSTEM.PUT(data, b) END
+    RETURN ready
+  END TrySend;
+
   PROCEDURE PutCh*(ch: CHAR);
     (*Blocking character sink for Out.Init.*)
   BEGIN Send(ORD(ch))

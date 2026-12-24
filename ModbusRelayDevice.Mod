@@ -1,5 +1,5 @@
 MODULE ModbusRelayDevice;
-  IMPORT SYSTEM, Main, MainDebug, O := COberon, M := ModbusMaster, ModbusControl, ModbusRelay,
+  IMPORT Main, MainDebug, O := COberon, M := ModbusMaster, ModbusControl, ModbusRelay,
          TCPNet, UART, Timers;
 
   CONST MasterID = 1; ControlPort = 1502;
@@ -26,7 +26,7 @@ MODULE ModbusRelayDevice;
   BEGIN
     i := 0; deadline := Timers.Time() + timeout;
     WHILE (i < length) & (Timers.Time() - deadline < 0) DO
-      IF SYSTEM.BIT(-52, 1) THEN UART.Send(data[i]); INC(i) END
+      IF UART.TrySend(data[i]) THEN INC(i) END
     END;
     IF i = length THEN Timers.USecDelay(1 + (BitsPerChar * 1000000 - 1) DIV Baud) END
     RETURN i = length

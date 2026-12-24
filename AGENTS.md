@@ -41,9 +41,13 @@ explicitly asked to change them.
   null termination, and caller buffer semantics when simplifying a copy.
 - Reuse DBF.Fill(VAR data: ARRAY OF BYTE; value: BYTE) for complete constant
   fills in DBF/DBFIndex; it obtains the array length with LEN and preserves
-  module status. Use DBF's private FillRange for partial spans. Fixed CHAR
-  arrays use equal-size BYTE views with SYSTEM.SIZE assertions; preserve their
-  exact lengths. Do not expand a partial fill to the whole array accidentally.
+  module status. Use DBF's private FillRange for partial BYTE spans, and
+  fill CHAR arrays directly. Preserve the exact bounds of each partial fill.
+- Keep SYSTEM in hardware drivers and code that needs platform-specific
+  operations, such as memory views, register access, or bit representation.
+  The DBF, DBT, IDX, and boot journal metadata use explicit byte codecs.
+  Preserve their existing little-endian offsets and reserved bytes.
+  Files and FlatFiles use representation conversions for REAL and SET I/O.
 - Use typed RECORD views for structured sector metadata, with SYSTEM.SIZE
   assertions for the required layout. This compiler permits a record/array
   actual argument for a BYTE-array formal where the applicable size rules
@@ -215,6 +219,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   Pass a dedicated, word-aligned byte array to Install, InstallHi or InstallLo.
   Keep both objects alive across Remove and reinstall; a removed task can
   resume on the original stack.
+- A borrowed VAR parameter or storage view remains owned by the caller.
+  Keep the backing storage accessible and at a stable address for the
+  borrower's entire use, including coroutine suspensions. A stack local
+  is valid while its owning procedure activation stays live. Release
+  every borrowed view before that activation returns or the owner
+  reuses the storage.
 - FlatDrive owns exactly four static sector buffers. D.Address returns a
   temporary view into that cache, valid only until a later cache fetch can
   evict it. Reacquire typed views after allocation, freeing, or another operation

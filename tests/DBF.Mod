@@ -1,5 +1,5 @@
 MODULE DBF;
-  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes, SYSTEM;
+  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes;
   CONST
     MaxFields* = T.MaxFields; MaxRecord* = T.MaxRecord;
     OK* = T.OK; IOError* = T.IOError; BadArgument* = T.BadArgument; Closed* = T.Closed;
@@ -8,19 +8,6 @@ MODULE DBF;
     StaleIndex* = T.StaleIndex; NoIndex* = T.NoIndex;
     LoadedBit* = T.LoadedBit; DeletedBit* = T.DeletedBit; IndexValidBit* = T.IndexValidBit;
   TYPE
-    FieldNameBytes = ARRAY 11 OF BYTE;
-    FieldPtr = POINTER TO FieldDesc;
-    HeaderBytes = ARRAY 32 OF BYTE;
-    (*RISC5 little-endian layout; 16-bit lengths remain explicit bytes.*)
-    Header = RECORD
-      stamp: ARRAY 4 OF BYTE;
-      count: INTEGER;
-      headerLo, headerHi, recordLo, recordHi: BYTE;
-      reserved: ARRAY 20 OF BYTE
-    END;
-    HeaderPtr = POINTER TO Header;
-    MemoAllocation = RECORD next: INTEGER END;
-    MemoAllocationPtr = POINTER TO MemoAllocation;
     FieldName* = T.FieldName; Field* = T.Field; Definition* = T.Definition;
     FieldDesc* = T.FieldDesc;
     Table* = T.Table; Hook* = T.Hook; Notification* = T.Notification;
@@ -114,7 +101,7 @@ MODULE DBF;
     END
   END Names;
 
-  PROCEDURE SchemaField(VAR t: Table; i: INTEGER; field: FieldPtr; n, precision: INTEGER);
+  PROCEDURE SchemaField(VAR t: Table; i: INTEGER; VAR field: FieldDesc; n, precision: INTEGER);
     VAR j, k: INTEGER; ch: CHAR;
   BEGIN k := 0;
     WHILE (k < 11) & (field.name[k] # 0X) DO
@@ -124,7 +111,7 @@ MODULE DBF;
       INC(k)
     END;
     IF (k = 0) OR (k > 10) THEN res := BadArgument
-    ELSE FillRange(SYSTEM.VAL(FieldNameBytes, field.name), k, 11-k, 0)
+    ELSE FOR j := k TO 10 DO field.name[j] := 0X END
     END;
     FOR j := 0 TO i - 1 DO
       IF Same(field.name, t.fields[j].name) THEN res := BadArgument END
@@ -158,13 +145,13 @@ MODULE DBF;
   END Stamp;
 
   PROCEDURE WriteHeader(VAR t: Table);
-    VAR b: Header;
-  BEGIN Fill(SYSTEM.VAL(HeaderBytes, b), 0);
-    b.stamp[0] := 3; IF t.dbt.open THEN b.stamp[0] := 83H END; Stamp(b.stamp);
-    b.count := t.recordCount;
-    b.headerLo := t.headerSize; b.headerHi := ROR(t.headerSize, 8);
-    b.recordLo := t.recordSize; b.recordHi := ROR(t.recordSize, 8);
-    WriteAt(t.dbf, 0, SYSTEM.VAL(HeaderBytes, b), 32)
+    VAR b: ARRAY 32 OF BYTE;
+  BEGIN Fill(b, 0);
+    b[0] := 3; IF t.dbt.open THEN b[0] := 83H END; Stamp(b);
+    Drive.Put32(b, 4, t.recordCount);
+    b[8] := t.headerSize; b[9] := ROR(t.headerSize, 8);
+    b[10] := t.recordSize; b[11] := ROR(t.recordSize, 8);
+    WriteAt(t.dbf, 0, b, 32)
   END WriteHeader;
 
   PROCEDURE ReadRecord*(VAR t: Table; number: INTEGER);
@@ -230,7 +217,6 @@ MODULE DBF;
 
   PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field);
     VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, code: INTEGER; memo, madeMemo: BOOLEAN;
-      field: FieldPtr;
   BEGIN res := OK; madeMemo := FALSE;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
@@ -241,9 +227,8 @@ MODULE DBF;
         ELSE
           t.recordSize := 1; i := 0;
           WHILE (i < t.fieldCount) & (res = OK) DO
-            field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
-            field.name := definition[i].name; field.type := definition[i].type;
-            SchemaField(t, i, field, definition[i].length, definition[i].precision); INC(i)
+            t.fields[i].name := definition[i].name; t.fields[i].type := definition[i].type;
+            SchemaField(t, i, t.fields[i], definition[i].length, definition[i].precision); INC(i)
           END;
           IF res = OK THEN
             t.recordCount := 0; t.recordNo := -1; EXCL(t.flags, LoadedBit);
@@ -289,8 +274,7 @@ MODULE DBF;
   END Create;
 
   PROCEDURE OpenNamed(VAR t: Table; a: Raw.Name; exact: BOOLEAN);
-    VAR m: Raw.Name; b: ARRAY 32 OF BYTE; i, size, code: INTEGER; memo: BOOLEAN; h: HeaderPtr; allocation: MemoAllocationPtr;
-      field: FieldPtr;
+    VAR m: Raw.Name; b: ARRAY 32 OF BYTE; i, size, code: INTEGER; memo: BOOLEAN;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
@@ -306,9 +290,8 @@ MODULE DBF;
             IF (b[0] # 3) & ~memo THEN res := Unsupported
             ELSIF b[7] >= 128 THEN res := Unsupported
             ELSE
-              h := SYSTEM.VAL(HeaderPtr, SYSTEM.ADR(b));
-              t.recordCount := h.count; t.headerSize := h.headerLo + 256*h.headerHi;
-              size := h.recordLo + 256*h.recordHi; t.fieldCount := (t.headerSize - 33) DIV 32;
+              t.recordCount := Drive.Get32(b, 4); t.headerSize := b[8] + 256*b[9];
+              size := b[10] + 256*b[11]; t.fieldCount := (t.headerSize - 33) DIV 32;
               IF (t.headerSize < 65) OR ((t.headerSize-33) MOD 32 # 0) OR
                 (t.fieldCount > MaxFields) OR (size < 1) OR (size > MaxRecord) THEN res := Unsupported
               ELSIF (t.headerSize > t.dbf.size) OR
@@ -318,9 +301,8 @@ MODULE DBF;
                 WHILE (i < t.fieldCount) & (res = OK) DO
                   ReadAt(t.dbf, 32+i*32, b, 32);
                   IF res = OK THEN
-                    field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
-                    GetChars(b, 0, 11, field.name); field.type := CHR(b[11]);
-                    SchemaField(t, i, field, b[16], b[17])
+                    GetChars(b, 0, 11, t.fields[i].name); t.fields[i].type := CHR(b[11]);
+                    SchemaField(t, i, t.fields[i], b[16], b[17])
                   END; INC(i)
                 END;
                 IF res = OK THEN
@@ -347,8 +329,7 @@ MODULE DBF;
                       ReadAt(t.dbt, 0, b, 4);
                       IF res = OK THEN
                         IF b[3] >= 128 THEN res := Corrupt
-                        ELSE allocation := SYSTEM.VAL(MemoAllocationPtr, SYSTEM.ADR(b));
-                          t.nextBlock := allocation.next;
+                        ELSE t.nextBlock := Drive.Get32(b, 0);
                           IF (t.nextBlock < 1) OR (t.nextBlock > t.dbt.size DIV 512) THEN res := Corrupt
                           ELSE t.nextBlock := t.dbt.size DIV 512 END
                         END
@@ -672,7 +653,7 @@ MODULE DBF;
   END ReadMemo;
 
   PROCEDURE WriteMemo*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);
-    VAR b: ARRAY 512 OF BYTE; ptr: ARRAY 12 OF CHAR; n, blocks, start, i, j, count, length, next: INTEGER; allocation: MemoAllocationPtr;
+    VAR b: ARRAY 512 OF BYTE; ptr: ARRAY 12 OF CHAR; n, blocks, start, i, j, count, length, next: INTEGER;
   BEGIN Check(t, index, "M");
     IF res = OK THEN
       n := TextLength(text); i := 0;
@@ -696,8 +677,7 @@ MODULE DBF;
               WriteAt(t.dbt, (start+i)*512, b, 512); INC(i)
             END;
             IF res = OK THEN
-              allocation := SYSTEM.VAL(MemoAllocationPtr, SYSTEM.ADR(b));
-              allocation.next := next; WriteAt(t.dbt, 0, b, 4);
+              Drive.Put32(b, 0, next); WriteAt(t.dbt, 0, b, 4);
               IF res = OK THEN t.nextBlock := next;
                 IntText(start, ptr, length); PutText(t, index, ptr, length)
               END
@@ -708,10 +688,5 @@ MODULE DBF;
     END
   END WriteMemo;
 
-BEGIN
-  ASSERT(SYSTEM.SIZE(Header) = SYSTEM.SIZE(HeaderBytes));
-  ASSERT(SYSTEM.SIZE(MemoAllocation) = 4);
-  ASSERT(SYSTEM.SIZE(FieldNameBytes) = SYSTEM.SIZE(FieldName));
-  ASSERT(SYSTEM.SIZE(FieldDesc) = 16);
-  res := OK
+BEGIN res := OK
 END DBF.

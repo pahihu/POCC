@@ -1,5 +1,5 @@
 MODULE BootSlots;
-  IMPORT SYSTEM, SDCard, BootChain, SHA := SSHCrypto;
+  IMPORT SDCard, BootChain, SHA := SSHCrypto;
 
   CONST
     Boot* = 0; Application* = 1;
@@ -7,7 +7,10 @@ MODULE BootSlots;
     Limit* = BootChain.Limit; SectorSize* = SDCard.SectorSize;
     SlotSize = Limit DIV SectorSize; Offset = 112; Slots = 4;
     MetaMagic = 314A4241H; KeyMagic = 314B4241H; FlatMagic = 3153464FH;
-    BinMagic = 12345678H; Marker = 314D4241H; Fields = 9*4 + Slots*32;
+    BinMagic = 12345678H; Marker = 314D4241H;
+    LengthOffset = 20; DigestOffset = LengthOffset + Slots*4;
+    Fields = DigestOffset + Slots*32;
+    CRCPolynomial = {5, 8, 9, 15, 19..21, 23, 24, 26, 27, 29..31};
     NameOffset = 36; NameSize = 64; ConfigSize = NameOffset + NameSize;
 
   TYPE
@@ -33,24 +36,33 @@ MODULE BootSlots;
 
   PROCEDURE Word*(b: ARRAY OF BYTE; at: INTEGER): INTEGER;
     VAR i, n: INTEGER;
-  BEGIN n := 0;
-    FOR i := 3 TO 0 BY -1 DO n := LSL(n, 8) + b[at+i] END
+  BEGIN n := b[at+3]; IF n >= 128 THEN DEC(n, 256) END;
+    FOR i := 2 TO 0 BY -1 DO n := 256*n + b[at+i] END
     RETURN n
   END Word;
 
+  PROCEDURE PutWord(VAR b: ARRAY OF BYTE; at, n: INTEGER);
+    VAR i: INTEGER;
+  BEGIN FOR i := 0 TO 3 DO b[at+i] := n MOD 256; n := ASR(n, 8) END
+  END PutWord;
+
   PROCEDURE CRC(data: ARRAY OF BYTE; length: INTEGER): INTEGER;
-    VAR c, i, j, value: INTEGER; bits: SET;
+    VAR i, j, value, result: INTEGER; bits: SET; mix: BOOLEAN;
   BEGIN
-    c := -1;
+    bits := {0..31};
     FOR i := 0 TO length - 1 DO
-      value := data[i]; c := SYSTEM.VAL(INTEGER, SYSTEM.VAL(SET,c) / SYSTEM.VAL(SET,value));
+      value := data[i];
       FOR j := 0 TO 7 DO
-        bits := SYSTEM.VAL(SET, ROR(c,1)) - {31};
-        IF ODD(c) THEN bits := bits / SYSTEM.VAL(SET, 0EDB88320H) END;
-        c := SYSTEM.VAL(INTEGER, bits)
+        mix := 0 IN bits; IF ODD(value) THEN mix := ~mix END;
+        bits := ROR(bits - {0}, 1);
+        IF mix THEN bits := bits / CRCPolynomial END;
+        value := value DIV 2
       END
-    END
-    RETURN -1 - c
+    END;
+    (*Convert the complemented bit set to a signed 32-bit word.*)
+    result := ORD(31 IN bits) - 1;
+    FOR i := 30 TO 0 BY -1 DO result := 2*result + ORD(~(i IN bits)) END
+    RETURN result
   END CRC;
 
   PROCEDURE ValidSize(length: INTEGER): BOOLEAN;
@@ -66,12 +78,19 @@ MODULE BootSlots;
   END ValidHeader;
 
   PROCEDURE ReadPage(index: INTEGER; VAR d: State): BOOLEAN;
-    VAR i: INTEGER; ok: BOOLEAN;
+    VAR i, j, digest: INTEGER; ok: BOOLEAN;
   BEGIN
     SDCard.GetSector(base + index, buffer);
     ok := (Word(buffer, 0) = MetaMagic) & (CRC(buffer, Fields) = Word(buffer, Fields));
     IF ok THEN
-      SYSTEM.COPY(SYSTEM.ADR(buffer), SYSTEM.ADR(d), Fields DIV 4);
+      d.magic := MetaMagic; d.generation := Word(buffer, 4);
+      d.permanent := Word(buffer, 8); d.phase := Word(buffer, 12);
+      d.staged := Word(buffer, 16);
+      FOR i := 0 TO Slots - 1 DO
+        d.length[i] := Word(buffer, LengthOffset + 4*i);
+        digest := DigestOffset + 32*i;
+        FOR j := 0 TO 31 DO d.digest[i][j] := buffer[digest+j] END
+      END;
       ok := (d.generation > 0) & (d.permanent >= 0) & (d.permanent < 2) &
             (d.phase >= Idle) & (d.phase <= Failed) & (d.staged >= 0) & (d.staged <= 3);
       FOR i := 0 TO Slots - 1 DO
@@ -100,15 +119,22 @@ MODULE BootSlots;
   END Read;
 
   PROCEDURE Save(): BOOLEAN;
-    VAR i, value, next, generation: INTEGER; d: State; ok, restored: BOOLEAN;
+    VAR i, j, digest, value, next, generation: INTEGER; d: State; ok, restored: BOOLEAN;
   BEGIN
     ok := loaded & (state.generation < 7FFFFFFFH);
     IF ok THEN
       INC(state.generation); generation := state.generation;
       next := 1-journal;
       FOR i := 0 TO SectorSize-1 DO buffer[i] := 0 END;
-      SYSTEM.COPY(SYSTEM.ADR(state), SYSTEM.ADR(buffer), Fields DIV 4);
-      value := CRC(buffer, Fields); SYSTEM.PUT(SYSTEM.ADR(buffer)+Fields, value);
+      PutWord(buffer, 0, MetaMagic); PutWord(buffer, 4, state.generation);
+      PutWord(buffer, 8, state.permanent); PutWord(buffer, 12, state.phase);
+      PutWord(buffer, 16, state.staged);
+      FOR i := 0 TO Slots - 1 DO
+        PutWord(buffer, LengthOffset + 4*i, state.length[i]);
+        digest := DigestOffset + 32*i;
+        FOR j := 0 TO 31 DO buffer[digest+j] := state.digest[i][j] END
+      END;
+      value := CRC(buffer, Fields); PutWord(buffer, Fields, value);
       SDCard.PutSector(base+next, buffer);
       ok := ReadPage(next, d) & (d.generation = generation) & (CRC(buffer, Fields) = value);
       IF ok THEN journal := next END
@@ -298,5 +324,5 @@ MODULE BootSlots;
   BEGIN RETURN Save()
   END Advance;
 
-BEGIN ASSERT(SYSTEM.SIZE(State) = Fields); loaded := FALSE; checkpoint := NIL
+BEGIN loaded := FALSE; checkpoint := NIL
 END BootSlots.

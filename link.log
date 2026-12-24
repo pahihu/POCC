@@ -1,23 +1,23 @@
- 22.11.26 18:07:35
+ 22.11.26 18:46:24
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
   linking              data      size     code      size  
   Main               00000150      28   0000016C     660
-  UART               000004DC       0   000004DC     204
-  Machine            00000618       0   00000618      20
-  Out                00000688      44   00000704    1420
-  MainDebug          00000D18       0   00000E20     536
-  Timers             000010A0       0   000010A0     148
-  WatchDog           000011A0      20   000011B4     468
-  Coroutines         00001430       8   00001454     204
-  FilePrefix         0000158C       4   00001590      68
-  COberon            00001638     336   000017A0    4684
-  Channels           00002B18       0   00002B40    1912
-  RS232              00003344     484   0000353C    1132
-  SPI                00003A50       0   00003A50     232
-  DateTime           00003BA4       8   00003BC0    2612
-  RTC                00004670       0   00004670    1296
-  ComsTime           00004C04    1200   00005104     872
+  UART               000004DC       0   000004DC     260
+  Machine            00000654       0   00000654      20
+  Out                000006C4      44   00000740    1420
+  MainDebug          00000D54       0   00000E5C     536
+  Timers             000010DC       0   000010DC     148
+  WatchDog           000011DC      20   000011F0     468
+  Coroutines         0000146C       8   00001490     204
+  FilePrefix         000015C8       4   000015CC      68
+  COberon            00001674     336   000017DC    4684
+  Channels           00002B54       0   00002B7C    1912
+  RS232              00003380     484   00003578    1132
+  SPI                00003A8C       0   00003A8C     232
+  DateTime           00003BE0       8   00003BFC    2612
+  RTC                000046AC       0   000046AC    1296
+  ComsTime           00004C40    1200   00005140     872
   initializing modules
-  total code=16468 data=2132 (21756 bytes)
+  total code=16524 data=2132 (21816 bytes)

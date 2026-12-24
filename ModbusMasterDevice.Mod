@@ -1,5 +1,5 @@
 MODULE ModbusMasterDevice;
-  IMPORT SYSTEM, Main, MainDebug, O := COberon, M := ModbusMaster, ModbusControl, TCPNet, UART, Timers;
+  IMPORT Main, MainDebug, O := COberon, M := ModbusMaster, ModbusControl, TCPNet, UART, Timers;
 
   CONST TCPControl = TRUE; ControlPort = 1502;
     SSID = ""; WiFiPassword = ""; Baud = 115200; BitsPerChar = 10;
@@ -23,7 +23,7 @@ MODULE ModbusMasterDevice;
   BEGIN
     i := 0; deadline := Timers.Time() + timeout;
     WHILE (i < length) & (Timers.Time() - deadline < 0) DO
-      IF SYSTEM.BIT(-52, 1) THEN UART.Send(data[i]); INC(i) END
+      IF UART.TrySend(data[i]) THEN INC(i) END
     END;
     IF i = length THEN Timers.USecDelay(1 + (BitsPerChar * 1000000 - 1) DIV Baud) END
     RETURN i = length
