@@ -115,5 +115,5 @@ BEGIN
   Field(1, "COUNT", "N", 11, 0); Field(5, "NOTE", "M", 9, 0);
   ASSERT(~DBF.Create(t, "bad", def)); ASSERT(DBF.res = DBF.BadArgument);
   ASSERT(~DBF.ReadRecord(t, 0)); ASSERT(DBF.res = DBF.Closed);
-  ASSERT(D.Unmount()); Out.String("DBFTest PASS"); Out.Ln
+  ASSERT(D.Unmount()); Out.String("DBFTest PASS"); Out.Ln; Main.Abort
 END DBFTest.

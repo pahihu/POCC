@@ -1,5 +1,5 @@
 MODULE DBF;
-  IMPORT F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes, I := DBFIndex;
+  IMPORT F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes;
   CONST
     MaxFields* = T.MaxFields; MaxRecord* = T.MaxRecord;
     OK* = T.OK; IOError* = T.IOError; BadArgument* = T.BadArgument; Closed* = T.Closed;
@@ -8,7 +8,7 @@ MODULE DBF;
     StaleIndex* = T.StaleIndex; NoIndex* = T.NoIndex;
   TYPE
     FieldName* = T.FieldName; Field* = T.Field; Definition* = T.Definition;
-    Table* = T.Table;
+    Table* = T.Table; Hook* = T.Hook; Notification* = T.Notification;
   VAR res*: INTEGER;
 
   PROCEDURE Upper(ch: CHAR): CHAR;
@@ -158,28 +158,36 @@ MODULE DBF;
         t.loaded := FALSE;
         IF ReadAt(t.dbf, t.headerSize + number*t.recordSize, t.data, t.recordSize) THEN
           IF (t.data[0] # 20H) & (t.data[0] # 2AH) THEN res := Corrupt
-          ELSE t.recordNo := number; t.deleted := t.data[0] = 2AH; t.loaded := TRUE; t.indexPos := -1 END
+          ELSE t.recordNo := number; t.deleted := t.data[0] = 2AH; t.loaded := TRUE;
+            IF t.onSelect # NIL THEN t.onSelect(t) END END
         END
       END
     END
     RETURN res = OK
   END ReadRecord;
 
-  PROCEDURE IndexReadRecord(VAR t: Table; number: INTEGER): INTEGER;
-    VAR good: BOOLEAN;
-  BEGIN good := ReadRecord(t, number)
-    RETURN res
-  END IndexReadRecord;
+  PROCEDURE SetResult*(code: INTEGER);
+  BEGIN res := code END SetResult;
 
-  PROCEDURE IndexCalculateKey(VAR t: Table; VAR key: ARRAY OF CHAR): INTEGER;
-  BEGIN res := OK; t.keyProc(t, key)
-    RETURN res
-  END IndexCalculateKey;
+  PROCEDURE AttachHooks*(VAR t: Table; beforeWrite, afterWrite, onClose: Hook;
+      onSelect: Notification): BOOLEAN;
+  BEGIN IF Ready(t) THEN
+      IF (t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR
+        (t.onClose # NIL) OR (t.onSelect # NIL) THEN res := BadArgument
+      ELSE t.beforeWrite := beforeWrite; t.afterWrite := afterWrite;
+        t.onClose := onClose; t.onSelect := onSelect
+      END
+    END
+    RETURN res = OK
+  END AttachHooks;
+
+  PROCEDURE DetachHooks*(VAR t: Table);
+  BEGIN t.beforeWrite := NIL; t.afterWrite := NIL; t.onClose := NIL; t.onSelect := NIL
+  END DetachHooks;
 
   PROCEDURE Init*(VAR t: Table);
     (*Call once before first use; never on an open table.*)
-  BEGIN t.dbf := NIL; t.dbt := NIL; I.Init(t);
-    t.readRecord := IndexReadRecord; t.calculateKey := IndexCalculateKey;
+  BEGIN t.dbf := NIL; t.dbt := NIL; DetachHooks(t);
     t.fieldCount := 0; t.recordCount := 0;
     t.recordSize := 0; t.recordNo := -1; t.loaded := FALSE; t.deleted := FALSE;
     t.headerSize := 0; t.nextBlock := 0; res := OK
@@ -188,11 +196,14 @@ MODULE DBF;
   PROCEDURE Close*(VAR t: Table): BOOLEAN;
     VAR code: INTEGER;
   BEGIN res := OK;
-    IF ~I.CloseIndex(t) THEN res := I.res END;
+    IF t.onClose # NIL THEN res := t.onClose(t) END;
+    IF res = OK THEN
     IF t.dbt # NIL THEN F.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END END;
     code := res;
     IF t.dbf # NIL THEN F.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END END;
-    t.loaded := FALSE; res := code
+    t.loaded := FALSE; res := code;
+    IF res = OK THEN DetachHooks(t) END
+    END
     RETURN res = OK
   END Close;
 
@@ -201,7 +212,6 @@ MODULE DBF;
   BEGIN res := OK; good := FALSE; madeMemo := FALSE;
     IF (t.dbf # NIL) OR (t.dbt # NIL) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
-      I.SetName(t, a);
       t.fieldCount := LEN(definition);
       IF t.fieldCount > MaxFields THEN res := Unsupported
       ELSE
@@ -259,7 +269,6 @@ MODULE DBF;
   BEGIN res := OK;
     IF (t.dbf # NIL) OR (t.dbt # NIL) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
-      I.SetName(t, a);
       t.loaded := FALSE; t.recordNo := -1; t.dbf := F.Open(a);
       IF t.dbf = NIL THEN res := IOError
       ELSE
@@ -322,7 +331,8 @@ MODULE DBF;
     VAR i: INTEGER;
   BEGIN IF Ready(t) THEN
       FOR i := 0 TO t.recordSize-1 DO t.data[i] := 20H END;
-      t.recordNo := t.recordCount; t.deleted := FALSE; t.loaded := TRUE; t.indexPos := -1
+      t.recordNo := t.recordCount; t.deleted := FALSE; t.loaded := TRUE;
+            IF t.onSelect # NIL THEN t.onSelect(t) END
     END
     RETURN res = OK
   END Blank;
@@ -335,21 +345,23 @@ MODULE DBF;
   END SetDeleted;
 
   PROCEDURE WriteRecord*(VAR t: Table): BOOLEAN;
-    VAR endpos: INTEGER; b: ARRAY 1 OF BYTE; good: BOOLEAN; key: I.Key;
+    VAR endpos: INTEGER; b: ARRAY 1 OF BYTE; good: BOOLEAN;
   BEGIN IF Ready(t) THEN
       IF ~t.loaded THEN res := NoRecord
       ELSIF t.recordCount >= (7FFFFFFFH - t.headerSize - 1) DIV t.recordSize THEN res := Overflow
-      ELSIF ~I.PrepareWrite(t, key) THEN res := I.res
       ELSE
-        t.data[0] := 20H; IF t.deleted THEN t.data[0] := 2AH END;
-        IF WriteAt(t.dbf, t.headerSize+t.recordNo*t.recordSize, t.data, t.recordSize) THEN
-          IF t.recordNo = t.recordCount THEN
-            endpos := t.headerSize+(t.recordCount+1)*t.recordSize; b[0] := 1AH;
-            IF WriteAt(t.dbf, endpos, b, 1) THEN INC(t.recordCount) END
+        IF t.beforeWrite # NIL THEN res := t.beforeWrite(t) END;
+        IF res = OK THEN
+          t.data[0] := 20H; IF t.deleted THEN t.data[0] := 2AH END;
+          IF WriteAt(t.dbf, t.headerSize+t.recordNo*t.recordSize, t.data, t.recordSize) THEN
+            IF t.recordNo = t.recordCount THEN
+              endpos := t.headerSize+(t.recordCount+1)*t.recordSize; b[0] := 1AH;
+              IF WriteAt(t.dbf, endpos, b, 1) THEN INC(t.recordCount) END
+            END;
+            IF res = OK THEN good := Header(t) END
           END;
-          IF res = OK THEN good := Header(t) END
-        END;
-        IF res = OK THEN IF ~I.FinishWrite(t, key) THEN res := I.res END END
+          IF (res = OK) & (t.afterWrite # NIL) THEN res := t.afterWrite(t) END
+        END
       END
     END
     RETURN res = OK

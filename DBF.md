@@ -1,7 +1,7 @@
 # dBase III Plus tables
 
 DBF.Mod layers standard DBF/DBT file contents on FlatFiles. It supports only
-C, N, L, D and M fields (DBF versions 03H and 83H), with one optional persistent index and no heap
+C, N, L, D and M fields (DBF versions 03H and 83H), with an optional DBFIndex extension and no heap
 allocations in DBF itself. Each caller owns a fixed Table record, approximately
 7.6 KB on RISC5. FlatFiles retains its existing reusable file handles.
 
@@ -140,12 +140,16 @@ variable follows the package's shared-status convention.
 
 Index creation, lookup, traversal, rebuild and removal are provided by
 [DBFIndex.Mod](DBFIndex.Mod). See [DBFIndex.md](DBFIndex.md) for its API,
-callback, on-disk format and migration table. Record writes and table close
-continue to maintain/close the attached index automatically.
+callback, on-disk format and migration table. DBF has no import of DBFIndex.
+OpenIndex/CreateIndex/RebuildIndex attach per-table hooks that make record
+writes and table close maintain/close the index automatically. A table without
+hooks performs ordinary DBF operations without index I/O. DBFIndex is not
+linked into DBF-only programs.
 
 ## Results and limitations
 
-Every DBF operation except Init and FieldIndex returns BOOLEAN and sets DBF.res.
+DBF table/field operations return BOOLEAN and set DBF.res, except Init and
+FieldIndex. SetResult and DetachHooks are void extension-support procedures.
 Index operations set DBFIndex.res; DBF.WriteRecord propagates automatic index
 maintenance failures through DBF.res.
 Codes: OK, IOError, BadArgument, Closed, Corrupt, Unsupported, WrongType,

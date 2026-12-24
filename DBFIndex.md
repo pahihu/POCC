@@ -43,7 +43,7 @@ ASSERT(DBFIndex.OpenIndex(table, NameKey));
 | Procedure | Behavior |
 | --- | --- |
 | CreateIndex(t, callback) | Build a new sidecar from saved, nondeleted records; reject an existing sidecar/index. |
-| OpenIndex(t, callback) | Attach an existing clean index; validate header, entry bounds and sorted order. Missing file returns NoIndex. |
+| OpenIndex(t, callback) | Validate the header, entries and current DBF keys, then attach housekeeping hooks. Missing file returns NoIndex. |
 | RebuildIndex(t, callback) | Replace or create the sidecar from saved records, including after StaleIndex. |
 | CloseIndex(t) | Detach the index; keep its file. Closing an already detached index succeeds. |
 | DropIndex(t) | Detach and delete the sidecar. Missing file returns NoIndex. |
@@ -60,19 +60,24 @@ Seek arguments must be terminated and at most 100 characters; invalid arguments
 return BadArgument. Missing keys, empty indexes and traversal boundaries return
 NotFound without changing the selected record or cursor.
 
-`indexCount` and `indexPos` are exported read-only table fields. The cursor is -1
+`indexCount` and `indexPos` are exported read-only table fields; use them only
+while an index is attached. The cursor is -1
 on attach, rebuild, direct ReadRecord/Blank and WriteRecord; Next from -1 selects
 the first entry. Successful indexed navigation sets indexPos; Previous from -1
 returns NotFound. A direct field edit does not save or change index order.
-Creation/rebuild preserve the caller's record buffer, including unsaved edits,
+OpenIndex, creation and rebuild preserve the caller's record buffer, including unsaved edits,
 while indexing only saved records. CloseIndex leaves the current DBF record.
 
 While attached, WriteRecord removes any old entry for the record and inserts
 its new calculated key. Appends and recalls add entries; saved deletion removes
 an entry. All DBF records remain directly accessible by ReadRecord, including
-deleted ones. While detached, a DBF write marks an existing sidecar stale;
-OpenIndex then returns StaleIndex until RebuildIndex. A table without a sidecar
-continues to work without an index. Close also detaches the callback.
+deleted ones. CloseIndex removes the table's hooks, so subsequent DBF writes
+perform ordinary DBF I/O without accessing the sidecar. On the next OpenIndex,
+every saved nondeleted record's calculated key and record number must match an
+entry; the live-record count must also match. A mismatch returns StaleIndex
+until RebuildIndex. This detects same-count key changes, deletion/recall and
+writes made by a DBF-only executable. Changes that leave all indexed keys and
+membership unchanged may reuse the index. DBF.Close also removes the hooks.
 
 Before modifying indexed data, WriteRecord persists a dirty index header.
 It flushes DBF/index contents before publishing and syncing a clean header.
@@ -81,10 +86,13 @@ return StaleIndex; stop and inspect/recover the table, then rebuild. An invalid
 callback key is rejected before any DBF write. This protocol detects unfinished
 updates; it does not provide rollback or make DBF/DBT sector writes atomic.
 Rebuild replaces the old index and may leave an incomplete dirty file on failure.
-External DBF modifications with unchanged record count/schema are not detected;
-rebuild after changing DBF contents outside this module.
+OpenIndex validates against saved DBF records even when record count and schema
+are unchanged. Do not modify the underlying files externally while attached;
+close and reopen/rebuild the index after such changes.
 
-Lookup uses binary search, O(log n) entry reads. Insert/update/delete shift or
+OpenIndex validates all entries and record keys, O(n log n) entry reads in the
+worst case, using a fixed temporary record buffer. Lookup uses binary search,
+O(log n) entry reads. Insert/update/delete shift or
 scan entries on disk, O(n), and a full rebuild is O(n²) in the worst case. This
 favors small-memory embedded tables over large update-heavy datasets. Deleted
 trailing entries are ignored by the header count; rebuilding reclaims that space.
@@ -124,15 +132,51 @@ to return an additional result parameter. A simple failed index lookup does
 not change DBF.res; an index call that reads DBF records or invokes a callback
 may also update DBF.res as part of that work.
 
-DBFTypes holds only shared static types and status constants. DBFIndex depends
-on DBFTypes and the flat filesystem; DBF depends on DBFIndex and DBFTypes.
-Typed procedure fields, initialized by DBF.Init, let DBFIndex load records and
-invoke callbacks without importing DBF. Keep using DBF.Init once per table.
-Applications should treat the shared layout's handle/buffer/bridge fields as
-implementation details and use the public operations. Compile DBFTypes,
-DBFIndex, then DBF (the Makefiles already use that order).
+DBF imports DBFTypes and the base filesystem/date modules; it does not import
+DBFIndex. DBFIndex imports DBF, DBFTypes and the flat filesystem. Merely importing
+DBFIndex in an application installs no hooks. Successful OpenIndex, CreateIndex
+or RebuildIndex attaches callbacks to that specific table. CloseIndex, DropIndex
+and a successful DBF.Close remove them; reopening DBF alone leaves them NIL.
+Failed OpenIndex validation leaves the table unhooked and preserves its buffer.
+A failed rebuild that has created a dirty index retains its hooks so attached
+writes fail with StaleIndex and closing still releases its handle.
 
-DBF calls DBFIndex.Init, SetName, PrepareWrite, FinishWrite and CloseIndex for
-lifecycle/write integration. Those exported integration procedures are not
-application entry points. The IDX1 on-disk format and all index ordering,
-maintenance and recovery behavior are unchanged by this module split.
+DBFTypes holds the shared fixed table layout and status constants, including
+storage reserved for optional index state. DBF core never reads that index
+state. It checks only generic hook fields, which DBF.Init initializes to NIL.
+There are no module-global index callbacks and no new heap allocations.
+Keep using DBF.Init once per table; do not copy active tables or edit their
+internal handles, buffers or hook fields. Compile DBFTypes, DBF, and optionally
+DBFIndex. `make filesystem` builds core DBF; `make dbf-index` additionally builds
+the optional index module. The IDX1 and DBF/DBT file formats are unchanged.
+
+## Hook interface
+
+DBF exposes these generic extension types:
+
+```oberon
+Hook = PROCEDURE(VAR table: DBF.Table): INTEGER;
+Notification = PROCEDURE(VAR table: DBF.Table);
+```
+
+`DBF.AttachHooks(t, beforeWrite, afterWrite, onClose, onSelect)` attaches one
+extension to an open table, rejecting an already occupied hook set with
+BadArgument. A NIL hook is allowed. `DBF.DetachHooks(t)` clears the set; the
+extension owner must release its resources before detaching. These operations
+are used internally by DBFIndex; index applications simply call OpenIndex or
+CreateIndex/RebuildIndex.
+
+| Hook | DBF invocation |
+| --- | --- |
+| beforeWrite | After record/size checks, before any DBF write; a non-OK result prevents the write. DBFIndex calculates the pending key and persists a dirty marker. |
+| afterWrite | After record data, EOF and header writes succeed; DBFIndex updates the sidecar and publishes its clean header. |
+| onClose | Before closing DBF/DBT handles. A non-OK result leaves them open so cleanup can be retried. DBFIndex closes its handle and detaches itself. |
+| onSelect | After successful ReadRecord or Blank. DBFIndex resets its traversal cursor. |
+
+Hooks return a result code that DBF copies into DBF.res, except onSelect,
+which is a notification without a return value. Hooks must not yield or
+reenter the same DBF operation. DBFIndex keeps the pending key in fixed
+per-table storage between the before/after hooks. If a DBF write fails, the
+after hook is skipped and the previously persisted dirty index remains stale.
+`DBF.SetResult(code)` lets the key adapter reset the shared DBF status before
+invoking the user callback; DBFIndex then captures any reader error directly.

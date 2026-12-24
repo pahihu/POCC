@@ -233,8 +233,11 @@ blocks. See [DBF.md](DBF.md) for the complete API, limits and examples.
 [DBFIndex.Mod](DBFIndex.Mod) provides one optional `.IDX` sidecar with callback-calculated keys up to 100 characters,
 exact lookup, ordered traversal and automatic updates on record writes.
 See [DBFIndex.md](DBFIndex.md) for the API and module migration.
-`make filesystem` compiles it; `make test` includes DBFTest, DBFInteropTest and
-DBFIndexTest. `make test-sdcard` also tests index persistence across emulator
+`make filesystem` builds core DBF without DBFIndex; `make dbf-index` adds the
+optional index module. OpenIndex/CreateIndex inject housekeeping hooks into the
+specific table; CloseIndex removes them. `make test` includes DBFTest, DBFInteropTest and
+DBFIndexTest, generic-hook and optional-index tests, plus an isolated DBF-only
+compile/link/run with all DBFIndex files absent. `make test-sdcard` also tests index persistence across emulator
 processes and independently checks the index bytes from the SD image.
 
 DBF index build tools: Oberon07-tools `61512d6787b9dd6a78792ccba31a29ba9d91492b`,

@@ -1,4 +1,4 @@
- 17.11.26 10:19:48
+ 17.11.26 11:03:44
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
@@ -15,12 +15,12 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling DBFTypes
   pos 898 warning: exported variable base type is anonymous
   pos 963 warning: exported variable base type is anonymous
-  pos 1078 warning: exported variable base type is anonymous
-  pos 1154 warning: exported variable base type is anonymous
-  pos 1225 warning: exported variable base type is anonymous     5    52 B192C86F
-  compiling DBFIndex
-  new symbol file  1877    36 09391E0B
-  compiling DBF  4009    56 ED7FB49C
+  pos 1172 warning: exported variable base type is anonymous
+  pos 1227 warning: exported variable base type is anonymous
+  pos 1269 warning: exported variable base type is anonymous
+  pos 1306 warning: exported variable base type is anonymous     5    52 3CF8ECC5
+  compiling DBF  4059    56 FDD58BE0
+  compiling DBFIndex  2168    36 B82F7E1C
   compiling TestSupport    12     0 500CC47C
   compiling SchedulerTest   352    36 3E3B2D9D
   compiling SequenceTest   197    16 4F48390C
@@ -44,10 +44,14 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1739 warning: formal parameter is BYTE array
   pos 1772 warning: formal parameter is BYTE array   203  2116 920C0DD3
   compiling FlatDirTest   295    20 C94848EF
-  compiling DBFTest  1513 10448 54BAB5A9
-  compiling DBFInteropTest   407  7744 22009B94
-  compiling DBFIndexTest  1328  7940 361F0C06
-  compiling DBFIndexFullTest   254  7720 A28B814C
+  compiling DBFTest  1514 10560 54BAB5A9
+  compiling DBFInteropTest   408  7856 22009B94
+  compiling DBFIndexTest  1148  8052 361F0C06
+  compiling DBFIndexFullTest   255  7832 A28B814C
+  compiling DBFHooksTest   481 15644 30251707
+  compiling DBFOptionalIndexTest   635  7848 F4F4E1E4
+  compiling DBFIndexIsolationTest
+  new symbol file   216  7820 10EAE33E
   compiling WakePreconditionTest    24     4 151810DE
   compiling AltTimeoutInvalidTest    15     8 0EF6046D
   compiling HiAltInvalidTest    27     8 BB8C8471

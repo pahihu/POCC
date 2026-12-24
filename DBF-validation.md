@@ -6,21 +6,22 @@ ORP and ORTool0 built with o2c feature-64bit-port
 8c8f1960fa11e2b8c0e41e4631bc1648efae1704 on Linux x86-64.
 
 - `make filesystem`: production SPI / SDCard / SDDrive / FlatDrive / FlatDir /
-  FlatFiles / DBFTypes / DBFIndex / DBF compile PASS.
-- `make test`: 22 positive tests PASS; 7 assertion-precondition tests produce
+  FlatFiles / DBFTypes / DBF compile PASS.
+- `make dbf-index`: optional DBFIndex compile PASS.
+- `make test`: 25 positive tests PASS; 7 assertion-precondition tests produce
   the expected TRAP #7.
 - `make test-sdcard`: 9 simulator tests and 4 independent host checks PASS.
 - `make test-tcpnet`: all 3 networking tests PASS.
 - `python3 tests/check_dbf.py`: independent dbfread 2.0.7 interoperability PASS.
 
-DBFIndexTest covers empty indexes/keys, maximum 100-character keys, rejected
+The DBF index tests cover empty indexes/keys, maximum 100-character keys, rejected
 unterminated callback output and oversized seek arguments, duplicates ordered by
 record number, binary exact lookup, forward/backward traversal, updates,
 deletion/recall, appends, close/reopen across remount, rebuild while an unsaved
 record buffer is present, computed uppercase callback keys, changing the callback
-by rebuild, detached writes invalidating the sidecar, dirty headers, malformed
-keys and out-of-range record pointers. Its emulator maximum stack is 5,692 bytes
-(including the 4,000-byte temporary record buffer for rebuild).
+by rebuild, detection of stale sidecars after detached writes, dirty headers, malformed
+keys and out-of-range record pointers. The index algorithms use a fixed 4,000-byte temporary record buffer during
+rebuild/open validation; per-program stack figures are recorded in the logs.
 
 DBFIndexFullTest exhausts an eight-sector volume, verifies that a failed write
 leaves the index stale, verifies refusal of indexed access/attached writes,
@@ -42,17 +43,33 @@ recreates it. No physical hardware, native 32-bit, macOS/Windows execution or
 actual power-cut testing was performed. The custom IDX format is documented
 in DBFIndex.md; it is not a dBase NDX/CDX file.
 
-## DBFIndex module split
+## Optional index hooks
 
-Index procedures and key types now reside in DBFIndex. DBFTypes supplies the
-shared static layout to avoid circular imports. DBF retains the write/close
-integration and typed callback/record-reader bridges; no heap allocation or
-IDX1 format change was introduced. Test clients import DBFIndex explicitly
-and check DBFIndex.res for index operations. DBF.WriteRecord continues to
-report automatic maintenance errors through DBF.res.
+DBF no longer imports DBFIndex. DBFIndex imports DBF and injects per-table
+before-write, after-write, close and selection callbacks only when an index
+is explicitly attached. Plain DBF initialization/opening installs no callbacks.
+No heap allocation or IDX1/DBF/DBT format change was introduced.
 
-The complete regression suite passed after the split. Final unit checks also
-verify that an index lookup miss leaves DBF.res unchanged and that a field-reader
-BufferSmall failure propagates through the callback bridge to DBFIndex.res,
-preserving the caller's record buffer. The production index write/read tests
-and independent image layout check were repeated with the final compiled modules.
+DBFHooksTest verifies table isolation, before-write rejection, after-write error
+propagation, selection notifications, failed-close retry, successful-close
+cleanup, and reopening with no hooks. It imports no DBFIndex.
+check_dbf_optional.py also compiles, links and executes this test in an isolated
+directory containing no DBFIndex source, symbol or object files; the link map
+contains no DBFIndex module.
+
+DBFOptionalIndexTest verifies explicit attachment,
+close/detach, ordinary DBF writes while detached, a clean but outdated sidecar
+with unchanged record count, full OpenIndex key validation, preservation of
+unsaved buffer edits on failed OpenIndex, and automatic maintenance after
+reattaching, including computed uppercase keys and callback reader failures.
+It also exercises Last/Next/Previous before attachment. DBFIndexIsolationTest
+verifies that an attached index on one table is unaffected by unindexed writes
+and close on another table. Large tests use local buffers in separate scenarios
+to fit the emulator's 96 KiB code/data/stack area. check_dbf_memory.py rejects any
+DBF test whose linked program plus measured stack exceeds that limit. DBF tests
+terminate explicitly through Main.Abort to avoid fall-through teardown.
+Index callbacks and all existing index tests continue to use DBFIndex.res;
+DBF.WriteRecord reports automatic maintenance errors through DBF.res.
+
+The complete scheduler/DBF/filesystem, SD-card and TCPNet suites are rerun for
+this revision, including the independent index-layout and dbfread checks.

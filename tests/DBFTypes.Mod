@@ -27,10 +27,14 @@ MODULE DBFTypes;
       offsets*: ARRAY MaxFields OF INTEGER;
       headerSize*, nextBlock*: INTEGER;
       loaded*: BOOLEAN;
-      readRecord*: PROCEDURE(VAR table: Table; number: INTEGER): INTEGER;
-      calculateKey*: PROCEDURE(VAR table: Table; VAR key: ARRAY OF CHAR): INTEGER;
+      (*Optional per-table extension hooks; NIL means no extension.*)
+      beforeWrite*, afterWrite*, onClose*: PROCEDURE(VAR table: Table): INTEGER;
+      onSelect*: PROCEDURE(VAR table: Table);
+      indexKey*: ARRAY MaxKey+1 OF CHAR;
       data*: ARRAY MaxRecord OF BYTE
     END;
+    Hook* = PROCEDURE(VAR table: Table): INTEGER;
+    Notification* = PROCEDURE(VAR table: Table);
     Key* = ARRAY MaxKey+1 OF CHAR;
     KeyProc* = PROCEDURE(VAR table: Table; VAR key: ARRAY OF CHAR);
 END DBFTypes.

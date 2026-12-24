@@ -1,4 +1,4 @@
- 17.11.26 10:18:11
+ 17.11.26 11:04:03
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDCardIOTest
@@ -16,5 +16,5 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDPersistWriteTest   182  1044 A880E920
   compiling SDPersistReadTest   307  1052 AD855F11
   compiling SDRootBoundaryTest   135    20 A64E151C
-  compiling DBFIndexSDWriteTest   163  7712 88DCD2D3
-  compiling DBFIndexSDReadTest   153  7688 8D52C3D9
+  compiling DBFIndexSDWriteTest   163  7824 88DCD2D3
+  compiling DBFIndexSDReadTest   153  7800 8D52C3D9

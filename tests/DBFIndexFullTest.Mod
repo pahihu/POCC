@@ -25,5 +25,5 @@ BEGIN
   ASSERT(IX.SeekKey(t, "same")); ASSERT(t.recordNo = 0);
   ASSERT(IX.Last(t)); ASSERT(t.recordNo = count-1);
   ASSERT(DBF.Close(t)); ASSERT(D.Unmount());
-  Out.String("DBFIndexFullTest PASS"); Out.Ln
+  Out.String("DBFIndexFullTest PASS"); Out.Ln; Main.Abort
 END DBFIndexFullTest.

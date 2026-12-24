@@ -6,7 +6,7 @@ SOURCES = Main.Mod Machine.Mod UART.Mod Out.Mod MainDebug.Mod Timers.Mod \
           Storage.Mod Coroutines.Mod WatchDog.Mod DateTime.Mod COberon.Mod RS232.Mod \
           COut.Mod Channels.Mod ComsTime.Mod
 
-.PHONY: all filesystem run test test-sdcard network test-tcpnet clean
+.PHONY: all filesystem dbf-index run test test-sdcard network test-tcpnet clean
 all: ComsTime.bin
 
 compile.stamp: $(SOURCES)
@@ -26,13 +26,19 @@ run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 
 # Production SPI/SDCard driver; unit tests keep their own driver inside tests/.
-filesystem: compile.stamp SPI.Mod SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod
-	$(ORP) Compile SPI.Mod/as SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBFIndex.Mod/as DBF.Mod/as > filesystem-compile.log
+filesystem: compile.stamp SPI.Mod SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBF.Mod
+	$(ORP) Compile SPI.Mod/as SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
 	cat filesystem-compile.log
 	! grep -E 'FAILED|error|not found' filesystem-compile.log
 	test -s FlatFiles.rsc
-	test -s DBFIndex.rsc
 	test -s DBF.rsc
+
+# Optional index layer; DBF itself does not import or link it.
+dbf-index: filesystem DBFIndex.Mod
+	$(ORP) Compile DBFIndex.Mod/as > dbf-index-compile.log
+	cat dbf-index-compile.log
+	! grep -E 'FAILED|error|not found' dbf-index-compile.log
+	test -s DBFIndex.rsc
 
 network: compile.stamp TCPUART.Mod TCPNet.Mod TCPNetExample.Mod
 	$(ORP) Compile TCPUART.Mod/as TCPNet.Mod/as TCPNetExample.Mod/as > network-compile.log
@@ -46,7 +52,7 @@ test-tcpnet: network
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
-test-sdcard: filesystem
+test-sdcard: dbf-index
 	$(MAKE) -C tests/sdcard test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
 clean:

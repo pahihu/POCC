@@ -3,7 +3,7 @@ ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
 PASS_TESTS = SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
-             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest DBFTest DBFInteropTest DBFIndexTest DBFIndexFullTest
+             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest DBFTest DBFInteropTest DBFIndexTest DBFIndexFullTest DBFHooksTest DBFOptionalIndexTest DBFIndexIsolationTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)
@@ -14,7 +14,7 @@ test:
 	cp ../*.smb ../*.rsc .
 	cp ../FlatDrive.Mod ../FlatDir.Mod ../FlatFiles.Mod ../DBFTypes.Mod ../DBFIndex.Mod ../DBF.Mod .
 	mkdir -p results
-	$(ORP) Compile SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBFIndex.Mod/as DBF.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
+	$(ORP) Compile SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as DBFIndex.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
 	cat results/compile.log
 	! grep -E 'FAILED|error' results/compile.log
 	@set -e; for name in $(TESTS); do \
@@ -32,6 +32,9 @@ test:
 	  $(ORTOOL0) Execute "$$name.bin/i" > "results/$$name.log"; \
 	  grep 'TRAP #7' "results/$$name.log"; \
 	done
+
+	python3 check_dbf_memory.py
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" python3 check_dbf_optional.py
 
 clean:
 	rm -f FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod

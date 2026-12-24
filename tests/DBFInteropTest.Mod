@@ -48,5 +48,5 @@ BEGIN
   ASSERT(~DBF.Open(t, "external")); ASSERT(DBF.res = DBF.Corrupt);
   (*Failed Open must release the filesystem lease.*)
   f := F.Open("external.DBF"); ASSERT(f # NIL); F.Close(f);
-  ASSERT(D.Unmount()); Out.String("DBFInteropTest PASS"); Out.Ln
+  ASSERT(D.Unmount()); Out.String("DBFInteropTest PASS"); Out.Ln; Main.Abort
 END DBFInteropTest.
