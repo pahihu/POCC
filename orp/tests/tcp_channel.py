@@ -9,13 +9,14 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+PORT = 1978
 SOURCE = Path(__file__).with_name("TCPChannelTest.Mod")
 
 
-def build(target, directory, sender, port):
+def build(target, directory, sender):
     work = directory / ("sender" if sender else "receiver")
     work.mkdir()
-    text = SOURCE.read_text().replace("Port = 49160", f"Port = {port}")
+    text = SOURCE.read_text()
     if sender:
         text = text.replace("Sender = FALSE", "Sender = TRUE")
     name = SOURCE.stem
@@ -44,19 +45,19 @@ def build(target, directory, sender, port):
     return [work / "build" / f"{name}{suffix}"]
 
 
-def check_receiver(port, process, log):
+def check_receiver(process, log):
     deadline = time.monotonic() + 12
     while process.poll() is None and time.monotonic() < deadline:
         if "TCPChannel ready" in log.read_text():
             try:
-                peer = socket.create_connection(("127.0.0.1", port), timeout=1)
+                peer = socket.create_connection(("127.0.0.1", PORT), timeout=1)
             except ConnectionRefusedError:
                 pass
             else:
                 with peer:
                     peer.settimeout(5)
                     # An invalid header must not reach a consumer.
-                    peer.sendall(b"TC\x63\x01\x08\x00")
+                    peer.sendall(b"TC\x63\x01\x00\x08\x00")
                     assert peer.recv(1) == b""
                 return
         time.sleep(0.02)
@@ -74,17 +75,14 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        with socket.socket() as reservation:
-            reservation.bind(("127.0.0.1", 0))
-            port = reservation.getsockname()[1]
-            receiver = build(args.target, work, False, port)
-            sender = build(args.target, work, True, port)
+        receiver = build(args.target, work, False)
+        sender = build(args.target, work, True)
         log = work / "receiver.log"
         with log.open("w") as stream:
             with subprocess.Popen(receiver, cwd=work / "receiver", stdin=subprocess.DEVNULL,
                                   stdout=stream, stderr=subprocess.STDOUT) as process:
                 try:
-                    check_receiver(port, process, log)
+                    check_receiver(process, log)
                     output = subprocess.run(sender, cwd=work / "sender", stdin=subprocess.DEVNULL,
                                             timeout=35, text=True, stdout=subprocess.PIPE,
                                             stderr=subprocess.STDOUT)

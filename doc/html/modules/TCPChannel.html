@@ -19,7 +19,8 @@
 <section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/TCPChannel.Mod">Lib/TCPChannel.Mod</a></p>
 <p>Imports: <code>SYSTEM</code>, <a href="COberon.html">COberon</a>, <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a>, <a href="Machine.html">Machine</a></p>
 <dl class="exports">
-<dt id="0-MaxChannels"><a href="#0-MaxChannels">MaxChannels</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxChannels* = 5;</code></pre></dd>
+<dt id="0-Port"><a href="#0-Port">Port</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Port* = 1978;</code></pre></dd>
+<dt id="0-MaxChannels"><a href="#0-MaxChannels">MaxChannels</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxChannels* = 8;</code></pre></dd>
 <dt id="0-MaxPayload"><a href="#0-MaxPayload">MaxPayload</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxPayload* = 256;</code></pre></dd>
 <dt id="0-MaxIntegers"><a href="#0-MaxIntegers">MaxIntegers</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxIntegers* = MaxPayload DIV 8;</code></pre></dd>
 <dt id="0-Payload"><a href="#0-Payload">Payload</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Payload* = ARRAY MaxPayload OF BYTE;</code></pre></dd>
@@ -30,18 +31,19 @@
 <dt id="0-Channel"><a href="#0-Channel">Channel</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Channel* = POINTER TO ChannelDesc;</code></pre></dd>
 <dt id="0-ChannelDesc"><a href="#0-ChannelDesc">ChannelDesc</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE ChannelDesc* = RECORD
       res*: INTEGER; (*TCPNet result of the most recent local operation*)
-      port: INTEGER;
+      id: INTEGER;
+      receiving: BOOLEAN;
       host: ARRAY 128 OF CHAR
     END;</code></pre></dd>
-<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 95</span></dt><dd><pre><code>PROCEDURE Init*(VAR C: Channel; host: ARRAY OF CHAR; port: INTEGER);</code></pre></dd>
-<dt id="0-SendInt"><a href="#0-SendInt">SendInt</a><span class="line">Line 155</span></dt><dd><pre><code>PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 161</span></dt><dd><pre><code>PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);</code></pre></dd>
-<dt id="0-SendMessage"><a href="#0-SendMessage">SendMessage</a><span class="line">Line 173</span></dt><dd><pre><code>PROCEDURE SendMessage*(VAR C: Channel; value: Message);</code></pre></dd>
-<dt id="0-ReceiveInt"><a href="#0-ReceiveInt">ReceiveInt</a><span class="line">Line 198</span></dt><dd><pre><code>PROCEDURE ReceiveInt*(VAR C: Channel): INTEGER;</code></pre></dd>
-<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 210</span></dt><dd><pre><code>PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);</code></pre></dd>
-<dt id="0-ReceiveMessage"><a href="#0-ReceiveMessage">ReceiveMessage</a><span class="line">Line 227</span></dt><dd><pre><code>PROCEDURE ReceiveMessage*(VAR C: Channel; VAR value: Message);</code></pre></dd>
-<dt id="0-AltSkip"><a href="#0-AltSkip">AltSkip</a><span class="line">Line 241</span></dt><dd><pre><code>PROCEDURE AltSkip*(VAR channels: ARRAY OF Channel): Channel;</code></pre></dd>
-<dt id="0-AltReceive"><a href="#0-AltReceive">AltReceive</a><span class="line">Line 252</span></dt><dd><pre><code>PROCEDURE AltReceive*(VAR channels: ARRAY OF Channel; timeout: INTEGER): Channel;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 145</span></dt><dd><pre><code>PROCEDURE Init*(VAR C: Channel; host: ARRAY OF CHAR; chanId: INTEGER);</code></pre></dd>
+<dt id="0-SendInt"><a href="#0-SendInt">SendInt</a><span class="line">Line 241</span></dt><dd><pre><code>PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 247</span></dt><dd><pre><code>PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);</code></pre></dd>
+<dt id="0-SendMessage"><a href="#0-SendMessage">SendMessage</a><span class="line">Line 259</span></dt><dd><pre><code>PROCEDURE SendMessage*(VAR C: Channel; value: Message);</code></pre></dd>
+<dt id="0-ReceiveInt"><a href="#0-ReceiveInt">ReceiveInt</a><span class="line">Line 286</span></dt><dd><pre><code>PROCEDURE ReceiveInt*(VAR C: Channel): INTEGER;</code></pre></dd>
+<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 298</span></dt><dd><pre><code>PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);</code></pre></dd>
+<dt id="0-ReceiveMessage"><a href="#0-ReceiveMessage">ReceiveMessage</a><span class="line">Line 315</span></dt><dd><pre><code>PROCEDURE ReceiveMessage*(VAR C: Channel; VAR value: Message);</code></pre></dd>
+<dt id="0-AltSkip"><a href="#0-AltSkip">AltSkip</a><span class="line">Line 333</span></dt><dd><pre><code>PROCEDURE AltSkip*(VAR channels: ARRAY OF Channel): Channel;</code></pre></dd>
+<dt id="0-AltReceive"><a href="#0-AltReceive">AltReceive</a><span class="line">Line 342</span></dt><dd><pre><code>PROCEDURE AltReceive*(VAR channels: ARRAY OF Channel; timeout: INTEGER): Channel;</code></pre></dd>
 </dl>
 </section></main>
 </body>

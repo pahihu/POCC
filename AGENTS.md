@@ -104,8 +104,10 @@ documented in `host/README.md`.
   Compare the two tags before copying the record.
 - CollatzBench uses record rendezvous, per-worker channels and one DBF-owning task. Run
   make test-collatz to verify every persisted cache row in a disposable image.
-- TCPChannel uses one TCPNet listener and a receiver coroutine. Keep the
-  acknowledgment after the local receive so Send retains rendezvous semantics.
+- TCPChannel uses one TCPNet listener on port 1978 for eight logical channels.
+  Keep one inbox and waiter per channel ID. Release the TCP connection after
+  queuing a message so other channels can progress. A token query reports
+  completion only after the local receive, preserving rendezvous semantics.
   Use the explicit byte payload in TCPChannel.Message for application records.
   Run `make test-tcp-channel` with `TCP_CHANNEL_TARGET` set to `risc5`,
   `cortexm`, or `host`.
