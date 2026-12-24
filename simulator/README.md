@@ -1,10 +1,10 @@
 # ORTool0 RAM sizes
 
 Apply `ORTool0-large-ram.patch` at the root of Oberon07-tools and rebuild
-ORTool0. The patch was tested at `b2fdeed14e85eb9beece693a57ea3e782e9dcba4`,
-which already includes `/m`, UDP and the TCP listener. On the older
-revision in `oberon07-tools-revision.txt`, apply the UDP and TCP listener
-patches before the large-RAM patch.
+ORTool0. The patch targets commit `8b4e0bea867ad07d60d33d712ca25fd544f9ac16`,
+which uses LF line endings in `ORTool0.Mod` and `WAddress.Mod`. That
+checkout already includes 8 MiB RAM support, UDP, and the TCP listener.
+The patch adds the heap layout and the `/n` alias.
 
 ```sh
 git apply /path/to/simulator/ORTool0-large-ram.patch
@@ -56,14 +56,14 @@ Switch bit 0 expects the stack at the RAM limit. Switch bit 1 expects
 
 ## UDP through the ESP-AT UART
 
-Apply `ORTool0-udp.patch` to the Oberon07-tools revision in
+For an older checkout, apply `ORTool0-udp.patch` to the Oberon07-tools revision in
 `oberon07-tools-revision.txt` and rebuild `Oberon0/ORTool0`. The patch adds
 nonblocking host IPv4 UDP sockets to the existing ESP-AT emulator. See
 [UDPNet.md](../UDPNet.md) for the build and integration test.
 
 ## TCP listener through the ESP-AT UART
 
-Apply `ORTool0-tcp-listener.patch` after `ORTool0-udp.patch` and rebuild
+For that older checkout, apply `ORTool0-tcp-listener.patch` after `ORTool0-udp.patch` and rebuild
 ORTool0. The listener binds to IPv4 loopback and emulates one accepted
 ESP-AT server peer alongside outbound TCP links. The Modbus master test
 uses this path for its controller connection.

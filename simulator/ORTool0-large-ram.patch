@@ -1,85 +1,5 @@
-diff --git a/Oberon0/MemCtrl.Mod b/Oberon0/MemCtrl.Mod
-index f46df5d..aad41c7 100644
---- a/Oberon0/MemCtrl.Mod
-+++ b/Oberon0/MemCtrl.Mod
-@@ -45,13 +45,15 @@ MODULE MemCtrl; (*Phu 18.9.26*)
-     (* 64KB Lines = 4096; (* 12bit *) Tags = 2; (* 1bit *) *)
-     (* 32KB Lines = 2048; (* 11bit *) Tags = 4; (* 2bit *) *)
-     (* 16KB Lines = 1024; (* 10bit *) Tags = 8; (* 3bit *) *)
--    Lines = 512; (* 9bit *) Tags = 16; (* 4bit *)
-+    Lines = 512; (* 9bit *)
-     (* 4K Lines = 256; Tags = 32; *)
-     (* 2K Lines = 128; Tags = 64; *)
-     (* 1K Lines =  64; Tags = 128; *)
-     (* 512B Lines = 32; Tags = 256; *)
--    (* 128KB MaxMem* = 32768; *)
--    MaxMem* = 112 * 1024 DIV 4; (*1C000H*)
-+    BRAMWords = 112 * 1024 DIV 4;
-+    BRAMWindow* = 128 * 1024 DIV 4;
-+    MaxMem* = 8 * 1024 * 1024 DIV 4;
-+    Tags = MaxMem DIV (Lines * WordsPerLine);
-     MemMask* = 20000H; (*17 bit*)
-     WriteBackWordClks = 2 + 6 +  8 + 1;
-     WriteBackLineClks = 2 + 6 +  WordsPerLine * 8 + 1; FillLineClks = WriteBackLineClks + 6;
-@@ -77,6 +79,7 @@ MODULE MemCtrl; (*Phu 18.9.26*)
- 
-   VAR cache: CacheMem;
-       tags: TagMem;
-+      ramWords-: LONGINT;
-       M*: ARRAY MaxMem OF LONGINT;
-       C*: ARRAY MaxMem OF BOOLEAN; (*memory changed*)
-       cntMiss-, cntHit-: LONGINT; (*number of cache miss/hit count*)
-@@ -152,7 +155,7 @@ MODULE MemCtrl; (*Phu 18.9.26*)
-   BEGIN
-     wsel := adr MOD WordsPerLine; adr := adr DIV WordsPerLine;
-     idx := adr MOD Lines; adr := adr DIV Lines;
--    tag := adr MOD Tags;
-+    tag := adr;
-     DebugInt(TRUE, " tag", tag);
-     DebugInt(FALSE, "idx", idx);
-     DebugInt(FALSE, "wsel", wsel);
-@@ -195,7 +198,7 @@ MODULE MemCtrl; (*Phu 18.9.26*)
-   PROCEDURE Read*(clk: LONGINT; adr: Address): Word;
-     VAR ret: Word;
-   BEGIN
--    ASSERT((0 <= adr) & (adr < MaxMem), 10);
-+    ASSERT((0 <= adr) & (adr < ramWords), 10);
-     ret := ReadInt("READ", clk, adr); INC(cntMemRd);
-     RETURN ret
-   END Read;
-@@ -205,7 +208,7 @@ MODULE MemCtrl; (*Phu 18.9.26*)
-       valid, hit: BOOLEAN;
-       busyClks: LONGINT;
-   BEGIN
--    ASSERT((0 <= adr) & (adr < MaxMem), 10);
-+    ASSERT((0 <= adr) & (adr < ramWords), 10);
-     DebugInt(TRUE, "WRITE", adr);
-     elapsedClks := 0;
-     IF enabled THEN
-@@ -262,7 +265,7 @@ MODULE MemCtrl; (*Phu 18.9.26*)
-   END Flush;
- 
-   PROCEDURE IsRamAdr(adr: Address): BOOLEAN;
--  BEGIN RETURN (0 <= adr) & (adr < MaxMem)
-+  BEGIN RETURN (0 <= adr) & (adr < ramWords)
-   END IsRamAdr;
- 
-   PROCEDURE IsPromAdr(adr: Address): BOOLEAN;
-@@ -314,6 +317,11 @@ MODULE MemCtrl; (*Phu 18.9.26*)
-     RETURN x;
-   END Efficiency;
- 
--BEGIN Init; Texts.OpenWriter(W);
-+  PROCEDURE SetLargeRAM*(large: BOOLEAN);
-+  BEGIN
-+    IF large THEN ramWords := MaxMem ELSE ramWords := BRAMWords END
-+  END SetLargeRAM;
-+
-+BEGIN SetLargeRAM(FALSE); Init; Texts.OpenWriter(W);
- END MemCtrl.
- (* vim:set ts=2 sw=2 et: *)
 diff --git a/Oberon0/ORTool0.Mod b/Oberon0/ORTool0.Mod
-index 2f00422..2e4cb4d 100644
+index c7129d4..c937ecb 100644
 --- a/Oberon0/ORTool0.Mod
 +++ b/Oberon0/ORTool0.Mod
 @@ -5,7 +5,9 @@ MODULE ORTool0;  (*NW 18.2.2013*)
@@ -109,7 +29,7 @@ index 2f00422..2e4cb4d 100644
 -  PROCEDURE StackTop(): LONGINT;
 +  PROCEDURE StackTop(linked: BOOLEAN): LONGINT;
    BEGIN
--    IF maxMemory THEN RETURN 4 * MemCtrl.MaxMem ELSE RETURN 4 * (MemCtrl.MaxMem - MaxHeap) END
+-    IF maxMemory THEN RETURN 4 * MemCtrl.ramWords ELSE RETURN 4 * (MemCtrl.ramWords - MaxHeap) END
 +    IF noHeap THEN RETURN 4 * MemCtrl.ramWords
 +    ELSIF linked & (MemCtrl.ramWords = MemCtrl.MaxMem) THEN
 +      RETURN StaticLimit + LargeStack
@@ -123,7 +43,7 @@ index 2f00422..2e4cb4d 100644
    BEGIN
      IF verbose THEN Ln; String("LoadBin...") END;
 -    len := Sys.Short(Files.Length(F)); len := len DIV 4;
--    IF len > MemCtrl.MaxMem THEN Err(" binary too large ")
+-    IF len > MemCtrl.ramWords THEN Err(" binary too large ")
 +    base := wcode;
 +    IF Files.Length(F) > 4 * (MemCtrl.ramWords - base.ToWords()) THEN
 +      Err(" binary too large ")
@@ -138,13 +58,11 @@ index 2f00422..2e4cb4d 100644
        FOR i := 0 TO len - 1 DO
          Files.ReadInt(R, data);
          IF verbose THEN
-@@ -272,12 +282,12 @@ MODULE ORTool0;  (*NW 18.2.2013*)
-         END;
+@@ -273,11 +283,11 @@ MODULE ORTool0;  (*NW 18.2.2013*)
          MemCtrl.M[wcode.ToWords()] := data; wcode.Next
        END;
--      MemCtrl.M[MemAdr DIV 4] := MemCtrl.MaxMem * 4;
+       MemCtrl.M[MemAdr DIV 4] := MemCtrl.ramWords * 4;
 -      MemCtrl.M[StackAdr DIV 4] := StackTop();
-+      MemCtrl.M[MemAdr DIV 4] := MemCtrl.ramWords * 4;
 +      MemCtrl.M[StackAdr DIV 4] := StackTop(TRUE)
      END;
      IF verbose THEN Ln; String("done") END
@@ -154,36 +72,25 @@ index 2f00422..2e4cb4d 100644
    PROCEDURE LoadObj(F: Files.File; verbose: BOOLEAN): Module;  (*decode object file*)
      VAR class, i, n, key, size, fix, adr, data, len: INTEGER;
        ch: CHAR;
-@@ -321,7 +331,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
-     Files.ReadInt(R, n); i := 0;
-     WHILE i < n DO
-       Files.ReadInt(R, data); Int(base.ToWords() + i, 4); Tab; Hex(data);
--      IF wcode.ToWords() < MemCtrl.MaxMem THEN MemCtrl.M[wcode.ToWords()] := data; wcode.Next
-+      IF wcode.ToWords() < MemCtrl.ramWords THEN MemCtrl.M[wcode.ToWords()] := data; wcode.Next
-       ELSE Err(" code space full ");
-       END;
-       Tab; Disasm.Opcode(W, data); Ln; INC(i)
-@@ -427,7 +437,8 @@ MODULE ORTool0;  (*NW 18.2.2013*)
-              IF ch = "a" THEN RISC.UseAbsTime
+@@ -428,7 +438,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
            ELSIF ch = "c" THEN MemCtrl.Enable
            ELSIF ch = "i" THEN RISC.ClockINT(TRUE)
+           ELSIF ch = "l" THEN MemCtrl.SetLargeRAM(TRUE)
 -          ELSIF ch = "m" THEN maxMemory := TRUE
-+          ELSIF ch = "l" THEN MemCtrl.SetLargeRAM(TRUE)
 +          ELSIF (ch = "n") OR (ch = "m") THEN noHeap := TRUE
            ELSIF ch = "p" THEN RISC.DoProfile
            ELSIF ch = "s" THEN useSD := TRUE
            ELSIF ch = "u" THEN RISC.AllowUndef
-@@ -452,7 +463,8 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -453,7 +463,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
        bin: BOOLEAN;
        ext: ARRAY 32 OF CHAR;
        verbose: BOOLEAN;
 -  BEGIN bin := FALSE; verbose := FALSE; maxMemory := FALSE;
 +  BEGIN bin := FALSE; verbose := FALSE; noHeap := FALSE;
-+    MemCtrl.SetLargeRAM(FALSE);
+     MemCtrl.SetLargeRAM(FALSE);
      Texts.OpenScanner(S, Oberon.Par.text, Oberon.Par.pos); Texts.Scan(S);
      WHILE (S.class = Texts.Name) & ~bin DO
-       String("load "); String(S.s); F := Files.Old(S.s);
-@@ -481,18 +493,18 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -483,7 +493,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
      IF bin THEN
        wentry.FromWords(StartAdr); (*wcode points to the end of the loaded binary*)
        RISC.SetReg(MT, 20H);
@@ -192,104 +99,21 @@ index 2f00422..2e4cb4d 100644
        RISC.SetReg(LNK, 0)
      ELSE
        prev := Verbose(TRUE);
-       PrInt(" code=", wcode.ToWords(), 4);
-       PrInt(" data=", wdata.ToWords(), 4);
--      IF wcode.ToWords() + wdata.ToWords() > MemCtrl.MaxMem THEN Err(" space full ")
-+      IF wcode.ToWords() + wdata.ToWords() > MemCtrl.ramWords THEN Err(" space full ")
-       ELSIF (m # NIL) & (errno = 0) THEN (*call last module entry*)
-         GF.FromWords(wcode.ToWords()); Link(modules);
-         wentry.FromBytes(m.entry); wentry.IncBy(m.base);
-       END ;
--      RISC.SetReg(SP, 4 * MemCtrl.MaxMem);
-+      RISC.SetReg(SP, 4 * MemCtrl.ramWords);
-       RISC.SetReg(LNK, 0)
-     END;
-     IF errno = 0 THEN
-@@ -514,13 +526,15 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -516,14 +526,15 @@ MODULE ORTool0;  (*NW 18.2.2013*)
  
    PROCEDURE Help*;
    BEGIN
--    String("usage: ORTool0 DecObj <file.rsc>... | Debug mod.rsc... | Execute mod.rsc|mod.bin|prom.mem[/acimpsuv][/w sw]..."); Ln;
+-    String("usage: ORTool0 DecObj <file.rsc>... | Debug mod.rsc... | Execute mod.rsc|mod.bin|prom.mem[/acilmpsuv][/w sw]..."); Ln;
 +    String("usage: ORTool0 DecObj <file.rsc>... | Debug mod.rsc... | Execute mod.rsc|mod.bin|prom.mem[/acilnpsuv][/w sw]..."); Ln;
      String("TCP UART: data=-24, status=-20; ESP-AT over host TCP sockets"); Ln;
      String("options:"); Ln;
      String("  /a    - use absolute time"); Ln;
      String("  /c    - enable cache in memory controller"); Ln;
      String("  /i    - enable clock INT"); Ln;
+     String("  /l    - emulate 8 MiB of RAM (default 112 KiB)"); Ln;
 -    String("  /m    - use all RAM without reserving a heap"); Ln;
-+    String("  /l    - emulate 8 MiB of RAM (default 112 KiB)"); Ln;
 +    String("         direct .bin layout: 128 KiB static, 64 KiB stack, 8000 KiB heap"); Ln;
 +    String("  /n    - no heap reservation for direct .bin loads (/m is an alias)"); Ln;
      String("  /p    - enable profiling (profile.out)"); Ln;
      String("  /s    - enable SD/MMC card (risk.img)"); Ln;
      String("  /u    - allow uninitialized memory read (0DEADC0DEH)"); Ln;
-diff --git a/Oberon0/RISC.Mod b/Oberon0/RISC.Mod
-index e80df39..9404de9 100644
---- a/Oberon0/RISC.Mod
-+++ b/Oberon0/RISC.Mod
-@@ -244,13 +244,14 @@ MODULE RISC;     (*NW 22.9.07 / 15.12.2013*)
-       prevClk: LONGINT;
-       done: BOOLEAN;
-       hitRate: LONGREAL;
--      rdOnlyCode: BOOLEAN;
-+      rdOnlyCode, bramBoot: BOOLEAN;
-       msecCounter, usecCounter: LONGINT;
-       dclk, cnt0, cnt1, tcpClks: LONGINT;
-       rs: RISCEmu.MachineState;
-   BEGIN
-     PC := entry.ToWords() (*0*); R[SB] := sb.ToBytes(); stackOrg := R[SP]; stackMin := stackOrg;
--    rdOnlyCode := (entry.ToWords() # 0) & (entry.ToWords() < MemCtrl.MaxMem);
-+    rdOnlyCode := (entry.ToWords() # 0) & (entry.ToWords() < MemCtrl.ramWords);
-+    bramBoot := (entry.ToWords() = MemCtrl.PromStart) & (MemCtrl.ramWords < MemCtrl.MaxMem);
-     Timer.Start(TIM0);
-     intEnb := FALSE; intMd := FALSE; intPnd := FALSE;
-     msecCounter := Sys.Short(RandomNumbers.RND(MAX(LONGINT)));
-@@ -273,7 +274,7 @@ MODULE RISC;     (*NW 22.9.07 / 15.12.2013*)
-     REPEAT (*interpretation cycle*)
-       prevClk := clk;
-       (*ShowInt(W, "PC=", PC);*)
--      IF profile & (PC < MemCtrl.MaxMem) THEN INC(instrCounts[PC]) END ;
-+      IF profile & (0 <= PC) & (PC < MemCtrl.ramWords) THEN INC(instrCounts[PC]) END ;
-       IR := MemCtrl.Fetch(clk, PC); INC(clk, MemCtrl.elapsedClks);
-       IF spiDeviceCS # 3 THEN
-         spiBus[spiDeviceCS].Cycle
-@@ -342,12 +343,18 @@ MODULE RISC;     (*NW 22.9.07 / 15.12.2013*)
-         tmp := IR MOD 100000H;
-         IF tmp >= 80000H THEN tmp := tmp - 100000H END ;
-         badr := R[b] + tmp; adr := badr DIV 4;
--        IF adr >= MemCtrl.MaxMem THEN
--          Err(W, "address out of range", rs, PC - 1, badr)
-+        IF bramBoot & (0 <= adr) & (adr < MemCtrl.MaxMem) THEN
-+          adr := adr MOD MemCtrl.BRAMWindow
-         END ;
-         INC(clk); (*stallL1*)
-         IF Debug THEN ShowHex(W, "badr=", badr); ShowHex(W, " adr=", adr) END ;
--        IF ~ODD(u) THEN
-+        IF adr >= MemCtrl.ramWords THEN
-+          IF bramBoot & (badr DIV 4 < MemCtrl.MaxMem) THEN
-+            (*The eighth BRAM bank is unpopulated.*)
-+            IF ~ODD(u) THEN R[a] := 0; N := FALSE; Z := TRUE END
-+          ELSE Err(W, "address out of range", rs, PC - 1, badr)
-+          END
-+        ELSIF ~ODD(u) THEN
-           IF adr >= 0 THEN (*load*)
-             A := MemCtrl.Read(clk, adr); INC(clk, MemCtrl.elapsedClks);
-             (*loading .rsc from SD Card reads 0DEADC0DE*)
-@@ -386,7 +393,7 @@ MODULE RISC;     (*NW 22.9.07 / 15.12.2013*)
-             ELSE (*memory address is unsigned*)
-               Warn(W, "read unmapped IO", rs, PC - 1, badr);
-               adr := adr MOD MemCtrl.MemMask;
--              IF adr >= MemCtrl.MaxMem THEN
-+              IF adr >= MemCtrl.ramWords THEN
-                 Err(W, "address out of range", rs, PC - 1, badr)
-               END ;
-               R[a] := MemCtrl.Read(clk, adr); INC(clk, MemCtrl.elapsedClks)
-@@ -429,7 +436,7 @@ MODULE RISC;     (*NW 22.9.07 / 15.12.2013*)
-             ELSIF adr = -15 THEN (* LEDs*) ShowLEDs(W, R[a] MOD 100H)
-             ELSE
-               adr := adr MOD MemCtrl.MemMask;
--              IF adr >= MemCtrl.MaxMem THEN
-+              IF adr >= MemCtrl.ramWords THEN
-                 Err(W, "address out of range", rs, PC - 1, badr)
-               END ;
-               MemCtrl.Write(clk, adr, R[a]); INC(clk, MemCtrl.elapsedClks)
