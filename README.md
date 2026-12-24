@@ -397,3 +397,22 @@ Import `Math` for `sqrt`, `exp`, `ln`, `sin`, `cos`, or `arctan`.
 Trigonometric arguments and the result of `arctan` use radians.
 See [Math.md](Math.md) for supported domains and precision measurements.
 Run `make test-math` to reproduce the ORTool0 check.
+
+### REAL formatting
+
+`Reals.RealToStrF(x, digits, s)` writes fixed-point text.
+`Reals.RealToStrE(x, digits, s)` writes engineering notation with an exponent
+that is a multiple of three. For example, `12500.0` with two fractional digits
+formats as `+12500.00` or `+12.50E+03`, respectively.
+
+`digits` is the number of fractional places, clamped to 0–149. Both routines
+round the exact binary32 value to the nearest result, with ties away from zero.
+They write a `0X` terminator. A buffer too short for the complete result
+receives an empty string if it has room for the terminator. An array of 191
+characters can hold any result, including the sign and terminator.
+Special values format as `+Inf`, `-Inf`, or `NaN`.
+
+`OutReals.Fixed(x, digits, width)` and `OutReals.Real(x, digits, width)` format
+through `Reals` and print through the configured `Out` callback. `width` is a
+minimum field width with padding on the left. Run `make test-reals` to check
+both formats and field widths in ORTool0.
