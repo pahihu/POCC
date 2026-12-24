@@ -88,7 +88,72 @@ Callers own scheduling, retry limits, and the queue. Use a background
 coroutine when application requests must remain independent of the exporter.
 
 The exporter uses POCC's TCP stack and adds no external library dependency
-on Host. It supports plaintext HTTP and the logs signal.
+on Host. It uses plaintext HTTP.
+
+## OTLP/HTTP JSON metrics
+
+Use `OTLPMetrics` to submit a snapshot of up to 16 named metrics to
+`/v1/metrics`. The default Collector port is 4318. A counter is an OTLP
+cumulative monotonic sum. Supply the current total on each send. A gauge
+holds its current value. `SetInt` encodes an Oberon INTEGER as a decimal
+string, and `SetReal` encodes a finite REAL as a JSON number. Use
+`Now` and `SetStart` to attach a known series start to a counter, and
+retain that timestamp across subsequent samples until the counter resets.
+
+`AddProcess` appends whichever process samples the host can provide. It
+takes the current count by reference and stops when the output is full.
+
+| OTLP name | Typical Prometheus name | Kind |
+| --- | --- | --- |
+| `process_cpu_seconds` | `process_cpu_seconds_total` | CPU time counter including user and kernel time |
+| `process_resident_memory_bytes` | `process_resident_memory_bytes` | Current resident-memory gauge |
+| `process_virtual_memory_bytes` | `process_virtual_memory_bytes` | Virtual address-space gauge on Linux and macOS |
+
+The following example appends process metrics to an application counter
+and sends them. Capture `started` once when the counter begins.
+
+```oberon
+IMPORT M := OTLPMetrics;
+
+VAR samples: ARRAY M.MaxSamples OF M.Sample;
+    started: M.Timestamp;
+    reply: M.Reply;
+    count, status, requests: INTEGER;
+
+(*At counter initialization*)
+M.Now(started);
+
+(*On each export*)
+ASSERT(M.SetInt(samples[0], M.Counter, "pocc_requests", "1", requests));
+M.SetStart(samples[0], started);
+count := 1;
+M.AddProcess(samples, count);
+status := M.Send("127.0.0.1", M.DefaultPort, 1000, "POCC", samples, count, reply)
+```
+
+Scheduling and retries belong to the caller. The result and reply fields
+follow the same conventions as `OTLPLogs`. Enable the Collector's OTLP HTTP
+receiver in a metrics pipeline. Add its Prometheus exporter to expose that
+pipeline for scraping:
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+exporters:
+  prometheus:
+    endpoint: 127.0.0.1:9464
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [prometheus]
+```
+
+Run `make test-otlp-metrics` with the native ORPC toolchain to verify the
+request and acknowledgement handling.
 
 ## Files
 

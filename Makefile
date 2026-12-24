@@ -692,7 +692,7 @@ HOST_PLATFORM = $(if $(filter armv5te,$(HOST_TARGET)),host-armv5te,host)
 HOST_OUTPUT ?= $(CURDIR)/build/$(HOST_PLATFORM)/$(basename $(notdir $(HOST_APP)))
 HOST_EXEEXT ?= $(if $(filter native,$(HOST_TARGET)),$(if $(filter Windows_NT,$(OS)),.exe))
 
-.PHONY: host host-run host-test test-memshare-channel
+.PHONY: host host-run host-test test-memshare-channel test-otlp-metrics
 ifneq ($(filter ComsTimeRR ComsTimeRR.Mod,$(HOST_APP)),)
 host: $(COMSTIME_RR_FILES)
 HOST_SOURCE = $(COMSTIME_RR_SOURCE)/ComsTimeRR.Mod
@@ -710,6 +710,9 @@ host-test:
 	$(PYTHON) -B host/tests/verify.py
 	$(PYTHON) -B orp/tests/math/check.py host
 	$(PYTHON) -B orp/tests/reals/check.py host
+
+test-otlp-metrics:
+	$(PYTHON) -B host/tests/otlp_metrics.py
 
 test-memshare-channel:
 	$(PYTHON) -B orp/tests/memshare/interop.py

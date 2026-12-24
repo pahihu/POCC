@@ -58,8 +58,10 @@ fi
 cat translate.log
 test -s "$name.mk"
 if grep -Eq 'FAILED|^  build:' translate.log; then exit 1; fi
+metrics=
+if grep -Eq '^MODULES := .* OTLPMetrics( |$)' "$name.mk"; then metrics=native_metrics; fi
 objects=
-for obj in runtime native_files native_net native_sockets native_memshare native_syslog; do
+for obj in runtime native_files native_net native_sockets native_memshare native_syslog $metrics; do
     if ! cmp -s "$pkg/host/$obj.c" "$obj.c"; then cp "$pkg/host/$obj.c" "$obj.c"; fi
     objects="$objects $obj.o"
 done
@@ -67,7 +69,10 @@ if ! cmp -s "$pkg/host/native_sockets.h" native_sockets.h; then cp "$pkg/host/na
 libs="-lm -pthread"
 extension=
 case $target:$(uname -s) in
-    native:MINGW*|native:MSYS*|native:CYGWIN*) libs="-lm -lws2_32 -ladvapi32"; extension=.exe;;
+    native:MINGW*|native:MSYS*|native:CYGWIN*)
+        libs="-lm -lws2_32 -ladvapi32"; extension=.exe
+        if [ -n "$metrics" ]; then libs="$libs -lpsapi"; fi
+        ;;
 esac
 make -f "$name.mk" EXTRA_OBJS="$objects" EXEEXT="$extension" LDLIBS="$libs" \
     CPPFLAGS="-D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -D_XOPEN_SOURCE=700 ${CPPFLAGS:-}" \

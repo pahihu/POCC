@@ -58,10 +58,10 @@ MODULE OTLPHTTP;
 
 
   PROCEDURE Send(VAR io: Stream; host: ARRAY OF CHAR; port: INTEGER;
-      request: ARRAY OF CHAR; length: INTEGER);
+      path, request: ARRAY OF CHAR; length: INTEGER);
     VAR digits: ARRAY 7 OF CHAR;
   BEGIN
-    Write(io, "POST /v1/logs HTTP/1.1"); Write(io, $0D0A00$);
+    Write(io, "POST "); Write(io, path); Write(io, " HTTP/1.1"); Write(io, $0D0A00$);
     Write(io, "Host: "); Write(io, host); Write(io, ":"); Number(port, digits); Write(io, digits);
     Write(io, $0D0A00$); Write(io, "Connection: close"); Write(io, $0D0A00$);
     Write(io, "Content-Type: application/json"); Write(io, $0D0A00$);
@@ -244,7 +244,7 @@ MODULE OTLPHTTP;
     RETURN ok
   END Receive;
 
-  PROCEDURE Post*(host: ARRAY OF CHAR; port, timeout: INTEGER; request: ARRAY OF CHAR;
+  PROCEDURE Post*(host: ARRAY OF CHAR; port, timeout: INTEGER; path, request: ARRAY OF CHAR;
       length: INTEGER; VAR body: ARRAY OF CHAR; VAR code, net, retryAfter: INTEGER): BOOLEAN;
     VAR io: Stream; ok: BOOLEAN; closed: INTEGER;
   BEGIN
@@ -254,7 +254,7 @@ MODULE OTLPHTTP;
     IF io.status # TCPNet.OK THEN io.status := TCPNet.Init(timeout) END;
     IF io.status = TCPNet.OK THEN io.status := TCPNet.Open(host, port, timeout, io.conn) END;
     IF io.status = TCPNet.OK THEN
-      Send(io, host, port, request, length);
+      Send(io, host, port, path, request, length);
       IF io.status = TCPNet.OK THEN io.count := 0; ok := Receive(io, body, code, retryAfter) END;
       closed := TCPNet.Close(io.conn, timeout)
     END;

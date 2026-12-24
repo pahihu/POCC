@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OTLPJSON · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>OTLPJSON</h1>
+<p>Guide: <a href="../guides/Host.html">Native POCC with ORPC</a></p>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/OTLPJSON.Mod">Lib/Host/OTLPJSON.Mod</a></p>
+<p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="OTLPHTTP.html">OTLPHTTP</a>, <a href="UTF8.html">UTF8</a>, <a href="JSON.html">JSON</a>, <a href="JSONParser.html">JSONParser</a>, <a href="StringRiders.html">StringRiders</a></p>
+<dl class="exports">
+<dt id="0-DefaultPort"><a href="#0-DefaultPort">DefaultPort</a><span class="line">Line 5</span></dt><dd><pre><code>CONST DefaultPort* = 4318;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 6</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Partial"><a href="#0-Partial">Partial</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Partial* = 1;</code></pre></dd>
+<dt id="0-Retry"><a href="#0-Retry">Retry</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Retry* = 2;</code></pre></dd>
+<dt id="0-Rejected"><a href="#0-Rejected">Rejected</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Rejected* = 3;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Invalid* = 4;</code></pre></dd>
+<dt id="0-BadResponse"><a href="#0-BadResponse">BadResponse</a><span class="line">Line 6</span></dt><dd><pre><code>CONST BadResponse* = 5;</code></pre></dd>
+<dt id="0-PayloadSize"><a href="#0-PayloadSize">PayloadSize</a><span class="line">Line 7</span></dt><dd><pre><code>CONST PayloadSize* = 8192;</code></pre></dd>
+<dt id="0-EnvelopeEndSize"><a href="#0-EnvelopeEndSize">EnvelopeEndSize</a><span class="line">Line 7</span></dt><dd><pre><code>CONST EnvelopeEndSize* = 6;</code></pre></dd>
+<dt id="0-Timestamp"><a href="#0-Timestamp">Timestamp</a><span class="line">Line 10</span></dt><dd><pre><code>TYPE Timestamp* = ARRAY 24 OF CHAR;</code></pre></dd>
+<dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Reply* = RECORD
+      httpStatus*, netStatus*, retryAfter*, rejected*: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Payload"><a href="#0-Payload">Payload</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Payload* = ARRAY PayloadSize+1 OF CHAR;</code></pre></dd>
+<dt id="0-Now"><a href="#0-Now">Now</a><span class="line">Line 16</span></dt><dd><pre><code>PROCEDURE Now* [&quot;pocc_host_unix_nanos&quot;](VAR text: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-ValidHost"><a href="#0-ValidHost">ValidHost</a><span class="line">Line 18</span></dt><dd><pre><code>PROCEDURE ValidHost*(host: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Put"><a href="#0-Put">Put</a><span class="line">Line 31</span></dt><dd><pre><code>PROCEDURE Put*(VAR buf: Payload; VAR n: INTEGER; ch: CHAR);</code></pre></dd>
+<dt id="0-Text"><a href="#0-Text">Text</a><span class="line">Line 38</span></dt><dd><pre><code>PROCEDURE Text*(VAR buf: Payload; VAR n: INTEGER; s: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Quoted"><a href="#0-Quoted">Quoted</a><span class="line">Line 51</span></dt><dd><pre><code>PROCEDURE Quoted*(VAR buf: Payload; VAR n: INTEGER; s: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Key"><a href="#0-Key">Key</a><span class="line">Line 75</span></dt><dd><pre><code>PROCEDURE Key*(VAR buf: Payload; VAR n: INTEGER; name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Envelope"><a href="#0-Envelope">Envelope</a><span class="line">Line 79</span></dt><dd><pre><code>PROCEDURE Envelope*(VAR buf: Payload; VAR n: INTEGER; resources, scopes, items, service: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Finish"><a href="#0-Finish">Finish</a><span class="line">Line 93</span></dt><dd><pre><code>PROCEDURE Finish*(VAR buf: Payload; VAR n: INTEGER);</code></pre></dd>
+<dt id="0-Exchange"><a href="#0-Exchange">Exchange</a><span class="line">Line 134</span></dt><dd><pre><code>PROCEDURE Exchange*(host: ARRAY OF CHAR; port, timeout: INTEGER; path, rejectedField: ARRAY OF CHAR;
+      VAR payload: Payload; length: INTEGER; VAR info: Reply): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>
