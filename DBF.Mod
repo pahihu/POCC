@@ -1,5 +1,5 @@
 MODULE DBF;
-  IMPORT F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes;
+  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes;
   CONST
     MaxFields* = T.MaxFields; MaxRecord* = T.MaxRecord;
     OK* = T.OK; IOError* = T.IOError; BadArgument* = T.BadArgument; Closed* = T.Closed;
@@ -53,7 +53,7 @@ MODULE DBF;
   PROCEDURE ReadAt(f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF F.Seek(f, pos) THEN good := F.Read(f, b, n) = n END;
+    IF Raw.Seek(f, pos) THEN good := Raw.Read(f, b, n) = n END;
     IF ~good THEN res := IOError END
     RETURN good
   END ReadAt;
@@ -61,7 +61,7 @@ MODULE DBF;
   PROCEDURE WriteAt(f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF F.Seek(f, pos) THEN good := F.Write(f, b, n) = n END;
+    IF Raw.Seek(f, pos) THEN good := Raw.Write(f, b, n) = n END;
     IF ~good THEN res := IOError END
     RETURN good
   END WriteAt;
@@ -198,9 +198,9 @@ MODULE DBF;
   BEGIN res := OK;
     IF t.onClose # NIL THEN res := t.onClose(t) END;
     IF res = OK THEN
-    IF t.dbt # NIL THEN F.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END END;
+    IF t.dbt # NIL THEN Raw.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END END;
     code := res;
-    IF t.dbf # NIL THEN F.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END END;
+    IF t.dbf # NIL THEN Raw.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END END;
     t.loaded := FALSE; res := code;
     IF res = OK THEN DetachHooks(t) END
     END
@@ -225,11 +225,11 @@ MODULE DBF;
           t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
           t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
           FOR i := 0 TO t.fieldCount-1 DO memo := memo OR (t.fields[i].type = "M") END;
-          t.dbf := F.Create(a);
+          t.dbf := Raw.Create(a);
           IF t.dbf = NIL THEN res := IOError
           ELSE
             IF memo THEN
-              t.dbt := F.Create(m);
+              t.dbt := Raw.Create(m);
               IF t.dbt = NIL THEN res := IOError
               ELSE
                 madeMemo := TRUE;
@@ -253,7 +253,7 @@ MODULE DBF;
             IF res # OK THEN
               code := res; good := Close(t);
               IF good THEN
-                good := F.Delete(a); IF madeMemo THEN good := F.Delete(m) END
+                good := Raw.Delete(a); IF madeMemo THEN good := Raw.Delete(m) END
               END;
               res := code
             END
@@ -269,7 +269,7 @@ MODULE DBF;
   BEGIN res := OK;
     IF (t.dbf # NIL) OR (t.dbt # NIL) THEN res := BadArgument
     ELSIF Names(base, a, m) THEN
-      t.loaded := FALSE; t.recordNo := -1; t.dbf := F.Open(a);
+      t.loaded := FALSE; t.recordNo := -1; t.dbf := Raw.Open(a);
       IF t.dbf = NIL THEN res := IOError
       ELSE
         IF t.dbf.size < 33 THEN res := Corrupt
@@ -306,7 +306,7 @@ MODULE DBF;
                   IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
                 END;
                 IF memo & (res = OK) THEN
-                  t.dbt := F.Open(m);
+                  t.dbt := Raw.Open(m);
                   IF t.dbt = NIL THEN res := IOError
                   ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
                   ELSIF ReadAt(t.dbt, 0, b, 4) THEN
@@ -583,7 +583,7 @@ MODULE DBF;
       ELSIF ParseInt(t, lo, hi, block) THEN
         IF block = 0 THEN text[0] := 0X
         ELSIF (block < 1) OR (block >= t.nextBlock) THEN res := Corrupt
-        ELSIF F.Seek(t.dbt, block*512) THEN
+        ELSIF Raw.Seek(t.dbt, block*512) THEN
           n := 0; previous := 0; done := FALSE;
           WHILE ~done & (res = OK) DO
             IF ~F.ReadByte(t.dbt, ch) THEN res := Corrupt

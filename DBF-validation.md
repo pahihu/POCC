@@ -100,3 +100,19 @@ without the previous low-byte AND and arithmetic-right-shift pair. Existing
 filesystem tests cover signed INTEGER minima/maxima, negative integers, REAL
 bit patterns, record I/O and cross-sector storage. Production SD tests and
 independent host layout checks verify the resulting on-disk bytes.
+
+## File ownership and common codecs
+
+FlatDir now owns open/create/close/delete, seek, raw read/write, and index-page
+traversal/allocation. File/Entry share one reusable descriptor and one cursor;
+FlatFiles retains typed I/O only, with raw-operation callers migrated to
+FlatDir. Get32 and Put32 have one canonical implementation, exported by
+FlatDrive and called by FlatFiles. File data and directory bytes are unchanged.
+
+All 25 unit tests and seven expected assertion checks pass, as do the isolated
+DBF-only build and all code/data/stack checks. The nine production SD tests and
+four independent host checks pass; dbfread interoperability also passes. The
+expanded FlatDirTest and FlatDirSDTest directly exercise create/open/close,
+read/write/seek, busy-open/delete rejection, and complete deletion without a
+FlatFiles import. The focused final SD link map confirms FlatFiles is absent.
+TCPNet was unchanged and was not rerun for this refactor.

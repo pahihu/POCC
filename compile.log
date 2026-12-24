@@ -1,38 +1,23 @@
- 16.11.26 21:30:45
+ 17.11.26 11:24:41
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Main
   pos 1654 warning: not writable
-  pos 1717 warning: not writable
-  new symbol file   143    24 64920A3E
-  compiling Machine
-  new symbol file     5     0 71B664E6
-  compiling UART
-  new symbol file    37     0 56443262
-  compiling Out
-  new symbol file   375    40 8DB3D057
-  compiling MainDebug
-  new symbol file   120     0 E3CCC6F8
-  compiling Timers
-  new symbol file    33     0 C03A8047
-  compiling Storage
-  new symbol file   129    12 9803A3AC
+  pos 1717 warning: not writable   143    24 64920A3E
+  compiling Machine     5     0 71B664E6
+  compiling UART    37     0 56443262
+  compiling Out   375    40 8DB3D057
+  compiling MainDebug   120     0 E3CCC6F8
+  compiling Timers    33     0 C03A8047
+  compiling Storage   129    12 9803A3AC
   compiling Coroutines
   pos 533 warning: not writable
-  pos 860 warning: not writable
-  new symbol file    51     8 39B8DAF3
-  compiling WatchDog
-  new symbol file   114    20 5314F9CE
+  pos 860 warning: not writable    51     8 39B8DAF3
+  compiling WatchDog   114    20 5314F9CE
   compiling DateTime
-  pos 1658 warning: cannot assign entire extensible record
-  new symbol file   658    28 C8B8E90B
-  compiling COberon
-  new symbol file  1170    96 82B4F8F3
-  compiling RS232
-  new symbol file   251   208 24D9FEE4
-  compiling COut
-  new symbol file   332    40 B3D05FC7
-  compiling Channels
-  new symbol file   285     0 DE7F866B
-  compiling ComsTime
-  new symbol file   185    16 D8DAD897
+  pos 1658 warning: cannot assign entire extensible record   658    28 C8B8E90B
+  compiling COberon  1170    96 82B4F8F3
+  compiling RS232   251   208 24D9FEE4
+  compiling COut   332    40 B3D05FC7
+  compiling Channels   285     0 DE7F866B
+  compiling ComsTime   185    16 D8DAD897

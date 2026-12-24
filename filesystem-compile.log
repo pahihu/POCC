@@ -1,13 +1,13 @@
- 17.11.26 11:16:00
+ 17.11.26 11:25:01
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SPI
-  pos 542 warning: unnecessary semicolon
-  pos 672 warning: unnecessary semicolon
-  pos 840 warning: unnecessary semicolon
-  pos 1122 warning: unnecessary semicolon
-  pos 1315 warning: unnecessary semicolon
-  pos 1544 warning: unnecessary semicolon   176     4 129C8437
+  pos 508 warning: unnecessary semicolon
+  pos 631 warning: unnecessary semicolon
+  pos 791 warning: unnecessary semicolon
+  pos 1060 warning: unnecessary semicolon
+  pos 1242 warning: unnecessary semicolon
+  pos 1459 warning: unnecessary semicolon   176     4 129C8437
   compiling SDCard
   pos 1337 warning: not writable
   pos 1367 warning: not writable
@@ -17,14 +17,14 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 3126 warning: not writable
   pos 3250 warning: not writable   310     4 3299C55D
   compiling SDDrive    31     0 4316E9C6
-  compiling FlatDrive  1022  4240 C6FB4E3E
-  compiling FlatDir   946   136 DF2B9267
-  compiling FlatFiles  1273    32 57AEB5F7
+  compiling FlatDrive  1022  4240 AF12FE02
+  compiling FlatDir  1718   160 F2D4670E
+  compiling FlatFiles   253    24 25B58569
   compiling DBFTypes
-  pos 898 warning: exported variable base type is anonymous
-  pos 963 warning: exported variable base type is anonymous
-  pos 1172 warning: exported variable base type is anonymous
-  pos 1227 warning: exported variable base type is anonymous
-  pos 1269 warning: exported variable base type is anonymous
-  pos 1306 warning: exported variable base type is anonymous     5    52 3CF8ECC5
-  compiling DBF  4058    56 FDD58BE0
+  pos 896 warning: exported variable base type is anonymous
+  pos 961 warning: exported variable base type is anonymous
+  pos 1170 warning: exported variable base type is anonymous
+  pos 1225 warning: exported variable base type is anonymous
+  pos 1267 warning: exported variable base type is anonymous
+  pos 1304 warning: exported variable base type is anonymous     5    52 2752F930
+  compiling DBF  4058    56 32AE4A60

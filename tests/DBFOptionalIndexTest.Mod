@@ -1,6 +1,6 @@
 MODULE DBFOptionalIndexTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    F := FlatFiles, DBF, IX := DBFIndex;
+    Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex;
   VAR a: DBF.Table; def: ARRAY 1 OF DBF.Field; f: F.File;
     flag: BYTE; text: ARRAY 20 OF CHAR;
   PROCEDURE Key(VAR t: DBF.Table; VAR key: ARRAY OF CHAR);
@@ -37,8 +37,8 @@ BEGIN
   (*Reopening DBF alone installs no hooks, even though DBFIndex is imported.*)
   ASSERT(DBF.Open(a, "optional")); ASSERT(a.beforeWrite = NIL);
   ASSERT(DBF.ReadRecord(a, 0)); ASSERT(DBF.WriteString(a, 0, "Changed")); ASSERT(DBF.WriteRecord(a));
-  f := F.Open("optional.IDX"); ASSERT(f # NIL);
-  ASSERT(F.Seek(f, 4)); ASSERT(F.ReadByte(f, flag)); ASSERT(flag = 0); F.Close(f);
+  f := Raw.Open("optional.IDX"); ASSERT(f # NIL);
+  ASSERT(Raw.Seek(f, 4)); ASSERT(F.ReadByte(f, flag)); ASSERT(flag = 0); Raw.Close(f);
   ASSERT(DBF.WriteString(a, 0, "unsaved"));
   ASSERT(~IX.OpenIndex(a, Key)); ASSERT(IX.res = IX.StaleIndex);
   ASSERT(a.beforeWrite = NIL); ASSERT(a.onClose = NIL);

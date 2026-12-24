@@ -1,5 +1,5 @@
 MODULE DBFIndex;
-  IMPORT F := FlatFiles, Drive := FlatDrive, T := DBFTypes, DBF;
+  IMPORT F := FlatDir, Drive := FlatDrive, T := DBFTypes, DBF;
   CONST
     IndexHeader = 32; IndexEntry = 108;
     MaxRecord = T.MaxRecord; MaxKey* = T.MaxKey;

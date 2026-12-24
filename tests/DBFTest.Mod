@@ -1,6 +1,6 @@
 MODULE DBFTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    F := FlatFiles, DateTime, DBF;
+    Raw := FlatDir, F := FlatFiles, DateTime, DBF;
   VAR t: DBF.Table; def: ARRAY 6 OF DBF.Field;
     date, actualDate: DateTime.Date;
     text: ARRAY 1025 OF CHAR; memo: ARRAY 1025 OF CHAR;
@@ -14,12 +14,12 @@ MODULE DBFTest;
 
   PROCEDURE Dump(name: ARRAY OF CHAR);
     VAR f: F.File; b: BYTE; good: BOOLEAN; i: INTEGER;
-  BEGIN f := F.Open(name); ASSERT(f # NIL); Out.String("FILE "); Out.String(name); Out.Ln;
+  BEGIN f := Raw.Open(name); ASSERT(f # NIL); Out.String("FILE "); Out.String(name); Out.Ln;
     FOR i := 0 TO f.size-1 DO
       good := F.ReadByte(f, b); ASSERT(good);
       Out.Char(CHR(ORD("A") + b DIV 16)); Out.Char(CHR(ORD("A") + b MOD 16))
     END;
-    Out.Ln; Out.String("END FILE"); Out.Ln; F.Close(f)
+    Out.Ln; Out.String("END FILE"); Out.Ln; Raw.Close(f)
   END Dump;
 
 BEGIN
@@ -80,33 +80,33 @@ BEGIN
   ASSERT(DBF.SetDeleted(t, FALSE)); ASSERT(DBF.WriteRecord(t));
   ASSERT(DBF.Close(t));
   (*Inspect actual disk layout independently of DBF decoding.*)
-  file := F.Open("people.DBF"); ASSERT(file # NIL); n := F.Read(file, raw, 32); ASSERT(n = 32);
+  file := Raw.Open("people.DBF"); ASSERT(file # NIL); n := Raw.Read(file, raw, 32); ASSERT(n = 32);
   ASSERT(raw[0] = 83H); ASSERT(raw[1] = 126); ASSERT(raw[2] = 11); ASSERT(raw[3] = 16);
   ASSERT(raw[4] = 2); ASSERT(raw[8] = 225); ASSERT(raw[10] = 55);
-  ASSERT(F.Seek(file, 224)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 0DH);
+  ASSERT(Raw.Seek(file, 224)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 0DH);
   ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 20H);
-  ASSERT(F.Seek(file, 225+1+12)); n := F.Read(file, raw, 11); ASSERT(n = 11);
+  ASSERT(Raw.Seek(file, 225+1+12)); n := Raw.Read(file, raw, 11); ASSERT(n = 11);
   ASSERT(raw[0] = ORD("-")); ASSERT(raw[1] = ORD("2"));
-  ASSERT(F.Seek(file, 335)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH);
-  F.Close(file);
-  file := F.Open("people.DBT"); ASSERT(file # NIL); ASSERT(file.size = 3584);
+  ASSERT(Raw.Seek(file, 335)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH);
+  Raw.Close(file);
+  file := Raw.Open("people.DBT"); ASSERT(file # NIL); ASSERT(file.size = 3584);
   ASSERT(F.ReadInt(file, value)); ASSERT(value = 7);
-  ASSERT(F.Seek(file, 4*512+511)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH);
-  ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH); F.Close(file);
+  ASSERT(Raw.Seek(file, 4*512+511)); ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH);
+  ASSERT(F.ReadByte(file, raw[0])); ASSERT(raw[0] = 1AH); Raw.Close(file);
   Dump("people.DBF"); Dump("people.DBT");
   (*Externally produced text variants and malformed field data.*)
-  file := F.Open("people.DBF"); ASSERT(F.Seek(file, 225+36)); ASSERT(F.WriteChar(file, "y"));
-  ASSERT(F.Seek(file, 225+13));
+  file := Raw.Open("people.DBF"); ASSERT(Raw.Seek(file, 225+36)); ASSERT(F.WriteChar(file, "y"));
+  ASSERT(Raw.Seek(file, 225+13));
   FOR i := 0 TO 10 DO ASSERT(F.WriteChar(file, "9")) END;
-  F.Close(file); ASSERT(DBF.Open(t, "people")); ASSERT(DBF.ReadRecord(t, 0));
+  Raw.Close(file); ASSERT(DBF.Open(t, "people")); ASSERT(DBF.ReadRecord(t, 0));
   ASSERT(DBF.ReadBoolean(t, 3, yes)); ASSERT(yes);
   value := 42; ASSERT(~DBF.ReadInteger(t, 1, value)); ASSERT(DBF.res = DBF.Overflow); ASSERT(value = 42);
   ASSERT(DBF.Close(t));
   (*Create must not remove an existing memo sidecar if it fails.*)
-  file := F.Create("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.WriteInt(file, 123)); F.Close(file);
+  file := Raw.Create("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.WriteInt(file, 123)); Raw.Close(file);
   ASSERT(~DBF.Create(t, "occupied", def)); ASSERT(DBF.res = DBF.IOError);
-  file := F.Open("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.ReadInt(file, value)); ASSERT(value = 123); F.Close(file);
-  file := F.Open("occupied.DBF"); ASSERT(file = NIL); ASSERT(D.res = D.NotFound);
+  file := Raw.Open("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.ReadInt(file, value)); ASSERT(value = 123); Raw.Close(file);
+  file := Raw.Open("occupied.DBF"); ASSERT(file = NIL); ASSERT(D.res = D.NotFound);
   (*No-memo schema, duplicate names, invalid lengths and repeated opens.*)
   Field(5, "NOTE", "C", 10, 0); ASSERT(DBF.Create(t, "plain", def)); ASSERT(DBF.Close(t));
   ASSERT(DBF.Open(t, "plain")); ASSERT(~DBF.Open(t, "people")); ASSERT(DBF.res = DBF.BadArgument);

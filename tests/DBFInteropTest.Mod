@@ -1,6 +1,6 @@
 MODULE DBFInteropTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    F := FlatFiles, DateTime, DBF;
+    Raw := FlatDir, F := FlatFiles, DateTime, DBF;
   CONST dbf0 = $837E0B1001000000E100240000000000000000000000000000000000000000005445585400000000000000430000000004000000000000000000000000000000494E5400000000000000004E00000000050000000000000000000000000000004E554D00000000000000004E0000000007020000000000000000000000000000$;
     dbf1 = $464C4147000000000000004C000000000100000000000000000000000000000044415900000000000000004400000000080000000000000000000000000000004D454D4F000000000000004D000000000A0000000000000000000000000000000D204142432020202D313720202B312E32357932303234303232392020202020$;
     dbf2 = $20202020311A$;
@@ -20,11 +20,11 @@ MODULE DBFInteropTest;
   END Put;
 BEGIN
   WatchDog.Disable; SDDrive.Reset(64); ASSERT(D.Format(64)); DBF.Init(t);
-  f := F.Create("external.DBF"); ASSERT(f # NIL);
+  f := Raw.Create("external.DBF"); ASSERT(f # NIL);
   Put(f, dbf0, 128);
   Put(f, dbf1, 128);
-  Put(f, dbf2, 6); F.Close(f);
-  f := F.Create("external.DBT"); ASSERT(f # NIL);
+  Put(f, dbf2, 6); Raw.Close(f);
+  f := Raw.Create("external.DBT"); ASSERT(f # NIL);
   Put(f, dbt0, 128);
   Put(f, dbt1, 128);
   Put(f, dbt2, 128);
@@ -32,7 +32,7 @@ BEGIN
   Put(f, dbt4, 128);
   Put(f, dbt5, 128);
   Put(f, dbt6, 128);
-  Put(f, dbt7, 128); F.Close(f);
+  Put(f, dbt7, 128); Raw.Close(f);
   ASSERT(DBF.Open(t, "external")); ASSERT(t.recordCount = 1);
   ASSERT(DBF.ReadRecord(t, 0)); ASSERT(DBF.ReadString(t, 0, text)); ASSERT(text = "ABC");
   ASSERT(DBF.ReadInteger(t, 1, value)); ASSERT(value = -17);
@@ -41,12 +41,12 @@ BEGIN
   ASSERT(DBF.ReadDate(t, 4, date)); ASSERT(date.year = 2024); ASSERT(date.month = 2); ASSERT(date.day = 29);
   ASSERT(DBF.ReadMemo(t, 5, text)); ASSERT(text = "External memo!");
   ASSERT(DBF.Close(t));
-  f := F.Open("external.DBF"); ASSERT(F.Seek(f, 251)); Put(f, "         9", 10); F.Close(f);
+  f := Raw.Open("external.DBF"); ASSERT(Raw.Seek(f, 251)); Put(f, "         9", 10); Raw.Close(f);
   ASSERT(DBF.Open(t, "external")); ASSERT(DBF.ReadRecord(t, 0));
   ASSERT(~DBF.ReadMemo(t, 5, text)); ASSERT(DBF.res = DBF.Corrupt); ASSERT(DBF.Close(t));
-  f := F.Open("external.DBF"); ASSERT(F.Seek(f, 224)); ASSERT(F.WriteByte(f, 0)); F.Close(f);
+  f := Raw.Open("external.DBF"); ASSERT(Raw.Seek(f, 224)); ASSERT(F.WriteByte(f, 0)); Raw.Close(f);
   ASSERT(~DBF.Open(t, "external")); ASSERT(DBF.res = DBF.Corrupt);
   (*Failed Open must release the filesystem lease.*)
-  f := F.Open("external.DBF"); ASSERT(f # NIL); F.Close(f);
+  f := Raw.Open("external.DBF"); ASSERT(f # NIL); Raw.Close(f);
   ASSERT(D.Unmount()); Out.String("DBFInteropTest PASS"); Out.Ln; Main.Abort
 END DBFInteropTest.

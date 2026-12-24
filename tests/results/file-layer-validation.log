@@ -1,0 +1,58 @@
+SchedulerTest PASS
+SequenceTest PASS
+WatchDogTest PASS
+WatchDogTimeTest PASS
+DateTimeTest PASS
+AltReceiveTest PASS
+AltTimeoutTest PASS
+AltSkipTest PASS
+PriorityTest PASS
+PriorityTimerTest PASS
+PriorityChannelTest PASS
+HiChannelTest PASS
+TimeSliceTest PASS
+DateTimeEpochTest PASS
+FlatDriveTest PASS
+FlatFilesTest PASS
+FlatFilesRecordTest PASS
+FlatDirTest PASS
+DBFTest PASS
+DBFInteropTest PASS
+DBFIndexTest PASS
+DBFIndexFullTest PASS
+DBFHooksTest PASS
+DBFOptionalIndexTest PASS
+DBFIndexIsolationTest PASS
+TRAP #7 at 00001C44 pos 2794:  assertion failed
+TRAP #7 at 00002D1C pos 1330:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00001900 pos 3004:  assertion failed
+TRAP #7 at 00001778 pos 2328:  assertion failed
+TRAP #7 at 0000199C pos 3350:  assertion failed
+DBFTest: code/data 85848, stack 1912, free 10544 bytes PASS
+DBFInteropTest: code/data 79800, stack 1344, free 17160 bytes PASS
+DBFIndexTest: code/data 90764, stack 5920, free 1620 bytes PASS
+DBFIndexFullTest: code/data 86644, stack 5688, free 5972 bytes PASS
+DBFHooksTest: code/data 86508, stack 1912, free 9884 bytes PASS
+DBFOptionalIndexTest: code/data 88328, stack 5920, free 4056 bytes PASS
+DBFIndexIsolationTest: code/data 86512, stack 9692, free 2100 bytes PASS
+DBF-only isolated compile/link/run PASS (DBFIndex absent)
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 3 directory pages, 2 leaves)
+SDPersistReadTest PASS
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+DBFIndexSDWriteTest PASS
+DBFIndexSDReadTest PASS
+Host DBF index header/key/record layout PASS
+SD card integration: 9 simulator tests + 4 host checks PASS
+Final expanded FlatDirTest direct raw-file test PASS
+Final expanded FlatDirSDTest direct raw-file SD test PASS
+Both link maps omit FlatFiles
+Independent dbfread interoperability PASS

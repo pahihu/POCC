@@ -85,7 +85,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
     FOR i := 0 TO n - 1 DO
       IF c[i] = me THEN
         c[i] := NIL
-      ELSIF (rdy = NIL) & ~timedOut THEN
+      ELSIF ~timedOut & (rdy = NIL) THEN
         rdy := c[i];
         c[i] := NIL
       END

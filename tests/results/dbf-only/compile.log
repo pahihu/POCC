@@ -1,20 +1,20 @@
- 17.11.26 11:14:36
+ 17.11.26 11:25:01
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
   pos 2782 warning: not writable
   pos 3600 warning: not writable
   new symbol file   537 24716 F40B7821
-  compiling FlatDrive  1022  4240 C6FB4E3E
-  compiling FlatDir   946   136 DF2B9267
-  compiling FlatFiles  1273    32 57AEB5F7
+  compiling FlatDrive  1022  4240 AF12FE02
+  compiling FlatDir  1718   160 F2D4670E
+  compiling FlatFiles   253    24 25B58569
   compiling DBFTypes
-  pos 898 warning: exported variable base type is anonymous
-  pos 963 warning: exported variable base type is anonymous
-  pos 1172 warning: exported variable base type is anonymous
-  pos 1227 warning: exported variable base type is anonymous
-  pos 1269 warning: exported variable base type is anonymous
-  pos 1306 warning: exported variable base type is anonymous     5    52 3CF8ECC5
-  compiling DBF  4058    56 FDD58BE0
+  pos 896 warning: exported variable base type is anonymous
+  pos 961 warning: exported variable base type is anonymous
+  pos 1170 warning: exported variable base type is anonymous
+  pos 1225 warning: exported variable base type is anonymous
+  pos 1267 warning: exported variable base type is anonymous
+  pos 1304 warning: exported variable base type is anonymous     5    52 2752F930
+  compiling DBF  4058    56 32AE4A60
   compiling DBFHooksTest
   new symbol file   481 15644 30251707

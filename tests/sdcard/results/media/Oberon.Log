@@ -1,10 +1,10 @@
- 17.11.26 11:15:44
-load DBFIndexSDReadTest.bin
+ 17.11.26 11:27:16
+load FlatDirSDTest.bin
 
 LEDs=OO.OOOOO
 
-#clks=26684610
-  #instr=17888544
-  #memrd=2786635
-  #memwr=904279
-  #stack=5484
+#clks=2499947
+  #instr=1777485
+  #memrd=256815
+  #memwr=81177
+  #stack=1184

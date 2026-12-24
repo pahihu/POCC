@@ -1,6 +1,6 @@
 MODULE DBFTypes;
   (*Shared static layout; applications use DBF and DBFIndex. No executable code.*)
-  IMPORT F := FlatFiles;
+  IMPORT F := FlatDir;
   CONST
     MaxFields* = 128; MaxRecord* = 4000; MaxKey* = 100;
     OK* = 0; IOError* = 1; BadArgument* = 2; Closed* = 3;

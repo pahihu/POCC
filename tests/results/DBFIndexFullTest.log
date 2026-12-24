@@ -1,11 +1,11 @@
- 17.11.26 11:14:36
+ 17.11.26 11:25:00
 load DBFIndexFullTest.bin
 DBFIndexFullTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=3978618
-  #instr=1857355
-  #memrd=577713
-  #memwr=211729
+#clks=3961672
+  #instr=1845590
+  #memrd=572992
+  #memwr=210939
   #stack=5688

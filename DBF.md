@@ -1,9 +1,9 @@
 # dBase III Plus tables
 
-DBF.Mod layers standard DBF/DBT file contents on FlatFiles. It supports only
+DBF.Mod layers standard DBF/DBT file contents on FlatDir/FlatFiles. It supports only
 C, N, L, D and M fields (DBF versions 03H and 83H), with an optional DBFIndex extension and no heap
 allocations in DBF itself. Each caller owns a fixed Table record, approximately
-7.6 KB on RISC5. FlatFiles retains its existing reusable file handles.
+7.6 KB on RISC5. FlatDir supplies reusable, unified file/directory handles.
 
 Build with `make filesystem`; run `make test` for the scheduler, filesystem,
 DBF and independent-format fixture tests. `python3 tests/check_dbf.py` additionally
@@ -59,7 +59,7 @@ updates the count and last-update date, and maintains the DBF EOF byte.
 WriteRecord. `ClearField(t, index)` sets a field to spaces.
 
 `Sync(t)` flushes the shared volume cache; `Close(t)` closes all table/index handles and
-flushes through FlatFiles. Neither saves an edited record buffer automatically.
+flushes through FlatDir. Neither saves an edited record buffer automatically.
 ReadRecord, Blank and Close discard unsaved buffer edits. Check every BOOLEAN
 result and stop on failure. Reuse the initialized Table after a successful Close.
 Open and Create reject already-open handles. Failed Open releases handles;
@@ -131,7 +131,7 @@ Updates always append fresh memo blocks and replace the pointer in the record
 buffer only after writing the memo and allocation header. Old blocks are not
 reclaimed. Writing a memo, then discarding its record buffer, leaves unused
 blocks; there is no PACK operation. Sync or Close after WriteRecord when durable
-storage is required. Multiple tables may be open, but FlatFiles leases prevent
+storage is required. Multiple tables may be open, but FlatDir leases prevent
 opening the same underlying file twice. Operations do not yield voluntarily;
 serialize access to any Table shared between coroutines. The exported `res`
 variable follows the package's shared-status convention.

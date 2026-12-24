@@ -33,14 +33,14 @@ MODULE FlatDrive;
   PROCEDURE Release*;
   BEGIN ASSERT(users > 0); DEC(users) END Release;
 
-  PROCEDURE Get32(data: ARRAY OF BYTE; off: INTEGER): INTEGER;
+  PROCEDURE Get32*(data: ARRAY OF BYTE; off: INTEGER): INTEGER;
     VAR hi, value: INTEGER;
   BEGIN hi := data[off + 3]; value := data[off];
     IF hi >= 128 THEN DEC(hi, 256) END
     RETURN value + data[off + 1] * 256 + data[off + 2] * 65536 + hi * 1000000H
   END Get32;
 
-  PROCEDURE Put32(VAR data: ARRAY OF BYTE; off, value: INTEGER);
+  PROCEDURE Put32*(VAR data: ARRAY OF BYTE; off, value: INTEGER);
     VAR i: INTEGER;
   BEGIN FOR i := 0 TO 3 DO data[off + i] := value; value := ROR(value, 8) END
   END Put32;

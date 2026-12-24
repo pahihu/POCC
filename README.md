@@ -51,8 +51,8 @@ an explicit seconds offset relative to the selected base. See [DateTime.md](Date
 ## Flat SD-card filesystem
 
 The single-directory filesystem is split into `FlatDrive.Mod` (volume and
-cache), `FlatDir.Mod` (directory and entry leases), and `FlatFiles.Mod` (file
-handles, index lists and I/O). Only FlatDrive calls the supplied SDDrive.
+cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, unified handles,
+index lists and raw file I/O), and `FlatFiles.Mod` (typed I/O). Only FlatDrive calls the supplied SDDrive.
 The filesystem supports 31-byte names, byte sizes, WatchDog timestamps,
 seekable File handles, basic typed I/O, opaque byte buffers, linked directory
 and two-level linked index pages, a reusable free-sector list, and four statically
@@ -60,7 +60,8 @@ allocated cached sectors. Cache housekeeping (sector, dirty, idx) is separate
 from the SDDrive.Sector buffer array; idx selects each buffer. FlatDrive exports mounted, capacity and directory
 directly as read-only module variables. Volume headers and directories use native RECORDs in the shared
 cache, without metadata serialization. Volume operations and shared status
-are accessed through FlatDrive; file I/O stays in FlatFiles. Files are
+are accessed through FlatDrive; raw file I/O uses FlatDir and typed I/O uses
+FlatFiles. Files are
 limited to 2,147,483,647 bytes. See
 [FlatFiles.md](FlatFiles.md) for the API, format and integration instructions.
 The supplied SPI and SDCard drivers are included with an SDDrive adapter.
