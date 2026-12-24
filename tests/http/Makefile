@@ -17,3 +17,18 @@ test:
 
 clean:
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log Oberon.Log
+
+.PHONY: test-dbf
+test-dbf:
+	cp ../../*.smb ../../*.rsc .
+	$(ORP) Compile DBFWebFixtures.Mod/as DBFWebInterop.Mod/as > dbf-compile.log
+	cat dbf-compile.log
+	! grep -E 'FAILED|error|not found' dbf-compile.log
+	rm -f DBFWebFixtures.bin DBFWebInterop.bin
+	$(ORL) Link DBFWebFixtures/i > dbf-fixtures-link.log
+	$(ORL) Link DBFWebInterop/i > dbf-web-link.log
+	! grep 'Link error' dbf-fixtures-link.log dbf-web-link.log
+	test -s DBFWebFixtures.bin
+	test -s DBFWebInterop.bin
+	test "$$(wc -c < DBFWebInterop.bin)" -le $$((112 * 1024))
+	$(PYTHON) dbf_web.py "$(ORTOOL0)"

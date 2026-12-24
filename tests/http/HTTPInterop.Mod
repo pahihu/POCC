@@ -2,7 +2,7 @@ MODULE HTTPInterop;
   IMPORT Main, MainDebug, O := COberon, Out, UART, TCPNet,
          FlatDrive, FlatDir, HTTP, SYSTEM, WatchDog, SDDrive;
 
-  CONST Sessions = 33;
+  CONST Sessions = 34;
   VAR task: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
     port, posts: INTEGER;
     posted: FlatDir.Name;

@@ -336,3 +336,6 @@ legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tes
 registered path prefixes, linked Oberon commands, and US-ASCII static files
 with the `pub` prefix. POST bodies are streamed to temporary FlatDir files with
 a configurable 12 KiB default limit. See [HTTP.md](HTTP.md) for routing and tests.
+
+The [DBF web handler](DBFWeb.md) browses and edits catalog-listed tables at
+`/dbf/`, using the exact FlatDir catalog filename `pub.tables.dbf`.

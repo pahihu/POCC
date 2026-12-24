@@ -33,6 +33,8 @@ def run(simulator, image):
     ]
     upload = bytes(range(128)) * 96
     cases = [case + (b"", b"") for case in cases]
+    max_headers = b"X: " + b"h" * (4096 - len(b"Host: localhost\r\nX: \r\n\r\n")) + b"\r\n"
+    cases.append((b"GET", target, 200, b"first", None, max_headers, b""))
     cases += [
         (b"POST", b"/upload", 200, b"uploaded", None, b"cOnTeNt-LeNgTh:\t12288 \r\n", upload),
         (b"POST", b"/HTTPInterop/Upload", 200, b"uploaded", None, b"Content-Length: 4\r\n", upload[:4]),

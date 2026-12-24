@@ -1,5 +1,5 @@
 MODULE HTTPDevice;
-  IMPORT Main, MainDebug, O := COberon, FlatDrive, TCPNet, HTTP;
+  IMPORT Main, O := COberon, FlatDrive, TCPNet, HTTP, DBFWeb;
 
   CONST Port = 80; SSID = ""; WiFiPassword = "";
   VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
@@ -8,6 +8,7 @@ MODULE HTTPDevice;
     VAR status: INTEGER;
   BEGIN
     FlatDrive.Mount;
+    IF ~DBFWeb.Register() THEN Main.Abort END;
     status := TCPNet.Init(5000);
     IF (status = TCPNet.OK) & (SSID # "") THEN
       status := TCPNet.Join(SSID, WiFiPassword, 15000)

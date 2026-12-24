@@ -288,70 +288,69 @@ MODULE DBF;
     END
   END Create;
 
-  PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR);
-    VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, size, code: INTEGER; memo: BOOLEAN; h: HeaderPtr; allocation: MemoAllocationPtr;
+  PROCEDURE OpenNamed(VAR t: Table; a: Raw.Name; exact: BOOLEAN);
+    VAR m: Raw.Name; b: ARRAY 32 OF BYTE; i, size, code: INTEGER; memo: BOOLEAN; h: HeaderPtr; allocation: MemoAllocationPtr;
       field: FieldPtr;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
-      Names(base, a, m);
-      IF res = OK THEN
-        EXCL(t.flags, LoadedBit); t.recordNo := -1; Raw.Open(t.dbf, a);
-        IF ~t.dbf.open THEN res := IOError
+      EXCL(t.flags, LoadedBit); t.recordNo := -1;
+      IF exact THEN Raw.OpenExact(t.dbf, a) ELSE Raw.Open(t.dbf, a) END;
+      IF ~t.dbf.open THEN res := IOError
+      ELSE
+        IF t.dbf.size < 33 THEN res := Corrupt
         ELSE
-          IF t.dbf.size < 33 THEN res := Corrupt
-          ELSE
-            ReadAt(t.dbf, 0, b, 32);
-            IF res = OK THEN
-              memo := b[0] = 83H;
-              IF (b[0] # 3) & ~memo THEN res := Unsupported
-              ELSIF b[7] >= 128 THEN res := Unsupported
+          ReadAt(t.dbf, 0, b, 32);
+          IF res = OK THEN
+            memo := b[0] = 83H;
+            IF (b[0] # 3) & ~memo THEN res := Unsupported
+            ELSIF b[7] >= 128 THEN res := Unsupported
+            ELSE
+              h := SYSTEM.VAL(HeaderPtr, SYSTEM.ADR(b));
+              t.recordCount := h.count; t.headerSize := h.headerLo + 256*h.headerHi;
+              size := h.recordLo + 256*h.recordHi; t.fieldCount := (t.headerSize - 33) DIV 32;
+              IF (t.headerSize < 65) OR ((t.headerSize-33) MOD 32 # 0) OR
+                (t.fieldCount > MaxFields) OR (size < 1) OR (size > MaxRecord) THEN res := Unsupported
+              ELSIF (t.headerSize > t.dbf.size) OR
+                (t.recordCount > (t.dbf.size - t.headerSize) DIV size) THEN res := Corrupt
               ELSE
-                h := SYSTEM.VAL(HeaderPtr, SYSTEM.ADR(b));
-                t.recordCount := h.count; t.headerSize := h.headerLo + 256*h.headerHi;
-                size := h.recordLo + 256*h.recordHi; t.fieldCount := (t.headerSize - 33) DIV 32;
-                IF (t.headerSize < 65) OR ((t.headerSize-33) MOD 32 # 0) OR
-                  (t.fieldCount > MaxFields) OR (size < 1) OR (size > MaxRecord) THEN res := Unsupported
-                ELSIF (t.headerSize > t.dbf.size) OR
-                  (t.recordCount > (t.dbf.size - t.headerSize) DIV size) THEN res := Corrupt
-                ELSE
-                  t.recordSize := 1; i := 0;
-                  WHILE (i < t.fieldCount) & (res = OK) DO
-                    ReadAt(t.dbf, 32+i*32, b, 32);
+                t.recordSize := 1; i := 0;
+                WHILE (i < t.fieldCount) & (res = OK) DO
+                  ReadAt(t.dbf, 32+i*32, b, 32);
+                  IF res = OK THEN
+                    field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
+                    GetChars(b, 0, 11, field.name); field.type := CHR(b[11]);
+                    SchemaField(t, i, field, b[16], b[17])
+                  END; INC(i)
+                END;
+                IF res = OK THEN
+                  IF t.recordSize # size THEN res := Corrupt
+                  ELSE
+                    ReadAt(t.dbf, t.headerSize-1, b, 1);
                     IF res = OK THEN
-                      field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
-                      GetChars(b, 0, 11, field.name); field.type := CHR(b[11]);
-                      SchemaField(t, i, field, b[16], b[17])
-                    END; INC(i)
-                  END;
-                  IF res = OK THEN
-                    IF t.recordSize # size THEN res := Corrupt
-                    ELSE
-                      ReadAt(t.dbf, t.headerSize-1, b, 1);
-                      IF res = OK THEN
-                        IF b[0] # 0DH THEN res := Corrupt END
-                      END
+                      IF b[0] # 0DH THEN res := Corrupt END
                     END
+                  END
+                END;
+                IF res = OK THEN
+                  FOR i := 0 TO t.fieldCount-1 DO
+                    IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
                   END;
-                  IF res = OK THEN
-                    FOR i := 0 TO t.fieldCount-1 DO
-                      IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
-                    END;
-                    IF memo & (res = OK) THEN
-                      m := t.dbf.name; i := 0;
-                      WHILE m[i] # 0X DO INC(i) END;
-                      m[i-1] := "T"; Raw.OpenExact(t.dbt, m);
-                      IF ~t.dbt.open THEN res := IOError
-                      ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
-                      ELSE
-                        ReadAt(t.dbt, 0, b, 4);
-                        IF res = OK THEN
-                          IF b[3] >= 128 THEN res := Corrupt
-                          ELSE allocation := SYSTEM.VAL(MemoAllocationPtr, SYSTEM.ADR(b));
-                            t.nextBlock := allocation.next;
-                            IF (t.nextBlock < 1) OR (t.nextBlock > t.dbt.size DIV 512) THEN res := Corrupt
-                            ELSE t.nextBlock := t.dbt.size DIV 512 END
-                          END
+                  IF memo & (res = OK) THEN
+                    m := t.dbf.name; i := 0;
+                    WHILE m[i] # 0X DO INC(i) END;
+                    IF m[i-1] = "f" THEN m[i-1] := "t" ELSE m[i-1] := "T" END;
+                    Raw.OpenExact(t.dbt, m);
+                    IF ~t.dbt.open THEN res := IOError
+                    ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
+                    ELSE
+                      ReadAt(t.dbt, 0, b, 4);
+                      IF res = OK THEN
+                        IF b[3] >= 128 THEN res := Corrupt
+                        ELSE allocation := SYSTEM.VAL(MemoAllocationPtr, SYSTEM.ADR(b));
+                          t.nextBlock := allocation.next;
+                          IF (t.nextBlock < 1) OR (t.nextBlock > t.dbt.size DIV 512) THEN res := Corrupt
+                          ELSE t.nextBlock := t.dbt.size DIV 512 END
                         END
                       END
                     END
@@ -359,12 +358,32 @@ MODULE DBF;
                 END
               END
             END
-          END;
-          IF res # OK THEN code := res; Close(t); res := code END
-        END
+          END
+        END;
+        IF res # OK THEN code := res; Close(t); res := code END
       END
     END
+  END OpenNamed;
+
+  PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR);
+    VAR a, m: Raw.Name;
+  BEGIN
+    Names(base, a, m);
+    IF res = OK THEN OpenNamed(t, a, FALSE) END
   END Open;
+
+  PROCEDURE OpenFile*(VAR t: Table; name: Raw.Name);
+    (*Exact on-disk filename, including a case-insensitive .dbf extension.*)
+    VAR n: INTEGER;
+  BEGIN
+    n := 0; WHILE (n < LEN(name)) & (name[n] # 0X) DO INC(n) END;
+    IF (n > 4) & (n < LEN(name)) & (name[n-4] = ".") &
+       (Upper(name[n-3]) = "D") & (Upper(name[n-2]) = "B") & (Upper(name[n-1]) = "F") THEN
+      OpenNamed(t, name, TRUE)
+    ELSE res := BadArgument
+    END
+  END OpenFile;
+
 
   PROCEDURE Blank*(VAR t: Table);
   BEGIN Ready(t);
@@ -688,6 +707,7 @@ MODULE DBF;
       END
     END
   END WriteMemo;
+
 BEGIN
   ASSERT(SYSTEM.SIZE(Header) = SYSTEM.SIZE(HeaderBytes));
   ASSERT(SYSTEM.SIZE(MemoAllocation) = 4);

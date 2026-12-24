@@ -17,10 +17,12 @@ MODULE HTTP;
       bodyFile*: Dir.Name
     END;
     Handler* = PROCEDURE;
+    FileFilter* = PROCEDURE(name: ARRAY OF CHAR): BOOLEAN;
     Route = RECORD prefix: ARRAY MaxPrefix + 1 OF CHAR; handler: Handler END;
 
   VAR request*: Request;
     filePrefix*: FilePrefix.Name;
+    fileFilter: FileFilter;
     routes: ARRAY MaxRoutes OF Route;
     bodyLimit*: INTEGER;
     routeCount, bodySerial: INTEGER;
@@ -29,7 +31,7 @@ MODULE HTTP;
     conn: TCPNet.Connection;
     deadline, inputPos, inputEnd: INTEGER;
     input: ARRAY 256 OF BYTE;
-    receiveRing: ARRAY MaxURL + MaxHeaders + 32 OF BYTE;
+    receiveRing: ARRAY MaxURL OF BYTE;
     output: ARRAY 512 OF BYTE;
     outLen: INTEGER;
     file, postFile: Dir.File;
@@ -58,6 +60,10 @@ MODULE HTTP;
     END;
     filePrefix[i] := 0X
   END SetFilePrefix;
+
+  PROCEDURE SetFileFilter*(filter: FileFilter);
+  BEGIN fileFilter := filter
+  END SetFileFilter;
 
   PROCEDURE SetBodyLimit*(limit: INTEGER);
   BEGIN
@@ -294,7 +300,9 @@ MODULE HTTP;
       IF status = 200 THEN
         FOR n := 0 TO LEN(version)-2 DO version[n] := Next() END;
         version[LEN(version)-1] := 0X;
-        IF (version # "HTTP/1.0") OR (Next() # CR) OR (Next() # LF) THEN status := 400
+        (*Accept the same fixed-length request format from HTTP/1.1 clients.*)
+        IF ((version # "HTTP/1.0") & (version # "HTTP/1.1")) OR
+            (Next() # CR) OR (Next() # LF) THEN status := 400
         ELSE
           status := ReadHeaders();
           IF (status = 200) & (method # "GET") & ~request.head & ~request.post THEN status := 501 END
@@ -340,12 +348,14 @@ MODULE HTTP;
     digits[j] := 0X; Text(digits)
   END Length;
 
-  PROCEDURE Header(status, length: INTEGER; mime: ARRAY OF CHAR);
+  PROCEDURE Header(status, length: INTEGER; mime, location: ARRAY OF CHAR);
   BEGIN
     responded := TRUE; Text("HTTP/1.0 ");
     IF status = 200 THEN Text("200 OK")
+    ELSIF status = 303 THEN Text("303 See Other")
     ELSIF status = 400 THEN Text("400 Bad Request")
     ELSIF status = 404 THEN Text("404 Not Found")
+    ELSIF status = 409 THEN Text("409 Conflict")
     ELSIF status = 411 THEN Text("411 Length Required")
     ELSIF status = 413 THEN Text("413 Content Too Large")
     ELSIF status = 414 THEN Text("414 URI Too Long")
@@ -354,12 +364,13 @@ MODULE HTTP;
     ELSE Text("503 Service Unavailable")
     END;
     Line; Text("Content-Type: "); Text(mime); Text("; charset=US-ASCII"); Line;
-    Text("Content-Length: "); Length(length); Line;
+    IF length >= 0 THEN Text("Content-Length: "); Length(length); Line END;
+    IF location[0] # 0X THEN Text("Location: "); Text(location); Line END;
     Text("Connection: close"); Line; Line
   END Header;
 
   PROCEDURE Error(status: INTEGER);
-  BEGIN Header(status, 0, "text/plain"); Flush
+  BEGIN Header(status, 0, "text/plain", ""); Flush
   END Error;
 
   PROCEDURE Reply*(body: ARRAY OF CHAR);
@@ -371,13 +382,37 @@ MODULE HTTP;
         ascii := body[n] < 80X; INC(n)
       END;
       IF ascii THEN
-        Header(200, n, "text/plain");
+        Header(200, n, "text/plain", "");
         IF ~request.head THEN Text(body) END;
         Flush
       ELSE Error(415)
       END
     END
   END Reply;
+
+  PROCEDURE BeginHTML*(status: INTEGER);
+  BEGIN
+    IF active & ~responded & (O.CurTask = owner) THEN Header(status, -1, "text/html", "") END
+  END BeginHTML;
+
+  PROCEDURE WriteHTML*(html: ARRAY OF CHAR);
+  BEGIN
+    IF active & responded & ~request.head & (O.CurTask = owner) THEN Text(html) END
+  END WriteHTML;
+
+  PROCEDURE Redirect*(location: ARRAY OF CHAR);
+    VAR i: INTEGER;
+  BEGIN
+    IF active & ~responded & (O.CurTask = owner) THEN
+      i := 0;
+      WHILE (i < LEN(location)) & (location[i] > " ") & (location[i] < 7FX) & (location[i] # "\") DO INC(i) END;
+      IF (i > 0) & (i < LEN(location)) & (location[i] = 0X) &
+         (location[0] = "/") & (location[1] # "/") THEN
+        Header(303, 0, "text/plain", location)
+      ELSE Error(400)
+      END
+    END
+  END Redirect;
 
   PROCEDURE FileName(VAR name: Dir.Name): BOOLEAN;
     VAR i, j: INTEGER;
@@ -414,7 +449,7 @@ MODULE HTTP;
   BEGIN
     IF file.open THEN Dir.Close(file) END;
     IF file.open THEN Error(503)
-    ELSIF ~FileName(name) THEN Error(404)
+    ELSIF ~FileName(name) OR ((fileFilter # NIL) & ~fileFilter(name)) THEN Error(404)
     ELSE
       Dir.OpenExact(file, name);
       IF D.res = D.NotFound THEN Error(404)
@@ -441,8 +476,8 @@ MODULE HTTP;
           END;
           IF (i-dot = 5) & (name[dot+1] = "h") & (name[dot+2] = "t") &
               (name[dot+3] = "m") & (name[dot+4] = "l") THEN
-            Header(200, file.size, "text/html")
-          ELSE Header(200, file.size, "text/plain")
+            Header(200, file.size, "text/html", "")
+          ELSE Header(200, file.size, "text/plain", "")
           END;
           Flush;
           IF ~request.head THEN
@@ -563,7 +598,7 @@ MODULE HTTP;
       IF request.post THEN status := SaveBody() END;
       IF status = 200 THEN
         handler;
-        IF ~responded THEN Reply("") END
+        IF ~responded THEN Reply("") ELSE Flush END
       ELSE Error(status)
       END
     ELSIF request.post THEN Error(404)
@@ -607,6 +642,6 @@ MODULE HTTP;
   END Run;
 
 BEGIN
-  filePrefix := "pub"; bodyLimit := DefaultBodyLimit; routeCount := 0; bodySerial := 0;
+  filePrefix := "pub"; fileFilter := NIL; bodyLimit := DefaultBodyLimit; routeCount := 0; bodySerial := 0;
   active := FALSE; owner := NIL; tempName[0] := 0X; Dir.Init(file); Dir.Init(postFile)
 END HTTP.

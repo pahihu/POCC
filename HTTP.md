@@ -63,8 +63,8 @@ incomplete uploads.
 
 ## Protocol and limits
 
-- Origin-form HTTP/1.0 GET, HEAD and POST requests with CRLF line endings. One
-  response is sent before TCP close.
+- Origin-form GET, HEAD and POST requests with HTTP/1.0 or HTTP/1.1 start lines
+  and CRLF line endings. The server sends an HTTP/1.0 response and closes TCP.
 - Request targets have a 2,048-byte limit, including the query delimiter.
   The query itself has a 1,024-byte limit. Both limits apply before decoding.
   Overlong targets get 414.
@@ -82,3 +82,9 @@ connection; its caller closes the connection.
 `make test-http-server` runs the HTTP wire-level tests through ORTool0's
 outbound TCP emulator with disposable SPI/SD media. `make test-tcpnet` covers
 inbound AT listening, including data arriving before the buffered accept.
+
+The standalone device registers [DBF forms](DBFWeb.md) under `/dbf/`.
+Handlers can use `HTTP.BeginHTML(status)` and `HTTP.WriteHTML(text)` to stream
+US-ASCII HTML. They must escape untrusted text for its HTML context.
+`HTTP.Redirect(path)` sends a 303 to a local path, and
+`HTTP.SetFileFilter(filter)` installs an optional static-file predicate.

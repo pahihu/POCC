@@ -86,8 +86,8 @@ test-ssh-server: ssh-server
 
 http-server: HTTPDevice.bin
 
-HTTPDevice.bin: filesystem network HTTP.Mod HTTPDevice.Mod
-	$(ORP) Compile HTTP.Mod/as HTTPDevice.Mod/as > http-compile.log
+HTTPDevice.bin: filesystem network HTTP.Mod DBFText.Mod DBFWeb.Mod HTTPDevice.Mod
+	$(ORP) Compile HTTP.Mod/as DBFText.Mod/as DBFWeb.Mod/as HTTPDevice.Mod/as > http-compile.log
 	cat http-compile.log
 	! grep -E 'FAILED|error|not found' http-compile.log
 	rm -f $@
@@ -99,6 +99,7 @@ HTTPDevice.bin: filesystem network HTTP.Mod HTTPDevice.Mod
 
 test-http-server: http-server
 	$(MAKE) -C tests/http test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
+	$(MAKE) -C tests/http test-dbf ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
