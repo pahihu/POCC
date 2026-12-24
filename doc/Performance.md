@@ -76,6 +76,33 @@ make cortexm-run CORTEXM_APP=ComsTimeRR
 make host-run HOST_APP=ComsTimeRR
 ```
 
+## Round-robin channel handoff in v187
+
+`COberonRR.Suspend` now marks the current task asleep and dispatches
+directly through the same circular-list selector as `Pause`. Idle
+guarantees a runnable successor. `Wake` keeps the state check and
+avoids rechecking the same pointer before marking the task runnable.
+
+| RISC5 interval (cycles) | v186 | v187 |
+|---|---:|---:|
+| `ReceiveInt` call to the sender's `SendInt` call | 170 | 141 |
+| `SendInt` call to its return | 71 | 70 |
+| `SendInt` return to the receiver's `ReceiveInt` return | 250 | 217 |
+| **Total** | **491** | **428** |
+
+The receiver starts on an empty channel. The sender delivers one
+integer and calls `Suspend(0)`. The return leg includes the idle
+turn in the round-robin list. These counts use instruction-boundary
+tracing at 12 MHz in ORTool0 with cache disabled and interrupts enabled.
+
+| ComsTimeRR, mean time per iteration | v186 | v187 |
+|---|---:|---:|
+| RISC5, ORTool0 at 12 MHz | 90.005 µs | 78.600 µs |
+| Cortex-M0, Thumbulator at 12 MHz | 108.415 µs | 101.295 µs |
+
+Both versions run ten batches of 20,000 iterations. The linked RISC5
+benchmark grows from 20,796 to 20,808 bytes.
+
 ## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.

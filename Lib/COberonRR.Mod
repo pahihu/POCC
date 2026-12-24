@@ -38,8 +38,11 @@ MODULE COberonRR;
 
   PROCEDURE Wake*(T: Task);
   BEGIN
-    ASSERT((T.state = sleep) OR (T.state = waiting));
+    IF T.state # sleep THEN ASSERT(T.state = waiting) END;
+    (*The state check has validated the descriptor.*)
+    (*$P-*)
     T.state := idle
+    (*$P+*)
   END Wake;
 
   PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
@@ -49,13 +52,13 @@ MODULE COberonRR;
   END WakeWithAdr;
 
   PROCEDURE* NextTask(): Task;
-    VAR to: Task;
+    VAR to: Task; state: INTEGER;
   BEGIN
     (*Idle is always installed and runnable. Timed waiters run their checks.*)
-    to := cursor.next;
-    WHILE to.state = sleep DO to := to.next END;
+    to := cursor;
+    REPEAT to := to.next; state := to.state UNTIL state # sleep;
     cursor := to; CurTask := to;
-    IF to.state = idle THEN to.state := active END
+    IF state = idle THEN to.state := active END
     RETURN to
   END NextTask;
 
@@ -117,9 +120,16 @@ MODULE COberonRR;
   END Stop;
 
   PROCEDURE Suspend*(adr: INTEGER);
+    VAR from, to: Task;
   BEGIN
-    ASSERT((CurTask # IdleTask) & (CurTask.state = active));
-    CurTask.adr := adr; CurTask.state := sleep; Pause
+    from := CurTask; ASSERT((from # IdleTask) & (from.state = active));
+    (*Idle guarantees a runnable successor after the current task parks.*)
+    (*$P-*)
+    from.adr := adr; from.state := sleep;
+    WatchDog.Poll;
+    to := NextTask();
+    Coroutines.FastTransfer(from.handle, to.handle)
+    (*$P+*)
   END Suspend;
 
   PROCEDURE Submit*(adr: INTEGER);

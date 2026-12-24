@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
 <h2 id="blocking-integer-rendezvous">Blocking integer rendezvous</h2>
 <p>POCC v184 shares one register-local runnable-queue selector between
 <code>Pause</code>, <code>Suspend</code>, and the scheduler's initial
@@ -163,6 +163,74 @@ Thumbulator <code>f06a320f05bc</code>.</p>
 make comstime-rr-run
 make cortexm-run CORTEXM_APP=ComsTimeRR
 make host-run HOST_APP=ComsTimeRR</code></pre>
+<h2 id="round-robin-channel-handoff-in-v187">Round-robin channel handoff
+in v187</h2>
+<p><code>COberonRR.Suspend</code> now marks the current task asleep and
+dispatches directly through the same circular-list selector as
+<code>Pause</code>. Idle guarantees a runnable successor.
+<code>Wake</code> keeps the state check and avoids rechecking the same
+pointer before marking the task runnable.</p>
+<table>
+<thead>
+<tr class="header">
+<th>RISC5 interval (cycles)</th>
+<th style="text-align: right;">v186</th>
+<th style="text-align: right;">v187</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ReceiveInt</code> call to the sender's <code>SendInt</code>
+call</td>
+<td style="text-align: right;">170</td>
+<td style="text-align: right;">141</td>
+</tr>
+<tr class="even">
+<td><code>SendInt</code> call to its return</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">70</td>
+</tr>
+<tr class="odd">
+<td><code>SendInt</code> return to the receiver's
+<code>ReceiveInt</code> return</td>
+<td style="text-align: right;">250</td>
+<td style="text-align: right;">217</td>
+</tr>
+<tr class="even">
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>491</strong></td>
+<td style="text-align: right;"><strong>428</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The receiver starts on an empty channel. The sender delivers one
+integer and calls <code>Suspend(0)</code>. The return leg includes the
+idle turn in the round-robin list. These counts use instruction-boundary
+tracing at 12 MHz in ORTool0 with cache disabled and interrupts
+enabled.</p>
+<table>
+<thead>
+<tr class="header">
+<th>ComsTimeRR, mean time per iteration</th>
+<th style="text-align: right;">v186</th>
+<th style="text-align: right;">v187</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RISC5, ORTool0 at 12 MHz</td>
+<td style="text-align: right;">90.005 µs</td>
+<td style="text-align: right;">78.600 µs</td>
+</tr>
+<tr class="even">
+<td>Cortex-M0, Thumbulator at 12 MHz</td>
+<td style="text-align: right;">108.415 µs</td>
+<td style="text-align: right;">101.295 µs</td>
+</tr>
+</tbody>
+</table>
+<p>Both versions run ten batches of 20,000 iterations. The linked RISC5
+benchmark grows from 20,796 to 20,808 bytes.</p>
 <h2 id="comstime-performance-before-lopri-time-slicing">ComsTime
 performance before LoPri time slicing</h2>
 <p>The guard-optimized pre-slicing version measured <strong>122.105
