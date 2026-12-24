@@ -5,6 +5,27 @@ It retains Channel = COberon.Task and implements ALT by registering, waiting
 and cleaning up. There is no polling or channel-descriptor allocation. The
 previous scheduler and Idle optimizations are retained.
 
+## Serial shell
+
+Build the interactive console with `make shell`. Run
+`ORTool0 Execute ShellConsole.bin/i` or load `ShellConsole.bin` onto the board
+and connect to its console UART. At the `> ` prompt, enter:
+
+| Input | Action |
+| --- | --- |
+| `ShowModules` | List all modules linked into the running image. |
+| `ShowCommands RS232` | List the exported parameterless procedures in `RS232`. |
+| `RS232.Flush` | Call the named command. |
+
+Names are case-sensitive. The shell accepts CR, LF and CRLF line endings and
+supports Backspace and Delete. Commands run synchronously in the shell task.
+
+To add the shell to another application, import `Shell` and start `Shell.Run`
+after configuring `Input` and `Out`. `ShellConsole.Mod` shows how to run it in
+a low-priority task with the package's `RS232` driver. For a standalone
+blocking console, configure `Input.Init(UART.GetCh, UART.Available)` and
+`Out.Init(UART.PutCh)` before calling `Shell.Run`.
+
 ## Task priorities
 
 `COberon` now has `HiPri` and `LoPri` tasks with independent runnable and timer
