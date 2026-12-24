@@ -1,5 +1,5 @@
 MODULE HostFiles;
-  IMPORT Files, D := FlatDrive, Dir := FlatDir, Out, UART, MathLib;
+  IMPORT Files, D := FlatDrive, Dir := FlatDir, Out, UART, MathLibL, Machine;
 
   VAR f, staged: Files.File; r: Files.Rider;
     a, b: Dir.File; bytes: ARRAY 8 OF BYTE;
@@ -36,6 +36,8 @@ BEGIN
   ASSERT(Files.Old("mixed.bin") = NIL);
   Files.Delete("seed.bin", status); ASSERT(status = D.OK);
   D.Unmount; ASSERT((D.res = D.OK) & ~D.mounted);
-  ASSERT(ABS(MathLib.Sqrt(2.0) - 1.414213562373095) < 1.0E-14);
+  IF Machine.RealSize = 8 THEN
+    ASSERT(ABS(MathLibL.Sqrt(2.0) - 1.414213562373095) < 1.0E-14)
+  END;
   Out.String("HostFiles PASS"); Out.Ln
 END HostFiles.

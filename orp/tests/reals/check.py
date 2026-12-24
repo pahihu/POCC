@@ -77,17 +77,41 @@ def vectors(size):
 
 def constants(size, modules):
     names = ("pi", "twoDivPi", "fourDivPi", "piDivTwo", "piDivFour", "ln2", "e")
-    if size == 4:
-        bits = (0x40490FDB, 0x3F22F983, 0x3FA2F983, 0x3FC90FDB,
-                0x3F490FDB, 0x3F317218, 0x402DF854)
-    else:
-        bits = (0x400921FB54442D18, 0x3FE45F306DC9C883, 0x3FF45F306DC9C883,
-                0x3FF921FB54442D18, 0x3FE921FB54442D18, 0x3FE62E42FEFA39EF,
-                0x4005BF0A8B145769)
+    single = (0x40490FDB, 0x3F22F983, 0x3FA2F983, 0x3FC90FDB,
+              0x3F490FDB, 0x3F317218, 0x402DF854)
+    double = (0x400921FB54442D18, 0x3FE45F306DC9C883, 0x3FF45F306DC9C883,
+              0x3FF921FB54442D18, 0x3FE921FB54442D18, 0x3FE62E42FEFA39EF,
+              0x4005BF0A8B145769)
+    widened = tuple(int.from_bytes(struct.pack("<d", struct.unpack("<f",
+                    value.to_bytes(4, "little"))[0]), "little") for value in single)
     return "\n".join(
         f"  ASSERT(SYSTEM.VAL(INTEGER, {module}.{name}) = 0{value:X}H);"
-        for module in modules for name, value in zip(names, bits)
+        for module in modules
+        for name, value in zip(names, single if size == 4 else widened if module == "MathLib" else double)
     )
+
+
+def math_calls(size, modules):
+    functions = (("sqrt", "Sqrt", "2.0", "1.4142135623730950488"),
+                 ("ln", "Ln", "2.0", "0.6931471805599453094"),
+                 ("exp", "Exp", "1.0", "2.7182818284590452354"),
+                 ("sin", "Sin", "1.0", "0.8414709848078965067"),
+                 ("cos", "Cos", "1.0", "0.5403023058681397174"),
+                 ("arctan", "ArcTan", "1.0", "0.7853981633974483096"))
+    checks = []
+    for module in (name for name in modules if name != "MathConst"):
+        tolerance = "3.0E-15" if size == 8 and module != "MathLib" else "4.0E-7"
+        for native, wrapper, arg, ref in functions:
+            name = native if module == "Math" else wrapper
+            checks.append(f"  ASSERT(ABS({module}.{name}({arg}) - {ref}) < {tolerance});")
+    if size == 8:
+        checks += [
+            "  ASSERT(MathLib.Ln(1.000000001) = 0.0);",
+            "  ASSERT(MathLib.Sqrt(2.0) = 1.41421353816986083984375);",
+            "  ASSERT(MathLibL.Ln(1.000000001) > 0.0);",
+            "  ASSERT(Math.ln(1.000000001) = MathLibL.Ln(1.000000001));",
+        ]
+    return "\n".join(checks)
 
 
 def main():
@@ -96,8 +120,9 @@ def main():
                         nargs="?", default="risc5")
     target = parser.parse_args().target
     size = struct.calcsize("P") if target == "host" else 4
-    modules = {"risc5": ("Math",), "cortexm": ("Math", "MathLib"),
-               "host": ("MathLib", "MathLibL")}[target]
+    modules = ("Math", "MathConst") + {
+        "risc5": (), "cortexm": ("MathLib",), "host": ("MathLib", "MathLibL"),
+    }[target]
     cases = vectors(size)
     max_bits = 0x7F7FFFFF if size == 4 else 0x7FEFFFFFFFFFFFFF
     checks = "\n".join(f"  Check(0{bits:0{2*size}X}H, {places});" for bits, places in cases)
@@ -117,6 +142,7 @@ def main():
 BEGIN
   Out.Init(UART.PutCh);
 {constants(size, modules)}
+{math_calls(size, modules)}
   small := "abc"; Reals.RealToStrF(1.25, 2, small); ASSERT(small[0] = 0X);
   Reals.RealToStrF(1.25, 2, exact); ASSERT(exact = "+1.25");
   Reals.RealToStrE(1.25, 2, small); ASSERT(small[0] = 0X);
@@ -157,7 +183,7 @@ END RealsTest.
             actual = records[2 * index + offset]
             assert actual == expected, (f"{bits:08X}", places, actual, expected)
     print(f"RealsTest PASS ({target}, {len(cases)} binary{8*size} values, "
-          "both formats, field widths and math constants)")
+          "both formats, field widths, math constants and functions)")
 
 
 if __name__ == "__main__":

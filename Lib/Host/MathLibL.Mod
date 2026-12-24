@@ -1,14 +1,14 @@
 MODULE MathLibL;
-IMPORT MathLib;
+IMPORT MathConst;
 
 CONST
-  pi*        = MathLib.pi;
-  twoDivPi*  = MathLib.twoDivPi;
-  fourDivPi* = MathLib.fourDivPi;
-  piDivTwo*  = MathLib.piDivTwo;
-  piDivFour* = MathLib.piDivFour;
-  ln2*       = MathLib.ln2;
-  e*         = MathLib.e;
+  pi*        = MathConst.pi;
+  twoDivPi*  = MathConst.twoDivPi;
+  fourDivPi* = MathConst.fourDivPi;
+  piDivTwo*  = MathConst.piDivTwo;
+  piDivFour* = MathConst.piDivFour;
+  ln2*       = MathConst.ln2;
+  e*         = MathConst.e;
 
 PROCEDURE Sqrt* ["comstime_host_sqrt"] (x: REAL): REAL;
 

@@ -111,8 +111,6 @@ def main():
         for path in ROOT.iterdir():
             if path.suffix in {".rsc", ".smb"}:
                 shutil.copy(path, cwd)
-        shutil.copy(ROOT / "Lib/RISC5/Math.Mod", cwd)
-        run([ORP, "Compile", "Math.Mod/as"], cwd)
         for name, inputs in cases().items():
             inputs = [float32(x) for x in inputs]
             ref = getattr(math, "log" if name == "ln" else "atan" if name == "arctan" else name)

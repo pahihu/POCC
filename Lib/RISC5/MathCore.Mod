@@ -1,18 +1,6 @@
-MODULE Math;   (*Standard functions;  NW 12.10.2013*)
+MODULE MathCore;   (*Standard functions;  NW 12.10.2013*)
 
-  (*Hex REAL literals keep the range-reduction splits exact in ORP.*)
-  CONST
-    pi*        = 040490FDBR;
-    twoDivPi*  = 03F22F983R;
-    fourDivPi* = 03FA2F983R;
-    piDivTwo*  = 03FC90FDBR;
-    piDivFour* = 03F490FDBR;
-    ln2*       = 03F317218R;
-    e*         = 0402DF854R;
-
-    MinNormal = 00800000R;
-    Ln2Hi = 3F317200R;
-    Ln2Lo = 35BFBE8ER;
+  IMPORT MathConst;
 
   PROCEDURE sqrt*(x: REAL): REAL;
     CONST c1 = 0.70710680;   (* 1/sqrt(2) *)
@@ -21,7 +9,7 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
     VAR s: REAL; e: INTEGER;
   BEGIN ASSERT(x >= 0.0);
     IF x > 0.0 THEN
-      ASSERT(x >= MinNormal); UNPK(x, e);
+      ASSERT(x >= MathConst.MinNormal); UNPK(x, e);
       s := c2*(x+c1);
       s := s + (x/s);
       s := 0.25*s + x/s;
@@ -34,16 +22,13 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
   END sqrt;
 
   PROCEDURE exp*(x: REAL): REAL;
-    CONST invLn2 = 3FB8AA3BR;
-      zeroLimit = -42AEAC4FR; (*lowest argument with a normal result*)
-      maxArgument = 42B17217R; (*highest argument with a finite result*)
     VAR n: INTEGER; k, r, p: REAL;
   BEGIN
-    ASSERT(x <= maxArgument);
+    ASSERT(x <= MathConst.ExpFiniteLimit);
     p := 0.0;
-    IF x >= zeroLimit THEN
-      n := FLOOR(x * invLn2 + 0.5); k := FLT(n);
-      r := (x - k * Ln2Hi) - k * Ln2Lo;
+    IF x >= MathConst.ExpNormalLimit THEN
+      n := FLOOR(x * MathConst.InvLn2 + 0.5); k := FLT(n);
+      r := (x - k * MathConst.Ln2Hi) - k * MathConst.Ln2Lo;
       p := 1.0 + r * (1.0 + r * (0.5 + r * (0.1666666666666667 +
           r * (0.0416666666666667 + r * (0.008333333333333333 +
           r * (0.001388888888888889 + r * 0.0001984126984126984))))));
@@ -56,29 +41,29 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
     CONST sqrt2 = 1.4142135623730951;
     VAR e: INTEGER; k, z, p: REAL;
   BEGIN
-    ASSERT(x >= MinNormal); UNPK(x, e);
+    ASSERT(x >= MathConst.MinNormal); UNPK(x, e);
     IF x > sqrt2 THEN x := x * 0.5; INC(e) END;
     x := (x - 1.0) / (x + 1.0); z := x*x; k := FLT(e);
     p := 2.0*x * (1.0 + z * (0.3333333333333333 + z * (0.2 +
          z * (0.1428571428571429 + z * 0.1111111111111111))));
-    RETURN k * Ln2Hi + (p + k * Ln2Lo)
+    RETURN k * MathConst.Ln2Hi + (p + k * MathConst.Ln2Lo)
   END ln;
 
   PROCEDURE Reduce(x: REAL; VAR r: REAL; VAR n: INTEGER);
     VAR k: REAL;
   BEGIN
-    ASSERT(ABS(x) <= 1.0E6);
-    n := FLOOR(x * twoDivPi + 0.5); k := FLT(n);
+    ASSERT(ABS(x) <= MathConst.TrigLimit);
+    n := FLOOR(x * MathConst.twoDivPi + 0.5); k := FLT(n);
     (*Hexadecimal digits of pi/2 split into exactly representable products.
       At this input limit |n| * 25 fits in the REAL significand.*)
-    r := x - k * 3FC80000R;
-    r := r - k * 3C000000R;
-    r := r - k * 39800000R;
-    r := r - k * 39700000R;
-    r := r - k * 37300000R;
-    r := r - k * 34A00000R;
-    r := r - k * 32800000R;
-    r := r - k * 30885A31R
+    r := x - k * MathConst.Pi2Part1;
+    r := r - k * MathConst.Pi2Part2;
+    r := r - k * MathConst.Pi2Part3;
+    r := r - k * MathConst.Pi2Part4;
+    r := r - k * MathConst.Pi2Part5;
+    r := r - k * MathConst.Pi2Part6;
+    r := r - k * MathConst.Pi2Part7;
+    r := r - k * MathConst.Pi2Part8
   END Reduce;
 
   PROCEDURE Trig(x: REAL; quarter: INTEGER): REAL;
@@ -116,7 +101,7 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
     VAR a, r, z, p: REAL;
   BEGIN
     a := ABS(x);
-    IF a >= 1.0E8 THEN p := piDivTwo
+    IF a >= 1.0E8 THEN p := MathConst.piDivTwo
     ELSIF a < 1.0E-4 THEN p := a
     ELSE
       IF a > tan3Pi8 THEN r := 1.0/a
@@ -129,12 +114,12 @@ MODULE Math;   (*Standard functions;  NW 12.10.2013*)
            z * (-0.09090909090909091 + z * (0.07692307692307692 +
            z * (-0.06666666666666667 + z * (0.05882352941176471 -
            z * 0.05263157894736842))))))));
-      IF a > tan3Pi8 THEN p := piDivTwo - p
-      ELSIF a > tanPi8 THEN p := piDivFour + p
+      IF a > tan3Pi8 THEN p := MathConst.piDivTwo - p
+      ELSIF a > tanPi8 THEN p := MathConst.piDivFour + p
       END
     END;
     IF x < 0.0 THEN p := -p END
     RETURN p
   END arctan;
 
-END Math.
+END MathCore.

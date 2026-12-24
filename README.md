@@ -490,10 +490,11 @@ Run `make test-json` for the ORTool0 tests.
 
 ## REAL math
 
-Import `Math` on RISC5 and Cortex-M for `sqrt`, `exp`, `ln`, `sin`, `cos`,
-or `arctan`. Cortex-M also provides `MathLib`, and the native host provides
-`MathLib` and `MathLibL`. Each exports `pi`, `twoDivPi`, `fourDivPi`,
-`piDivTwo`, `piDivFour`, `ln2`, and `e` at the target's native REAL precision.
+Import `Math` on RISC5, Cortex-M, or the native host for `sqrt`, `exp`, `ln`,
+`sin`, `cos`, and `arctan` at native REAL precision. `MathConst` supplies the
+seven constants exported by `Math` in binary32 or binary64 as appropriate.
+Cortex-M and the host offer `MathLib` for single-precision C math. The host
+also offers `MathLibL` for double-precision C math.
 Trigonometric arguments and the result of `arctan` use radians.
 See [Math.md](Math.md) for supported domains and precision measurements.
 Run `make test-math` to reproduce the ORTool0 check.

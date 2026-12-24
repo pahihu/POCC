@@ -1,8 +1,27 @@
-# RISC5 REAL math
+# REAL math
 
-Import `Math` to use the six functions. Arguments and results are binary32
-`REAL` values. Trigonometric inputs and the result of `arctan` are in
-radians.
+The shared `Lib/Math.Mod` exports `sqrt`, `exp`, `ln`, `sin`, `cos`, and
+`arctan` on RISC5, Cortex-M, and the native host. Trigonometric inputs and
+the result of `arctan` are in radians. `MathConst` provides
+`pi`, `twoDivPi`, `fourDivPi`, `piDivTwo`, `piDivFour`, `ln2`, and `e`
+for the target's native `REAL`. The binary32 module also holds the
+RISC5 software backend's split constants and range limits.
+
+| Module | Target | Precision |
+| --- | --- | --- |
+| `Math` | RISC5 | Binary32 software math |
+| `Math` | Cortex-M and 32-bit host | Binary32 C math |
+| `Math` | 64-bit host | Binary64 C math |
+| `MathLib` | Cortex-M and host | Binary32 constants and C `*f` routines |
+| `MathLibL` | Host | C double routines and binary64 constants on 64-bit hosts |
+
+On a 64-bit host, `MathLib` takes `REAL` arguments, narrows them to `float`
+at the C call, and widens the `float` result exactly. The 32-bit ORPC
+`REAL` ABI exposes only binary32 values, including the constants and
+return values from `MathLibL`. On C targets, `Math` follows the C math
+library's input domains and special-value behavior.
+
+## RISC5 software backend
 
 | Function | Supported inputs | Maximum observed error |
 | --- | --- | ---: |
@@ -29,5 +48,5 @@ representations. The maximum absolute errors were `6.61e-8` for `sin`,
 `7.92e-8` for `cos`, and `1.13e-7` radians for `arctan`. These are
 simulator measurements, and actual FPGA floating-point results may differ.
 
-The default build compiles `Math.Mod`. An application links it by
-importing `Math`.
+The default RISC5 build compiles `MathConst.Mod`, `MathCore.Mod`, and
+`Math.Mod`. An application links them by importing `Math`.

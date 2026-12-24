@@ -268,3 +268,11 @@ ocg_real_t comstime_host_exp(ocg_real_t x) { return exp(x); }
 ocg_real_t comstime_host_sin(ocg_real_t x) { return sin(x); }
 ocg_real_t comstime_host_cos(ocg_real_t x) { return cos(x); }
 ocg_real_t comstime_host_atan(ocg_real_t x) { return atan(x); }
+
+/* ORPC's REAL ABI follows pointer width. Convert at the float libm call. */
+ocg_real_t comstime_host_sqrtf(ocg_real_t x) { return sqrtf((float)x); }
+ocg_real_t comstime_host_logf(ocg_real_t x) { return logf((float)x); }
+ocg_real_t comstime_host_expf(ocg_real_t x) { return expf((float)x); }
+ocg_real_t comstime_host_sinf(ocg_real_t x) { return sinf((float)x); }
+ocg_real_t comstime_host_cosf(ocg_real_t x) { return cosf((float)x); }
+ocg_real_t comstime_host_atanf(ocg_real_t x) { return atanf((float)x); }
