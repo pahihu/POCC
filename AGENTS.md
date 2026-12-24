@@ -2,9 +2,10 @@
 
 This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
-ESP8266 UART networking, a serial console, SCP over SSH, HTTP, WebSocket,
-MQTT, Modbus ASCII/RTU, and DBF/DBT database support with optional DBFIndex. The package also
-includes a combined serial and Flat SD boot PROM and a host image tool.
+ESP8266 TCP/UDP networking, a serial console, SCP over SSH, HTTP, WebSocket,
+MQTT, Modbus ASCII/RTU/TCP slaves and master, and DBF/DBT database support
+with optional DBFIndex. It also includes a combined serial and Flat SD
+boot PROM and a host image tool.
 Modify the active modules in the package root. Tests contain regenerated copies
 of some production modules; update their root originals and let the test build
 refresh the copies. Preserve historical experiments and archived variants unless
@@ -93,7 +94,9 @@ explicitly asked to change them.
 | `make test-mqtt-client` | Build MQTTDevice.bin and exercise the MQTT wire protocol. |
 | `make modbus-slave` | Build the standalone UART example, ModbusDevice.bin. |
 | `make test-modbus` | Exercise Modbus ASCII/RTU UART traffic and deterministic framing boundaries in ORTool0. |
+| `make modbus-tcp-slave` | Build the standalone TCP slave on port 502. |
 | `make test-modbus-tcp` | Build the TCP slave and test MBAP framing and callbacks over ORTool0 TCP streams. |
+| `make modbus-master` | Build ModbusMasterDevice.bin, whose default controller listens on TCP port 1502. |
 | `make test-modbus-master` | Exercise both command interfaces and all downstream transports with the ORTool0 listener patch. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
@@ -240,6 +243,16 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - The ESP-AT listener accepts one peer. Keep the TCPNet results and
   generation checks valid when a remote close races CIPCLOSE or the ESP
   reuses a link ID. Bytes received before Accept belong to that same peer.
+- A buffered listener permits outgoing `Open` only while its accepted peer
+  owns the receive ring. Preserve the peer's generation-stamped handle on
+  each queued open and recheck it when the command starts. If that peer
+  closes during the AT open, the driver reports a protocol fault to avoid
+  assigning an incoming link to the outbound request.
+- `TCPNet.Send` counts only chunks acknowledged by `SEND OK`. Keep partial
+  counts correct across failures. Recheck the full images after TCPNet changes.
+  The v76 `HTTPDevice.bin` linked at 114,536 bytes against the 114,688-byte
+  RAM limit. The DBF web test fixture uses a 1,664-byte coroutine stack
+  with a guard checked after the exchanges.
 - AttachReceiveBuffer can lend one larger ring to a validated connection.
   Preserve unread bytes when changing rings. The caller owns the storage
   until Close succeeds, the handle is retired on link-ID reuse, or Recover
@@ -250,8 +263,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   check in TCPUART. UDPNet is an optional module with one IPv4 bound port
   and a two-datagram queue. Preserve per-packet source addresses and ports
   and pass the intended destination explicitly on each send.
-- Apply `simulator/ORTool0-udp.patch` when rebuilding ORTool0 for UDP tests.
-  See `UDPNet.md` for the API, frame limits, and UART buffering requirements.
+- Apply `simulator/ORTool0-udp.patch` and then
+  `simulator/ORTool0-tcp-listener.patch` for the Modbus master tests.
+  Rebuild ORTool0 from the recorded Oberon07-tools revision. The listener
+  binds to host IPv4 loopback. Use an unprivileged host port for direct
+  listener tests when the host restricts low ports. See `simulator/README.md` for
+  the build workflow and `UDPNet.md` for datagram and UART constraints.
 - Preserve quoted argument escaping/length checks, protocol state, request
   deadlines and wake behavior when sharing command-construction helpers.
 
@@ -302,9 +319,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   footprint after changing packet, ring, transfer buffer or stack storage.
 - Validate with OpenSSH and OpenSSL 3 using `make test-ssh-server`. It
   uses only scp -O, disposable media, a test host key and a loopback relay
-  over a guest outbound TCP connection because the host ESP-AT emulator
-  originally provided only outgoing sockets. Validate the inbound AT listener
-  separately with `make test-tcpnet`. Report simulator and hardware
+  over a guest outbound TCP connection. `make test-tcpnet` covers listener
+  behavior with the mock UART. The Modbus master test uses real host sockets
+  through the patched simulator listener. Report simulator and hardware
   results according to the paths actually exercised.
 
 # HTTP, WebSocket and MQTT
@@ -339,7 +356,26 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   codes and callback exception handling stay consistent. Modbus TCP echoes
   the MBAP transaction and unit identifiers. Unit 0 on TCP has no serial
   broadcast semantics. Use `make test-modbus-tcp` for the stream tests.
-- Preserve the Modbus master command protocol in `ModbusMaster.md`.
-  The TCP controller uses the buffered listener and retains its link
-  while TCPNet opens a downstream link. Preserve the guard against
-  link-ID reuse if the accepted controller disconnects mid-open.
+- `ModbusWire.Mod` shares the ASCII and RTU encoders, CRC and LRC between
+  the slave and master. Keep serial checksums and TCP MBAP validation in
+  their respective framing paths. The master correlates unit and function
+  codes and the TCP transaction ID. It forwards slave exception PDUs
+  unchanged and never retries a request automatically.
+- `ModbusMaster.Mod` owns a single transaction per caller-owned master
+  record. `ModbusControl.Mod` parses the same LF or CRLF command lines for
+  both transports. Commands select `ASCII`, `RTU`, or `TCP` and carry
+  a hex PDU. Preserve the `OK <hex PDU>` and `ERR <number>` replies,
+  including a bare `OK` after the serial write-broadcast turnaround.
+  See `ModbusMaster.md` for the protocol and API.
+- The default master example uses the ESP-AT UART at `-24/-20` for the
+  TCP controller and downstream TCP connections. The console UART at
+  `-56/-52` carries downstream serial Modbus. With serial control on the
+  console UART, ASCII/RTU downstream traffic requires a separate UART
+  supplied through `SetSerial`. The receive callback must be nonblocking,
+  and the send callback handles transmitter drain and any RS-485 direction
+  control.
+- `make test-modbus-master` covers both controller transports and all
+  three downstream protocols. It tests the listener and outgoing link
+  together, serial broadcast completion, exception forwarding, transaction
+  ID and checksum failures, and timeouts. Physical ESP8266EX and RS-485
+  behavior still needs hardware verification.
