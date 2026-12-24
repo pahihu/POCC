@@ -218,11 +218,15 @@ MODULE SSHCrypto;
   BEGIN FOR i := 24 TO 0 BY -8 DO Put(hash, ROR(n, i) MOD 256) END
   END Word;
 
-  PROCEDURE Bytes*(VAR hash: Hash; data: ARRAY OF BYTE; n: INTEGER);
+  PROCEDURE Span*(VAR hash: Hash; data: ARRAY OF BYTE; start, n: INTEGER);
     VAR i: INTEGER;
   BEGIN
-    ASSERT((0 <= n) & (n <= LEN(data)));
-    FOR i := 0 TO n-1 DO Put(hash, data[i]) END
+    ASSERT((start >= 0) & (n >= 0) & (start <= LEN(data)) & (n <= LEN(data)-start));
+    FOR i := start TO start+n-1 DO Put(hash, data[i]) END
+  END Span;
+
+  PROCEDURE Bytes*(VAR hash: Hash; data: ARRAY OF BYTE; n: INTEGER);
+  BEGIN Span(hash, data, 0, n)
   END Bytes;
 
   PROCEDURE String*(VAR hash: Hash; data: ARRAY OF BYTE; n: INTEGER);

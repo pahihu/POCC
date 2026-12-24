@@ -10,11 +10,11 @@ convention. The first UART and its console driver are unchanged.
 All TCPNet connection descriptors, receive buffers and request records are
 statically allocated in the code/data region. TCPNet contains no `NEW` calls.
 Defaults are five connection slots, 512 receive bytes per slot, and eight
-command request slots. The linker reports 5,436 bytes of static module data (the compiler reports
-5,492 bytes including its module overhead) and
-11,976 bytes of code with numeric-case ORP at Oberon07-tools 00ffda58.
-The listener adds 2,064 instruction bytes and four bytes of static data to
-the baseline in TCPNet-size.md. It reuses the existing request pool and link rings. Symbol/type
+command request slots. The linker reports 5,448 bytes of static module data (the compiler reports
+5,504 bytes including its module overhead) and
+12,744 bytes of code with numeric-case ORP at Oberon07-tools 00ffda58.
+The listener and optional receive ring add 2,832 instruction bytes and 16 bytes
+of static data to the baseline in TCPNet-size.md. They reuse the request pool. Symbol/type
 metadata and the small TCPUART driver are additional linker overhead.
 
 The only startup heap use is the scheduler's ordinary `NewTask`/`InstallHi`
@@ -111,6 +111,13 @@ PROCEDURE Recover(timeout: INTEGER): INTEGER;
   Overflow is sticky for that connection until Close; the unread buffer is
   discarded on overflow so an incomplete stream cannot be consumed unnoticed.
   Status returns global readiness/fault, rather than a per-connection state.
+
+An application that expects larger bursts can call
+`AttachReceiveBuffer(c, storage)` to attach one caller-owned receive ring.
+Call it before starting a reader on a connection. It preserves any
+buffered bytes, requires at least the default ring size, and returns Busy
+if a ring is already attached. Keep the array valid until Close succeeds,
+the handle is retired on link-ID reuse, or Recover succeeds.
 
 ## Inbound connections
 

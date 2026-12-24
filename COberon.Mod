@@ -314,6 +314,14 @@ MODULE COberon;
   BEGIN InstallAt(T, LoPri)
   END InstallLo;
 
+  PROCEDURE InstallLoWithStack*(T: Task; VAR stack: ARRAY OF BYTE);
+  BEGIN
+    ASSERT((T.state = off) & (T # CurTask) & (T.handle = 0) & (T.pri = LoPri));
+    ASSERT((LEN(stack) >= StackSize) & (LEN(stack) MOD 4 = 0) &
+           (SYSTEM.ADR(stack) MOD 4 = 0));
+    Coroutines.New(T.proc, stack, T.handle); InstallAt(T, LoPri)
+  END InstallLoWithStack;
+
   PROCEDURE Install*(T: Task);
     VAR pri: INTEGER;
   BEGIN

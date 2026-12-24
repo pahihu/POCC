@@ -120,6 +120,20 @@ MODULE Shell;
     END
   END Execute;
 
+  PROCEDURE ExecuteLine*(text: ARRAY OF CHAR);
+    VAR n: INTEGER;
+  BEGIN
+    IF ~running THEN
+      n := 0;
+      WHILE (n < LEN(text)) & (n < LEN(line)-1) & (text[n] # 0X) DO
+        line[n] := text[n]; INC(n)
+      END;
+      IF (n < LEN(text)) & (text[n] = 0X) THEN
+        line[n] := 0X; running := TRUE; Execute; running := FALSE
+      END
+    END
+  END ExecuteLine;
+
   PROCEDURE Run*;
     VAR len: INTEGER; ch: CHAR;
       afterCR, overflow: BOOLEAN;

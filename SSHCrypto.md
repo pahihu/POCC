@@ -39,10 +39,9 @@ is a 32-byte tag. Use `EqualTag` to check it before processing plaintext.
 The transport supplies packet length validation, AES-CTR, sequence counters,
 rekey handling, and disconnects on authentication failure.
 
-The package contains the listener and crypto primitives. An SSH endpoint
-still needs the transport state machine, AES-CTR, entropy, host-key and user
-authentication, and session channels. The primitives have simulated RISC5
-test coverage and have not undergone a side-channel audit.
+See [SSHServer.md](SSHServer.md) for the server, AES-CTR and host-key
+provider. The primitives have simulated RISC5 test coverage and have not
+undergone a side-channel audit.
 
 ## Build and footprint
 
@@ -55,7 +54,7 @@ a high-priority task continues to run. The MAC vector independently matches
 OpenSSL 3 HMAC-SHA-256.
 
 With numeric-case ORP 00ffda58 and runtime checks enabled, SSHCrypto has
-1,730 RISC5 instruction words (6,920 bytes). Its global mutable data is
+1,758 RISC5 instruction words (7,032 bytes). Its global mutable data is
 zero bytes. Each caller supplies 880 bytes for a curve workspace and
 100 bytes for a hash context. The module allocates no heap storage.
 The cooperative ORTool0 test takes approximately 117 million simulated

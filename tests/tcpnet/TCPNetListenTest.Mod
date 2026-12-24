@@ -2,6 +2,8 @@ MODULE TCPNetListenTest;
   IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR c, next: TCPNet.Connection;
     buffer: ARRAY 8 OF BYTE;
+    ring: ARRAY 2048 OF BYTE;
+    burst: ARRAY 700 OF BYTE;
     mode: INTEGER; done: BOOLEAN;
 
   PROCEDURE Inject;
@@ -17,7 +19,7 @@ MODULE TCPNetListenTest;
   END Inject;
 
   PROCEDURE Check;
-    VAR n, before: INTEGER;
+    VAR n, before, i: INTEGER;
   BEGIN
     ASSERT(TCPNet.Accept(2, c) = TCPNet.NotReady);
     ASSERT(TCPNet.Init(200) = TCPNet.OK);
@@ -32,13 +34,20 @@ MODULE TCPNetListenTest;
     O.InstallLo(O.NewTask(Inject, 0, 0));
     ASSERT(TCPNet.Accept(0, c) = TCPNet.OK);
     ASSERT(done);
+    ASSERT(TCPNet.AttachReceiveBuffer(c, ring) = TCPNet.OK);
     ASSERT(TCPNet.Receive(c, buffer, 8, 100, n) = TCPNet.OK);
     ASSERT((n = 3) & (buffer[0] = 0) & (buffer[1] = 255) & (buffer[2] = 10));
+    TCPUART.Text("+IPD,1,700:");
+    FOR i := 0 TO 699 DO TCPUART.Feed(i MOD 256) END;
+    O.Delay(30);
+    ASSERT(TCPNet.Receive(c, burst, 700, 100, n) = TCPNet.OK); ASSERT(n = 700);
+    FOR i := 0 TO 699 DO ASSERT(burst[i] = i MOD 256) END;
     ASSERT(TCPNet.Listen(0, 200) = TCPNet.Busy);
     ASSERT(TCPNet.Send(c, buffer, 3, 200, n) = TCPNet.OK); ASSERT(n = 3);
     TCPUART.Text($312C434C4F5345440D0A312C434F4E4E4543540D0A00$);
     ASSERT(TCPNet.Accept(100, next) = TCPNet.OK); ASSERT(next # c);
     ASSERT(TCPNet.Close(c, 200) = TCPNet.Invalid);
+    ASSERT(TCPNet.AttachReceiveBuffer(next, ring) = TCPNet.OK);
     ASSERT(TCPNet.Close(next, 200) = TCPNet.OK);
     ASSERT(TCPNet.Listen(0, 200) = TCPNet.OK);
     ASSERT(TCPUART.LastCommand = "AT+CIPSERVER=0,1");

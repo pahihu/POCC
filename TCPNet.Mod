@@ -37,6 +37,8 @@ MODULE TCPNet;
     ready, started, listening, configuring: BOOLEAN;
     fault, phase, tx, textLen, lineLen, remaining, rxID, i, generation: INTEGER;
     line: ARRAY 256 OF CHAR;
+    receiveOwner: Link;
+    receiveAddress, receiveSize: INTEGER;
 
   PROCEDURE Notify(task: O.Task);
   BEGIN
@@ -116,6 +118,7 @@ MODULE TCPNet;
 
   PROCEDURE Reserve(c: Link);
   BEGIN
+    IF c = receiveOwner THEN receiveOwner := NIL END;
     c.handle := 0; c.reserved := TRUE; c.connected := FALSE; c.writing := FALSE;
     c.reader := NIL; c.head := 0; c.count := 0; c.error := OK
   END Reserve;
@@ -231,13 +234,17 @@ MODULE TCPNet;
   END Header;
 
   PROCEDURE ByteIn(b: BYTE);
-    VAR c: Link;
+    VAR c: Link; size, index: INTEGER;
   BEGIN
     IF remaining > 0 THEN
       c := links[rxID];
       IF c.reserved & (c.error = OK) THEN
-        IF c.count < BufferSize THEN
-          c.buffer[(c.head + c.count) MOD BufferSize] := b; INC(c.count)
+        IF c = receiveOwner THEN size := receiveSize ELSE size := BufferSize END;
+        IF c.count < size THEN
+          index := (c.head+c.count) MOD size;
+          IF c = receiveOwner THEN SYSTEM.PUT(receiveAddress+index, b)
+          ELSE c.buffer[index] := b END;
+          INC(c.count)
         ELSE c.error := Overflow; c.count := 0
         END;
         Notify(c.reader)
@@ -446,6 +453,23 @@ MODULE TCPNet;
     RETURN result
   END Open;
 
+  PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;
+    (*Single optional larger ring. Caller owns storage until Close or Recover.*)
+    VAR p: Link; i, result: INTEGER;
+  BEGIN p := Find(c); result := Invalid;
+    IF (p # NIL) & (LEN(storage) >= BufferSize) THEN
+      IF fault # OK THEN result := fault
+      ELSIF (receiveOwner # NIL) OR (p.reader # NIL) THEN result := Busy
+      ELSIF p.error # OK THEN result := p.error
+      ELSE
+        FOR i := 0 TO p.count-1 DO storage[i] := p.buffer[(p.head+i) MOD BufferSize] END;
+        p.head := 0; receiveAddress := SYSTEM.ADR(storage); receiveSize := LEN(storage);
+        receiveOwner := p; result := OK
+      END
+    END
+    RETURN result
+  END AttachReceiveBuffer;
+
   PROCEDURE Close*(c: Connection; timeout: INTEGER): INTEGER;
     VAR r: Request;
       p: Link;
@@ -462,10 +486,13 @@ MODULE TCPNet;
           p.writing := TRUE; r.c := p;
           r.text := "AT+CIPCLOSE="; Number(r.text, p.id);
           result := Submit(r); r.used := FALSE; p.writing := FALSE;
+          (*The peer can close while the modem is processing CIPCLOSE.*)
+          IF (result = ATError) & ~p.connected & (fault = OK) THEN result := OK END;
           IF result = OK THEN p.reserved := FALSE END
         END
       END
-    END
+    END;
+    IF (result = OK) & (p = receiveOwner) THEN receiveOwner := NIL END
     RETURN result
   END Close;
 
@@ -501,8 +528,8 @@ MODULE TCPNet;
 
   PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER;
       VAR count: INTEGER): INTEGER;
-    VAR deadline, result: INTEGER;
-      p: Link;
+    VAR deadline, result, size: INTEGER;
+      p: Link; b: BYTE;
   BEGIN count := 0; result := Invalid; p := Find(c);
     IF (p # NIL) & (maximum > 0) & (maximum <= LEN(data)) & (timeout >= 0) THEN
       IF p.reader # NIL THEN result := Busy
@@ -517,9 +544,11 @@ MODULE TCPNet;
           p.reader := NIL;
           IF p.error # OK THEN result := p.error
           ELSIF p.count > 0 THEN
+            IF p = receiveOwner THEN size := receiveSize ELSE size := BufferSize END;
             WHILE (count < maximum) & (p.count > 0) DO
-              data[count] := p.buffer[p.head]; p.head := (p.head + 1) MOD BufferSize;
-              DEC(p.count); INC(count)
+              IF p = receiveOwner THEN SYSTEM.GET(receiveAddress+p.head, b); data[count] := b
+              ELSE data[count] := p.buffer[p.head] END;
+              p.head := (p.head + 1) MOD size; DEC(p.count); INC(count)
             END;
             result := OK
           ELSIF ~p.connected THEN result := Closed
@@ -546,7 +575,7 @@ MODULE TCPNet;
       FOR i := 0 TO MaxLinks - 1 DO
         links[i].reserved := FALSE
       END;
-      lineLen := 0; remaining := 0; fault := OK; started := FALSE;
+      lineLen := 0; remaining := 0; fault := OK; started := FALSE; receiveOwner := NIL;
       result := Init(timeout)
     END
     RETURN result
@@ -566,5 +595,5 @@ BEGIN
   END;
   FOR i := 0 TO MaxRequests - 1 DO requests[i].used := FALSE END; first := NIL; last := NIL; current := NIL; ready := FALSE; started := FALSE;
   fault := OK; generation := 0; worker := NIL; acceptor := NIL;
-  listening := FALSE; configuring := FALSE; lineLen := 0; remaining := 0
+  listening := FALSE; configuring := FALSE; lineLen := 0; remaining := 0; receiveOwner := NIL
 END TCPNet.
