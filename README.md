@@ -216,3 +216,8 @@ simulated clock accounting. The current run used exactly /i.
 
 Pre-priority ComsTime.bin SHA-256:
 `57ab112f5182cc62ad6da58c523c018ed286df1f02dedd87eaccf2cb7a1ba958`
+
+## ESP8266 TCP networking
+
+See [TCPNet.md](TCPNet.md) for the static-memory cooperative TCP client, UART
+requirements, task API, example, and `make network` / `make test-tcpnet`.

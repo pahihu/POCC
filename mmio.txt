@@ -1,0 +1,26 @@
+## Memory-mapped I/O
+
+|    | adr        | input                   | output                  |
+|----|------------|-------------------------|-------------------------|
+|-64 | 0FFFFFFC0H | millisecond counter     | reserved                |
+|-60 | 0FFFFFFC4H | switches                | LEDs                    |
+|-56 | 0FFFFFFC8H | RS-232 data             | RS-232 data             |
+|-52 | 0FFFFFFCCH | RS-232 status           | RS-232 control          |
+|-48 | 0FFFFFFD0H | SPI data (SD-card, net) | SPI data (SD-card, net) |
+|-44 | 0FFFFFFD4H | SPI status              | SPI control             |
+|-40 | 0FFFFFFD8H | PS/2 keyboard           |                         |
+|-36 | 0FFFFFFDCH | mouse                   |                         |
+
+|-32 | 0FFFFFFE0H |                         |                         |
+|-28 | 0FFFFFFE4H |                         |                         |
+|-24 | 0FFFFFFE8H | RS-232 data             | RS-232 data             |
+|-20 | 0FFFFFFECH | RS-232 status           | RS-232 control          |
+|-16 | 0FFFFFFF0H |                         |                         |
+|-12 | 0FFFFFFF4H |                         |                         |
+|- 8 | 0FFFFFFF8H |                         |                         |
+|- 4 | 0FFFFFFFCH |                         |                         |
+
+TCPNet/TCPUART uses the UART at -24/-20 exclusively for ESP8266 AT commands.
+Status bit 0 is RX-ready; bit 1 is TX-ready (same convention as UART.Mod).
+Baud/control register encoding and RX FIFO depth are board-specific; TCPNet
+does not program control bits not specified by this map. See TCPNet.md.

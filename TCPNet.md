@@ -1,0 +1,168 @@
+# TCPNet: cooperative ESP8266 TCP client
+
+`TCPNet.Mod` implements outbound TCP connections through an ESP8266EX running
+ESP-AT firmware. `TCPUART.Mod` accesses the second UART: data at -24, status at
+-20, with RX-ready bit 0 and TX-ready bit 1, matching the existing UART's bit
+convention. The first UART and its console driver are unchanged.
+
+## Memory on the GateMateA1 RISC5
+
+All TCPNet connection descriptors, receive buffers and request records are
+statically allocated in the code/data region. TCPNet contains no `NEW` calls.
+Defaults are five connection slots, 512 receive bytes per slot, and eight
+command request slots. The linker reports 5,432 bytes of static module data (the compiler reports
+5,488 bytes including its module overhead) and
+10,568 bytes of code with the supplied numeric-case ORP compiler. Symbol/type
+metadata and the small TCPUART driver are additional linker overhead.
+
+The only startup heap use is the scheduler's ordinary `NewTask`/`InstallHi`
+allocation of one task and its coroutine stack. The scheduler retains ownership
+of these objects. No command, send, receive, open, close or recovery allocates
+heap memory. No intermediate transmit buffer is allocated or copied.
+
+`BufferSize` and `MaxRequests` are compile-time constants; adjust them for the
+96 KB code/data/stack and 20 KB heap layout. Increasing BufferSize consumes
+`MaxLinks * delta` bytes of static data. Request exhaustion returns Busy. A
+full receive ring reports Overflow; it never silently presents a truncated
+stream as complete. Smaller rings require applications to receive promptly.
+
+## Hardware and firmware prerequisites
+
+* Treat the chip name in the request as ESP8266EX (ESP8255EX appears to be a typo).
+* Use a module/board with EN, reset and boot straps already correctly biased,
+  an adequate regulated 3.3 V supply, and appropriate UART voltage levels.
+  A bare chip needs its supporting circuit; four wires alone do not provide it.
+* UART and firmware baud rates must already match. The supplied MMIO map does
+  not specify baud-control bits, so the driver does not invent a control value.
+  This is a two-wire UART with no RTS/CTS.
+* Power up in normal AT command mode, wait for boot completion, and drain boot
+  UART noise before Init. Boot-ready received during an operation is a reset
+  event and faults the driver. Saved transparent/autoconnect modes must be
+  disabled in the ESP firmware configuration.
+* Firmware must support CWMODE, CIPMODE, CIPMUX, CIPDINFO and CIPRECVMODE, as
+  documented for ESP8266 ESP-AT 2.2.0. Legacy firmware lacking these commands
+  is rejected during Init; it is not silently assumed compatible.
+
+Init sends AT, ATE0, AT+CWMODE=1, AT+CIPMODE=0, AT+CIPMUX=1,
+AT+CIPDINFO=0 and AT+CIPRECVMODE=0, in order. Join sends CWJAP.
+This selects active receive mode, with binary frames `+IPD,<id>,<length>:...`.
+Firmware command reference:
+https://docs.espressif.com/projects/esp-at/en/release-v2.2.0.0_esp8266/AT_Command_Set/TCP-IP_AT_Commands.html
+
+## API
+
+All routines returning INTEGER return one of the exported result constants.
+Call blocking operations from an installed scheduler task, after the scheduler
+has begun running. They suspend only the calling coroutine; other tasks keep
+running. There are no loops that repeatedly Pause while awaiting completion.
+This is a synchronous task-facing API with cooperative waits, rather than a
+callback or future API.
+
+```oberon
+TYPE Connection = INTEGER; (*opaque handle; zero is invalid*)
+
+PROCEDURE Init(timeout: INTEGER): INTEGER;
+PROCEDURE Join(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;
+PROCEDURE Open(host: ARRAY OF CHAR; port, timeout: INTEGER;
+               VAR c: Connection): INTEGER;
+PROCEDURE Close(c: Connection; timeout: INTEGER): INTEGER;
+PROCEDURE Send(c: Connection; VAR data: ARRAY OF BYTE;
+               length, timeout: INTEGER; VAR count: INTEGER): INTEGER;
+PROCEDURE Receive(c: Connection; VAR data: ARRAY OF BYTE;
+                  maximum, timeout: INTEGER; VAR count: INTEGER): INTEGER;
+PROCEDURE Status(): INTEGER;
+PROCEDURE Recover(timeout: INTEGER): INTEGER;
+```
+
+* Timeouts are milliseconds. Init/Join/Open/Close/Send require positive values.
+  Receive accepts zero for an indefinite sleep. Follow the scheduler's existing
+  timer range/wrap limitations; do not use deadlines near signed clock rollover.
+* Init is idempotent after successful setup. Join requires no reserved connection
+  slots, including remotely closed connections not yet released with Close.
+* Open accepts an IPv4 address or DNS hostname and port 1..65535. Its output
+  handle is zero on failure. Text parameters must be NUL-terminated, fit the
+  256-character command buffer including CRLF and numeric arguments, and contain
+  no control characters. Quotes, commas and backslashes are escaped. An overly
+  long parameter returns Invalid.
+* Handles carry a generation as well as a slot number. Copying a handle is
+  allowed. After Close or Recover, old copies return Invalid, even if the slot
+  has been reopened. Exhausting the generation counter returns NoSlot rather
+  than wrapping to a stale handle.
+* Send accepts arbitrary binary bytes, including NUL, CR/LF, `>` and `+`.
+  It splits larger arrays into CIPSEND chunks of at most 1460 bytes. `count`
+  includes only chunks acknowledged by SEND OK. On a failed/timed-out chunk,
+  delivery is uncertain; do not blindly resend it. Keep the source array valid
+  and unchanged by other tasks until Send returns.
+* Receive returns up to maximum bytes as soon as any bytes are available.
+  TCP is a stream: callers must implement their own application message framing.
+  It returns OK only with a positive count. Buffered bytes remain readable after
+  remote CLOSED; after draining them Receive returns Closed. Close releases the
+  slot and discards remaining buffered bytes.
+* One reader and one writer may operate concurrently on a connection. A second
+  reader, a second writer, or Close during a read/write returns Busy. A Send
+  holds the writer reservation across all chunks.
+* Results: OK=0, Invalid=1, NotReady=2, NoSlot=3, Busy=4, Timeout=5,
+  ATError=6, Closed=7, Overflow=8, Protocol=9, Disconnected=10.
+  Overflow is sticky for that connection until Close; the unread buffer is
+  discarded on overflow so an incomplete stream cannot be consumed unnoticed.
+  Status returns global readiness/fault, rather than a per-connection state.
+
+## Scheduling and UART capacity
+
+One high-priority service callback runs with a 1 ms scheduler period. Each
+invocation reads at most 256 available bytes and writes at most 64 ready bytes;
+if a UART operation is not ready, it returns immediately. Waiting callers are
+on the scheduler's sleeping/timer lists, and completion wakes them. Receive
+processing continues while a different connection's AT command is in flight.
+AT commands share one serialized FIFO; all submitted operations have deadlines
+including time spent queued. A queued operation that expires before its first
+byte is sent returns Timeout without poisoning the AT stream.
+
+These quotas bound work per invocation, not a guaranteed hardware latency. The
+scheduler is cooperative: long-running tasks must yield. Without RTS/CTS, lossless
+UART reception requires a sufficiently deep hardware RX FIFO and a baud rate
+appropriate to the worst interval between service runs (including callback work
+and low-priority time slices). A one-byte RX register at 115200 baud is not
+reliably serviced by a 1 ms poll. Add an RX FIFO/interrupt capture in hardware or
+lower the baud rate as needed. mmio.txt exposes no overrun flag, so the software
+cannot detect every byte dropped inside the physical UART. TCP receive-buffer
+overflow and malformed AT framing are detected separately.
+
+## Failures and recovery
+
+A timeout after transmission has started is a global fault: a late OK could
+otherwise complete the wrong request, or the ESP might still be waiting for
+raw CIPSEND payload. Unexpected ready, WIFI DISCONNECT outside setup/Join, or
+malformed/overlong framing also fault the driver. It stops writing UART bytes,
+wakes all command callers and readers, and rejects new connections. Terminal
+AT ERROR/FAIL replies return ATError when command framing remains synchronized.
+
+There is no safe universal in-band reset after a partial payload: `AT+RST` might
+be sent as TCP data. With only RX/TX/VDD/GND, externally power-cycle/reset the
+ESP, wait for boot, clear old UART FIFO contents, let previously awakened API
+calls return, then call Recover. It returns Busy until request slots, readers
+and writers have quiesced. Recover invalidates old handles and repeats Init;
+call Join again. It assumes the external reset actually occurred and cannot
+verify it. A normally running driver cannot be reset through Recover.
+
+## Build and example
+
+```
+make network         # compiles production UART, TCPNet and the example
+make test-tcpnet     # runs deterministic simulated-ESP tests in ORTool0
+```
+
+Set ORP, ORL and ORTOOL0 as for the original package. The test UART is confined
+to tests/tcpnet and never substituted into the production build.
+
+TCPNetExample.Mod is an opt-in echo-client example. Replace its Wi-Fi credentials
+and echo-server address, then call TCPNetExample.Start before the main O.Loop
+(or from a running task). Importing the example alone does not start networking.
+It does not listen for incoming TCP clients, implement TLS, or add UDP support.
+
+Tests cover five simultaneous connections, stale handles, binary payloads,
+chunked sends, partial reads, reader/writer concurrency, receive timeout,
+remote close with buffered data, AT errors, overflow, stopped UART TX, missing
+replies, global fault wake-up, explicit recovery, malformed IPD, disconnects,
+request-pool saturation and repeated open/send/close without heap growth.
+The real UART timing and ESP hardware have not been exercised in this environment.

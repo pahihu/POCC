@@ -1,0 +1,11 @@
+ 16.11.26 16:55:48
+load TCPNetQueueTest.bin
+TCPNetQueueTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=2904149
+  #instr=1975316
+  #memrd=699700
+  #memwr=207144
+  #stack=76

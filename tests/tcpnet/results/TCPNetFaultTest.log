@@ -1,0 +1,11 @@
+ 16.11.26 16:55:47
+load TCPNetFaultTest.bin
+TCPNetFaultTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=707232
+  #instr=477063
+  #memrd=175101
+  #memwr=48810
+  #stack=76
