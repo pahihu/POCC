@@ -1,0 +1,5 @@
+ 17.11.26 10:20:24
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling DBFIndexSDWriteTest   163  7712 88DCD2D3
+  compiling DBFIndexSDReadTest   153  7688 8D52C3D9

@@ -6,7 +6,7 @@ ORP and ORTool0 built with o2c feature-64bit-port
 8c8f1960fa11e2b8c0e41e4631bc1648efae1704 on Linux x86-64.
 
 - `make filesystem`: production SPI / SDCard / SDDrive / FlatDrive / FlatDir /
-  FlatFiles / DBF compile PASS.
+  FlatFiles / DBFTypes / DBFIndex / DBF compile PASS.
 - `make test`: 22 positive tests PASS; 7 assertion-precondition tests produce
   the expected TRAP #7.
 - `make test-sdcard`: 9 simulator tests and 4 independent host checks PASS.
@@ -40,4 +40,19 @@ programs are under tests/results, tests/sdcard/results and tests/tcpnet/results.
 The large disposable SD test image is excluded from the archive; the runner
 recreates it. No physical hardware, native 32-bit, macOS/Windows execution or
 actual power-cut testing was performed. The custom IDX format is documented
-in DBF.md; it is not a dBase NDX/CDX file.
+in DBFIndex.md; it is not a dBase NDX/CDX file.
+
+## DBFIndex module split
+
+Index procedures and key types now reside in DBFIndex. DBFTypes supplies the
+shared static layout to avoid circular imports. DBF retains the write/close
+integration and typed callback/record-reader bridges; no heap allocation or
+IDX1 format change was introduced. Test clients import DBFIndex explicitly
+and check DBFIndex.res for index operations. DBF.WriteRecord continues to
+report automatic maintenance errors through DBF.res.
+
+The complete regression suite passed after the split. Final unit checks also
+verify that an index lookup miss leaves DBF.res unchanged and that a field-reader
+BufferSmall failure propagates through the callback bridge to DBFIndex.res,
+preserving the caller's record buffer. The production index write/read tests
+and independent image layout check were repeated with the final compiled modules.

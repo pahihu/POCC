@@ -230,8 +230,9 @@ caller-owned static table buffers, zero-based field access, and linear
 case-insensitive field-name lookup. Numeric fields use INTEGER or REAL according
 to precision; dates use DateTime.Date; memo text uses standard 512-byte DBT
 blocks. See [DBF.md](DBF.md) for the complete API, limits and examples.
-One optional `.IDX` sidecar supports callback-calculated keys up to 100 characters,
+[DBFIndex.Mod](DBFIndex.Mod) provides one optional `.IDX` sidecar with callback-calculated keys up to 100 characters,
 exact lookup, ordered traversal and automatic updates on record writes.
+See [DBFIndex.md](DBFIndex.md) for the API and module migration.
 `make filesystem` compiles it; `make test` includes DBFTest, DBFInteropTest and
 DBFIndexTest. `make test-sdcard` also tests index persistence across emulator
 processes and independently checks the index bytes from the SD image.

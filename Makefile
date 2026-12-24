@@ -26,11 +26,13 @@ run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 
 # Production SPI/SDCard driver; unit tests keep their own driver inside tests/.
-filesystem: compile.stamp SPI.Mod SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBF.Mod
-	$(ORP) Compile SPI.Mod/as SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBF.Mod/as > filesystem-compile.log
+filesystem: compile.stamp SPI.Mod SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod
+	$(ORP) Compile SPI.Mod/as SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBFIndex.Mod/as DBF.Mod/as > filesystem-compile.log
 	cat filesystem-compile.log
 	! grep -E 'FAILED|error|not found' filesystem-compile.log
 	test -s FlatFiles.rsc
+	test -s DBFIndex.rsc
+	test -s DBF.rsc
 
 network: compile.stamp TCPUART.Mod TCPNet.Mod TCPNetExample.Mod
 	$(ORP) Compile TCPUART.Mod/as TCPNet.Mod/as TCPNetExample.Mod/as > network-compile.log

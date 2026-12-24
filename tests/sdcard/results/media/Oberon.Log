@@ -1,10 +1,10 @@
- 17.11.26 09:38:26
+ 17.11.26 10:20:49
 load DBFIndexSDReadTest.bin
 
 LEDs=OO.OOOOO
 
-#clks=12290379
-  #instr=8588032
-  #memrd=1314418
-  #memwr=429761
-  #stack=1628
+#clks=12290951
+  #instr=8588295
+  #memrd=1314666
+  #memwr=429920
+  #stack=1632
