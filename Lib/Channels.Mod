@@ -66,18 +66,25 @@ MODULE Channels; (*CSP Phu 10.11.26*)
   END ReceiveMessage;
 
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
+    VAR peer: Oberon.Task; address: INTEGER;
   BEGIN
-    IF C = NIL THEN
-      C := Oberon.CurTask;
-      Oberon.Suspend(SYSTEM.ADR(data))
-    ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
-      Oberon.WakeWithAdr(C, AltReady);
+    peer := C;
+    IF peer = NIL THEN
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(data))
     ELSE
-      SYSTEM.PUT(C.adr, data);
-      Oberon.Wake(C);
-      C := NIL
+      (*$P-*)
+      address := peer.adr;
+      (*$P+*)
+      IF (address = AltWait) OR (address = AltReady) THEN
+        Oberon.WakeWithAdr(peer, AltReady);
+        C := Oberon.CurTask;
+        Oberon.Suspend(SYSTEM.ADR(data))
+      ELSE
+        SYSTEM.PUT(address, data);
+        Oberon.Wake(peer);
+        C := NIL
+      END
     END
   END SendInt;
 

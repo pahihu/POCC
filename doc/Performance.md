@@ -1,4 +1,50 @@
-# ComsTime performance before LoPri time slicing
+# RISC5 scheduler performance
+
+## Blocking integer rendezvous
+
+POCC v184 shares one register-local runnable-queue selector between
+`Pause`, `Suspend`, and the scheduler's initial dispatch. The ordinary
+callers check that the selector found a task. `Wake` handles a sleeping
+task directly and unlinks a timer waiter before enqueuing it.
+`SendInt` reads the peer's address once and still handles both ALT markers.
+
+| Interval (cycles) | v183 LoPri | v184 LoPri | v183 HiPri | v184 HiPri |
+|---|---:|---:|---:|---:|
+| Call `ReceiveInt`, block, and reach the sender's `SendInt` call | 182 | 149 | 201 | 153 |
+| Call `SendInt`, queue the receiver, and return | 118 | 102 | 117 | 101 |
+| Sender calls `Suspend(0)`, receiver resumes, and `ReceiveInt` returns | 377 | 318 | 168 | 120 |
+| **Total** | **677** | **569** | **486** | **374** |
+
+The benchmark installs a receiver and a sender at the same priority.
+The receiver calls `ReceiveInt` on an empty channel and checks the
+delivered integer and empty channel before halting. The sender calls
+`SendInt` and then `Suspend(0)`. The LoPri FIFO dispatches the idle task
+once on the return leg. The HiPri case has two direct coroutine transfers.
+
+Built with the pinned numeric-case ORP (Oberon07-tools `ec246f86e631`),
+using `/as` and the package's record-channel `/ash` settings. Measured
+with ORTool0 at 12 MHz, `/i` enabled and cache disabled. The trace reads
+the simulator cycle counter immediately before executing the call or
+return-site instruction. No guest code is inserted at those sites.
+The whole-program counters agree with an uninstrumented run. The
+`Coroutines.FastTransfer` body takes 10 cycles per transfer.
+
+## Current ComsTime workload
+
+The ten batches of 20,000 iterations in the unchanged `ComsTime.Mod`
+ran with the same compiler and ORTool0 settings.
+
+| Measurement | v183 | v184 |
+|---|---:|---:|
+| Mean simulated time per iteration | 128.255 µs | 111.320 µs |
+| Whole-program cycles | 319,896,484 | 279,252,515 |
+| Linked binary | 22,528 bytes | 22,200 bytes |
+
+The mean includes all four channel operations and the scheduler activity
+in each ComsTime iteration. Whole-program cycles also include startup,
+output, and the benchmark's final one-second wait.
+
+## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.
 The version immediately before moving the TimerCheck guard to the call sites

@@ -42,7 +42,7 @@ MODULE COberon;
 
   PROCEDURE* EnQ(T: Task);
     VAR pri: INTEGER;
-  BEGIN pri := T.pri; T.next := NIL;
+  BEGIN pri := T.pri; T.state := idle; T.next := NIL;
     IF FPtr[pri] = NIL THEN FPtr[pri] := T ELSE BPtr[pri].next := T END;
     BPtr[pri] := T
   END EnQ;
@@ -54,7 +54,7 @@ MODULE COberon;
     now := Timers.Time();
     WHILE (WPtr[pri] # NIL) & (WPtr[pri].nextTime <= now) DO
       T := WPtr[pri]; WPtr[pri] := T.next;
-      T.state := idle; EnQ(T)
+      EnQ(T)
     END
   END TimerCheck;
 
@@ -95,9 +95,12 @@ MODULE COberon;
   END Unlink;
 
   PROCEDURE Wake*(T: Task);
-  BEGIN ASSERT((T.state = sleep) OR (T.state = waiting));
-    IF T.state = waiting THEN Unlink(T) END;
-    T.state := idle; EnQ(T)
+  BEGIN
+    IF T.state # sleep THEN
+      ASSERT(T.state = waiting);
+      Unlink(T)
+    END;
+    EnQ(T)
   END Wake;
 
   PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
@@ -107,47 +110,35 @@ MODULE COberon;
     IF (T.state = sleep) OR (T.state = waiting) THEN Wake(T) END
   END WakeWithAdr;
 
-  PROCEDURE SelectTask(): Task;
-    VAR ct: Task;
+  PROCEDURE* TakeReady(from: Task): Task;
+    (*Pause supplies its current task for possible requeueing. Callers check the result.*)
+    VAR to, next: Task;
       pri: INTEGER;
   BEGIN
-    pri := HiPri;
-    IF FPtr[HiPri] = NIL THEN pri := LoPri END;
-    ct := FPtr[pri]; ASSERT(ct # NIL); (*Idle remains runnable at LoPri.*)
-    FPtr[pri] := ct.next;
-    IF FPtr[pri] = NIL THEN BPtr[pri] := NIL END;
-    ct.next := NIL; ct.state := active; CurTask := ct;
-    IF pri = LoPri THEN WatchDog.StartSlice END
-    RETURN ct
-  END SelectTask;
-
-  PROCEDURE* NextTask(): Task;
-    VAR from, to: Task;
-      pri: INTEGER;
-  BEGIN
-    from := CurTask; pri := from.pri;
-    IF from.state = active THEN
+    IF (from # NIL) & (from.state = active) THEN
+      pri := from.pri;
       from.state := idle; from.next := NIL;
       IF FPtr[pri] = NIL THEN FPtr[pri] := from ELSE BPtr[pri].next := from END;
       BPtr[pri] := from
     END;
-    pri := HiPri;
-    IF FPtr[HiPri] = NIL THEN pri := LoPri END;
-    to := FPtr[pri]; FPtr[pri] := to.next;
-    IF FPtr[pri] = NIL THEN BPtr[pri] := NIL END;
-    to.next := NIL; to.state := active; CurTask := to
+    pri := HiPri; to := FPtr[HiPri];
+    IF to = NIL THEN pri := LoPri; to := FPtr[LoPri] END;
+    IF to # NIL THEN
+      next := to.next; FPtr[pri] := next;
+      IF next = NIL THEN BPtr[pri] := NIL END;
+      to.next := NIL; to.state := active; CurTask := to
+    END
     RETURN to
-  END NextTask;
+  END TakeReady;
 
   PROCEDURE Pause*;
     VAR from, to: Task;
   BEGIN
     from := CurTask; ASSERT(from # NIL); WatchDog.Poll;
     IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
-    IF (from.state # active) OR (from.pri = HiPri) OR
-        (from = IdleTask) OR (FPtr[HiPri] # NIL) OR (WatchDog.SliceLeft = 0) THEN
-      ASSERT((FPtr[HiPri] # NIL) OR (FPtr[LoPri] # NIL) OR (from.state = active));
-      to := NextTask();
+    IF (from = IdleTask) OR (from.state # active) OR (from.pri = HiPri) OR
+        (FPtr[HiPri] # NIL) OR (WatchDog.SliceLeft = 0) THEN
+      to := TakeReady(from); ASSERT(to # NIL);
       IF to.pri = LoPri THEN WatchDog.StartSlice END;
       (*$P-*)
       IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
@@ -159,7 +150,8 @@ MODULE COberon;
     VAR T: Task;
   BEGIN
     IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
-    T := SelectTask();
+    T := TakeReady(NIL); ASSERT(T # NIL);
+    IF T.pri = LoPri THEN WatchDog.StartSlice END;
     Coroutines.FastTransfer(Tasker, T.handle)
   END Loop;
 
@@ -207,10 +199,17 @@ MODULE COberon;
     VAR from, to: Task;
   BEGIN
     from := CurTask; ASSERT(from.state = active);
+    (*The state check has validated the current task.*)
+    (*$P-*)
     from.adr := adr; from.state := sleep;
+    (*$P+*)
     IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
-    to := SelectTask();
+    to := TakeReady(NIL); ASSERT(to # NIL);
+    IF to.pri = LoPri THEN WatchDog.StartSlice END;
+    (*Both task descriptors have been checked. Coroutines initializes FastTransfer.*)
+    (*$P-*)
     Coroutines.FastTransfer(from.handle, to.handle)
+    (*$P+*)
   END Suspend;
 
   PROCEDURE Submit*(adr: INTEGER);
@@ -306,7 +305,7 @@ MODULE COberon;
         ELSE Coroutines.New(T.proc, stack, T.handle)
         END
       END;
-      T.state := idle; T.nextTime := 0; INC(NofTasks); EnQ(T)
+      T.nextTime := 0; INC(NofTasks); EnQ(T)
     END
   END InstallAt;
 

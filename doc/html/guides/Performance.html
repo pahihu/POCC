@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ComsTime performance before LoPri time slicing · POCC</title>
+  <title>RISC5 scheduler performance · POCC</title>
   <link rel="stylesheet" href="../style.css">
   <script defer src="../search.js"></script>
 </head>
@@ -14,8 +14,107 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="comstime-performance-before-lopri-time-slicing">ComsTime
-performance before LoPri time slicing</h1>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
+<h2 id="blocking-integer-rendezvous">Blocking integer rendezvous</h2>
+<p>POCC v184 shares one register-local runnable-queue selector between
+<code>Pause</code>, <code>Suspend</code>, and the scheduler's initial
+dispatch. The ordinary callers check that the selector found a task.
+<code>Wake</code> handles a sleeping task directly and unlinks a timer
+waiter before enqueuing it. <code>SendInt</code> reads the peer's
+address once and still handles both ALT markers.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Interval (cycles)</th>
+<th style="text-align: right;">v183 LoPri</th>
+<th style="text-align: right;">v184 LoPri</th>
+<th style="text-align: right;">v183 HiPri</th>
+<th style="text-align: right;">v184 HiPri</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Call <code>ReceiveInt</code>, block, and reach the sender's
+<code>SendInt</code> call</td>
+<td style="text-align: right;">182</td>
+<td style="text-align: right;">149</td>
+<td style="text-align: right;">201</td>
+<td style="text-align: right;">153</td>
+</tr>
+<tr class="even">
+<td>Call <code>SendInt</code>, queue the receiver, and return</td>
+<td style="text-align: right;">118</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">117</td>
+<td style="text-align: right;">101</td>
+</tr>
+<tr class="odd">
+<td>Sender calls <code>Suspend(0)</code>, receiver resumes, and
+<code>ReceiveInt</code> returns</td>
+<td style="text-align: right;">377</td>
+<td style="text-align: right;">318</td>
+<td style="text-align: right;">168</td>
+<td style="text-align: right;">120</td>
+</tr>
+<tr class="even">
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>677</strong></td>
+<td style="text-align: right;"><strong>569</strong></td>
+<td style="text-align: right;"><strong>486</strong></td>
+<td style="text-align: right;"><strong>374</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The benchmark installs a receiver and a sender at the same priority.
+The receiver calls <code>ReceiveInt</code> on an empty channel and
+checks the delivered integer and empty channel before halting. The
+sender calls <code>SendInt</code> and then <code>Suspend(0)</code>. The
+LoPri FIFO dispatches the idle task once on the return leg. The HiPri
+case has two direct coroutine transfers.</p>
+<p>Built with the pinned numeric-case ORP (Oberon07-tools
+<code>ec246f86e631</code>), using <code>/as</code> and the package's
+record-channel <code>/ash</code> settings. Measured with ORTool0 at 12
+MHz, <code>/i</code> enabled and cache disabled. The trace reads the
+simulator cycle counter immediately before executing the call or
+return-site instruction. No guest code is inserted at those sites. The
+whole-program counters agree with an uninstrumented run. The
+<code>Coroutines.FastTransfer</code> body takes 10 cycles per
+transfer.</p>
+<h2 id="current-comstime-workload">Current ComsTime workload</h2>
+<p>The ten batches of 20,000 iterations in the unchanged
+<code>ComsTime.Mod</code> ran with the same compiler and ORTool0
+settings.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Measurement</th>
+<th style="text-align: right;">v183</th>
+<th style="text-align: right;">v184</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mean simulated time per iteration</td>
+<td style="text-align: right;">128.255 µs</td>
+<td style="text-align: right;">111.320 µs</td>
+</tr>
+<tr class="even">
+<td>Whole-program cycles</td>
+<td style="text-align: right;">319,896,484</td>
+<td style="text-align: right;">279,252,515</td>
+</tr>
+<tr class="odd">
+<td>Linked binary</td>
+<td style="text-align: right;">22,528 bytes</td>
+<td style="text-align: right;">22,200 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>The mean includes all four channel operations and the scheduler
+activity in each ComsTime iteration. Whole-program cycles also include
+startup, output, and the benchmark's final one-second wait.</p>
+<h2 id="comstime-performance-before-lopri-time-slicing">ComsTime
+performance before LoPri time slicing</h2>
 <p>The guard-optimized pre-slicing version measured <strong>122.105
 microseconds per iteration</strong>. The version immediately before
 moving the TimerCheck guard to the call sites and reversing the
