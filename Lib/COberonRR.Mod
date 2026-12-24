@@ -47,7 +47,7 @@ MODULE COberonRR;
 
   PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
   BEGIN
-    ASSERT((T.state = sleep) OR (T.state = waiting) OR (T.state = idle));
+    ASSERT((T.state # off) & (T.state # active));
     T.adr := adr; T.state := idle
   END WakeWithAdr;
 
