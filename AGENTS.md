@@ -1,20 +1,129 @@
-### Description
+# Project
 
-* This package contains the ComsTime benchmark written in Oberon-07 for Niklaus 
-Wirth's RISC5 CPU.
-* It is a standalone program.
-* COberon.Mod contains a coroutine-based round-robin scheduler.
+This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
+ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
+ESP8266 UART networking, and DBF/DBT database support with optional DBFIndex.
+Modify the active modules in the package root. Tests contain regenerated copies
+of some production modules; update their root originals and let the test build
+refresh the copies. Preserve historical experiments and archived variants unless
+explicitly asked to change them.
 
-### Compilation
-* Build prerequisites: Git, GNU Make, GCC and the Boehm-Demers-Weiser garbage collector (Boehm GC), including its development/linker files.
-* On Debian/Ubuntu, install them with `sudo apt-get install build-essential git libgc-dev` before building the Oberon-2 compiler.
-* The `feature-64bit-port` compiler uses Boehm GC and links with `-lgc`. The runtime library alone (for example, `libgc.so.1`) is insufficient if the development linker file `libgc.so` is missing; install the development package to resolve `cannot find -lgc`.
-* You can compile the code with the ORP compiler found at [https://github.com/pahihu/Oberon07-tools](https://github.com/pahihu/Oberon07-tools) found in the Oberon07/ directory.
-* Make the compiler with 'make numcase'.
-* The compiler is written in Oberon-2, the Oberon-2 compiler is at [https://github.com/pahihu/o2c/tree/feature-64bit-port](https://github.com/pahihu/o2c/tree/feature-64bit-port)
-* You can execute the ComsTime.bin program with the ORTool0 simulator found in the Oberon07-tools repo's Oberon0/ directory.
+# Oberon-07 language and compiler usage
 
-### Profiling
-* Executing ComsTime.bin with 'ORTool0 Execute ComsTime.bin/ip' produces profiling information.
-* Running 'o7prof.sh ComsTime' produces an annotated list which contains which module is at the given address.
-* Running 'o7disasm.sh <modulename>' produces the disassembly of the module interleaved with the Oberon-07 source lines and clock cycles computed from the profiling information.
+- Use whole-record assignment when the source and target have the same record
+  type. For example, DBF.Create uses `t.fields[i] := definition[i]`; do not copy
+  name, type, length and precision individually.
+- Whole-array assignment is valid for the same array type, or arrays with the
+  same length and base type. For ARRAY OF CHAR assignment, the target length
+  must be at least the source length. An open-array parameter retains its
+  actual length; do not assume that a short string has a short declared array.
+- Keep a loop when copying only part of an array, converting base types, or
+  copying elements from a shorter array into a longer non-CHAR array. DBF's
+  definition is an open ARRAY OF Field and can be shorter than Table.fields:
+  copy each complete Field record, not the entire definition array.
+- Arrays and records are passed by reference by this compiler. VAR parameters
+  permit modification; non-VAR parameters are read-only. Respect the static
+  and dynamic type restrictions of VAR record assignment; do not use it to
+  slice an extended record into a base record.
+- Exported variables and exported record fields are read-only to importing
+  modules. Use owner-module procedures or appropriate VAR parameters for
+  mutation. Export state directly for reading instead of adding trivial
+  getters, e.g. FlatDrive.mounted rather than IsMounted().
+- Preserve named type aliases where shared record/array identity matters.
+  Similar-looking record declarations are not interchangeable record types.
+- Strings are terminated by 0X. Preserve existing string-length validation,
+  null termination, and caller buffer semantics when simplifying a copy.
+- Use typed RECORD views for structured sector metadata, with SYSTEM.SIZE
+  assertions for the required layout. This compiler permits a record/array
+  actual argument for a BYTE-array formal where the applicable size rules
+  match; preserve the driver's existing parameter conventions.
+- SYSTEM.COPY's count is in 32-bit words in this RISC5 toolchain, not bytes.
+  Do not substitute a byte count. Preserve alignment and exact object sizes.
+- PROCEDURE* and interrupt declarations are compiler extensions used here.
+  Keep them when editing existing low-level code. Inspect generated code or
+  profile it instead of assuming that ORP caches repeated address calculations.
+
+# Toolchain and build
+
+- ORP and ORL are in the Oberon07 directory of
+  https://github.com/pahihu/Oberon07-tools; ORTool0 is in Oberon0.
+- Build ORP with `make numcase`. Use upstream commit
+  `84094a353a7f1705fa1686d99d8cfe67f84b6e03` or a revision containing its fix.
+  It fixes the false-positive type test on record-array-element assignment in
+  ORP.AP.Mod and ORP.NW.Mod. Direct Field record assignment is supported;
+  do not reintroduce the removed CopyField workaround or disable runtime checks.
+  A generic "cannot assign entire extensible record" warning can still appear;
+  it is not evidence that the old false type-guard trap remains.
+- The compiler/simulator are written in Oberon-2. Build them using
+  https://github.com/pahihu/o2c/tree/feature-64bit-port.
+- Host build prerequisites: Git, GNU Make, GCC, and Boehm GC development files.
+  Debian/Ubuntu: `sudo apt-get install build-essential git libgc-dev`.
+  The GC runtime library alone is insufficient for linking with `-lgc`.
+- Distinguish target Oberon-07 integers from host o2c types. Under o2c, INTEGER
+  is 4 bytes and LONGINT 8 bytes on a 64-bit host; they are 2 and 4 bytes on a
+  32-bit host. C.int results require the compatible host type (LONGINT in the
+  existing wrappers). LONGINT increments require a LONGINT increment operand.
+- Do not hard-code a previous assistant session's absolute toolchain paths.
+  Pass ORP, ORL and ORTOOL0 to make as needed.
+
+| Command | Purpose |
+| --- | --- |
+| `make all` | Compile and link ComsTime. |
+| `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
+| `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
+| `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
+| `make test-tcpnet` | Build and run networking tests when networking changes. |
+
+For code changes, run the relevant build and tests. ORP/ORL output must also be
+checked for FAILED, compilation/link errors and unexpected traps; do not rely
+only on the process exit code. Some tests deliberately expect TRAP #7. Keep
+runtime checks enabled for validation (the package uses Compile /as). Do not
+claim a test passed unless it was run against the resulting sources/binaries.
+Documentation-only changes do not require rebuilding or rerunning simulators.
+
+# Memory and filesystem conventions
+
+- The GateMateA1 RISC5 has 116 KiB BRAM: 96 KiB for code/data/stack and 20 KiB
+  heap. Prefer fixed storage and caller-owned records; avoid heap allocation
+  for filesystem caches, file handles and networking state.
+- FlatDrive owns exactly four static sector buffers. D.Address returns a
+  temporary view into that cache, valid only until a later cache fetch can
+  evict it. Reacquire typed views after allocation, freeing, or another operation
+  that may fetch a sector. Store sector numbers/indices, not persistent cache
+  pointers, in File records. Mark modified sectors dirty through FlatDrive.
+- FlatDrive owns volume allocation/cache; FlatDir owns directory and raw file
+  operations; FlatFiles owns typed I/O. DBFIndex is optional: DBF must build and
+  work without importing or linking DBFIndex. Its public names omit a redundant
+  Index suffix, e.g. DBFIndex.Open.
+- DirectoryEntryPtr must originate from the checked indexed expression
+  `SYSTEM.ADR(p.entries[slot])`. Rebind it for each slot in a scan; never advance
+  the pointer through the entries array or bypass the index check.
+- Use RootPage and LeafPage fields/arrays for index metadata, not Word/SetWord
+  calls. Root pages form a doubly linked chain. Seek starts at the cached root
+  index; leaf indices are global within the file. Preserve reciprocal links,
+  cross-root leaf links, and invalidation when the file's head changes.
+- Current disk format is version 3: 1024-byte sectors; 20-byte Name (at most
+  19 characters plus 0X); 32-byte directory entries; 253 leaf addresses per root
+  and 254 data addresses per leaf. On-disk INTEGERs are 32-bit little endian.
+  A root covers 253 * 254 data sectors. Change the format version and tests
+  whenever an incompatible on-disk layout change is necessary.
+- FlatDir.File is a caller-owned RECORD. Init before the first Create; Open
+  initializes it internally. Close an active file before reusing its record.
+- FlatDrive.Sync/Format/Mount/Unmount and FlatDir.Create/Open/Remove/Seek/Delete
+  are commands with no BOOLEAN return. Check FlatDrive.res immediately after
+  calling them. Predicates retain BOOLEAN results; raw Read/Write return counts.
+- FlatFiles typed Read/Write procedures retain BOOLEAN transfer results and
+  copy FlatDrive.res to exported FlatFiles.res after each typed operation.
+  FlatFiles.res is the last typed-operation snapshot; direct drive/directory
+  calls must inspect FlatDrive.res. Preserve partial-write errors when committing
+  metadata and leave typed output values unchanged on failed reads.
+- SD-card tests own their disposable risk.img. Never format, replace or delete
+  an application/user image to run a test. ORTool0's /s option enables SD emulation.
+
+# Profiling
+
+- `ORTool0 Execute ComsTime.bin/ip` produces profiling data; /i enables interrupts.
+- `o7prof.sh ComsTime` produces an annotated address/module listing.
+- `o7disasm.sh <modulename>` interleaves source and disassembly with cycle data
+  from profiling. Validate performance claims with the actual generated code
+  and relevant benchmark; do not infer speed from source-code brevity alone.
