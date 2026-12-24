@@ -1,0 +1,47 @@
+MODULE FlatFilesRecordSDTest;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, F := FlatFiles, D := FlatDrive, SYSTEM;
+  TYPE
+    Header = RECORD
+      magic, version, sectorSize, capacity, freeHead, nextUnused, directory: INTEGER;
+      reserved: ARRAY 996 OF BYTE
+    END;
+    Entry = RECORD
+      name: ARRAY 32 OF CHAR;
+      size, modified, head: INTEGER;
+      reserved: ARRAY 20 OF BYTE
+    END;
+    Directory = RECORD
+      magic, next: INTEGER;
+      entries: ARRAY 15 OF Entry;
+      reserved: ARRAY 56 OF BYTE
+    END;
+  VAR header: Header; directory: Directory; f: F.File; value: INTEGER;
+BEGIN
+  ASSERT(SYSTEM.SIZE(Header) = SDDrive.SectorSize);
+  ASSERT(SYSTEM.SIZE(Entry) = 64);
+  ASSERT(SYSTEM.SIZE(Directory) = SDDrive.SectorSize);
+  WatchDog.Disable; SDDrive.Init; ASSERT(D.Format(32, 1));
+  WatchDog.SetSeconds(456);
+  f := F.Create("structured"); ASSERT(f # NIL);
+  ASSERT(F.WriteInt(f, 42)); F.Close(f); ASSERT(D.Unmount());
+
+  (*Read the filesystem's native records directly through the BYTE-array API.*)
+  SDDrive.GetSector(0, header); SDDrive.GetSector(1, directory);
+  ASSERT((header.magic = 3153464FH) & (header.version = 1));
+  ASSERT((header.sectorSize = 1024) & (header.capacity = 32));
+  ASSERT((header.freeHead = 0) & (header.nextUnused = 5) & (header.directory = 1));
+  ASSERT((directory.magic = 31524944H) & (directory.next = 0));
+  ASSERT(directory.entries[0].name = "structured");
+  ASSERT((directory.entries[0].size = 4) & (directory.entries[0].modified = 456));
+  ASSERT(directory.entries[0].head = 2);
+
+  (*Write native records back and verify that FlatFiles reads those fields.*)
+  directory.entries[0].name := "renamed"; directory.entries[0].modified := 789;
+  SDDrive.PutSector(0, header); SDDrive.PutSector(1, directory);
+  ASSERT(D.Mount(8)); f := F.Open("structured");
+  ASSERT((f = NIL) & (D.res = D.NotFound)); f := F.Open("renamed");
+  ASSERT((f # NIL) & (f.size = 4) & (f.modified = 789));
+  ASSERT(F.ReadInt(f, value)); ASSERT(value = 42);
+  F.Close(f); ASSERT(D.Unmount());
+  Out.String("FlatFilesRecordSDTest PASS"); Out.Ln; Main.Abort
+END FlatFilesRecordSDTest.

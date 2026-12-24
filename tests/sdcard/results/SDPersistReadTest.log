@@ -1,0 +1,11 @@
+ 15.11.26 21:41:32
+load SDPersistReadTest.bin
+SDPersistReadTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=404911819
+  #instr=287685441
+  #memrd=46418935
+  #memwr=12202405
+  #stack=1340

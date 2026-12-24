@@ -1,0 +1,46 @@
+/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon07/ORP Compile SPI.Mod/as SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as > filesystem-compile.log
+cat filesystem-compile.log
+ 15.11.26 21:39:35
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SPI
+  pos 542 warning: unnecessary semicolon
+  pos 672 warning: unnecessary semicolon
+  pos 840 warning: unnecessary semicolon
+  pos 1122 warning: unnecessary semicolon
+  pos 1315 warning: unnecessary semicolon
+  pos 1544 warning: unnecessary semicolon   176     4 129C8437
+  compiling SDCard
+  pos 1371 warning: not writable
+  pos 1401 warning: not writable
+  pos 1951 warning: unnecessary semicolon
+  pos 2708 warning: not writable
+  pos 2857 warning: not writable
+  pos 3160 warning: not writable
+  pos 3284 warning: not writable   313     4 3299C55D
+  compiling SDDrive    31     0 4316E9C6
+  compiling FlatDrive
+  pos 2488 warning: formal parameter is BYTE array
+  pos 2549 warning: formal parameter is BYTE array
+  pos 3018 warning: formal parameter is BYTE array
+  pos 3074 warning: formal parameter is BYTE array  1133   148 BBCE971C
+  compiling FlatDir   942   136 DF2B9267
+  compiling FlatFiles  1273    32 57AEB5F7
+! grep -E 'FAILED|error|not found' filesystem-compile.log
+test -s FlatFiles.rsc
+make -C tests/sdcard test ORP="/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon07/ORP" ORL="/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon07/ORL" ORTOOL0="/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon0/ORTool0"
+make[1]: Entering directory '/workspace/scratch/817357a6f02d/pkg/tests/sdcard'
+ORP="/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon07/ORP" ORL="/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon07/ORL" ORTOOL0="/workspace/scratch/32fc27a6b9a9/toolchain/Oberon07-tools/Oberon0/ORTool0" python3 run_tests.py
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 3 directory pages, 2 leaves)
+SDPersistReadTest PASS
+Host large-file fixture ready (64,516 data sectors)
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+SD card integration: 7 simulator tests + 3 host checks PASS
+make[1]: Leaving directory '/workspace/scratch/817357a6f02d/pkg/tests/sdcard'

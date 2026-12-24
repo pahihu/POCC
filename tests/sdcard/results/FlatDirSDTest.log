@@ -1,0 +1,11 @@
+ 15.11.26 21:39:53
+load FlatDirSDTest.bin
+FlatDirSDTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=1666387
+  #instr=1238198
+  #memrd=169350
+  #memwr=56036
+  #stack=1212

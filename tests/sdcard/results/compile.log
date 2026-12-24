@@ -1,0 +1,18 @@
+ 15.11.26 21:39:35
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SDCardIOTest
+  pos 485 warning: formal parameter is BYTE array
+  pos 570 warning: formal parameter is BYTE array
+  pos 835 warning: formal parameter is BYTE array
+  pos 884 warning: formal parameter is BYTE array   182  2076 25000E19
+  compiling FlatFilesSDTest  1552  9312 2E869C64
+  compiling FlatFilesRecordSDTest
+  pos 1067 warning: formal parameter is BYTE array
+  pos 1100 warning: formal parameter is BYTE array
+  pos 1739 warning: formal parameter is BYTE array
+  pos 1772 warning: formal parameter is BYTE array   204  2116 03FDEF26
+  compiling FlatDirSDTest   296    20 3B3A2A42
+  compiling SDPersistWriteTest   183  1044 A880E920
+  compiling SDPersistReadTest   308  1052 AD855F11
+  compiling SDRootBoundaryTest   137    20 A64E151C

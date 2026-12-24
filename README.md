@@ -61,8 +61,11 @@ cache, without metadata serialization. Volume operations and shared status
 are accessed through FlatDrive; file I/O stays in FlatFiles. Files are
 limited to 2,147,483,647 bytes. See
 [FlatFiles.md](FlatFiles.md) for the API, format and integration instructions.
-The real SDDrive implementation is supplied by the application; `make test`
-uses a matching in-memory/synthetic driver in tests/.
+The supplied SPI and SDCard drivers are included with an SDDrive adapter.
+Call SDDrive.Init before using the volume; `make filesystem` builds this stack.
+`make test` uses the matching in-memory/synthetic driver in tests/.
+`make test-sdcard` exercises the real driver in ORTool0 with `/s`; see
+[SD-card integration tests](tests/sdcard/README.md).
 
 ## Channels
 

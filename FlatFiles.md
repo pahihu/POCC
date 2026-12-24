@@ -27,14 +27,18 @@ The supplied SDDrive.def is included unchanged. Its logical SectorSize is
 GetSector is assumed to fill the supplied sector buffer despite the absence
 of VAR in that declaration; the test driver matches these exact signatures.
 
-Supply the real SDDrive.Mod. Compile in order: SDDrive, FlatDrive, FlatDir,
-FlatFiles. Use `make filesystem` once the real SDDrive.Mod and its dependencies are
-available. The default `make` target continues to build the benchmark. The
-filesystem target requires the real driver source and never substitutes the
-test driver.
-`make test` compiles copies of all three modules against tests/SDDrive.Mod.
-That in-memory/synthetic driver is for testing and must not replace the real
-SD-card driver in an application.
+The package includes the supplied `SPI.Mod` and `SDCard.Mod` unchanged,
+plus a small `SDDrive.Mod` adapter. The adapter preserves the filesystem's
+existing sector API and forwards directly to `SDCard.GetSector/PutSector`.
+Call `SDDrive.Init` (or `SDCard.Init()`) before formatting or mounting.
+Compile in order: SPI, SDCard, SDDrive, FlatDrive, FlatDir, FlatFiles.
+`make filesystem` builds this production stack. The default `make` target
+continues to build the benchmark.
+
+`make test` compiles copies of all three filesystem modules against
+`tests/SDDrive.Mod`. That in-memory/synthetic driver remains confined to tests.
+`make test-sdcard` builds and tests the real SPI/SDCard stack with ORTool0 `/s`.
+See [tests/sdcard/README.md](tests/sdcard/README.md) for coverage and results.
 
 The module uses NEW for cache buffers and handles. In this standalone runtime,
 import Storage to install the allocator, as COberon already does. There is one
@@ -44,12 +48,13 @@ driver I/O. The module contains no scheduler dependency or internal locks.
 ## Example
 
 ```oberon
-IMPORT Storage, FlatDrive, FlatFiles, Out;
+IMPORT Storage, SDDrive, FlatDrive, FlatFiles, Out;
 VAR f: FlatFiles.File;
     value: INTEGER;
     good: BOOLEAN;
 
-(*Mount an already formatted card, using four cached sectors.*)
+(*Initialize the card, then mount with four cached sectors.*)
+SDDrive.Init;
 good := FlatDrive.Mount(4);
 IF good THEN
   f := FlatFiles.Create("example");
