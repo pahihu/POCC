@@ -28,10 +28,6 @@ your compiler still generates the old command-table bindings.
 `sphere.pgm` and reports elapsed milliseconds. Build with `make raytest`
 for RISC5 or select `RayTest` as the native host or Cortex-M application.
 
-## SIGMA dashboard
-
-The dashboard is available in the separate `sigma-gui-sources.zip` archive.
-
 ## Simulator speed
 
 Run `make sim-speed` to build and execute the standalone `SimSpeed` benchmark.
