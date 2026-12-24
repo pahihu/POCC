@@ -478,3 +478,20 @@ test-seditor: dynamic-shell prom.mem
 .PHONY: test-rtc
 test-rtc: compile.stamp
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/rtc/check.py
+
+.PHONY: collatz-bench test-collatz
+collatz-bench: CollatzBench.bin
+
+CollatzBench.bin: filesystem CollatzBench.Mod
+	$(ORP) Compile CollatzBench.Mod/as > collatz-compile.log
+	cat collatz-compile.log
+	! grep -E 'FAILED|error|not found' collatz-compile.log
+	rm -f $@
+	$(ORL) Link CollatzBench/i > collatz-link.log
+	cat collatz-link.log
+	! grep 'Link error' collatz-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -le $$((112 * 1024))
+
+test-collatz: CollatzBench.bin
+	ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/test_collatz.py

@@ -1,3 +1,16 @@
+# Integer-array rendezvous
+
+```oberon
+PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);
+PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);
+```
+
+Initialize each channel with `Channels.Init`. Send and receive rendezvous
+and copy the complete array. Use equal-length, non-overlapping buffers
+and keep them valid until both calls return. Match array operations with
+each other on a channel. For an array sender selected by ALT, call
+`Channels.Receive(selected, data)` on the returned handle.
+
 # Non-blocking ALT
 
 ```oberon
@@ -7,7 +20,8 @@ PROCEDURE AltSkip*(VAR c: ARRAY OF Channel): Channel;
 Checks incoming channels in array order without suspending or registering the
 receiver. Returns the first non-NIL channel and clears that array entry to NIL.
 Other entries remain unchanged. If no channel is ready (including an empty
-array), returns NIL. Consume a returned channel with `ReceiveInt`, as for
+array), returns NIL. Consume a returned channel with `ReceiveInt` or
+`Receive`, according to the sender, as for
 `AltReceive` below. The same channel contract applies.
 
 # Suspending ALT with timeout
@@ -45,7 +59,7 @@ uses Suspend(-1), giving it state sleep. A timed ALT sets adr to AltWait (-1)
 and calls After(Time() + timeout), which inserts it into WaitQ in state waiting.
 It suspends; no polling is used.
 
-SendInt recognizes both AltWait (-1) and AltReady (-2). It changes the
+SendInt and Send recognize both AltWait (-1) and AltReady (-2). It changes the
 receiver's adr to AltReady when a sender arrives. If the receiver is still
 sleeping or waiting, it wakes it. Wake now accepts either state and removes
 a waiting task from WaitQ through Unlink BEFORE adding it to the runnable FIFO.
@@ -66,7 +80,7 @@ an already-runnable task; SendInt checks state so it does not invoke Wake twice.
 
 ## Priority interaction
 
-Both priorities may block in SendInt/ReceiveInt. Their coroutine stacks keep
+Both priorities may block in scalar and array send/receive operations. Their coroutine stacks keep
 local data and continuation state intact while waiting. Channel communication
 is allowed between priorities as well as within a priority.
 
@@ -103,8 +117,8 @@ waits for arrivals. Pass a nonempty array of actual incoming channels.
 
 Cleanup selects the first ready sender in array order, detaches it from its
 slot and removes the receiver's other registrations. Other ready senders stay
-registered. The returned Channel is a one-shot detached sender; ReceiveInt on
-that value reads its data, wakes the sender and clears the selected variable.
+registered. The returned Channel is a one-shot detached sender. ReceiveInt or Receive
+on that value reads its data, wakes the sender and clears the selected variable.
 It does not suspend. Consume each non-NIL returned selection exactly once.
 
 ## Tests
@@ -115,7 +129,8 @@ or yield, first/middle/last selection, reverse arrival order, preservation of
 unselected senders, detached sender lifetime, channel reuse, and one-element
 arrays. Test binaries and logs are generated under `tests/`.
 
-AltReceiveTest exercises the unlimited form, immediate readiness, multiple
+ArrayChannelTest covers sender-first and receiver-first transfers and ALT
+notification with a pending array sender. AltReceiveTest exercises the unlimited form, immediate readiness, multiple
 arrivals without double Wake, selection, cleanup and channel reuse.
 AltTimeoutTest covers repeated timeouts and NIL cleanup, observable waiting
 state, immediate readiness after an earlier timeout, sender wake-up with the

@@ -2,7 +2,7 @@ ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
-PASS_TESTS = JSONTest LZ77Test ModulesTest InputSourceTest OutSinkTest SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
+PASS_TESTS = ArrayChannelTest JSONTest LZ77Test ModulesTest InputSourceTest OutSinkTest SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
              PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest FlatDirPrefixTest FlatDirIndexTest DBFTest DBFExportCSVTest DBFExportJSONTest DBFImportCSVTest DBFImportJSONTest DBFInteropTest DBFIndexTest DBFIndexFullTest DBFHooksTest DBFOptionalIndexTest DBFIndexIsolationTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest

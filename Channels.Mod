@@ -7,6 +7,46 @@ MODULE Channels; (*CSP Phu 10.11.26*)
 	TYPE
 		Channel* = Oberon.Task;
 
+    Message = RECORD
+      address, count: INTEGER;
+      sending: BOOLEAN
+    END;
+    MessagePtr = POINTER TO Message;
+
+  PROCEDURE Transfer(VAR C: Channel; address, count: INTEGER; sending: BOOLEAN);
+    VAR pending: Message; peer: MessagePtr;
+  BEGIN
+    IF C = NIL THEN
+      pending.address := address; pending.count := count; pending.sending := sending;
+      C := Oberon.CurTask;
+      Oberon.Suspend(SYSTEM.ADR(pending))
+    ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
+      ASSERT(sending);
+      pending.address := address; pending.count := count; pending.sending := TRUE;
+      Oberon.WakeWithAdr(C, AltReady);
+      C := Oberon.CurTask;
+      Oberon.Suspend(SYSTEM.ADR(pending))
+    ELSE
+      peer := SYSTEM.VAL(MessagePtr, C.adr);
+      ASSERT((peer.sending # sending) & (peer.count = count));
+      IF count > 0 THEN
+        IF sending THEN SYSTEM.COPY(address, peer.address, count)
+        ELSE SYSTEM.COPY(peer.address, address, count)
+        END
+      END;
+      Oberon.Wake(C);
+      C := NIL
+    END
+  END Transfer;
+
+  PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);
+  BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), TRUE)
+  END Send;
+
+  PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);
+  BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), FALSE)
+  END Receive;
+
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
   BEGIN
     IF C = NIL THEN

@@ -69,6 +69,15 @@ explicitly asked to change them.
 - Rebuild importing modules when removing an export. ORP records imported
   symbol keys in object files.
 
+# Array channels
+
+- Channels.Send and Channels.Receive rendezvous over equal-length INTEGER
+  arrays. Each channel has one sending and one receiving endpoint. Keep
+  both arrays live until the calls return. For AltReceive, consume the
+  selected sender with Channels.Receive on the returned handle.
+- CollatzBench uses per-worker channels and one DBF-owning task. Run
+  make test-collatz to verify every persisted cache row in a disposable image.
+
 # REAL math
 
 - Math.Mod is an optional RISC5 module. Keep its range-reduction constants
@@ -156,6 +165,7 @@ explicitly asked to change them.
 | `make test-reals` | Compare REAL formatting with a host decimal reference and check field padding. |
 | `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
+| `make collatz-bench` / `make test-collatz` | Build the Collatz workload or verify its saved DBF on a disposable image. |
 | `make test-json` | Exercise JSON validation, depth limits, search, iteration and extraction in ORTool0. |
 | `make test-rtc` | Verify the RTC against host UTC and interleave SD traffic. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
