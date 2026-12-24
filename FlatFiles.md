@@ -125,6 +125,31 @@ Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
 A NUL terminates a name. Other control characters, slash and backslash are
 rejected; a 31-byte array without a terminator is also accepted.
 
+## Native metadata records
+
+The volume header, directory page and directory entry are now RECORDs.
+VolumeHeader and DirectoryPage are padded to exactly SDDrive.SectorSize;
+DirectoryEntry is exactly 64 bytes. Initialization checks these sizes and
+requires 32-bit INTEGERs.
+
+The compiler accepts these records directly for SDDrive's fixed-size BYTE
+array parameters when their sizes match. Load/Flush therefore pass the volume
+or directory RECORD itself to GetSector/PutSector. There is no metadata
+serialization/deserialization step. Native fields such as capacity, next,
+entries[slot].name, size, modified and head replace raw field-offset accesses.
+
+Typed pointers overlay the existing cached sector storage; they do not
+allocate additional sector buffers or copy sector contents. Cache entries
+track their kind for typed I/O on eviction. Views are used only until the
+next possible cache load, so single-sector caching remains supported.
+Directory entries are initialized/deleted with RECORD assignment.
+
+The RISC5 native 32-bit little-endian layout matches the existing version-1
+format below. Existing images remain compatible. Index/free-list words and
+typed application I/O keep their existing encodings. Application Read/Write
+still use open BYTE buffers; the direct-record extension above applies to the
+driver's fixed-size sector parameters.
+
 ## Sector layout (version 1)
 
 Every integer below is a 4-byte little-endian word. Sector address zero is a
@@ -193,3 +218,10 @@ The large images synthesize unchanged sectors and retain small overlays for
 modified sectors. They exercise the real FlatFiles mapping code without
 allocating a 2 GiB card image in the simulator's small RAM. No real SD card is
 formatted or accessed by these tests. Run with the package's `make test`.
+
+FlatFilesRecordTest independently declares sector-sized header/directory
+records, reads a freshly created volume directly with SDDrive.GetSector,
+checks the fields, changes a name and timestamp, writes those records back
+with PutSector, and verifies that FlatFiles sees the changes after remount.
+The existing synthetic images still test compatibility with the byte-defined
+version-1 layout.

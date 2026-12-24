@@ -19,11 +19,28 @@ MODULE FlatFiles;
       open: BOOLEAN;
       next: File
     END;
+    VolumeHeader = RECORD
+      magic, version, sectorSize, capacity, freeHead, nextUnused, directory: INTEGER;
+      reserved: ARRAY SDDrive.SectorSize - 28 OF BYTE
+    END;
+    VolumePtr = POINTER TO VolumeHeader;
+    DirectoryEntry = RECORD
+      name: Name;
+      size, modified, head: INTEGER;
+      reserved: ARRAY 20 OF BYTE
+    END;
+    DirectoryPage = RECORD
+      magic, next: INTEGER;
+      entries: ARRAY Entries OF DirectoryEntry;
+      reserved: ARRAY SDDrive.SectorSize - 8 - Entries * EntrySize OF BYTE
+    END;
+    DirectoryPtr = POINTER TO DirectoryPage;
+    SectorBuffer = RECORD bytes: SDDrive.Sector END;
     Cache = POINTER TO CacheDesc;
     CacheDesc = RECORD
-      sector: INTEGER;
+      sector, kind: INTEGER;
       dirty: BOOLEAN;
-      data: SDDrive.Sector
+      data: SectorBuffer
     END;
   VAR
     res*: INTEGER;
@@ -31,6 +48,7 @@ MODULE FlatFiles;
     capacity, nextUnused, freeHead, directory, cacheSize, victim: INTEGER;
     cache: ARRAY MaxCache OF Cache;
     opened, spare: File;
+    emptyEntry: DirectoryEntry;
 
   PROCEDURE Get32(data: ARRAY OF BYTE; off: INTEGER): INTEGER;
     VAR hi, value: INTEGER;
@@ -50,13 +68,34 @@ MODULE FlatFiles;
   BEGIN cacheSize := n; victim := 0;
     FOR i := 0 TO n - 1 DO
       IF cache[i] = NIL THEN NEW(cache[i]) END;
-      cache[i].sector := -1; cache[i].dirty := FALSE
+      cache[i].sector := -1; cache[i].kind := 0; cache[i].dirty := FALSE
     END
   END Configure;
 
-  PROCEDURE Fetch(sector: INTEGER): INTEGER;
-    VAR i, found: INTEGER;
+  PROCEDURE VolumeView(c: INTEGER): VolumePtr;
+  BEGIN RETURN SYSTEM.VAL(VolumePtr, SYSTEM.ADR(cache[c].data)) END VolumeView;
+
+  PROCEDURE DirectoryView(c: INTEGER): DirectoryPtr;
+  BEGIN RETURN SYSTEM.VAL(DirectoryPtr, SYSTEM.ADR(cache[c].data)) END DirectoryView;
+
+  PROCEDURE Flush(c: INTEGER);
+    VAR v: VolumePtr; d: DirectoryPtr;
   BEGIN
+    IF cache[c].dirty THEN
+      IF cache[c].kind = SuperMagic THEN
+        v := VolumeView(c); SDDrive.PutSector(cache[c].sector, v^)
+      ELSIF cache[c].kind = DirMagic THEN
+        d := DirectoryView(c); SDDrive.PutSector(cache[c].sector, d^)
+      ELSE SDDrive.PutSector(cache[c].sector, cache[c].data)
+      END;
+      cache[c].dirty := FALSE
+    END
+  END Flush;
+
+  PROCEDURE Load(sector, kind: INTEGER): INTEGER;
+    VAR i, found: INTEGER; v: VolumePtr; d: DirectoryPtr;
+  BEGIN
+    IF sector = 0 THEN kind := SuperMagic END;
     found := -1; i := 0;
     WHILE (i < cacheSize) & (found < 0) DO
       IF cache[i].sector = sector THEN found := i END;
@@ -64,40 +103,49 @@ MODULE FlatFiles;
     END;
     IF found < 0 THEN
       found := victim; victim := (victim + 1) MOD cacheSize;
-      IF cache[found].dirty THEN
-        SDDrive.PutSector(cache[found].sector, cache[found].data)
+      Flush(found);
+      IF kind = SuperMagic THEN v := VolumeView(found); SDDrive.GetSector(sector, v^)
+      ELSIF kind = DirMagic THEN d := DirectoryView(found); SDDrive.GetSector(sector, d^)
+      ELSE SDDrive.GetSector(sector, cache[found].data)
       END;
-      SDDrive.GetSector(sector, cache[found].data);
-      cache[found].sector := sector; cache[found].dirty := FALSE
+      cache[found].sector := sector; cache[found].dirty := FALSE;
+      cache[found].kind := kind
+    ELSIF kind # 0 THEN cache[found].kind := kind
     END
     RETURN found
-  END Fetch;
+  END Load;
+
+  PROCEDURE Fetch(sector: INTEGER): INTEGER;
+  BEGIN RETURN Load(sector, 0) END Fetch;
 
   PROCEDURE Word(sector, off: INTEGER): INTEGER;
     VAR i: INTEGER;
   BEGIN i := Fetch(sector)
-    RETURN Get32(cache[i].data, off)
+    RETURN Get32(cache[i].data.bytes, off)
   END Word;
 
   PROCEDURE SetWord(sector, off, value: INTEGER);
     VAR i: INTEGER;
-  BEGIN i := Fetch(sector); Put32(cache[i].data, off, value); cache[i].dirty := TRUE
+  BEGIN i := Fetch(sector); Put32(cache[i].data.bytes, off, value); cache[i].dirty := TRUE
   END SetWord;
 
   PROCEDURE Clear(sector: INTEGER);
-    VAR i, j: INTEGER;
-  BEGIN i := Fetch(sector);
-    FOR j := 0 TO SDDrive.SectorSize - 1 DO cache[i].data[j] := 0 END;
-    cache[i].dirty := TRUE
+    VAR i: INTEGER;
+  BEGIN i := Fetch(sector); CLEAR(cache[i].data); cache[i].dirty := TRUE
   END Clear;
 
   PROCEDURE Valid(sector: INTEGER): BOOLEAN;
   BEGIN RETURN (sector >= 1) & (sector < nextUnused) END Valid;
 
   PROCEDURE CheckPage(sector, magic: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN;
+    VAR good: BOOLEAN; c: INTEGER; d: DirectoryPtr;
   BEGIN good := Valid(sector);
-    IF good THEN good := Word(sector, 0) = magic END;
+    IF good THEN
+      IF magic = DirMagic THEN
+        c := Load(sector, DirMagic); d := DirectoryView(c); good := d.magic = DirMagic
+      ELSE good := Word(sector, 0) = magic
+      END
+    END;
     IF ~good THEN res := Corrupt END
     RETURN good
   END CheckPage;
@@ -126,49 +174,48 @@ MODULE FlatFiles;
   BEGIN SetWord(sector, 0, freeHead); freeHead := sector; headerDirty := TRUE END Free;
 
   PROCEDURE Sync*(): BOOLEAN;
-    VAR i: INTEGER;
+    VAR i: INTEGER; v: VolumePtr;
   BEGIN res := OK;
     IF ~mounted THEN res := NotMounted
     ELSE
       IF headerDirty THEN
-        SetWord(0, 0, SuperMagic); SetWord(0, 4, 1);
-        SetWord(0, 8, SDDrive.SectorSize); SetWord(0, 12, capacity);
-        SetWord(0, 16, freeHead); SetWord(0, 20, nextUnused);
-        SetWord(0, 24, directory); headerDirty := FALSE
+        i := Load(0, SuperMagic); v := VolumeView(i);
+        v.magic := SuperMagic; v.version := 1; v.sectorSize := SDDrive.SectorSize;
+        v.capacity := capacity; v.freeHead := freeHead;
+        v.nextUnused := nextUnused; v.directory := directory;
+        cache[i].dirty := TRUE; headerDirty := FALSE
       END;
-      FOR i := 0 TO cacheSize - 1 DO
-        IF cache[i].dirty THEN
-          SDDrive.PutSector(cache[i].sector, cache[i].data); cache[i].dirty := FALSE
-        END
-      END
+      FOR i := 0 TO cacheSize - 1 DO Flush(i) END
     END
     RETURN res = OK
   END Sync;
 
   PROCEDURE Format*(sectors, cached: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN;
+    VAR good: BOOLEAN; c: INTEGER; d: DirectoryPtr;
   BEGIN res := OK; good := FALSE;
     IF opened # NIL THEN res := Busy
     ELSIF (sectors < 3) OR (cached < 1) OR (cached > MaxCache) THEN res := BadArgument
     ELSE
       Configure(cached); capacity := sectors; nextUnused := 2;
       freeHead := 0; directory := 1; mounted := TRUE; headerDirty := TRUE;
-      Clear(0); Clear(1); SetWord(1, 0, DirMagic); good := Sync()
+      Clear(0); Clear(1); c := Load(1, DirMagic); d := DirectoryView(c);
+      d.magic := DirMagic; cache[c].dirty := TRUE; good := Sync()
     END
     RETURN good
   END Format;
 
   PROCEDURE Mount*(cached: INTEGER): BOOLEAN;
+    VAR c: INTEGER; v: VolumePtr;
   BEGIN res := OK;
     IF mounted OR (opened # NIL) THEN res := Busy
     ELSIF (cached < 1) OR (cached > MaxCache) THEN res := BadArgument
     ELSE
-      Configure(cached);
-      IF (Word(0, 0) # SuperMagic) OR (Word(0, 4) # 1) OR
-          (Word(0, 8) # SDDrive.SectorSize) THEN res := Corrupt
+      Configure(cached); c := Load(0, SuperMagic); v := VolumeView(c);
+      IF (v.magic # SuperMagic) OR (v.version # 1) OR
+          (v.sectorSize # SDDrive.SectorSize) THEN res := Corrupt
       ELSE
-        capacity := Word(0, 12); freeHead := Word(0, 16);
-        nextUnused := Word(0, 20); directory := Word(0, 24);
+        capacity := v.capacity; freeHead := v.freeHead;
+        nextUnused := v.nextUnused; directory := v.directory;
         IF (capacity < 3) OR (nextUnused < 2) OR (nextUnused > capacity) OR
             (directory # 1) THEN res := Corrupt
         ELSIF (freeHead # 0) & ((freeHead < 2) OR ~Valid(freeHead)) THEN res := Corrupt
@@ -198,121 +245,124 @@ MODULE FlatFiles;
     RETURN good & (i > 0) & (i <= MaxName)
   END NameOK;
 
-  PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, off: INTEGER): BOOLEAN;
-    VAR page, steps, slot, i, c: INTEGER; found, same: BOOLEAN;
+  PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
+    VAR page, steps, i, c: INTEGER; found, same: BOOLEAN; d: DirectoryPtr;
   BEGIN page := directory; steps := 0; found := FALSE;
     WHILE (page # 0) & ~found & (res = OK) DO
       INC(steps);
       IF (steps >= capacity) OR ~CheckPage(page, DirMagic) THEN res := Corrupt
       ELSE
-        slot := 0;
+        c := Load(page, DirMagic); d := DirectoryView(c); slot := 0;
         WHILE (slot < Entries) & ~found DO
-          c := Fetch(page); off := 8 + slot * EntrySize; i := 0; same := TRUE;
+          i := 0; same := TRUE;
           WHILE (i < 32) & same DO
-            IF i < LEN(name) THEN
-              same := cache[c].data[off + i] = ORD(name[i])
-            ELSE same := cache[c].data[off + i] = 0
+            IF i < LEN(name) THEN same := d.entries[slot].name[i] = name[i]
+            ELSE same := d.entries[slot].name[i] = 0X
             END;
-            IF same & (cache[c].data[off + i] = 0) THEN i := 32 ELSE INC(i) END
+            IF same & (d.entries[slot].name[i] = 0X) THEN i := 32 ELSE INC(i) END
           END;
           IF same THEN found := TRUE; sector := page ELSE INC(slot) END
         END;
-        IF ~found THEN page := Word(page, 4) END
+        IF ~found THEN page := d.next END
       END
     END;
     IF ~found & (res = OK) THEN res := NotFound END
     RETURN found
   END Find;
 
-  PROCEDURE EmptySlot(VAR sector, off: INTEGER): BOOLEAN;
-    VAR page, last, steps, slot, c: INTEGER; found: BOOLEAN;
+  PROCEDURE EmptySlot(VAR sector, slot: INTEGER): BOOLEAN;
+    VAR page, last, steps, c: INTEGER; found: BOOLEAN; d: DirectoryPtr;
   BEGIN page := directory; last := 0; steps := 0; found := FALSE;
     WHILE (page # 0) & ~found & (res = OK) DO
       INC(steps);
       IF (steps >= capacity) OR ~CheckPage(page, DirMagic) THEN res := Corrupt
       ELSE
-        c := Fetch(page); slot := 0;
+        c := Load(page, DirMagic); d := DirectoryView(c); slot := 0;
         WHILE (slot < Entries) & ~found DO
-          off := 8 + slot * EntrySize;
-          IF cache[c].data[off] = 0 THEN found := TRUE; sector := page ELSE INC(slot) END
+          IF d.entries[slot].name[0] = 0X THEN found := TRUE; sector := page ELSE INC(slot) END
         END;
         last := page;
-        IF ~found THEN page := Word(page, 4) END
+        IF ~found THEN page := d.next END
       END
     END;
     IF ~found & (res = OK) THEN
       page := Allocate();
       IF page # 0 THEN
-        SetWord(page, 0, DirMagic); SetWord(last, 4, page);
-        sector := page; off := 8; found := TRUE
+        c := Load(page, DirMagic); d := DirectoryView(c);
+        d.magic := DirMagic; cache[c].dirty := TRUE;
+        c := Load(last, DirMagic); d := DirectoryView(c);
+        d.next := page; cache[c].dirty := TRUE;
+        sector := page; slot := 0; found := TRUE
       END
     END
     RETURN found
   END EmptySlot;
 
-  PROCEDURE InUse(sector, off: INTEGER): BOOLEAN;
+  PROCEDURE InUse(sector, slot: INTEGER): BOOLEAN;
     VAR f: File;
   BEGIN f := opened;
-    WHILE (f # NIL) & ((f.dir # sector) OR (f.slot # off)) DO f := f.next END
+    WHILE (f # NIL) & ((f.dir # sector) OR (f.slot # slot)) DO f := f.next END
     RETURN f # NIL
   END InUse;
 
-  PROCEDURE Handle(name: ARRAY OF CHAR; sector, off: INTEGER): File;
-    VAR f: File; i: INTEGER;
+  PROCEDURE Handle(name: ARRAY OF CHAR; sector, slot: INTEGER): File;
+    VAR f: File; i, c: INTEGER; d: DirectoryPtr;
   BEGIN
     IF spare = NIL THEN NEW(f) ELSE f := spare; spare := f.next END;
     i := 0;
     WHILE (i < MaxName) & (i < LEN(name)) & (name[i] # 0X) DO
       f.name[i] := name[i]; INC(i)
     END;
-    f.name[i] := 0X; f.dir := sector; f.slot := off; f.pos := 0;
-    f.size := Word(sector, off + 32); f.modified := Word(sector, off + 36);
-    f.head := Word(sector, off + 40); f.open := TRUE;
+    f.name[i] := 0X; f.dir := sector; f.slot := slot; f.pos := 0;
+    c := Load(sector, DirMagic); d := DirectoryView(c);
+    f.size := d.entries[slot].size; f.modified := d.entries[slot].modified;
+    f.head := d.entries[slot].head; f.open := TRUE;
     f.next := opened; opened := f
     RETURN f
   END Handle;
 
   PROCEDURE Update(f: File);
-  BEGIN
-    SetWord(f.dir, f.slot + 32, f.size);
-    SetWord(f.dir, f.slot + 36, f.modified);
-    SetWord(f.dir, f.slot + 40, f.head)
+    VAR c: INTEGER; d: DirectoryPtr;
+  BEGIN c := Load(f.dir, DirMagic); d := DirectoryView(c);
+    d.entries[f.slot].size := f.size;
+    d.entries[f.slot].modified := f.modified;
+    d.entries[f.slot].head := f.head; cache[c].dirty := TRUE
   END Update;
 
   PROCEDURE Create*(name: ARRAY OF CHAR): File;
-    VAR sector, off, c, i: INTEGER; f: File;
+    VAR sector, slot, c, i: INTEGER; f: File; d: DirectoryPtr;
   BEGIN res := OK; f := NIL;
     IF ~mounted THEN res := NotMounted
     ELSIF ~NameOK(name) THEN res := BadName
-    ELSIF Find(name, sector, off) THEN res := Exists
+    ELSIF Find(name, sector, slot) THEN res := Exists
     ELSIF res = NotFound THEN
       res := OK;
-      IF EmptySlot(sector, off) THEN
-        c := Fetch(sector);
-        FOR i := 0 TO EntrySize - 1 DO cache[c].data[off + i] := 0 END;
-        i := 0;
+      IF EmptySlot(sector, slot) THEN
+        c := Load(sector, DirMagic); d := DirectoryView(c);
+        d.entries[slot] := emptyEntry; i := 0;
         WHILE (i < MaxName) & (i < LEN(name)) & (name[i] # 0X) DO
-          cache[c].data[off + i] := ORD(name[i]); INC(i)
+          d.entries[slot].name[i] := name[i]; INC(i)
         END;
-        cache[c].dirty := TRUE;
-        SetWord(sector, off + 36, WatchDog.Seconds); f := Handle(name, sector, off)
+        d.entries[slot].modified := WatchDog.Seconds; cache[c].dirty := TRUE;
+        f := Handle(name, sector, slot)
       END
     END
     RETURN f
   END Create;
 
   PROCEDURE Open*(name: ARRAY OF CHAR): File;
-    VAR sector, off, size, head: INTEGER; f: File;
+    VAR sector, slot, size, head, c: INTEGER; f: File; d: DirectoryPtr;
   BEGIN res := OK; f := NIL;
     IF ~mounted THEN res := NotMounted
     ELSIF ~NameOK(name) THEN res := BadName
-    ELSIF Find(name, sector, off) THEN
-      IF InUse(sector, off) THEN res := Busy
+    ELSIF Find(name, sector, slot) THEN
+      IF InUse(sector, slot) THEN res := Busy
       ELSE
-        size := Word(sector, off + 32); head := Word(sector, off + 40);
+        c := Load(sector, DirMagic); d := DirectoryView(c);
+        size := d.entries[slot].size; head := d.entries[slot].head;
         IF (size < 0) OR ((head = 0) & (size > 0)) THEN res := Corrupt
         ELSIF (head # 0) & ~CheckPage(head, RootMagic) THEN res := Corrupt
-        ELSE f := Handle(name, sector, off)
+        ELSE f := Handle(name, sector, slot)
         END
       END
     END
@@ -429,7 +479,7 @@ MODULE FlatFiles;
           IF sector # 0 THEN
             c := Fetch(sector); off := f.pos MOD SDDrive.SectorSize;
             chunk := SDDrive.SectorSize - off; IF chunk > n - done THEN chunk := n - done END;
-            FOR i := 0 TO chunk - 1 DO data[done + i] := cache[c].data[off + i] END;
+            FOR i := 0 TO chunk - 1 DO data[done + i] := cache[c].data.bytes[off + i] END;
             INC(done, chunk); INC(f.pos, chunk)
           END
         END;
@@ -451,7 +501,7 @@ MODULE FlatFiles;
           IF sector # 0 THEN
             c := Fetch(sector); off := f.pos MOD SDDrive.SectorSize;
             chunk := SDDrive.SectorSize - off; IF chunk > n - done THEN chunk := n - done END;
-            FOR i := 0 TO chunk - 1 DO cache[c].data[off + i] := data[done + i] END;
+            FOR i := 0 TO chunk - 1 DO cache[c].data.bytes[off + i] := data[done + i] END;
             cache[c].dirty := TRUE; INC(done, chunk); INC(f.pos, chunk);
             IF f.pos > f.size THEN f.size := f.pos END
           END
@@ -464,14 +514,16 @@ MODULE FlatFiles;
   END Write;
 
   PROCEDURE Delete*(name: ARRAY OF CHAR): BOOLEAN;
-    VAR sector, off, root, nextRoot, leaf, data, i, j, steps: INTEGER;
+    VAR sector, slot, root, nextRoot, leaf, data, i, j, steps, c: INTEGER;
+      d: DirectoryPtr;
   BEGIN res := OK;
     IF ~mounted THEN res := NotMounted
     ELSIF ~NameOK(name) THEN res := BadName
-    ELSIF Find(name, sector, off) THEN
-      IF InUse(sector, off) THEN res := Busy
+    ELSIF Find(name, sector, slot) THEN
+      IF InUse(sector, slot) THEN res := Busy
       ELSE
-        root := Word(sector, off + 40); steps := 0;
+        c := Load(sector, DirMagic); d := DirectoryView(c);
+        root := d.entries[slot].head; steps := 0;
         WHILE (root # 0) & (res = OK) DO
           INC(steps);
           IF (steps >= capacity) OR ~CheckPage(root, RootMagic) THEN res := Corrupt
@@ -497,7 +549,10 @@ MODULE FlatFiles;
             IF res = OK THEN Free(root); root := nextRoot END
           END
         END;
-        IF res = OK THEN SetWord(sector, off, 0) END
+        IF res = OK THEN
+          c := Load(sector, DirMagic); d := DirectoryView(c);
+          d.entries[slot] := emptyEntry; cache[c].dirty := TRUE
+        END
       END
     END
     RETURN res = OK
@@ -578,6 +633,12 @@ MODULE FlatFiles;
   BEGIN RETURN WriteInt(f, SYSTEM.VAL(INTEGER, value)) END WriteSet;
 
 BEGIN
+  ASSERT(SYSTEM.SIZE(INTEGER) = 4);
+  ASSERT(SYSTEM.SIZE(VolumeHeader) = SDDrive.SectorSize);
+  ASSERT(SYSTEM.SIZE(DirectoryEntry) = EntrySize);
+  ASSERT(SYSTEM.SIZE(DirectoryPage) = SDDrive.SectorSize);
+  ASSERT(SYSTEM.SIZE(SectorBuffer) = SDDrive.SectorSize);
+  CLEAR(emptyEntry);
   res := OK; mounted := FALSE; headerDirty := FALSE;
   opened := NIL; spare := NIL; cacheSize := 0;
   cache[0] := NIL; cache[1] := NIL; cache[2] := NIL; cache[3] := NIL;
