@@ -1,0 +1,11 @@
+ 14.11.26 21:09:36
+load WakePreconditionTest.bin
+
+TRAP #7 at 00001700 pos 1292:  assertion failed
+LEDs=OO...OOO
+
+#clks=54602
+  #instr=42374
+  #memrd=1686
+  #memwr=816
+  #stack=152

@@ -1,0 +1,109 @@
+--- original/COberon.Mod
++++ optimized/COberon.Mod
+@@ -34,7 +34,7 @@
+     END ;
+ 
+   VAR
+-    FPtr, BPtr: Task;  (*runnable FIFO; CurTask is never linked here*)
++    FPtr, BPtr: Task;  (*runnable FIFO; CurTask is never linked here; BPtr valid when FPtr # NIL*)
+     WPtr: Task;        (*timer waiters, increasing nextTime*)
+     IdleTask: Task;
+     NofTasks*: INTEGER;
+@@ -43,8 +43,8 @@
+     NofLoops*, NofPauses*: INTEGER;
+     Tasker: Coroutines.Coroutine;
+ 
+-  PROCEDURE EnQ(T: Task);
+-  BEGIN
++  PROCEDURE* EnQ(T: Task);
++  BEGIN T.next := NIL;
+     IF FPtr = NIL THEN
+       FPtr := T
+     ELSE
+@@ -55,8 +55,13 @@
+ 
+   PROCEDURE Wake*(T: Task);
+   BEGIN ASSERT(T.state = sleep);
++    (*$P-*)
+     (*Log.Ln; Log.String("wake "); Log.Int(T.arg, 0);*)
+-    T.state := idle; EnQ(T)
++    (*The checked task joins the runnable FIFO tail.*)
++    T.state := idle; T.next := NIL;
++    IF FPtr = NIL THEN FPtr := T ELSE BPtr.next := T END;
++    BPtr := T
++    (*$P+*)
+   END Wake;
+ 
+   PROCEDURE TimerCheck;
+@@ -113,6 +118,7 @@
+     ct := FPtr;
+     ASSERT(ct # NIL);  (*Idle remain runnable*)
+     FPtr := ct.next;
++    ct.next := NIL;
+     ct.state := active;
+     CurTask := ct
+     RETURN ct
+@@ -121,24 +127,32 @@
+   PROCEDURE Pause*;
+     VAR to, from: Task;
+   BEGIN
+-    from := CurTask;
++    from := CurTask; ASSERT(from # NIL);
++    (*$P-*)
+     (*sleeping or removed tasks must not be requeued*)
+     IF from.state = active THEN
+       from.state := idle;
+-      EnQ(from)
+-    END ;
+-
+-    to := SelectTask();
++      from.next := NIL;
++      IF FPtr = NIL THEN FPtr := from ELSE BPtr.next := from END;
++      BPtr := from
++    END ;
++
++    to := FPtr;
++    ASSERT(to # NIL);
++    FPtr := to.next;
++    to.next := NIL;
++    to.state := active; CurTask := to;
+ 
+     IF to # from THEN
+-      Coroutines.Transfer(from.handle, to.handle)
+-    END
++      Coroutines.FastTransfer(from.handle, to.handle)
++    END
++    (*$P+*)
+   END Pause;
+ 
+   PROCEDURE Loop*;
+     VAR T: Task;
+   BEGIN T := SelectTask();
+-    Coroutines.Transfer(Tasker, T.handle)
++    Coroutines.FastTransfer(Tasker, T.handle)
+   END Loop;
+ 
+   PROCEDURE Delay*(delay: INTEGER);
+@@ -198,9 +212,19 @@
+   END Stop;
+ 
+   PROCEDURE Suspend*(adr: INTEGER);
+-  BEGIN ASSERT(CurTask.state = active);
+-    CurTask.adr := adr;
+-    CurTask.state := sleep; Pause
++    VAR from, to: Task;
++  BEGIN
++    from := CurTask;
++    ASSERT(from.state = active);
++    (*$P-*)
++    from.adr := adr; from.state := sleep;
++    (*A blocked task cannot select itself; avoid the general Pause path.*)
++    to := FPtr; ASSERT(to # NIL);
++    FPtr := to.next;
++    to.next := NIL;
++    to.state := active; CurTask := to;
++    Coroutines.FastTransfer(from.handle, to.handle)
++    (*$P+*)
+   END Suspend;
+ 
+   PROCEDURE Submit*(adr: INTEGER);
