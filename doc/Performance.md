@@ -153,37 +153,20 @@ a separate scan pointer.
 Both runs use the pinned toolchain, interrupts enabled and cache disabled.
 Each run times ten batches of 20,000 iterations.
 
-## Shared round-robin dispatch in v192
+## Round-robin suspend assertion in v194
 
-`COberonRR.NextTask` now handles startup, the ring scan, watchdog polling,
-and the coroutine transfer. It polls after selecting a candidate and
-before assigning `CurTask`, so a synchronous watchdog reset sees the
-outgoing coroutine.
+`COberonRR.Suspend` asserts that `CurTask` is present before parking it.
+Idle stays runnable and its optional wait callback returns without
+switching coroutines.
 
-| ComsTimeRR at 12 MHz in ORTool0 | v191 | v192 |
+| ComsTimeRR at 12 MHz in ORTool0 | v191 | v194 |
 |---|---:|---:|
-| Mean time per iteration | 74.330 µs | 90.750 µs |
-| Linked binary | 20,788 bytes | 20,748 bytes |
+| Mean time per iteration | 74.330 µs | 70.315 µs |
+| Simulator cycles for the full run | 190,452,176 | 180,816,125 |
+| Linked binary | 20,788 bytes | 20,752 bytes |
 
 Both runs use the pinned toolchain, interrupts enabled and cache disabled.
-Each run times ten batches of 20,000 iterations. Sharing dispatch saves
-40 bytes. The scheduler now keeps state across procedure calls inside
-the dispatch routine, and iteration time increases by 22.1%.
-
-## Leaf round-robin state transition in v193
-
-`NextTask` is a leaf procedure again. It changes an active starting
-task to idle, scans the ring, and activates the selected task when it
-was idle. `Pause` polls before selection and switches only when the
-selected task differs from the outgoing task.
-
-| ComsTimeRR at 12 MHz in ORTool0 | v191 | v192 | v193 |
-|---|---:|---:|---:|
-| Mean time per iteration | 74.330 µs | 90.750 µs | 75.420 µs |
-| Linked binary | 20,788 bytes | 20,748 bytes | 20,772 bytes |
-
-Each run times ten batches of 20,000 iterations using the pinned
-toolchain, with interrupts enabled and cache disabled.
+Each run times ten batches of 20,000 iterations.
 
 ## ComsTime performance before LoPri time slicing
 

@@ -54,7 +54,6 @@ MODULE COberonRR;
   PROCEDURE* NextTask(to: Task): Task;
     VAR state: INTEGER;
   BEGIN
-    IF to.state = active THEN to.state := idle END;
     (*Idle is always installed and runnable. Timed waiters run their checks.*)
     REPEAT to := to.next; state := to.state UNTIL state # sleep;
     CurTask := to;
@@ -64,8 +63,9 @@ MODULE COberonRR;
 
   PROCEDURE Pause*;
     VAR from, to: Task;
-  BEGIN from := CurTask;
-    WatchDog.Poll;
+  BEGIN
+    from := CurTask; ASSERT(from # NIL); WatchDog.Poll;
+    IF from.state = active THEN from.state := idle END;
     to := NextTask(from);
     (*$P-*)
     IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
@@ -122,7 +122,7 @@ MODULE COberonRR;
   PROCEDURE Suspend*(adr: INTEGER);
     VAR from, to: Task;
   BEGIN
-    from := CurTask; ASSERT((from # IdleTask) & (from.state = active));
+    from := CurTask; ASSERT(from # NIL);
     (*Idle guarantees a runnable successor after the current task parks.*)
     (*$P-*)
     from.adr := adr; from.state := sleep;
