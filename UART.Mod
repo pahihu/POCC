@@ -24,6 +24,11 @@ MODULE UART; (*Phu 30.10.26*)
     RETURN b
   END Receive;
 
+  PROCEDURE GetCh*(): CHAR;
+    (*Blocking character source for Input.Init.*)
+  BEGIN RETURN CHR(Receive())
+  END GetCh;
+
   PROCEDURE Available*(): BOOLEAN;
   BEGIN RETURN SYSTEM.BIT(stat, rdyRx)
   END Available;

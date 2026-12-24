@@ -1,0 +1,64 @@
+make: Entering directory '/workspace/scratch/eb08a77f92f2/package'
+ORP Compile SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
+cat filesystem-compile.log
+ 17.11.26 21:54:22
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SDCard   593     4 82065C89
+  compiling SDDrive    31     0 DA433832
+  compiling FlatDrive  1003  4240 CDEB9CBD
+  compiling FlatDir  1780   132 9D6C6AF7
+  compiling FlatFiles   312    24 F3F84CB0
+  compiling DBFTypes
+  pos 896 warning: exported variable base type is anonymous
+  pos 961 warning: exported variable base type is anonymous
+  pos 1170 warning: exported variable base type is anonymous
+  pos 1225 warning: exported variable base type is anonymous
+  pos 1267 warning: exported variable base type is anonymous
+  pos 1304 warning: exported variable base type is anonymous     5    40 5BC2FBA3
+  compiling DBF
+  pos 4876 warning: not a scalar
+  pos 6222 warning: not a scalar
+  pos 6521 warning: not a scalar
+  pos 9143 warning: cannot assign entire extensible record  3743    84 D9E046DD
+! grep -E 'FAILED|error|not found' filesystem-compile.log
+test -s FlatFiles.rsc
+test -s DBF.rsc
+ORP Compile DBFIndex.Mod/as > dbf-index-compile.log
+cat dbf-index-compile.log
+ 17.11.26 21:54:22
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling DBFIndex
+  pos 2433 warning: not a scalar
+  pos 2725 warning: not a scalar
+  pos 2924 warning: not a scalar
+  pos 3537 warning: not a scalar
+  pos 4650 warning: not a scalar
+  pos 4760 warning: not a scalar
+  pos 4892 warning: not a scalar
+  pos 5497 warning: not a scalar
+  pos 11485 warning: not a scalar  1853    64 B57B8882
+! grep -E 'FAILED|error|not found' dbf-index-compile.log
+test -s DBFIndex.rsc
+make -C tests/sdcard test ORP="ORP" ORL="ORL" ORTOOL0="ORTool0"
+make[1]: Entering directory '/workspace/scratch/eb08a77f92f2/package/tests/sdcard'
+ORP="ORP" ORL="ORL" ORTOOL0="ORTool0" python3 run_tests.py
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 2 directory pages, 2 leaves)
+SDPersistReadTest PASS
+Host large-file fixture ready (64,262 data sectors)
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+DBFIndexSDWriteTest PASS
+DBFIndexSDReadTest PASS
+Host DBF index header/key/record layout PASS
+SDCardAutoInitTest PASS
+SD card integration: 10 simulator tests + 4 host checks PASS
+make[1]: Leaving directory '/workspace/scratch/eb08a77f92f2/package/tests/sdcard'
+make: Leaving directory '/workspace/scratch/eb08a77f92f2/package'

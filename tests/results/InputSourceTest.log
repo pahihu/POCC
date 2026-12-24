@@ -1,0 +1,11 @@
+ 17.11.26 21:53:27
+load InputSourceTest.bin
+InputSourceTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=22824
+  #instr=17974
+  #memrd=506
+  #memwr=214
+  #stack=88

@@ -1,5 +1,5 @@
 MODULE RS232Test;
-  IMPORT Main, MainDebug, O := COberon, Out, RS232, WatchDog;
+  IMPORT Main, MainDebug, O := COberon, Out, Input, RS232, WatchDog;
   VAR high: O.Task; ticks: INTEGER; done: BOOLEAN;
 
   PROCEDURE Ticker;
@@ -10,8 +10,8 @@ MODULE RS232Test;
     VAR i: INTEGER; ch: CHAR;
   BEGIN
     (*No RX task is needed; all byte values and ring wrap are exercised.*)
-    FOR i := 0 TO 255 DO ch := RS232.GetCh(); ASSERT(ORD(ch) = i) END;
-    ASSERT(~RS232.Available());
+    FOR i := 0 TO 255 DO Input.Read(ch); ASSERT(ORD(ch) = i) END;
+    ASSERT(Input.Available() = 0);
     Out.String("RS232 HIGH:");
     FOR i := 1 TO 240 DO Out.Char("H") END;
     Out.Ln; RS232.Flush; done := TRUE
@@ -21,7 +21,7 @@ MODULE RS232Test;
     VAR i, before: INTEGER;
   BEGIN
     WatchDog.Disable;
-    ASSERT(~RS232.Available());
+    ASSERT(Input.Available() = 0);
     (*The initially empty transmitter has already stopped by this dispatch.*)
     FOR i := 1 TO 80 DO RS232.PutCh("#") END;
     ASSERT(RS232.Full()); RS232.ResetTx; ASSERT(~RS232.Full());
@@ -41,7 +41,7 @@ MODULE RS232Test;
   END Run;
 BEGIN
   ticks := 0; done := FALSE;
-  Out.Init(RS232.PutCh);
+  Out.Init(RS232.PutCh); Input.Init(RS232.GetCh, RS232.Available);
   O.InstallLo(O.NewTask(Run, 0, 0));
   O.InstallLo(O.NewTask(Ticker, 0, 0)); O.Loop
 END RS232Test.

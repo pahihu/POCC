@@ -183,3 +183,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   The TX service loop caches its current request on that basis.
 - Preserve quoted argument escaping/length checks, protocol state, request
   deadlines and wake behavior when sharing command-construction helpers.
+
+# Portable input
+
+- Input has no device/scheduler dependencies. Initialize both callbacks with
+  Input.Init(RS232.GetCh, RS232.Available) or
+  Input.Init(UART.GetCh, UART.Available).
+- Preserve Available(): INTEGER as 0/1 and Read(VAR ch: CHAR). Callback-based
+  Input routines must remain ordinary procedures, not PROCEDURE* leaf routines.
+- make test covers injected callbacks and delayed 256-byte input through both
+  the blocking UART and coroutine-aware RS232 paths. See Input.md.
