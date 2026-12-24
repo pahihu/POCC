@@ -290,10 +290,17 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   `ModuleInfo` with the two table bindings. Keep command selection in the
   compiler's declaration pass and use the generated makefile to refresh
   the tables after dependency edits. See `host/README.md` and `orpc.host.red`.
+- Host shared builds use ORPC `/bd` for the application and `/d` for
+  add-ons. Link each Oberon module as its own library. Reuse the shared
+  scheduler, native adapters, globals and record tags across imports.
+  Keep `Modules.Load` and the generated `ocg_shared.h` entry ABI in sync.
+  The libraries live beside the executable and stay resident after a
+  successful load. Run `python3 -B host/tests/shared_modules.py` after
+  changing this path.
 - Keep the `pocc_` C runtime names synchronized with their Oberon external
-  bindings. ORPC also recognizes and emits `pocc_module_root` and
-  `pocc_module_command`. Apply `cortexm/toolchain/orpc-pocc-exports.patch`
-  and rebuild ORPC when using an upstream checkout with the old names.
+  bindings. ORPC recognizes `pocc_module_root` and `pocc_module_command`.
+  Use the compiler patch at `host/orpc-shared-modules.patch` for the Host
+  `ModuleInfo.InstallCatalog` startup hook.
 - Keep host-specific Oberon modules in `Lib/Host/` and native adapters in
   `host/`. ORPC uses pointer-width `INTEGER` for this target and binary64
   `REAL` on 64-bit hosts. Preserve binary32 REAL, little-endian 32-bit

@@ -1,0 +1,541 @@
+diff --git a/ORPC/OCG.Mod b/ORPC/OCG.Mod
+index d67fa24..3774e72 100644
+--- a/ORPC/OCG.Mod
++++ b/ORPC/OCG.Mod
+@@ -29,7 +29,7 @@ TYPE
+   CallDesc = RECORD prev: CallFrame; args, callee: Text;
+     formal: ORB.Object; remaining: INTEGER END;
+ VAR
+-  WordSize*: INTEGER; pc*: LONGINT; astrobe*, mainProgram*: BOOLEAN;
++  WordSize*: INTEGER; pc*: LONGINT; astrobe*, mainProgram*, sharedBuild*: BOOLEAN;
+   code: ARRAY maxCode OF Instruction;
+   symbols: Symbol; types, lastType: CType; procs, lastProc, active: Proc;
+   calls: CallFrame; moduleScope: ORB.Object; moduleName: ORS.Ident;
+@@ -1090,16 +1090,19 @@ BEGIN i := p.first;
+   END;
+   IF code[p.limit].used THEN Line(C(Cat(S("ocg_L"), N(p.limit)), ":;")) END
+ END Body;
+-PROCEDURE CollectCommands(node: OCGBuild.Node);
++PROCEDURE CollectCommands(node: OCGBuild.Node; key: LONGINT);
+   VAR p: Proc; o: ORB.Object; cmd, tail: OCGBuild.Command; hasRoot, hasLookup: BOOLEAN;
+ BEGIN
+-  p := procs; tail := NIL; hasRoot := FALSE; hasLookup := FALSE;
++  node.key := key; p := procs; tail := NIL; hasRoot := FALSE; hasLookup := FALSE;
+   WHILE p # NIL DO o := p.obj;
+     IF p.stackCheck THEN node.stackCheck := TRUE END;
+     IF (o # NIL) & (o.lev = 0) THEN
+       IF p.external THEN
+         IF o.externalName = "pocc_module_root" THEN hasRoot := TRUE
+         ELSIF o.externalName = "pocc_module_command" THEN hasLookup := TRUE END
++      ELSIF (node.name = "ModuleInfo") & o.expo & (o.name = "InstallCatalog") &
++            (o.type.nofpar = 2) & (o.type.base = ORB.noType) THEN
++        node.installCatalog := TRUE
+       ELSIF o.expo & ~o.interrupt & (o.type.nofpar = 0) & (o.type.base = ORB.noType) THEN
+         NEW(cmd); cmd.name := o.name;
+         IF tail = NIL THEN node.commands := cmd ELSE tail.next := cmd END; tail := cmd
+@@ -1109,11 +1112,15 @@ BEGIN
+   node.moduleInfo := (node.name = "ModuleInfo") & hasRoot & hasLookup
+ END CollectCommands;
+ 
+-PROCEDURE CommandTables(graph: OCGBuild.Node);
+-  VAR m: OCGBuild.Node; cmd: OCGBuild.Command; entry, count, start: INTEGER;
++PROCEDURE CommandTables(graph: OCGBuild.Node): BOOLEAN;
++  VAR m: OCGBuild.Node; cmd: OCGBuild.Command; entry, count, start: INTEGER; install: BOOLEAN;
+ BEGIN
+   m := graph;
+   WHILE (m # NIL) & ~m.moduleInfo DO m := m.next END;
++  install := (m # NIL) & m.installCatalog;
++  IF sharedBuild & (m # NIL) & ~install THEN
++    ORS.Mark("shared ModuleInfo needs InstallCatalog")
++  END;
+   IF m # NIL THEN
+     Line(S('#include "ModuleInfo.h"'));
+     m := graph;
+@@ -1127,7 +1134,9 @@ BEGIN
+     WHILE m # NIL DO
+       start := count; cmd := m.commands;
+       WHILE cmd # NIL DO INC(count); cmd := cmd.next END;
+-      Out(Wrap('  {.ocg_tag = &O_ModuleInfo_ModDesc_tag, .f_name = "', S(m.name), '", .f_next = '));
++      Out(S("  {"));
++      IF ~sharedBuild THEN Out(S(".ocg_tag = &O_ModuleInfo_ModDesc_tag, ")) END;
++      Out(Wrap('.f_name = "', S(m.name), '", .f_next = '));
+       INC(entry);
+       IF m.next # NIL THEN Out(Wrap("&ocg_modules[", N(entry), "]")) ELSE Out(S("NULL")) END;
+       Out(Wrap(", .f_cmd = ", N(start), "")); Line(Wrap(", .f_ent = ", N(count), "},"));
+@@ -1144,20 +1153,54 @@ BEGIN
+       END; m := m.next
+     END;
+     Line(S("  {NULL, NULL}")); Line(S("};"));
+-    Line(S("O_ModuleInfo_Module pocc_module_root(void) { return ocg_modules; }"));
++    Line(S("O_ModuleInfo_Module pocc_module_root(void) {"));
++    IF sharedBuild THEN
++      Line(Wrap("  for (size_t i = 0; i < ", N(entry), "; ++i)"));
++      Line(S("    ocg_settag(&ocg_modules[i], &O_ModuleInfo_ModDesc_tag);"))
++    END;
++    Line(S("  return ocg_modules;")); Line(S("}"));
+     Line(S("O_ModuleInfo_Command pocc_module_command(ocg_int number, O_ModuleInfo_ModuleName *name) {"));
+     Line(Wrap("  if (number < 0 || number >= ", N(count), ") return NULL;"));
+     Line(S("  size_t length = strlen(ocg_commands[number].name) + 1;"));
+     Line(S("  memcpy(*name, ocg_commands[number].name, length);"));
+     Line(S("  return ocg_commands[number].proc;")); Line(S("}"))
+-  END
++  END;
++  RETURN install
+ END CommandTables;
+ 
++(* A reference to the import's symbol-file key makes the native linker reject
++   stale interfaces before the importing module body starts. *)
++PROCEDURE SharedABI(node: OCGBuild.Node): Text;
++BEGIN RETURN Cat(Wrap("O_", S(node.name), "__abi_"),
++  Cat(N(ASH(node.key, -16) MOD 10000H), Cat(S("_"), N(node.key MOD 10000H))))
++END SharedABI;
++
++PROCEDURE SharedEntry(node: OCGBuild.Node);
++  VAR cmd: OCGBuild.Command; count: INTEGER;
++BEGIN
++  Line(S('#include "ocg_shared.h"'));
++  Line(S("static const ocg_shared_command ocg_commands[] = {"));
++  cmd := node.commands; count := 0;
++  WHILE cmd # NIL DO
++    Out(Wrap('  {"', S(cmd.name), '", '));
++    Line(C(Cat(ModulePrefix(0), S(cmd.name)), "},"));
++    INC(count); cmd := cmd.next
++  END;
++  Line(S("  {NULL, NULL}")); Line(S("};"));
++  Line(Wrap("OCG_SHARED_EXPORT const ocg_shared_module *ocg_module_", S(node.name), "(void) {"));
++  Line(S("  static const ocg_shared_module module = {"));
++  Out(Wrap('    OCG_SHARED_ABI, "', S(node.name), '", '));
++  Out(C(ModulePrefix(0), "_init, ")); Line(Wrap("", N(count), ", ocg_commands"));
++  Line(S("  };"));
++  Line(S("  return &module;")); Line(S("}"))
++END SharedEntry;
++
+ PROCEDURE Close*(VAR modid: ORS.Ident; key, nofent: LONGINT; graph, node: OCGBuild.Node);
+   VAR file: Files.File; name: ARRAY 80 OF CHAR; i: INTEGER;
+     p: Proc; ct: CType; o: ORB.Object; s: Symbol; t: Text;
++    dependency: OCGBuild.Node; edge: OCGBuild.Edge; install: BOOLEAN;
+ BEGIN active.limit := pc; Emit(S(";"));
+-  IF node # NIL THEN CollectCommands(node) END;
++  IF node # NIL THEN CollectCommands(node, key) END;
+   (* Derive branch labels after all fixups, including targets emitted later. *)
+   FOR i := 1 TO pc-1 DO IF code[i].branch & (code[i].target > 0) THEN code[code[i].target].used := TRUE END END;
+   COPY(modid, name); i := 0; WHILE name[i] # 0X DO INC(i) END;
+@@ -1198,7 +1241,8 @@ BEGIN active.limit := pc; Emit(S(";"));
+     END;
+     ct := types;
+     WHILE ct # NIL DO IF (ct.typ.form = ORB.Record) & (ct.typ.mno <= 0) THEN
+-      Line(C(Cat(S("extern const ocg_type "), ct.name), "_tag;"));
++      IF sharedBuild THEN t := S("extern ocg_type ") ELSE t := S("extern const ocg_type ") END;
++      Line(C(Cat(t, ct.name), "_tag;"));
+       Line(C(Cat(C(Cat(C(S("static inline void "), ""), ct.name), "_init("), C(ct.name, " *p")), ");"))
+     END; ct := ct.next END;
+     ct := types;
+@@ -1222,6 +1266,7 @@ BEGIN active.limit := pc; Emit(S(";"));
+         Line(C(Cat(S("OCG_INTERRUPT void "), IRQName(o.irq)), "(void);"))
+       END; o := o.next
+     END;
++    IF sharedBuild THEN Line(C(Cat(S("void "), SharedABI(node)), "(void);")) END;
+     Line(C(Cat(S("void "), C(ModulePrefix(0), "_init")), "(void);"));
+     Line(S("#endif")); OCGFiles.Publish(name, file)
+   END;
+@@ -1230,10 +1275,13 @@ BEGIN active.limit := pc; Emit(S(";"));
+     Files.Set(R, file, 0); Line(C(Cat(S('#include "'), S(modid)), '.h"'));
+     ct := types;
+     WHILE ct # NIL DO IF (ct.typ.form = ORB.Record) & (ct.typ.mno <= 0) THEN
+-      IF ct.typ.base # NIL THEN t := Wrap("&", C(TypeName(ct.typ.base), "_tag"), "") ELSE t := S("NULL") END;
++      IF (ct.typ.base # NIL) & ~sharedBuild THEN t := Wrap("&", C(TypeName(ct.typ.base), "_tag"), "")
++      ELSE t := S("NULL") END;
+       t := Cat(t, C(Cat(S(", sizeof("), ct.name), ")"));
+-      Line(C(Cat(C(Cat(S("const ocg_type "), ct.name), "_tag = {"), t), "};"))
++      IF sharedBuild THEN Line(C(Cat(C(Cat(S("ocg_type "), ct.name), "_tag = {"), t), "};"))
++      ELSE Line(C(Cat(C(Cat(S("const ocg_type "), ct.name), "_tag = {"), t), "};")) END
+     END; ct := ct.next END;
++    IF sharedBuild THEN Line(C(Cat(S("void "), SharedABI(node)), "(void) {}")) END;
+     Variables(moduleScope, NIL, FALSE);
+     p := procs;
+     WHILE p # NIL DO IF p.obj # NIL THEN
+@@ -1268,12 +1316,30 @@ BEGIN active.limit := pc; Emit(S(";"));
+         IF p.stackCheck THEN t := Cat(S("__attribute__((noinline)) "), t) END;
+         Line(t); Line(S("static unsigned char state;")); Line(S("if (state) return;"));
+         StackPrologue(p); Line(S("state = 1;"));
++        IF sharedBuild THEN
++          edge := node.imports;
++          WHILE edge # NIL DO
++            dependency := graph;
++            WHILE dependency.name # edge.name DO dependency := dependency.next END;
++            Line(C(SharedABI(dependency), "();")); edge := edge.next
++          END
++        END;
+         o := moduleScope.next;
+         WHILE o # NIL DO
+           IF (o.class = ORB.Mod) & (o.dsc # ORB.system) THEN
+             Line(C(Cat(C(S("O_"), ""), C(S(o(ORB.Module).orgname), "__init")), "();"))
+           END; o := o.next
+         END;
++        (* A tag in another DLL has no constant address in PE/COFF C data. *)
++        IF sharedBuild THEN
++          ct := types;
++          WHILE ct # NIL DO
++            IF (ct.typ.form = ORB.Record) & (ct.typ.mno <= 0) & (ct.typ.base # NIL) THEN
++              Line(C(Cat(C(ct.name, "_tag.base = &"), TypeName(ct.typ.base)), "_tag;"))
++            END;
++            ct := ct.next
++          END
++        END;
+         o := moduleScope.next;
+         WHILE o # NIL DO s := FindSymbol(o);
+           IF (s # NIL) & (o.class = ORB.Var) THEN Initializer(o.type, s.name) END;
+@@ -1284,10 +1350,15 @@ BEGIN active.limit := pc; Emit(S(";"));
+       p := p.next
+     END;
+     IF mainProgram THEN
+-      CommandTables(graph);
++      install := CommandTables(graph);
+       Line(S("int main(void) {"));
++      IF install THEN
++        Line(S("O_ModuleInfo__init();"));
++        Line(S("O_ModuleInfo_InstallCatalog(pocc_module_root(), pocc_module_command);"))
++      END;
+       Line(C(C(ModulePrefix(0), "_init"), "();"));
+       Line(S("return 0;")); Line(S("}"))
++    ELSIF sharedBuild THEN SharedEntry(node)
+     END;
+     OCGFiles.Publish(name, file)
+   END
+diff --git a/ORPC/OCGBuild.Mod b/ORPC/OCGBuild.Mod
+index c4ecf78..bae583f 100644
+--- a/ORPC/OCGBuild.Mod
++++ b/ORPC/OCGBuild.Mod
+@@ -14,7 +14,7 @@ TYPE
+   NodeDesc = RECORD
+     name*: ORS.Ident; path*: ORS.Path; text*: Texts.Text;
+     next*: Node; allNext: Node; imports*: Edge; listed*: BOOLEAN; state: INTEGER;
+-    commands*: Command; moduleInfo*, stackCheck*: BOOLEAN
++    commands*: Command; key*: LONGINT; moduleInfo*, installCatalog*, stackCheck*: BOOLEAN
+   END;
+ VAR all, first, last: Node; count: INTEGER; W: Texts.Writer;
+ 
+diff --git a/ORPC/OCGMake.Mod b/ORPC/OCGMake.Mod
+index e381c64..dbee3d9 100644
+--- a/ORPC/OCGMake.Mod
++++ b/ORPC/OCGMake.Mod
+@@ -44,11 +44,76 @@ BEGIN IF ~p.listed THEN p.listed := TRUE;
+     edge := edge.next
+   END
+ END END DependencyHeaders;
+-PROCEDURE WriteMakefile*(first: OCGBuild.Node; rootArg, flags: ARRAY OF CHAR);
++PROCEDURE SharedVariables;
++BEGIN
++  Line("OCG_TRIPLE := $(shell $(CC) -dumpmachine)");
++  Line("OCG_SHARED_CFLAGS := -fPIC");
++  Line("ifneq ($(strip $(findstring mingw,$(OCG_TRIPLE))$(findstring cygwin,$(OCG_TRIPLE))),)");
++  Line("SHLIB_EXT := .dll"); Line("EXEEXT ?= .exe");
++  Line("OCG_SHARED_CFLAGS :=");
++  Line("ocg_shared_link = -shared -Wl,--export-all-symbols,--enable-runtime-pseudo-reloc");
++  Line("OCG_SHARED_SEARCH :=");
++  Line("else ifneq ($(findstring darwin,$(OCG_TRIPLE)),)");
++  Line("SHLIB_EXT := .dylib");
++  Line("ocg_shared_link = -dynamiclib -Wl,-install_name,@rpath/$(@F)");
++  Line("OCG_SHARED_SEARCH := -Wl,-rpath,@loader_path");
++  Line("else");
++  Line("SHLIB_EXT := .so");
++  Line("ocg_shared_link = -shared -Wl,-z,defs,-soname,$(@F)");
++  Line("OCG_SHARED_SEARCH := -Wl,-rpath,'$$ORIGIN'");
++  Line("endif");
++  Line("OCG_SHARED_HEADER := $(subst $(ocg_space),\$(ocg_space),$(OCG_RUNTIME_PATH))/ocg_shared.h");
++  Line("OCG_STACK_RUNTIME ?= $(filter ocg_stack_runtime.shared.o,$(OBJECTS))");
++  Line("SUPPORT_OBJS := $(EXTRA_OBJS) $(OCG_STACK_RUNTIME)");
++  Line("SUPPORT_LIB := $(if $(strip $(SUPPORT_OBJS)),libocg_support$(SHLIB_EXT))");
++  Line("ifneq ($(SUPPORT_LIB),)");
++  Line("$(SUPPORT_LIB): $(SUPPORT_OBJS)");
++  Tab; Line("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS) $(ocg_shared_link) -o $@ $^ $(LDLIBS) $(OCG_STACK_LIBS)");
++  Line("endif")
++END SharedVariables;
++
++(* Generated headers can use types owned by a transitive import. *)
++PROCEDURE SharedImports(first, node: OCGBuild.Node);
++  VAR edge: OCGBuild.Edge; dependency: OCGBuild.Node;
++BEGIN
++  edge := node.imports;
++  WHILE edge # NIL DO
++    dependency := first;
++    WHILE dependency.name # edge.name DO dependency := dependency.next END;
++    IF ~dependency.listed THEN
++      dependency.listed := TRUE; Write(" lib"); Write(dependency.name); Write("$(SHLIB_EXT)");
++      SharedImports(first, dependency)
++    END;
++    edge := edge.next
++  END
++END SharedImports;
++
++PROCEDURE SharedRules(first: OCGBuild.Node; program: BOOLEAN);
++  VAR p, q: OCGBuild.Node;
++BEGIN
++  p := first;
++  WHILE p # NIL DO
++    q := first; WHILE q # NIL DO q.listed := FALSE; q := q.next END;
++    IF program & (p.next = NIL) THEN Write("$(TARGET)")
++    ELSE Write("lib"); Write(p.name); Write("$(SHLIB_EXT)") END;
++    Write(": "); Write(p.name); Write(".shared.o");
++    SharedImports(first, p);
++    Line(" $(SUPPORT_LIB)");
++    Tab; Write("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS)");
++    IF ~(program & (p.next = NIL)) THEN Write(" $(ocg_shared_link)") END;
++    Line(" $(OCG_SHARED_SEARCH) -o $@ $^ $(LDLIBS)");
++    p := p.next
++  END;
++  Line("%.shared.o: %.c");
++  Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) $(OCG_TARGET_FLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) $(OCG_SHARED_CFLAGS) -MMD -MP -c $< -o $@")
++END SharedRules;
++
++PROCEDURE WriteMakefile*(first: OCGBuild.Node; rootArg, flags: ARRAY OF CHAR; shared, program: BOOLEAN);
+   VAR p, q, root: OCGBuild.Node; name: ARRAY 80 OF CHAR;
+-    exe: ARRAY 256 OF CHAR; arg: ARRAY 320 OF CHAR;
++    exe: ARRAY 256 OF CHAR; arg: ARRAY 320 OF CHAR; objSuffix: ARRAY 12 OF CHAR;
+     file: Files.File; i, j: INTEGER; stack: BOOLEAN;
+ BEGIN IF first # NIL THEN
++  IF shared THEN objSuffix := ".shared.o" ELSE objSuffix := ".o" END;
+   root := first; stack := root.stackCheck;
+   WHILE root.next # NIL DO root := root.next; stack := stack OR root.stackCheck END;
+   stack := stack & (Target.Cortex = 0);
+@@ -81,7 +146,9 @@ BEGIN IF first # NIL THEN
+       Line("LDFLAGS ?= -nostartfiles --specs=nosys.specs -Wl,--gc-sections");
+       Line("LDSCRIPT ?="); Line("STARTUP_OBJS ?="); Line("ASFLAGS ?=")
+     END;
+-    Line("CPPFLAGS ?="); Line("LDLIBS ?= -lm"); Line("EXEEXT ?="); Line("EXTRA_OBJS ?=");
++    Line("CPPFLAGS ?="); Line("LDLIBS ?= -lm");
++    IF ~shared THEN Line("EXEEXT ?=") END;
++    Line("EXTRA_OBJS ?=");
+     Line("OCG_RUNTIME_DIR ?= .");
+     Line("OCG_RUNTIME_PATH := $(value OCG_RUNTIME_DIR)");
+     Line("ifeq ($(strip $(OCG_RUNTIME_PATH)),)");
+@@ -100,41 +167,49 @@ BEGIN IF first # NIL THEN
+     arg[i] := '"'; INC(i); arg[i] := "/"; INC(i); j := 0;
+     WHILE flags[j] # 0X DO arg[i] := flags[j]; INC(i); INC(j) END; arg[i] := 0X;
+     Write("ROOT_ARGUMENT := "); Quoted(arg); Ln;
+-    Write("TARGET := "); Write(root.name); Line("$(EXEEXT)");
++
+     Write("MODULES :="); p := first;
+     WHILE p # NIL DO Write(" "); Write(p.name); p := p.next END; Ln;
+-    Line("OBJECTS := $(addsuffix .o,$(MODULES))");
++    Write("OBJECTS := $(addsuffix "); Write(objSuffix); Line(",$(MODULES))");
+     IF stack THEN
+-      Line("OBJECTS += ocg_stack_runtime.o");
++      Write("OBJECTS += ocg_stack_runtime"); Line(objSuffix);
+       Line("OCG_STACK_LIBS ?= $(if $(findstring linux,$(shell $(CC) -dumpmachine)),-pthread)");
+-      Line("ocg_stack_runtime.o: $(subst $(ocg_space),\$(ocg_space),$(OCG_RUNTIME_PATH))/host/stack.c $(OCG_RUNTIME_DEP)");
+-      Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) $(OCG_TARGET_FLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) -MMD -MP -c $(call ocg_shell_quote,$(OCG_RUNTIME_PATH)/host/stack.c) -o $@")
++      Write("ocg_stack_runtime"); Write(objSuffix); Line(": $(subst $(ocg_space),\$(ocg_space),$(OCG_RUNTIME_PATH))/host/stack.c $(OCG_RUNTIME_DEP)");
++      Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) $(OCG_TARGET_FLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) $(OCG_SHARED_CFLAGS) -MMD -MP -c $(call ocg_shell_quote,$(OCG_RUNTIME_PATH)/host/stack.c) -o $@")
+     END;
++    IF shared THEN SharedVariables END;
++    Write("TARGET := ");
++    IF shared & ~program THEN Write("lib"); Write(root.name); Line("$(SHLIB_EXT)")
++    ELSE Write(root.name); Line("$(EXEEXT)") END;
+     Line("DEPS := $(OBJECTS:.o=.d) $(patsubst %.o,%.d,$(filter %.o,$(EXTRA_OBJS) $(STARTUP_OBJS)))");
+     Write("SOURCES :="); p := first;
+     WHILE p # NIL DO Write(" "); Path(p.path); p := p.next END; Ln; Ln;
+     Line(".PHONY: all clean clobber"); Line("all: $(TARGET)"); Ln;
+-    Write("$(TARGET): $(OBJECTS) $(EXTRA_OBJS) "); Write(name);
+-    IF Target.Cortex # 0 THEN Write(" $(LDSCRIPT) $(STARTUP_OBJS)") END; Ln;
+-    IF Target.Cortex # 0 THEN
+-      Tab; Line('@test -n "$(LDSCRIPT)" || { echo "Set LDSCRIPT to your MCU linker script and STARTUP_OBJS to startup/vector objects"; exit 1; }');
+-      Tab; Line("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS) -T$(call ocg_shell_quote,$(LDSCRIPT)) -o $@ $(OBJECTS) $(STARTUP_OBJS) $(EXTRA_OBJS) $(LDLIBS)")
++    IF shared THEN SharedRules(first, program)
+     ELSE
+-      Tab; Write("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS) -o $@ $(OBJECTS) $(EXTRA_OBJS) $(LDLIBS)");
+-      IF stack THEN Write(" $(OCG_STACK_LIBS)") END; Ln
+-    END; Ln;
+-    Line("%.o: %.c");
+-    Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) $(OCG_TARGET_FLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@"); Ln;
+-    IF Target.Cortex # 0 THEN
+-      Line("%.o: %.S");
+-      Tab; Line("$(CC) $(CPPFLAGS) $(OCG_TARGET_FLAGS) $(ASFLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@"); Ln;
+-      Line("%.o: %.s");
+-      Tab; Line("$(CC) $(OCG_TARGET_FLAGS) $(ASFLAGS) -c $< -o $@"); Ln
++      Write("$(TARGET): $(OBJECTS) $(EXTRA_OBJS) "); Write(name);
++      IF Target.Cortex # 0 THEN Write(" $(LDSCRIPT) $(STARTUP_OBJS)") END; Ln;
++      IF Target.Cortex # 0 THEN
++        Tab; Line('@test -n "$(LDSCRIPT)" || { echo "Set LDSCRIPT to your MCU linker script and STARTUP_OBJS to startup/vector objects"; exit 1; }');
++        Tab; Line("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS) -T$(call ocg_shell_quote,$(LDSCRIPT)) -o $@ $(OBJECTS) $(STARTUP_OBJS) $(EXTRA_OBJS) $(LDLIBS)")
++      ELSE
++        Tab; Write("$(CC) $(OCG_TARGET_FLAGS) $(LDFLAGS) -o $@ $(OBJECTS) $(EXTRA_OBJS) $(LDLIBS)");
++        IF stack THEN Write(" $(OCG_STACK_LIBS)") END; Ln
++      END; Ln;
++      Line("%.o: %.c");
++      Tab; Line("$(CC) $(CPPFLAGS) $(OCG_RUNTIME_CPPFLAGS) $(OCG_TARGET_FLAGS) -I$(call ocg_shell_quote,$(OCG_RUNTIME_PATH)) $(CFLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@"); Ln;
++      IF Target.Cortex # 0 THEN
++        Line("%.o: %.S");
++        Tab; Line("$(CC) $(CPPFLAGS) $(OCG_TARGET_FLAGS) $(ASFLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@"); Ln;
++        Line("%.o: %.s");
++        Tab; Line("$(CC) $(OCG_TARGET_FLAGS) $(ASFLAGS) -c $< -o $@"); Ln
++      END;
+     END;
+     p := first;
+     WHILE p # NIL DO
+       q := first; WHILE q # NIL DO q.listed := FALSE; q := q.next END;
+-      Write(p.name); Write(".o: "); Write(p.name); Write(".c $(OCG_RUNTIME_DEP)");
++      Write(p.name); Write(objSuffix); Write(": "); Write(p.name); Write(".c $(OCG_RUNTIME_DEP)");
++      IF shared THEN Write(" $(OCG_SHARED_HEADER)") END;
+       DependencyHeaders(first, p); Ln; p := p.next
+     END; Ln;
+     Line("# A source edit retranslates the graph; identical C/H files keep their timestamps.");
+@@ -147,7 +222,8 @@ BEGIN IF first # NIL THEN
+     p := first;
+     WHILE p # NIL DO Path(p.path); Line(":"); p := p.next END; Ln;
+     Line("-include $(DEPS)"); Ln;
+-    Line("clean:"); Tab; Line("$(RM) $(OBJECTS) $(DEPS) $(TARGET)");
++    Line("clean:"); Tab; Write("$(RM) $(OBJECTS) $(DEPS) $(TARGET)");
++    IF shared THEN Write(" $(addprefix lib,$(addsuffix $(SHLIB_EXT),$(MODULES))) $(SUPPORT_LIB)") END; Ln;
+     Ln; Line("clobber: clean");
+     Tab; Line("$(RM) $(addsuffix .c,$(MODULES)) $(addsuffix .h,$(MODULES)) $(addsuffix .csmb,$(MODULES)) $(addsuffix .pos,$(MODULES))");
+     OCGFiles.Publish(name, file)
+diff --git a/ORPC/ORPC.Mod b/ORPC/ORPC.Mod
+index 8cef4d3..9645f41 100644
+--- a/ORPC/ORPC.Mod
++++ b/ORPC/ORPC.Mod
+@@ -19,7 +19,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+   VAR sym: INTEGER;   (*last symbol read*)
+     dc: LONGINT;    (*data counter*)
+     level, exno, version: INTEGER;
+-    newSF, build: BOOLEAN;
++    newSF, build, shared: BOOLEAN;
+     optionString: ARRAY 32 OF CHAR;  (*option flag*)
+     expression: PROCEDURE (VAR x: ORG.Item);  (*to avoid forward reference*)
+     Type: PROCEDURE (VAR type: ORB.Type; baseExpo: BOOLEAN);
+@@ -1279,7 +1279,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+     VAR i, core: INTEGER; armLinux: BOOLEAN; error: ARRAY 64 OF CHAR;
+   BEGIN
+     ORS.InitCheckOptions; ORS.errcnt := 0;
+-    optionString[0] := 0X; newSF := FALSE; build := FALSE; ORG.mainProgram := FALSE; ORG.astrobe := FALSE;
++    optionString[0] := 0X; newSF := FALSE; build := FALSE; shared := FALSE; ORG.mainProgram := FALSE; ORG.sharedBuild := FALSE; ORG.astrobe := FALSE;
+     core := 0; armLinux := FALSE; error := "";
+     IF S.nextCh = "/" THEN
+       Texts.Scan(S); Texts.Scan(S); 
+@@ -1287,6 +1287,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+         COPY(S.s, optionString);
+         FOR i := 0 TO S.len DO 
+              IF S.s[i] = "b" THEN build := TRUE
++          ELSIF S.s[i] = "d" THEN shared := TRUE
+           ELSIF S.s[i] = "s" THEN newSF := TRUE
+           ELSIF S.s[i] = "a" THEN ORG.astrobe := TRUE
+           ELSIF S.s[i] = "m" THEN
+@@ -1315,6 +1316,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+       IF core # 0 THEN error := "cannot combine v5 and Cortex-M targets" END;
+       core := Target.ArmV5
+     END;
++    IF shared & (core # 0) & (core # Target.ArmV5) THEN error := "shared libraries require a Host target" END;
+     IF error # "" THEN
+       Texts.WriteString(W, error); Texts.WriteLn(W); Texts.Append(Oberon.Log, W.buf);
+       INC(ORS.errcnt)
+@@ -1325,14 +1327,15 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+   PROCEDURE Build(T: Texts.Text; path, rootArg: ORS.Path);
+     VAR first, p: OCGBuild.Node; i: INTEGER; options: ARRAY 26 OF BOOLEAN;
+   BEGIN FOR i := 0 TO 25 DO options[i] := ORS.options[i] END; first := OCGBuild.Collect(T, path); p := first;
++    ORG.sharedBuild := shared;
+     WHILE (p # NIL) & (ORS.errcnt = 0) DO
+       FOR i := 0 TO 25 DO ORS.options[i] := options[i] END; newSF := TRUE;
+       (* Postorder places the requested root last; only it owns C main(). *)
+-      ORG.mainProgram := p.next = NIL;
++      ORG.mainProgram := (p.next = NIL) & build;
+       ORS.Init(p.text, 0); Module(first, p); p := p.next
+     END;
+-    FOR i := 0 TO 25 DO ORS.options[i] := options[i] END; ORG.mainProgram := FALSE;
+-    IF ORS.errcnt = 0 THEN OCGMake.WriteMakefile(first, rootArg, optionString) END
++    FOR i := 0 TO 25 DO ORS.options[i] := options[i] END; ORG.mainProgram := FALSE; ORG.sharedBuild := FALSE;
++    IF ORS.errcnt = 0 THEN OCGMake.WriteMakefile(first, rootArg, optionString, shared, build) END
+   END Build;
+ 
+   PROCEDURE Compile*;
+@@ -1346,7 +1349,7 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+       NEW(T); COPY(S.s, rootArg); COPY(S.s, path); ORS.ResolvePath(path); Texts.Open(T, path);
+       IF T.len > 0 THEN Option(S);
+         IF ORS.errcnt = 0 THEN
+-          IF build THEN Build(T, path, rootArg) ELSE ORS.Init(T, 0); Module(NIL, NIL) END
++          IF build OR shared THEN Build(T, path, rootArg) ELSE ORS.Init(T, 0); Module(NIL, NIL) END
+         END
+       ELSE Texts.WriteString(W, S.s); Texts.WriteString(W, " not found");
+         Texts.WriteLn(W); Texts.Append(Oberon.Log, W.buf); INC(ORS.errcnt)
+@@ -1369,6 +1372,8 @@ MODULE ORPC; (*N. Wirth 1.7.97 / 8.3.2020  Oberon compiler for RISC in Oberon-07
+     Ln; String("usage: ORPC Compile name[/options]...");
+     Ln; String("options:");
+     Ln; String("  /b    - translate imports; emit root main() and Module.mk");
++    Ln; String("  /d    - build Host modules as shared libraries");
++    Ln; String("  /bd   - build a Host executable with shared imports");
+     Ln; String("  /a    - enable Astrobe-compatibility");
+     Ln; String("  /m0 /m3 /m4 /m7 - Cortex-M target, Arm GNU Toolchain, Astrobe syntax");
+     Ln; String("  /v5   - ARMv5TE Linux host target, ARM mode and soft float");
+diff --git a/ORPC/README.md b/ORPC/README.md
+index 9924d37..304b584 100644
+--- a/ORPC/README.md
++++ b/ORPC/README.md
+@@ -104,6 +104,31 @@ Dependencies retain library behavior. Without `/b`, no C `main` is emitted.
+ main module name. The graph limit is 1,024 modules per root. Output files are
+ written in the compiler's current working directory, as with ordinary translation.
+ 
++### Host shared libraries
++
++```sh
++./ORPC Compile AddOn.Mod/d
++make -f AddOn.mk
++./ORPC Compile Main.Mod/bd
++make -f Main.mk
++```
++
++`/d` builds the root and every import as individual shared libraries.
++`/bd` builds the root as a C executable and builds its imports as shared
++libraries. The generated makefile selects ELF `.so`, Mach-O `.dylib`, or
++MinGW PE `.dll` from the C compiler target. Build a host and its add-ons in
++the same output directory with matching source and interface files.
++The executable and libraries look for adjacent dependencies at runtime.
++`EXTRA_OBJS` are linked into a common `libocg_support` library in shared mode.
++
++Each library exports `ocg_module_<ModuleName>`, returning the versioned
++descriptor declared in `ocg_shared.h`. The descriptor contains the
++initializer and exported command entries. The platform linker binds
++ordinary Oberon imports. The generated C references an ABI symbol named
++with each direct import's symbol-file key, so replacing an import with an
++incompatible interface breaks the link. A loader can invoke an initializer
++multiple times and its Oberon body executes once.
++
+ ### Static module and command tables
+ 
+ When the `/b` graph includes a `ModuleInfo` module declaring both of the
+diff --git a/ORPC/ocg_shared.h b/ORPC/ocg_shared.h
+new file mode 100644
+index 0000000..268390c
+--- /dev/null
++++ b/ORPC/ocg_shared.h
+@@ -0,0 +1,32 @@
++#ifndef OCG_SHARED_H
++#define OCG_SHARED_H
++
++#include <stddef.h>
++#include <stdint.h>
++
++#ifdef _WIN32
++#define OCG_SHARED_EXPORT __declspec(dllexport)
++#else
++#define OCG_SHARED_EXPORT __attribute__((visibility("default")))
++#endif
++
++#define OCG_SHARED_ABI UINT32_C(1)
++
++typedef void (*ocg_shared_proc)(void);
++
++typedef struct {
++    const char *name;
++    ocg_shared_proc run;
++} ocg_shared_command;
++
++typedef struct {
++    uint32_t abi;
++    const char *name;
++    ocg_shared_proc init;
++    size_t command_count;
++    const ocg_shared_command *commands;
++} ocg_shared_module;
++
++typedef const ocg_shared_module *(*ocg_shared_entry)(void);
++
++#endif

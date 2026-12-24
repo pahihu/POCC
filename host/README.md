@@ -3,11 +3,19 @@
 Use a built ORPC from [Oberon07-tools](https://github.com/pahihu/Oberon07-tools),
 a native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use a
 MinGW-w64 compiler and a shell such as MSYS2. The build uses the ORPC host ABI
-and links directly to the system C and socket libraries. Build ORPC with
-static command-table support and the `pocc_` bindings, included in
-Oberon07-tools `ec246f86e631`. For the older `3640930` checkout, apply the [POCC export patch](../cortexm/toolchain/orpc-pocc-exports.patch)
-and rebuild ORPC. The [Cortex-M toolchain instructions](../cortexm/README.md#toolchains)
-also cover the older compiler checkout.
+and links directly to the system C and socket libraries. Use Oberon07-tools
+`83d00bd6fb6f` or a descendant for shared-module support and the Host startup
+command catalog. If you are using the older `f5a7de5b0d1f` checkout, apply the
+[ORPC shared-module patch](orpc-shared-modules.patch) first.
+
+```sh
+make -C ORPC -f Makefile.ocg
+```
+
+For `$K` stack checks, keep `ORPC/host/stack.c` from the
+[stack-check patch](../cortexm/toolchain/orpc-stack-check.patch). If the
+upstream checkout lacks that file, apply just its patch entry with
+`git apply --include=ORPC/host/stack.c /path/to/POCC/cortexm/toolchain/orpc-stack-check.patch`.
 
 ```sh
 export OCG_RUNTIME_DIR=/path/to/Oberon07-tools/ORPC
@@ -29,11 +37,69 @@ source. `orpc.host.red` shows the directory order for manual builds.
 The script adds the native adapter objects. ORPC generates the static shell
 command tables for applications that import `ModuleInfo`.
 
+## Shared modules
+
+Compile a module with `ORPC Compile A.Mod/d`, then run `make -f A.mk`.
+This translates the import graph from source and produces one library per module.
+For `A` importing `B` and `C`, the generated makefile builds `libB.so` and
+`libC.so` and links `libA.so` against them. The generated C headers declare
+procedures, variables, and record tags defined in the importing module's
+dependencies. The link also includes libraries that own types referenced
+indirectly through imports. The file extensions are `.so` on Linux,
+`.dylib` on macOS, and `.dll` with MinGW-w64 on Windows.
+
+Use `./host/build.sh --shared Module [output-directory]` to build an
+executable with shared imports using ORPC's `/bd` mode. Use
+`./host/build.sh --module Module [output-directory]` to build a shared
+module using `/d`. The executable
+and add-ons use the same libraries for common imports, including module
+variables, record type tags, and the POCC scheduler. An ordinary `/b`
+executable still links its imports statically.
+
+Build a POCC host and its add-on into the same directory. Here `MyHost.Mod`
+imports `Modules` and calls `Modules.Load("MyAddOn", m)`.
+
+```sh
+make host HOST_APP=MyHost HOST_SHARED=1
+make host-module HOST_APP=MyHost HOST_MODULE=MyAddOn
+make host-run HOST_APP=MyHost HOST_SHARED=1
+```
+
+`HOST_MODULE` also accepts a source path. The default output for this
+example is `build/host-shared/MyHost/`. Deploy the executable and libraries
+together. Build them with the same compiler and dependency interfaces.
+Rebuild importers after changing an exported interface. A stale interface
+can cause the native linker or loader to reject the library.
+
+`Modules.Load(name, m)` first looks in the startup and dynamic catalog.
+For a new module, it opens the library beside the executable, runs the
+module initializer, and publishes its exported parameterless procedures
+through `ModuleInfo`. The native loader maps the dependencies and ORPC
+initializes them in import order. Call `Modules.Load` on a dependency
+by name if it needs its own dynamic command catalog entry. A successful
+load leaves its library resident for the lifetime of the process.
+`Modules.res` reports `OK`, `BadName`, `NoFile`, `BadVersion`, `BadObject`
+(including missing or incompatible imports), `Busy` during a module
+initializer, or `Disabled` for a new module in a static executable.
+
+```oberon
+PROCEDURE RunAddOn*;
+  VAR m: Modules.Module; command: Modules.Command; name: Modules.ModuleName;
+BEGIN
+  Modules.Load("MyAddOn", m);
+  IF m # NIL THEN
+    name := "Run"; command := Modules.FindCommand(m, name);
+    IF command # NIL THEN command END
+  END
+END RunAddOn;
+```
+
 ## ARMv5TE Linux
 
-Apply the ARMv5TE patch on top of the pinned compiler and the
-[stack-check and check-options patches](../cortexm/README.md#orpc-stack-checks),
-then rebuild ORPC:
+Oberon07-tools `f5a7de5b0d1f` already includes the ARMv5TE compiler
+target. On older checkouts, apply the ARMv5TE patch on top of the compiler
+and its [stack-check and check-options patches](../cortexm/README.md#orpc-stack-checks),
+then rebuild ORPC.
 
 ```sh
 git apply /path/to/POCC/host/orpc-armv5te.patch

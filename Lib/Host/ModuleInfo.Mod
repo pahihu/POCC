@@ -1,18 +1,34 @@
 MODULE ModuleInfo;
-  (*ORPC /b emits the static tables and implements the external bindings.*)
+  (*ORPC emits the startup catalog and installs it before the application body.*)
   TYPE
     Module* = POINTER TO ModDesc;
     Command* = PROCEDURE;
     ModuleName* = ARRAY 32 OF CHAR;
+    StaticLookup* = PROCEDURE(number: INTEGER; VAR name: ModuleName): Command;
+    DynamicLookup* = PROCEDURE(context, number: INTEGER; VAR name: ModuleName): Command;
     ModDesc* = RECORD
       name*: ModuleName;
       next*: Module;
-      cmd*, ent*: INTEGER
+      cmd*, ent*: INTEGER;
+      context: INTEGER;
+      lookup: DynamicLookup
     END;
-  VAR root*: Module;
+  VAR root*: Module; staticLookup: StaticLookup;
 
   PROCEDURE StaticRoot ["pocc_module_root"](): Module;
   PROCEDURE StaticCommand ["pocc_module_command"](number: INTEGER; VAR name: ModuleName): Command;
+
+  PROCEDURE InstallCatalog*(m: Module; lookup: StaticLookup);
+  BEGIN root := m; staticLookup := lookup
+  END InstallCatalog;
+
+  PROCEDURE Register*(name: ARRAY OF CHAR; count, context: INTEGER; lookup: DynamicLookup): Module;
+    VAR m: Module;
+  BEGIN
+    NEW(m); m.name := name; m.cmd := 0; m.ent := count;
+    m.context := context; m.lookup := lookup; m.next := root; root := m
+    RETURN m
+  END Register;
 
   PROCEDURE Publish*(m: Module);
   BEGIN root := m
@@ -30,7 +46,10 @@ MODULE ModuleInfo;
   BEGIN
     name[0] := 0X; command := NIL;
     IF (pos >= m.cmd) & (pos < m.ent) THEN
-      command := StaticCommand(pos, name); INC(pos)
+      IF m.lookup # NIL THEN command := m.lookup(m.context, pos, name)
+      ELSIF staticLookup # NIL THEN command := staticLookup(pos, name)
+      END;
+      INC(pos)
     END
     RETURN command
   END NextCommand;
@@ -48,5 +67,4 @@ MODULE ModuleInfo;
     RETURN command
   END FindCommand;
 
-BEGIN root := StaticRoot()
 END ModuleInfo.

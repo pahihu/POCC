@@ -688,11 +688,12 @@ test-orpc-stack:
 
 HOST_APP ?= ComsTime
 HOST_TARGET ?= native
-HOST_PLATFORM = $(if $(filter armv5te,$(HOST_TARGET)),host-armv5te,host)
+HOST_SHARED ?= 0
+HOST_PLATFORM = $(if $(filter armv5te,$(HOST_TARGET)),host-armv5te,host)$(if $(filter 1,$(HOST_SHARED)),-shared)
 HOST_OUTPUT ?= $(CURDIR)/build/$(HOST_PLATFORM)/$(basename $(notdir $(HOST_APP)))
 HOST_EXEEXT ?= $(if $(filter native,$(HOST_TARGET)),$(if $(filter Windows_NT,$(OS)),.exe))
 
-.PHONY: host host-run host-test test-memshare-channel test-otlp-metrics
+.PHONY: host host-run host-module host-test test-memshare-channel test-otlp-metrics
 ifneq ($(filter ComsTimeRR ComsTimeRR.Mod,$(HOST_APP)),)
 host: $(COMSTIME_RR_FILES)
 HOST_SOURCE = $(COMSTIME_RR_SOURCE)/ComsTimeRR.Mod
@@ -701,13 +702,19 @@ HOST_SOURCE = $(HOST_APP)
 endif
 
 host:
-	HOST_TARGET="$(HOST_TARGET)" ./host/build.sh "$(HOST_SOURCE)" "$(HOST_OUTPUT)"
+	HOST_TARGET="$(HOST_TARGET)" HOST_SHARED="$(HOST_SHARED)" ./host/build.sh "$(HOST_SOURCE)" "$(HOST_OUTPUT)"
+
+host-module: override HOST_SHARED = 1
+host-module:
+	@test -n "$(HOST_MODULE)" || { echo "Set HOST_MODULE to an Oberon module"; exit 1; }
+	HOST_TARGET="$(HOST_TARGET)" ./host/build.sh --module "$(HOST_MODULE)" "$(HOST_OUTPUT)"
 
 host-run: host
 	"$(HOST_OUTPUT)/$(basename $(notdir $(HOST_APP)))$(HOST_EXEEXT)" $(HOST_RUN_ARGS)
 
 host-test:
 	$(PYTHON) -B host/tests/verify.py
+	$(PYTHON) -B host/tests/shared_modules.py
 	$(PYTHON) -B orp/tests/math/check.py host
 	$(PYTHON) -B orp/tests/reals/check.py host
 
