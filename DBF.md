@@ -60,8 +60,7 @@ WriteRecord. `ClearField(t, index)` sets a field to spaces.
 
 `Sync(t)` flushes the shared volume cache; `Close(t)` closes all table/index handles and
 flushes through FlatDir. Neither saves an edited record buffer automatically.
-ReadRecord, Blank and Close discard unsaved buffer edits. Check every BOOLEAN
-result and stop on failure. Reuse the initialized Table after a successful Close.
+ReadRecord, Blank and Close discard unsaved buffer edits. Check DBF.res after each operation and stop when it is not DBF.OK. Reuse the initialized Table after a successful Close.
 Open and Create reject already-open handles. Failed Open releases handles;
 failed Create attempts to remove only files created by that call.
 
@@ -77,17 +76,17 @@ BEGIN
   definition[0].length := 40; definition[0].precision := 0;
   definition[1].name := "NOTE"; definition[1].type := "M";
   definition[1].length := 10; definition[1].precision := 0;
-  ASSERT(DBF.Create(table, "contacts", definition));
-  ASSERT(DBF.Blank(table));
-  ASSERT(DBF.WriteString(table, 0, "Alice"));
+  DBF.Create(table, "contacts", definition); ASSERT(DBF.res = DBF.OK);
+  DBF.Blank(table); ASSERT(DBF.res = DBF.OK);
+  DBF.WriteString(table, 0, "Alice"); ASSERT(DBF.res = DBF.OK);
   noteIndex := DBF.FieldIndex(table, "note");
-  ASSERT(DBF.WriteMemo(table, noteIndex, "First contact"));
-  ASSERT(DBF.WriteRecord(table));
-  ASSERT(DBF.Close(table));
-  ASSERT(DBF.Open(table, "contacts"));
-  ASSERT(DBF.ReadRecord(table, 0));
-  ASSERT(DBF.ReadMemo(table, noteIndex, text));
-  ASSERT(DBF.Close(table))
+  DBF.WriteMemo(table, noteIndex, "First contact"); ASSERT(DBF.res = DBF.OK);
+  DBF.WriteRecord(table); ASSERT(DBF.res = DBF.OK);
+  DBF.Close(table); ASSERT(DBF.res = DBF.OK);
+  DBF.Open(table, "contacts"); ASSERT(DBF.res = DBF.OK);
+  DBF.ReadRecord(table, 0); ASSERT(DBF.res = DBF.OK);
+  DBF.ReadMemo(table, noteIndex, text); ASSERT(DBF.res = DBF.OK);
+  DBF.Close(table); ASSERT(DBF.res = DBF.OK)
 ```
 
 Mount/format FlatDrive before opening a table. Set DateTime's epoch and
@@ -149,8 +148,12 @@ linked into DBF-only programs.
 
 ## Results and limitations
 
-DBF table/field operations return BOOLEAN and set DBF.res, except Init and
-FieldIndex. SetResult and DetachHooks are void extension-support procedures.
+DBF table/record/field operations are commands with no BOOLEAN result.
+Call the operation, then check `DBF.res = DBF.OK` before continuing.
+`ReadBoolean` writes the stored logical value to its VAR output; it does not
+return a success BOOLEAN. `FieldIndex` retains its INTEGER result.
+Init, SetResult and DetachHooks remain commands. Status codes and error
+propagation are unchanged.
 Index operations set DBFIndex.res; DBF.WriteRecord propagates automatic index
 maintenance failures through DBF.res.
 Codes: OK, IOError, BadArgument, Closed, Corrupt, Unsupported, WrongType,
@@ -173,9 +176,30 @@ JavaDBF: https://github.com/albfernandez/javadbf/blob/main/doc/specs/xbase.txt .
 ## Toolchain checkout
 
 The checkout was refreshed from https://github.com/pahihu/Oberon07-tools to
-61512d6787b9dd6a78792ccba31a29ba9d91492b (also recorded in
-oberon07-tools-revision.txt). ORP was built with `make numcase`; ORTool0 was
-rebuilt from that checkout. No local source patches were needed. The upstream
+84094a353a7f1705fa1686d99d8cfe67f84b6e03 (also recorded in
+oberon07-tools-revision.txt). ORP/ORL were rebuilt with `make numcase`. The ORTool0 source is unchanged
+from the preceding checkout. No local source patches were needed. The upstream
 TCPNet now uses System.INT32 counters and the matching LONGINT increment.
 The obsolete oberon07-tools-build.patch has been removed. Testing used Linux
 x86-64; no native 32-bit, macOS or Windows execution was performed.
+
+## Status-command API migration
+
+Replace success-BOOLEAN expressions with a call followed by a check of the
+owning module's res. For example:
+
+```oberon
+DBF.ReadRecord(table, 0);
+IF DBF.res = DBF.OK THEN
+  DBFIndex.SeekKey(table, "Alice");
+  IF DBFIndex.res = DBFIndex.OK THEN
+    DBF.ReadString(table, 0, text)
+  END
+END
+```
+
+Check status immediately; another operation may overwrite it. In particular,
+a failed index lookup need not change DBF.res, so inspect DBFIndex.res for
+index calls. FieldIndex still returns an INTEGER; extension hooks still
+return INTEGER status codes and KeyProc still fills its VAR key output.
+The filesystem, DBF/DBT and IDX formats are unchanged.

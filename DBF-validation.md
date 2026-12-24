@@ -286,3 +286,40 @@ compiler. All 26 normal tests, 7 expected-trap tests, 7 memory checks and the
 isolated DBF-only build passed with runtime checks enabled. Results are in
 tests/results/toolchain-unit.log; package/toolchain build logs are alongside it.
 All 9 SD/SPI tests and 4 host layout/content checks also passed.
+
+## DBF and DBFIndex status-command API
+
+Removed redundant success BOOLEANs from all 22 exported DBF operations and
+11 exported DBFIndex operations, including typed DBF field I/O and index
+navigation/forwarding wrappers. Their private status helpers now use the same
+command convention. Clients call the operation, then inspect DBF.res or
+DBFIndex.res before another operation can overwrite that status.
+
+DBF.Same remains a genuine internal BOOLEAN predicate. FieldIndex still
+returns its INTEGER index; conversion/comparison/search helpers retain their
+numeric values. Hook procedures still return INTEGER status codes and KeyProc
+still fills its VAR key output. FlatFiles typed transfer BOOLEANs are unchanged.
+
+Updated all affected unit/SD-card callers, key callbacks, examples, and
+AGENTS.md. Success-only good temporaries were removed; the disk-full test loops
+directly on DBF.res. Conditional sequencing and ELSIF paths execute the command
+only when that branch is reached, then check status. Error cleanup preserves
+the original status across Close, and DBFIndex still captures DBF reader and
+key-callback status through its own exported res. Existing status codes,
+hook propagation, failure behavior and file formats are unchanged.
+
+Validation used upstream ORP 84094a3 with runtime checks enabled:
+
+- Production filesystem/DBF/DBFIndex compilation passed.
+- All 26 normal unit tests and 7 expected-trap tests passed.
+- All 7 DBF code/data/stack checks stayed within 96 KiB.
+- The isolated DBF-only compile/link/run passed with DBFIndex absent.
+- Existing tests cover malformed DBF input, invalid schema/type/value errors,
+  failed key callbacks, hooks failing before/after writes and during close,
+  duplicate keys, stale/missing indexes, disk-full writes, rebuild recovery,
+  preservation of unsaved record buffers and cross-table hook isolation.
+
+Full current logs: tests/results/dbf-status-build.log, dbf-status-unit.log and
+dbf-status-sd.log. This is an API change only; filesystem version remains 3.
+All 9 SD/SPI simulator tests and 4 independent host layout/content checks also
+passed, including DBF index persistence and remount checks.

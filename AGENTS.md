@@ -112,6 +112,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - FlatDrive.Sync/Format/Mount/Unmount and FlatDir.Create/Open/Remove/Seek/Delete
   are commands with no BOOLEAN return. Check FlatDrive.res immediately after
   calling them. Predicates retain BOOLEAN results; raw Read/Write return counts.
+- DBF and DBFIndex procedures whose success was `res = OK` are commands too,
+  including table/record/field I/O, index navigation, forwarding wrappers and
+  private status helpers. Call first, then check DBF.res or DBFIndex.res as
+  appropriate. Do not reintroduce redundant success BOOLEANs or success-only
+  local variables. DBF.ReadBoolean uses a VAR value output, not a return value.
+  FieldIndex retains its INTEGER result; extension hooks retain INTEGER status
+  results, and KeyProc fills its VAR key. Preserve genuine predicates.
 - FlatFiles typed Read/Write procedures retain BOOLEAN transfer results and
   copy FlatDrive.res to exported FlatFiles.res after each typed operation.
   FlatFiles.res is the last typed-operation snapshot; direct drive/directory

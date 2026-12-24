@@ -17,7 +17,7 @@ typed DBF readers and return it through `key`, which has 101 character slots.
 Terminate it with 0X: `DBFIndex.MaxKey = 100` excludes the terminator. Empty keys are
 valid. Missing termination or an oversized result returns Overflow; DBF reader
 errors in the callback propagate through DBFIndex.res. Stop after a failed reader,
-because a later successful reader resets the shared status.
+check `DBF.res` after each reader, because a later reader can reset the shared status.
 Callbacks must be module-level, deterministic and read-only: do not change the
 table, yield, perform indexed navigation, or recursively write/rebuild it.
 Use the same callback whenever reopening; rebuild when the key calculation
@@ -27,17 +27,16 @@ changes. The callback itself is not serialized or identified in the file.
 IMPORT DBF, DBFIndex;
 
 PROCEDURE NameKey(VAR table: DBF.Table; VAR key: ARRAY OF CHAR);
-  VAR good: BOOLEAN;
-BEGIN good := DBF.ReadString(table, 0, key)
+BEGIN DBF.ReadString(table, 0, key)
 END NameKey;
 
 (*table must already be open*)
-ASSERT(DBFIndex.Create(table, NameKey));
-ASSERT(DBFIndex.SeekKey(table, "Alice"));
+DBFIndex.Create(table, NameKey); ASSERT(DBFIndex.res = DBFIndex.OK);
+DBFIndex.SeekKey(table, "Alice"); ASSERT(DBFIndex.res = DBFIndex.OK);
 (*typed reads now access the matching record*)
-ASSERT(DBF.Close(table));
-ASSERT(DBF.Open(table, "contacts"));
-ASSERT(DBFIndex.Open(table, NameKey));
+DBF.Close(table); ASSERT(DBF.res = DBF.OK);
+DBF.Open(table, "contacts"); ASSERT(DBF.res = DBF.OK);
+DBFIndex.Open(table, NameKey); ASSERT(DBFIndex.res = DBFIndex.OK);
 ```
 
 | Procedure | Behavior |
@@ -124,6 +123,8 @@ Use `DBFIndex.Key` and `DBFIndex.KeyProc` for index key declarations.
 | DBFIndex.ReadIndex | DBFIndex.Read |
 
 
+All public index operations are commands with no BOOLEAN result. Call the
+operation, then check `DBFIndex.res = DBFIndex.OK` before continuing.
 Check the status of the module whose operation failed. Index procedures set
 `DBFIndex.res`; DBF operations set `DBF.res`. Status code values are shared.
 `DBF.WriteRecord` propagates failures from automatic index maintenance to
@@ -163,8 +164,8 @@ Notification = PROCEDURE(VAR table: DBF.Table);
 `DBF.AttachHooks(t, beforeWrite, afterWrite, onClose, onSelect)` attaches one
 extension to an open table, rejecting an already occupied hook set with
 BadArgument. A NIL hook is allowed. `DBF.DetachHooks(t)` clears the set; the
-extension owner must release its resources before detaching. These operations
-are used internally by DBFIndex; index applications simply call Open or
+extension owner must release its resources before detaching. AttachHooks reports its result through DBF.res and has no return value.
+These operations are used internally by DBFIndex; index applications simply call Open or
 Create/Rebuild.
 
 | Hook | DBF invocation |
@@ -181,3 +182,24 @@ per-table storage between the before/after hooks. If a DBF write fails, the
 after hook is skipped and the previously persisted dirty index remains stale.
 `DBF.SetResult(code)` lets the key adapter reset the shared DBF status before
 invoking the user callback; DBFIndex then captures any reader error directly.
+
+## Status-command API migration
+
+Replace success-BOOLEAN expressions with a call followed by a check of the
+owning module's res. For example:
+
+```oberon
+DBF.ReadRecord(table, 0);
+IF DBF.res = DBF.OK THEN
+  DBFIndex.SeekKey(table, "Alice");
+  IF DBFIndex.res = DBFIndex.OK THEN
+    DBF.ReadString(table, 0, text)
+  END
+END
+```
+
+Check status immediately; another operation may overwrite it. In particular,
+a failed index lookup need not change DBF.res, so inspect DBFIndex.res for
+index calls. FieldIndex still returns an INTEGER; extension hooks still
+return INTEGER status codes and KeyProc still fills its VAR key output.
+The filesystem, DBF/DBT and IDX formats are unchanged.

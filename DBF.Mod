@@ -48,39 +48,38 @@ MODULE DBF;
   BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n; n := ROR(n, 8) END
   END PutLE;
 
-  PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN good := FALSE;
-    Raw.Seek(f, pos); IF Drive.res = Drive.OK THEN good := Raw.Read(f, b, n) = n END;
-    IF ~good THEN res := IOError END
-    RETURN good
+  PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER);
+    VAR count: INTEGER;
+  BEGIN Raw.Seek(f, pos);
+    IF Drive.res # Drive.OK THEN res := IOError
+    ELSE count := Raw.Read(f, b, n); IF count # n THEN res := IOError END
+    END
   END ReadAt;
 
-  PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN good := FALSE;
-    Raw.Seek(f, pos); IF Drive.res = Drive.OK THEN good := Raw.Write(f, b, n) = n END;
-    IF ~good THEN res := IOError END
-    RETURN good
+  PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER);
+    VAR count: INTEGER;
+  BEGIN Raw.Seek(f, pos);
+    IF Drive.res # Drive.OK THEN res := IOError
+    ELSE count := Raw.Write(f, b, n); IF count # n THEN res := IOError END
+    END
   END WriteAt;
 
-  PROCEDURE Ready(VAR t: Table): BOOLEAN;
+  PROCEDURE Ready(VAR t: Table);
   BEGIN res := OK; IF ~t.dbf.open THEN res := Closed END
-    RETURN res = OK
   END Ready;
 
-  PROCEDURE Check(VAR t: Table; index: INTEGER; kind: CHAR): BOOLEAN;
+  PROCEDURE Check(VAR t: Table; index: INTEGER; kind: CHAR);
   BEGIN
-    IF Ready(t) THEN
+    Ready(t);
+    IF res = OK THEN
       IF ~t.loaded THEN res := NoRecord
       ELSIF (index < 0) OR (index >= t.fieldCount) THEN res := BadArgument
       ELSIF t.fields[index].type # kind THEN res := WrongType
       END
     END
-    RETURN res = OK
   END Check;
 
-  PROCEDURE Names(base: ARRAY OF CHAR; VAR dbf, dbt: Raw.Name): BOOLEAN;
+  PROCEDURE Names(base: ARRAY OF CHAR; VAR dbf, dbt: Raw.Name);
     VAR i: INTEGER;
   BEGIN i := 0; res := OK;
     WHILE base[i] # 0X DO INC(i) END;
@@ -90,10 +89,9 @@ MODULE DBF;
       dbf[i] := "."; dbf[i+1] := "D"; dbf[i+2] := "B"; dbf[i+3] := "F"; dbf[i+4] := 0X;
       dbt[i] := "."; dbt[i+1] := "D"; dbt[i+2] := "B"; dbt[i+3] := "T"; dbt[i+4] := 0X
     END
-    RETURN res = OK
   END Names;
 
-  PROCEDURE Schema(VAR t: Table): BOOLEAN;
+  PROCEDURE Schema(VAR t: Table);
     VAR i, j, k, n: INTEGER; ch: CHAR;
   BEGIN t.recordSize := 1;
     IF (t.fieldCount < 1) OR (t.fieldCount > MaxFields) THEN res := Unsupported END;
@@ -126,57 +124,58 @@ MODULE DBF;
       t.offsets[i] := t.recordSize; INC(t.recordSize, n); INC(i)
     END;
     IF t.recordSize > MaxRecord THEN res := Unsupported END
-    RETURN res = OK
   END Schema;
 
   PROCEDURE Stamp(VAR b: ARRAY OF BYTE);
     VAR text: ARRAY DateTime.ISOSize OF CHAR; year: INTEGER;
   BEGIN DateTime.Now(text);
     year := (ORD(text[0])-48)*1000 + (ORD(text[1])-48)*100 +
-      (ORD(text[2])-48)*10 + ORD(text[3])-48;
+    (ORD(text[2])-48)*10 + ORD(text[3])-48;
     b[1] := (year - 1900) MOD 256;
     b[2] := (ORD(text[5])-48)*10 + ORD(text[6])-48;
     b[3] := (ORD(text[8])-48)*10 + ORD(text[9])-48
   END Stamp;
 
-  PROCEDURE Header(VAR t: Table): BOOLEAN;
+  PROCEDURE Header(VAR t: Table);
     VAR b: ARRAY 32 OF BYTE; i: INTEGER;
   BEGIN FOR i := 0 TO 31 DO b[i] := 0 END;
     b[0] := 3; IF t.dbt.open THEN b[0] := 83H END; Stamp(b);
     PutLE(b, 4, 4, t.recordCount); PutLE(b, 8, 2, t.headerSize);
-    PutLE(b, 10, 2, t.recordSize)
-    RETURN WriteAt(t.dbf, 0, b, 32)
+    PutLE(b, 10, 2, t.recordSize);
+    WriteAt(t.dbf, 0, b, 32)
   END Header;
 
-  PROCEDURE ReadRecord*(VAR t: Table; number: INTEGER): BOOLEAN;
+  PROCEDURE ReadRecord*(VAR t: Table; number: INTEGER);
   BEGIN
-    IF Ready(t) THEN
+    Ready(t);
+    IF res = OK THEN
       IF (number < 0) OR (number >= t.recordCount) THEN res := NoRecord
       ELSE
         t.loaded := FALSE;
-        IF ReadAt(t.dbf, t.headerSize + number*t.recordSize, t.data, t.recordSize) THEN
+        ReadAt(t.dbf, t.headerSize + number*t.recordSize, t.data, t.recordSize);
+        IF res = OK THEN
           IF (t.data[0] # 20H) & (t.data[0] # 2AH) THEN res := Corrupt
           ELSE t.recordNo := number; t.deleted := t.data[0] = 2AH; t.loaded := TRUE;
-            IF t.onSelect # NIL THEN t.onSelect(t) END END
+            IF t.onSelect # NIL THEN t.onSelect(t) END
+          END
         END
       END
     END
-    RETURN res = OK
   END ReadRecord;
 
   PROCEDURE SetResult*(code: INTEGER);
   BEGIN res := code END SetResult;
 
   PROCEDURE AttachHooks*(VAR t: Table; beforeWrite, afterWrite, onClose: Hook;
-      onSelect: Notification): BOOLEAN;
-  BEGIN IF Ready(t) THEN
+      onSelect: Notification);
+  BEGIN Ready(t);
+    IF res = OK THEN
       IF (t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR
         (t.onClose # NIL) OR (t.onSelect # NIL) THEN res := BadArgument
       ELSE t.beforeWrite := beforeWrite; t.afterWrite := afterWrite;
         t.onClose := onClose; t.onSelect := onSelect
       END
     END
-    RETURN res = OK
   END AttachHooks;
 
   PROCEDURE DetachHooks*(VAR t: Table);
@@ -191,189 +190,209 @@ MODULE DBF;
     t.headerSize := 0; t.nextBlock := 0; res := OK
   END Init;
 
-  PROCEDURE Close*(VAR t: Table): BOOLEAN;
+  PROCEDURE Close*(VAR t: Table);
     VAR code: INTEGER;
   BEGIN res := OK;
     IF t.onClose # NIL THEN res := t.onClose(t) END;
     IF res = OK THEN
-    IF t.dbt.open THEN Raw.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END END;
-    code := res;
-    IF t.dbf.open THEN Raw.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END END;
-    t.loaded := FALSE; res := code;
-    IF res = OK THEN DetachHooks(t) END
+      IF t.dbt.open THEN Raw.Close(t.dbt); IF Drive.res # Drive.OK THEN res := IOError END
+      END;
+      code := res;
+      IF t.dbf.open THEN Raw.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END
+      END;
+      t.loaded := FALSE; res := code;
+      IF res = OK THEN DetachHooks(t) END
     END
-    RETURN res = OK
   END Close;
 
-  PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field): BOOLEAN;
-    VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, good, madeMemo: BOOLEAN;
-  BEGIN res := OK; good := FALSE; madeMemo := FALSE;
+  PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field);
+    VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, madeMemo: BOOLEAN;
+  BEGIN res := OK; madeMemo := FALSE;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
-    ELSIF Names(base, a, m) THEN
-      t.fieldCount := LEN(definition);
-      IF t.fieldCount > MaxFields THEN res := Unsupported
-      ELSE
-        FOR i := 0 TO t.fieldCount-1 DO t.fields[i] := definition[i] END;
-        IF Schema(t) THEN
-          t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
-          t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
-          FOR i := 0 TO t.fieldCount-1 DO memo := memo OR (t.fields[i].type = "M") END;
-          Raw.Create(t.dbf, a);
-          IF ~t.dbf.open THEN res := IOError
-          ELSE
-            IF memo THEN
-              Raw.Create(t.dbt, m);
-              IF ~t.dbt.open THEN res := IOError
-              ELSE
-                madeMemo := TRUE;
-                FOR i := 0 TO 511 DO b[i] := 0 END;
-                b[0] := 1; b[16] := 3; t.nextBlock := 1;
-                good := WriteAt(t.dbt, 0, b, 512)
-              END
-            END;
-            IF res = OK THEN good := Header(t) END;
-            i := 0;
-            WHILE (i < t.fieldCount) & (res = OK) DO
-              FOR j := 0 TO 31 DO b[j] := 0 END;
-              FOR j := 0 TO 10 DO b[j] := ORD(t.fields[i].name[j]) END;
-              b[11] := ORD(t.fields[i].type); b[16] := t.fields[i].length;
-              b[17] := t.fields[i].precision;
-              good := WriteAt(t.dbf, 32 + i*32, b, 32); INC(i)
-            END;
-            IF res = OK THEN b[0] := 0DH; b[1] := 1AH;
-              good := WriteAt(t.dbf, t.headerSize-1, b, 2)
-            END;
-            IF res # OK THEN
-              code := res; good := Close(t);
-              IF good THEN
-                Raw.Delete(a); IF madeMemo THEN Raw.Delete(m) END
+    ELSE
+      Names(base, a, m);
+      IF res = OK THEN
+        t.fieldCount := LEN(definition);
+        IF t.fieldCount > MaxFields THEN res := Unsupported
+        ELSE
+          FOR i := 0 TO t.fieldCount-1 DO t.fields[i] := definition[i] END;
+          Schema(t);
+          IF res = OK THEN
+            t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
+            t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
+            FOR i := 0 TO t.fieldCount-1 DO memo := memo OR (t.fields[i].type = "M") END;
+            Raw.Create(t.dbf, a);
+            IF ~t.dbf.open THEN res := IOError
+            ELSE
+              IF memo THEN
+                Raw.Create(t.dbt, m);
+                IF ~t.dbt.open THEN res := IOError
+                ELSE
+                  madeMemo := TRUE;
+                  FOR i := 0 TO 511 DO b[i] := 0 END;
+                  b[0] := 1; b[16] := 3; t.nextBlock := 1;
+                  WriteAt(t.dbt, 0, b, 512)
+                END
               END;
-              res := code
+              IF res = OK THEN Header(t) END;
+              i := 0;
+              WHILE (i < t.fieldCount) & (res = OK) DO
+                FOR j := 0 TO 31 DO b[j] := 0 END;
+                FOR j := 0 TO 10 DO b[j] := ORD(t.fields[i].name[j]) END;
+                b[11] := ORD(t.fields[i].type); b[16] := t.fields[i].length;
+                b[17] := t.fields[i].precision;
+                WriteAt(t.dbf, 32 + i*32, b, 32); INC(i)
+              END;
+              IF res = OK THEN b[0] := 0DH; b[1] := 1AH;
+                WriteAt(t.dbf, t.headerSize-1, b, 2)
+              END;
+              IF res # OK THEN
+                code := res; Close(t);
+                IF res = OK THEN
+                  Raw.Delete(a); IF madeMemo THEN Raw.Delete(m) END
+                END;
+                res := code
+              END
             END
           END
         END
       END
     END
-    RETURN res = OK
   END Create;
 
-  PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR): BOOLEAN;
-    VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, j, size, code: INTEGER; memo, good: BOOLEAN;
+  PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR);
+    VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, j, size, code: INTEGER; memo: BOOLEAN;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
-    ELSIF Names(base, a, m) THEN
-      t.loaded := FALSE; t.recordNo := -1; Raw.Open(t.dbf, a);
-      IF ~t.dbf.open THEN res := IOError
-      ELSE
-        IF t.dbf.size < 33 THEN res := Corrupt
-        ELSIF ReadAt(t.dbf, 0, b, 32) THEN
-          memo := b[0] = 83H;
-          IF (b[0] # 3) & ~memo THEN res := Unsupported
-          ELSIF b[7] >= 128 THEN res := Unsupported
+    ELSE
+      Names(base, a, m);
+      IF res = OK THEN
+        t.loaded := FALSE; t.recordNo := -1; Raw.Open(t.dbf, a);
+        IF ~t.dbf.open THEN res := IOError
+        ELSE
+          IF t.dbf.size < 33 THEN res := Corrupt
           ELSE
-            t.recordCount := GetLE(b, 4, 4); t.headerSize := GetLE(b, 8, 2);
-            size := GetLE(b, 10, 2); t.fieldCount := (t.headerSize - 33) DIV 32;
-            IF (t.headerSize < 65) OR ((t.headerSize-33) MOD 32 # 0) OR
-              (t.fieldCount > MaxFields) OR (size < 1) OR (size > MaxRecord) THEN res := Unsupported
-            ELSIF (t.headerSize > t.dbf.size) OR
-              (t.recordCount > (t.dbf.size - t.headerSize) DIV size) THEN res := Corrupt
-            ELSE
-              i := 0;
-              WHILE (i < t.fieldCount) & (res = OK) DO
-                IF ReadAt(t.dbf, 32+i*32, b, 32) THEN
-                  FOR j := 0 TO 10 DO t.fields[i].name[j] := CHR(b[j]) END;
-                  t.fields[i].type := CHR(b[11]); t.fields[i].length := b[16];
-                  t.fields[i].precision := b[17]
-                END; INC(i)
-              END;
-              IF res = OK THEN
-                IF Schema(t) THEN
-                  IF t.recordSize # size THEN res := Corrupt
-                  ELSIF ReadAt(t.dbf, t.headerSize-1, b, 1) THEN
-                    IF b[0] # 0DH THEN res := Corrupt END
-                  END
-                END
-              END;
-              IF res = OK THEN
-                FOR i := 0 TO t.fieldCount-1 DO
-                  IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
-                END;
-                IF memo & (res = OK) THEN
-                  Raw.Open(t.dbt, m);
-                  IF ~t.dbt.open THEN res := IOError
-                  ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
-                  ELSIF ReadAt(t.dbt, 0, b, 4) THEN
-                    IF b[3] >= 128 THEN res := Corrupt
-                    ELSE t.nextBlock := GetLE(b, 0, 4);
-                      IF (t.nextBlock < 1) OR (t.nextBlock > t.dbt.size DIV 512) THEN res := Corrupt
-                      ELSE t.nextBlock := t.dbt.size DIV 512 END
+            ReadAt(t.dbf, 0, b, 32);
+            IF res = OK THEN
+              memo := b[0] = 83H;
+              IF (b[0] # 3) & ~memo THEN res := Unsupported
+              ELSIF b[7] >= 128 THEN res := Unsupported
+              ELSE
+                t.recordCount := GetLE(b, 4, 4); t.headerSize := GetLE(b, 8, 2);
+                size := GetLE(b, 10, 2); t.fieldCount := (t.headerSize - 33) DIV 32;
+                IF (t.headerSize < 65) OR ((t.headerSize-33) MOD 32 # 0) OR
+                  (t.fieldCount > MaxFields) OR (size < 1) OR (size > MaxRecord) THEN res := Unsupported
+                ELSIF (t.headerSize > t.dbf.size) OR
+                  (t.recordCount > (t.dbf.size - t.headerSize) DIV size) THEN res := Corrupt
+                ELSE
+                  i := 0;
+                  WHILE (i < t.fieldCount) & (res = OK) DO
+                    ReadAt(t.dbf, 32+i*32, b, 32);
+                    IF res = OK THEN
+                      FOR j := 0 TO 10 DO t.fields[i].name[j] := CHR(b[j]) END;
+                      t.fields[i].type := CHR(b[11]); t.fields[i].length := b[16];
+                      t.fields[i].precision := b[17]
+                    END; INC(i)
+                  END;
+                  IF res = OK THEN
+                    Schema(t);
+                    IF res = OK THEN
+                      IF t.recordSize # size THEN res := Corrupt
+                      ELSE
+                        ReadAt(t.dbf, t.headerSize-1, b, 1);
+                        IF res = OK THEN
+                          IF b[0] # 0DH THEN res := Corrupt END
+                        END
+                      END
+                    END
+                  END;
+                  IF res = OK THEN
+                    FOR i := 0 TO t.fieldCount-1 DO
+                      IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
+                    END;
+                    IF memo & (res = OK) THEN
+                      Raw.Open(t.dbt, m);
+                      IF ~t.dbt.open THEN res := IOError
+                      ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
+                      ELSE
+                        ReadAt(t.dbt, 0, b, 4);
+                        IF res = OK THEN
+                          IF b[3] >= 128 THEN res := Corrupt
+                          ELSE t.nextBlock := GetLE(b, 0, 4);
+                            IF (t.nextBlock < 1) OR (t.nextBlock > t.dbt.size DIV 512) THEN res := Corrupt
+                            ELSE t.nextBlock := t.dbt.size DIV 512 END
+                          END
+                        END
+                      END
                     END
                   END
                 END
               END
             END
-          END
-        END;
-        IF res # OK THEN code := res; good := Close(t); res := code END
+          END;
+          IF res # OK THEN code := res; Close(t); res := code END
+        END
       END
     END
-    RETURN res = OK
   END Open;
 
-  PROCEDURE Blank*(VAR t: Table): BOOLEAN;
+  PROCEDURE Blank*(VAR t: Table);
     VAR i: INTEGER;
-  BEGIN IF Ready(t) THEN
+  BEGIN Ready(t);
+    IF res = OK THEN
       FOR i := 0 TO t.recordSize-1 DO t.data[i] := 20H END;
       t.recordNo := t.recordCount; t.deleted := FALSE; t.loaded := TRUE;
-            IF t.onSelect # NIL THEN t.onSelect(t) END
+      IF t.onSelect # NIL THEN t.onSelect(t) END
     END
-    RETURN res = OK
   END Blank;
 
-  PROCEDURE SetDeleted*(VAR t: Table; deleted: BOOLEAN): BOOLEAN;
-  BEGIN IF Ready(t) THEN
+  PROCEDURE SetDeleted*(VAR t: Table; deleted: BOOLEAN);
+  BEGIN Ready(t);
+    IF res = OK THEN
       IF ~t.loaded THEN res := NoRecord ELSE t.deleted := deleted END
     END
-    RETURN res = OK
   END SetDeleted;
 
-  PROCEDURE WriteRecord*(VAR t: Table): BOOLEAN;
-    VAR endpos: INTEGER; b: ARRAY 1 OF BYTE; good: BOOLEAN;
-  BEGIN IF Ready(t) THEN
+  PROCEDURE WriteRecord*(VAR t: Table);
+    VAR endpos: INTEGER; b: ARRAY 1 OF BYTE;
+  BEGIN Ready(t);
+    IF res = OK THEN
       IF ~t.loaded THEN res := NoRecord
       ELSIF t.recordCount >= (7FFFFFFFH - t.headerSize - 1) DIV t.recordSize THEN res := Overflow
       ELSE
         IF t.beforeWrite # NIL THEN res := t.beforeWrite(t) END;
         IF res = OK THEN
           t.data[0] := 20H; IF t.deleted THEN t.data[0] := 2AH END;
-          IF WriteAt(t.dbf, t.headerSize+t.recordNo*t.recordSize, t.data, t.recordSize) THEN
+          WriteAt(t.dbf, t.headerSize+t.recordNo*t.recordSize, t.data, t.recordSize);
+          IF res = OK THEN
             IF t.recordNo = t.recordCount THEN
               endpos := t.headerSize+(t.recordCount+1)*t.recordSize; b[0] := 1AH;
-              IF WriteAt(t.dbf, endpos, b, 1) THEN INC(t.recordCount) END
+              WriteAt(t.dbf, endpos, b, 1);
+              IF res = OK THEN INC(t.recordCount) END
             END;
-            IF res = OK THEN good := Header(t) END
+            IF res = OK THEN Header(t) END
           END;
           IF (res = OK) & (t.afterWrite # NIL) THEN res := t.afterWrite(t) END
         END
       END
     END
-    RETURN res = OK
   END WriteRecord;
 
-  PROCEDURE Sync*(VAR t: Table): BOOLEAN;
-  BEGIN IF Ready(t) THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END END
-    RETURN res = OK
+  PROCEDURE Sync*(VAR t: Table);
+  BEGIN Ready(t);
+    IF res = OK THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END
+    END
   END Sync;
 
-  PROCEDURE ClearField*(VAR t: Table; index: INTEGER): BOOLEAN;
+  PROCEDURE ClearField*(VAR t: Table; index: INTEGER);
     VAR i: INTEGER;
-  BEGIN IF Ready(t) THEN
+  BEGIN Ready(t);
+    IF res = OK THEN
       IF ~t.loaded THEN res := NoRecord
       ELSIF (index < 0) OR (index >= t.fieldCount) THEN res := BadArgument
       ELSE FOR i := t.offsets[index] TO t.offsets[index]+t.fields[index].length-1 DO t.data[i] := 20H END
       END
     END
-    RETURN res = OK
   END ClearField;
 
   PROCEDURE Bounds(VAR t: Table; index: INTEGER; VAR lo, hi: INTEGER);
@@ -382,15 +401,15 @@ MODULE DBF;
     WHILE (hi > lo) & (t.data[hi-1] = 20H) DO DEC(hi) END
   END Bounds;
 
-  PROCEDURE ReadString*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE ReadString*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR);
     VAR lo, hi, i: INTEGER;
-  BEGIN IF Check(t, index, "C") THEN
+  BEGIN Check(t, index, "C");
+    IF res = OK THEN
       lo := t.offsets[index]; hi := lo+t.fields[index].length;
       WHILE (hi > lo) & (t.data[hi-1] = 20H) DO DEC(hi) END;
       IF LEN(text) <= hi-lo THEN res := BufferSmall
       ELSE FOR i := lo TO hi-1 DO text[i-lo] := CHR(t.data[i]) END; text[hi-lo] := 0X END
     END
-    RETURN res = OK
   END ReadString;
 
   PROCEDURE TextLength(text: ARRAY OF CHAR): INTEGER;
@@ -399,58 +418,59 @@ MODULE DBF;
     RETURN n
   END TextLength;
 
-  PROCEDURE WriteString*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR): BOOLEAN;
-    VAR n, i, off: INTEGER; good: BOOLEAN;
-  BEGIN IF Check(t, index, "C") THEN
+  PROCEDURE WriteString*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);
+    VAR n, i, off: INTEGER;
+  BEGIN Check(t, index, "C");
+    IF res = OK THEN
       n := TextLength(text);
       IF n > t.fields[index].length THEN res := Overflow
-      ELSE good := ClearField(t, index); off := t.offsets[index];
+      ELSE ClearField(t, index); off := t.offsets[index];
         FOR i := 0 TO n-1 DO t.data[off+i] := ORD(text[i]) END
       END
     END
-    RETURN res = OK
   END WriteString;
 
-  PROCEDURE ReadBoolean*(VAR t: Table; index: INTEGER; VAR value: BOOLEAN): BOOLEAN;
+  PROCEDURE ReadBoolean*(VAR t: Table; index: INTEGER; VAR value: BOOLEAN);
     VAR ch: CHAR;
-  BEGIN IF Check(t, index, "L") THEN
+  BEGIN Check(t, index, "L");
+    IF res = OK THEN
       ch := Upper(CHR(t.data[t.offsets[index]]));
       IF (ch = "T") OR (ch = "Y") THEN value := TRUE
       ELSIF (ch = "F") OR (ch = "N") THEN value := FALSE
       ELSIF (ch = "?") OR (ch = " ") THEN res := Empty ELSE res := Corrupt END
     END
-    RETURN res = OK
   END ReadBoolean;
 
-  PROCEDURE WriteBoolean*(VAR t: Table; index: INTEGER; value: BOOLEAN): BOOLEAN;
-  BEGIN IF Check(t, index, "L") THEN
+  PROCEDURE WriteBoolean*(VAR t: Table; index: INTEGER; value: BOOLEAN);
+  BEGIN Check(t, index, "L");
+    IF res = OK THEN
       IF value THEN t.data[t.offsets[index]] := ORD("T") ELSE t.data[t.offsets[index]] := ORD("F") END
     END
-    RETURN res = OK
   END WriteBoolean;
 
-  PROCEDURE ReadDate*(VAR t: Table; index: INTEGER; VAR date: DateTime.Date): BOOLEAN;
+  PROCEDURE ReadDate*(VAR t: Table; index: INTEGER; VAR date: DateTime.Date);
     VAR text: ARRAY 9 OF CHAR; i, lo, hi: INTEGER;
-  BEGIN IF Check(t, index, "D") THEN
+  BEGIN Check(t, index, "D");
+    IF res = OK THEN
       Bounds(t, index, lo, hi);
       IF lo = hi THEN res := Empty
       ELSE FOR i := 0 TO 7 DO text[i] := CHR(t.data[t.offsets[index]+i]) END;
         text[8] := 0X; IF ~DateTime.ParseDate(text, date) THEN res := Corrupt END
       END
     END
-    RETURN res = OK
   END ReadDate;
 
-  PROCEDURE WriteDate*(VAR t: Table; index: INTEGER; date: DateTime.Date): BOOLEAN;
+  PROCEDURE WriteDate*(VAR t: Table; index: INTEGER; date: DateTime.Date);
     VAR text: ARRAY 9 OF CHAR; i: INTEGER;
-  BEGIN IF Check(t, index, "D") THEN
+  BEGIN Check(t, index, "D");
+    IF res = OK THEN
       IF ~DateTime.FormatDate(date, text) THEN res := BadArgument
-      ELSE FOR i := 0 TO 7 DO t.data[t.offsets[index]+i] := ORD(text[i]) END END
+      ELSE FOR i := 0 TO 7 DO t.data[t.offsets[index]+i] := ORD(text[i]) END
+      END
     END
-    RETURN res = OK
   END WriteDate;
 
-  PROCEDURE ParseInt(VAR t: Table; lo, hi: INTEGER; VAR value: INTEGER): BOOLEAN;
+  PROCEDURE ParseInt(VAR t: Table; lo, hi: INTEGER; VAR value: INTEGER);
     VAR n, digit, limit, last: INTEGER; negative: BOOLEAN;
   BEGIN n := 0; negative := FALSE;
     IF lo = hi THEN res := Empty
@@ -466,18 +486,18 @@ MODULE DBF;
         ELSIF (n < limit) OR ((n = limit) & (digit > last)) THEN res := Overflow
         ELSE n := n*10-digit END; INC(lo)
       END;
-      IF res = OK THEN IF negative THEN value := n ELSE value := -n END END
+      IF res = OK THEN IF negative THEN value := n ELSE value := -n END
+      END
     END
-    RETURN res = OK
   END ParseInt;
 
-  PROCEDURE ReadInteger*(VAR t: Table; index: INTEGER; VAR value: INTEGER): BOOLEAN;
-    VAR lo, hi: INTEGER; good: BOOLEAN;
-  BEGIN IF Check(t, index, "N") THEN
+  PROCEDURE ReadInteger*(VAR t: Table; index: INTEGER; VAR value: INTEGER);
+    VAR lo, hi: INTEGER;
+  BEGIN Check(t, index, "N");
+    IF res = OK THEN
       IF t.fields[index].precision # 0 THEN res := WrongType
-      ELSE Bounds(t, index, lo, hi); good := ParseInt(t, lo, hi, value) END
+      ELSE Bounds(t, index, lo, hi); ParseInt(t, lo, hi, value) END
     END
-    RETURN res = OK
   END ReadInteger;
 
   PROCEDURE IntText(n: INTEGER; VAR text: ARRAY OF CHAR; VAR length: INTEGER);
@@ -491,27 +511,27 @@ MODULE DBF;
     WHILE j < i DO ch := text[j]; text[j] := text[i]; text[i] := ch; INC(j); DEC(i) END
   END IntText;
 
-  PROCEDURE PutText(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR; n: INTEGER): BOOLEAN;
-    VAR i, off: INTEGER; good: BOOLEAN;
+  PROCEDURE PutText(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR; n: INTEGER);
+    VAR i, off: INTEGER;
   BEGIN IF n > t.fields[index].length THEN res := Overflow
-    ELSE good := ClearField(t, index); off := t.offsets[index]+t.fields[index].length-n;
+    ELSE ClearField(t, index); off := t.offsets[index]+t.fields[index].length-n;
       FOR i := 0 TO n-1 DO t.data[off+i] := ORD(text[i]) END
     END
-    RETURN res = OK
   END PutText;
 
-  PROCEDURE WriteInteger*(VAR t: Table; index, value: INTEGER): BOOLEAN;
-    VAR text: ARRAY 12 OF CHAR; n: INTEGER; good: BOOLEAN;
-  BEGIN IF Check(t, index, "N") THEN
+  PROCEDURE WriteInteger*(VAR t: Table; index, value: INTEGER);
+    VAR text: ARRAY 12 OF CHAR; n: INTEGER;
+  BEGIN Check(t, index, "N");
+    IF res = OK THEN
       IF t.fields[index].precision # 0 THEN res := WrongType
-      ELSE IntText(value, text, n); good := PutText(t, index, text, n) END
+      ELSE IntText(value, text, n); PutText(t, index, text, n) END
     END
-    RETURN res = OK
   END WriteInteger;
 
-  PROCEDURE ReadReal*(VAR t: Table; index: INTEGER; VAR value: REAL): BOOLEAN;
+  PROCEDURE ReadReal*(VAR t: Table; index: INTEGER; VAR value: REAL);
     VAR lo, hi, digits, fractions, digit: INTEGER; n, scale: REAL; negative, point: BOOLEAN;
-  BEGIN IF Check(t, index, "N") THEN
+  BEGIN Check(t, index, "N");
+    IF res = OK THEN
       IF t.fields[index].precision = 0 THEN res := WrongType
       ELSE Bounds(t, index, lo, hi); n := 0.0; scale := 1.0; negative := FALSE; point := FALSE;
         digits := 0; fractions := 0;
@@ -532,14 +552,13 @@ MODULE DBF;
         END
       END
     END
-    RETURN res = OK
   END ReadReal;
 
-  PROCEDURE WriteReal*(VAR t: Table; index: INTEGER; value: REAL): BOOLEAN;
+  PROCEDURE WriteReal*(VAR t: Table; index: INTEGER; value: REAL);
     (*Decimal digit extraction avoids scaling into a 32-bit INTEGER.*)
-    VAR text: ARRAY 24 OF CHAR; n, i, k, digit, whole: INTEGER;
-      x, scale, round: REAL; negative, good: BOOLEAN;
-  BEGIN IF Check(t, index, "N") THEN
+    VAR text: ARRAY 24 OF CHAR; n, i, k, digit, whole: INTEGER; x, scale, round: REAL; negative: BOOLEAN;
+  BEGIN Check(t, index, "N");
+    IF res = OK THEN
       k := t.fields[index].precision;
       IF k = 0 THEN res := WrongType
       ELSIF ~(value = value) OR (value > 1.0E20) OR (value < -1.0E20) THEN res := Overflow
@@ -560,57 +579,59 @@ MODULE DBF;
             x := x*10.0; digit := FLOOR(x); IF digit > 9 THEN digit := 9 END;
             text[n] := CHR(48+digit); INC(n); x := x-FLT(digit)
           END;
-          good := PutText(t, index, text, n)
+          PutText(t, index, text, n)
         END
       END
     END
-    RETURN res = OK
   END WriteReal;
 
-  PROCEDURE ReadMemo*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR): BOOLEAN;
-    VAR lo, hi, block, n: INTEGER; ch, previous: BYTE; good, done: BOOLEAN;
-  BEGIN IF Check(t, index, "M") THEN
+  PROCEDURE ReadMemo*(VAR t: Table; index: INTEGER; VAR text: ARRAY OF CHAR);
+    VAR lo, hi, block, n: INTEGER; ch, previous: BYTE; done: BOOLEAN;
+  BEGIN Check(t, index, "M");
+    IF res = OK THEN
       Bounds(t, index, lo, hi);
       IF LEN(text) = 0 THEN res := BufferSmall
       ELSIF lo = hi THEN text[0] := 0X
-      ELSIF ParseInt(t, lo, hi, block) THEN
-        IF block = 0 THEN text[0] := 0X
-        ELSIF (block < 1) OR (block >= t.nextBlock) THEN res := Corrupt
-        ELSE Raw.Seek(t.dbt, block*512);
-          IF Drive.res = Drive.OK THEN
-            n := 0; previous := 0; done := FALSE;
-            WHILE ~done & (res = OK) DO
-              IF ~F.ReadByte(t.dbt, ch) THEN res := Corrupt
-              ELSIF (previous = 1AH) & (ch = 1AH) THEN done := TRUE
-              ELSE
-                IF previous = 1AH THEN
-                  IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := 1AX; INC(n) END
-                END;
-                IF (ch # 1AH) & (res = OK) THEN
-                  IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := CHR(ch); INC(n) END
-                END;
-                previous := ch
-              END
-            END;
-            text[n] := 0X
-          ELSE res := IOError END
+      ELSE
+        ParseInt(t, lo, hi, block);
+        IF res = OK THEN
+          IF block = 0 THEN text[0] := 0X
+          ELSIF (block < 1) OR (block >= t.nextBlock) THEN res := Corrupt
+          ELSE Raw.Seek(t.dbt, block*512);
+            IF Drive.res = Drive.OK THEN
+              n := 0; previous := 0; done := FALSE;
+              WHILE ~done & (res = OK) DO
+                IF ~F.ReadByte(t.dbt, ch) THEN res := Corrupt
+                ELSIF (previous = 1AH) & (ch = 1AH) THEN done := TRUE
+                ELSE
+                  IF previous = 1AH THEN
+                    IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := 1AX; INC(n) END
+                  END;
+                  IF (ch # 1AH) & (res = OK) THEN
+                    IF n >= LEN(text)-1 THEN res := BufferSmall ELSE text[n] := CHR(ch); INC(n) END
+                  END;
+                  previous := ch
+                END
+              END;
+              text[n] := 0X
+            ELSE res := IOError END
+          END
         END
       END
     END
-    RETURN res = OK
   END ReadMemo;
 
-  PROCEDURE WriteMemo*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR): BOOLEAN;
-    VAR b: ARRAY 512 OF BYTE; ptr: ARRAY 12 OF CHAR;
-      n, blocks, start, i, j, count, length, next: INTEGER; good: BOOLEAN;
-  BEGIN IF Check(t, index, "M") THEN
+  PROCEDURE WriteMemo*(VAR t: Table; index: INTEGER; text: ARRAY OF CHAR);
+    VAR b: ARRAY 512 OF BYTE; ptr: ARRAY 12 OF CHAR; n, blocks, start, i, j, count, length, next: INTEGER;
+  BEGIN Check(t, index, "M");
+    IF res = OK THEN
       n := TextLength(text); i := 0;
       IF (n > 0) & (text[n-1] = 1AX) THEN res := BadArgument END;
       WHILE (i+1 < n) & (res = OK) DO
         IF (text[i] = 1AX) & (text[i+1] = 1AX) THEN res := BadArgument END; INC(i)
       END;
       IF res = OK THEN
-        IF n = 0 THEN good := ClearField(t, index)
+        IF n = 0 THEN ClearField(t, index)
         ELSE blocks := (n+2+511) DIV 512; start := t.nextBlock;
           IF blocks > 7FFFFFFFH DIV 512 - start THEN res := Overflow
           ELSE
@@ -622,19 +643,18 @@ MODULE DBF;
                 IF count < n THEN b[j] := ORD(text[count])
                 ELSIF count < n+2 THEN b[j] := 1AH ELSE b[j] := 0 END
               END;
-              good := WriteAt(t.dbt, (start+i)*512, b, 512); INC(i)
+              WriteAt(t.dbt, (start+i)*512, b, 512); INC(i)
             END;
             IF res = OK THEN
-              PutLE(b, 0, 4, next); good := WriteAt(t.dbt, 0, b, 4);
-              IF good THEN t.nextBlock := next;
-                IntText(start, ptr, length); good := PutText(t, index, ptr, length)
+              PutLE(b, 0, 4, next); WriteAt(t.dbt, 0, b, 4);
+              IF res = OK THEN t.nextBlock := next;
+                IntText(start, ptr, length); PutText(t, index, ptr, length)
               END
             END
           END
         END
       END
     END
-    RETURN res = OK
   END WriteMemo;
 BEGIN res := OK
 END DBF.

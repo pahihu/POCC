@@ -1,4 +1,4 @@
- 17.11.26 14:48:40
+ 17.11.26 15:13:34
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
@@ -16,8 +16,8 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1267 warning: exported variable base type is anonymous
   pos 1304 warning: exported variable base type is anonymous     5    40 5BC2EF97
   compiling DBF
-  pos 8251 warning: cannot assign entire extensible record  4014    44 865ED3B5
-  compiling DBFIndex  2136    24 A678665B
+  pos 8097 warning: cannot assign entire extensible record  3856    44 4E50A98B
+  compiling DBFIndex  2022    24 91635846
   compiling TestSupport    12     0 500CC47C
   compiling SchedulerTest   352    36 3E3B2D9D
   compiling SequenceTest   197    16 4F48390C
@@ -44,13 +44,13 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 2121 warning: formal parameter is BYTE array   255  2176 920C0DD3
   compiling FlatDirTest   615   288 C94848EF
   compiling FlatDirIndexTest   340    84 AAAC9F4C
-  compiling DBFTest  1640 10788 54BAB5A9
-  compiling DBFInteropTest   469  8084 22009B94
-  compiling DBFIndexTest  1184  8280 361F0C06
-  compiling DBFIndexFullTest   259  8000 A28B814C
-  compiling DBFHooksTest   483 15980 30251707
-  compiling DBFOptionalIndexTest   651  8076 F4F4E1E4
-  compiling DBFIndexIsolationTest   218  7988 10EAE33E
+  compiling DBFTest  1713 10788 54BAB5A9
+  compiling DBFInteropTest   483  8084 22009B94
+  compiling DBFIndexTest  1260  8280 361F0C06
+  compiling DBFIndexFullTest   268  7996 A28B814C
+  compiling DBFHooksTest   507 15980 30251707
+  compiling DBFOptionalIndexTest   688  8076 F4F4E1E4
+  compiling DBFIndexIsolationTest   232  7988 10EAE33E
   compiling WakePreconditionTest    24     4 151810DE
   compiling AltTimeoutInvalidTest    15     8 0EF6046D
   compiling HiAltInvalidTest    27     8 BB8C8471

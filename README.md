@@ -277,3 +277,12 @@ DBF.Create copies whole Field records directly using
 which fixes ORP's record-array-element type-test bug. The CopyField workaround
 has been removed. DBFIndex saves/restores its record buffers with whole-array
 assignment. See DBF-validation.md for the assignment audit and validation.
+
+### DBF and DBFIndex status commands
+
+Table, record, field, index and navigation operations are commands. Check
+DBF.res or DBFIndex.res immediately after the call. Their private status
+helpers and forwarding wrappers follow the same convention. FieldIndex still
+returns an INTEGER, hooks return INTEGER status codes, and key callbacks fill
+their VAR output. Examples and tests use explicit module-status checks. The
+disk formats are unchanged; see DBF.md and DBFIndex.md for migration examples.

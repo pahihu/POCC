@@ -426,5 +426,6 @@ END
 ```
 
 DBF and DBFIndex callers use the command API and test drive status before
-continuing. Their own public return values are unchanged. This API change
+continuing. DBF and DBFIndex status operations also use commands; check their respective
+exported res variables. FlatFiles typed transfer BOOLEANs remain unchanged. This API change
 keeps filesystem format version 3 and requires no additional on-disk changes.

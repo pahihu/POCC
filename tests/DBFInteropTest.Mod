@@ -34,19 +34,19 @@ BEGIN
   Put(f, dbt5, 128);
   Put(f, dbt6, 128);
   Put(f, dbt7, 128); Raw.Close(f);
-  ASSERT(DBF.Open(t, "external")); ASSERT(t.recordCount = 1);
-  ASSERT(DBF.ReadRecord(t, 0)); ASSERT(DBF.ReadString(t, 0, text)); ASSERT(text = "ABC");
-  ASSERT(DBF.ReadInteger(t, 1, value)); ASSERT(value = -17);
-  ASSERT(DBF.ReadReal(t, 2, r)); ASSERT(r = 1.25);
-  ASSERT(DBF.ReadBoolean(t, 3, yes)); ASSERT(yes);
-  ASSERT(DBF.ReadDate(t, 4, date)); ASSERT(date.year = 2024); ASSERT(date.month = 2); ASSERT(date.day = 29);
-  ASSERT(DBF.ReadMemo(t, 5, text)); ASSERT(text = "External memo!");
-  ASSERT(DBF.Close(t));
+  DBF.Open(t, "external"); ASSERT(DBF.res = DBF.OK); ASSERT(t.recordCount = 1);
+  DBF.ReadRecord(t, 0); ASSERT(DBF.res = DBF.OK); DBF.ReadString(t, 0, text); ASSERT(DBF.res = DBF.OK); ASSERT(text = "ABC");
+  DBF.ReadInteger(t, 1, value); ASSERT(DBF.res = DBF.OK); ASSERT(value = -17);
+  DBF.ReadReal(t, 2, r); ASSERT(DBF.res = DBF.OK); ASSERT(r = 1.25);
+  DBF.ReadBoolean(t, 3, yes); ASSERT(DBF.res = DBF.OK); ASSERT(yes);
+  DBF.ReadDate(t, 4, date); ASSERT(DBF.res = DBF.OK); ASSERT(date.year = 2024); ASSERT(date.month = 2); ASSERT(date.day = 29);
+  DBF.ReadMemo(t, 5, text); ASSERT(DBF.res = DBF.OK); ASSERT(text = "External memo!");
+  DBF.Close(t); ASSERT(DBF.res = DBF.OK);
   Raw.Open(f, "external.DBF"); Raw.Seek(f, 251); ASSERT(D.res = D.OK); Put(f, "         9", 10); Raw.Close(f);
-  ASSERT(DBF.Open(t, "external")); ASSERT(DBF.ReadRecord(t, 0));
-  ASSERT(~DBF.ReadMemo(t, 5, text)); ASSERT(DBF.res = DBF.Corrupt); ASSERT(DBF.Close(t));
+  DBF.Open(t, "external"); ASSERT(DBF.res = DBF.OK); DBF.ReadRecord(t, 0); ASSERT(DBF.res = DBF.OK);
+  DBF.ReadMemo(t, 5, text); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.Corrupt); DBF.Close(t); ASSERT(DBF.res = DBF.OK);
   Raw.Open(f, "external.DBF"); Raw.Seek(f, 224); ASSERT(D.res = D.OK); ASSERT(F.WriteByte(f, 0)); Raw.Close(f);
-  ASSERT(~DBF.Open(t, "external")); ASSERT(DBF.res = DBF.Corrupt);
+  DBF.Open(t, "external"); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.Corrupt);
   (*Failed Open must release the filesystem lease.*)
   Raw.Open(f, "external.DBF"); ASSERT(f.open); Raw.Close(f);
   D.Unmount(); ASSERT(D.res = D.OK); Out.String("DBFInteropTest PASS"); Out.Ln; Main.Abort

@@ -27,25 +27,24 @@ MODULE DBFIndex;
   BEGIN FOR i := 0 TO count - 1 DO b[off + i] := n; n := ROR(n, 8) END
   END PutLE;
 
-  PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN good := FALSE;
-    F.Seek(f, pos); IF Drive.res = Drive.OK THEN good := F.Read(f, b, n) = n END;
-    IF ~good THEN res := IOError END
-    RETURN good
+  PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER);
+    VAR count: INTEGER;
+  BEGIN F.Seek(f, pos);
+    IF Drive.res # Drive.OK THEN res := IOError
+    ELSE count := F.Read(f, b, n); IF count # n THEN res := IOError END
+    END
   END ReadAt;
 
-  PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN good := FALSE;
-    F.Seek(f, pos); IF Drive.res = Drive.OK THEN good := F.Write(f, b, n) = n END;
-    IF ~good THEN res := IOError END
-    RETURN good
+  PROCEDURE WriteAt(VAR f: F.File; pos: INTEGER; b: ARRAY OF BYTE; n: INTEGER);
+    VAR count: INTEGER;
+  BEGIN F.Seek(f, pos);
+    IF Drive.res # Drive.OK THEN res := IOError
+    ELSE count := F.Write(f, b, n); IF count # n THEN res := IOError END
+    END
   END WriteAt;
 
-  PROCEDURE Ready(VAR t: Table): BOOLEAN;
+  PROCEDURE Ready(VAR t: Table);
   BEGIN res := OK; IF ~t.dbf.open THEN res := Closed END
-    RETURN res = OK
   END Ready;
 
   PROCEDURE SetName(VAR t: Table; name: ARRAY OF CHAR);
@@ -55,31 +54,29 @@ MODULE DBFIndex;
     t.indexName[i-3] := "I"; t.indexName[i-2] := "D"; t.indexName[i-1] := "X"
   END SetName;
 
-  PROCEDURE ReadRecord(VAR t: Table; number: INTEGER): BOOLEAN;
-  VAR good: BOOLEAN;
-  BEGIN good := DBF.ReadRecord(t, number); res := DBF.res
-    RETURN res = OK
+  PROCEDURE ReadRecord(VAR t: Table; number: INTEGER);
+  BEGIN DBF.ReadRecord(t, number); res := DBF.res
   END ReadRecord;
 
-  PROCEDURE WriteHeader(VAR t: Table; clean: BOOLEAN): BOOLEAN;
+  PROCEDURE WriteHeader(VAR t: Table; clean: BOOLEAN);
     VAR b: ARRAY IndexHeader OF BYTE; i: INTEGER;
   BEGIN FOR i := 0 TO IndexHeader-1 DO b[i] := 0 END;
     b[0] := ORD("I"); b[1] := ORD("D"); b[2] := ORD("X"); b[3] := ORD("1");
     IF ~clean THEN b[4] := 1 END;
     PutLE(b, 8, 4, t.indexCount); PutLE(b, 12, 4, t.recordCount);
-    PutLE(b, 16, 4, t.recordSize); PutLE(b, 20, 4, t.headerSize)
-    RETURN WriteAt(t.idx, 0, b, IndexHeader)
+    PutLE(b, 16, 4, t.recordSize); PutLE(b, 20, 4, t.headerSize);
+    WriteAt(t.idx, 0, b, IndexHeader)
   END WriteHeader;
 
-  PROCEDURE ReadEntry(VAR t: Table; pos: INTEGER; VAR b: ARRAY OF BYTE): BOOLEAN;
+  PROCEDURE ReadEntry(VAR t: Table; pos: INTEGER; VAR b: ARRAY OF BYTE);
     VAR i: INTEGER;
   BEGIN
-    IF ReadAt(t.idx, IndexHeader+pos*IndexEntry, b, IndexEntry) THEN
+    ReadAt(t.idx, IndexHeader+pos*IndexEntry, b, IndexEntry);
+    IF res = OK THEN
       i := 0; WHILE (i <= MaxKey) & (b[i] # 0) DO INC(i) END;
       IF (i > MaxKey) OR (b[107] >= 128) THEN res := Corrupt
       ELSIF GetLE(b, 104, 4) >= t.recordCount THEN res := Corrupt END
     END
-    RETURN res = OK
   END ReadEntry;
 
   PROCEDURE Compare(key: ARRAY OF CHAR; b: ARRAY OF BYTE): INTEGER;
@@ -90,7 +87,7 @@ MODULE DBFIndex;
     RETURN order
   END Compare;
 
-  PROCEDURE MakeKey(VAR t: Table; VAR key: Key): BOOLEAN;
+  PROCEDURE MakeKey(VAR t: Table; VAR key: Key);
     VAR i: INTEGER;
   BEGIN FOR i := 0 TO MaxKey DO key[i] := 0FFX END;
     DBF.SetResult(OK); t.keyProc(t, key); res := DBF.res;
@@ -98,7 +95,6 @@ MODULE DBFIndex;
       i := 0; WHILE (i <= MaxKey) & (key[i] # 0X) DO INC(i) END;
       IF i > MaxKey THEN res := Overflow END
     END
-    RETURN res = OK
   END MakeKey;
 
   PROCEDURE LowerBound(VAR t: Table; key: ARRAY OF CHAR; number: INTEGER): INTEGER;
@@ -106,7 +102,8 @@ MODULE DBFIndex;
   BEGIN lo := 0; hi := t.indexCount;
     WHILE (lo < hi) & (res = OK) DO
       mid := lo+(hi-lo) DIV 2;
-      IF ReadEntry(t, mid, b) THEN
+      ReadEntry(t, mid, b);
+      IF res = OK THEN
         order := Compare(key, b);
         IF (order > 0) OR ((order = 0) & (number > GetLE(b, 104, 4))) THEN lo := mid+1
         ELSE hi := mid END
@@ -115,86 +112,87 @@ MODULE DBFIndex;
     RETURN lo
   END LowerBound;
 
-  PROCEDURE InsertEntry(VAR t: Table; key: Key; number: INTEGER): BOOLEAN;
-    VAR pos, i, j: INTEGER; b: ARRAY IndexEntry OF BYTE; good: BOOLEAN;
+  PROCEDURE InsertEntry(VAR t: Table; key: Key; number: INTEGER);
+    VAR pos, i, j: INTEGER; b: ARRAY IndexEntry OF BYTE;
   BEGIN
     IF t.indexCount >= (7FFFFFFFH-IndexHeader) DIV IndexEntry THEN res := Overflow
     ELSE pos := LowerBound(t, key, number); i := t.indexCount;
       WHILE (i > pos) & (res = OK) DO
-        IF ReadEntry(t, i-1, b) THEN good := WriteAt(t.idx, IndexHeader+i*IndexEntry, b, IndexEntry) END;
+        ReadEntry(t, i-1, b);
+        IF res = OK THEN WriteAt(t.idx, IndexHeader+i*IndexEntry, b, IndexEntry) END;
         DEC(i)
       END;
       IF res = OK THEN
         FOR j := 0 TO IndexEntry-1 DO b[j] := 0 END;
         j := 0; WHILE key[j] # 0X DO b[j] := ORD(key[j]); INC(j) END;
         PutLE(b, 104, 4, number);
-        IF WriteAt(t.idx, IndexHeader+pos*IndexEntry, b, IndexEntry) THEN INC(t.indexCount) END
+        WriteAt(t.idx, IndexHeader+pos*IndexEntry, b, IndexEntry);
+        IF res = OK THEN INC(t.indexCount) END
       END
     END
-    RETURN res = OK
   END InsertEntry;
 
-  PROCEDURE RemoveEntry(VAR t: Table; number: INTEGER): BOOLEAN;
-    VAR i, pos: INTEGER; b: ARRAY IndexEntry OF BYTE; good: BOOLEAN;
+  PROCEDURE RemoveEntry(VAR t: Table; number: INTEGER);
+    VAR i, pos: INTEGER; b: ARRAY IndexEntry OF BYTE;
   BEGIN i := 0; pos := -1;
     WHILE (i < t.indexCount) & (pos < 0) & (res = OK) DO
-      IF ReadEntry(t, i, b) THEN IF GetLE(b, 104, 4) = number THEN pos := i END END;
+      ReadEntry(t, i, b);
+      IF res = OK THEN IF GetLE(b, 104, 4) = number THEN pos := i END
+      END;
       INC(i)
     END;
     IF pos >= 0 THEN
       i := pos+1;
       WHILE (i < t.indexCount) & (res = OK) DO
-        IF ReadEntry(t, i, b) THEN good := WriteAt(t.idx, IndexHeader+(i-1)*IndexEntry, b, IndexEntry) END;
+        ReadEntry(t, i, b);
+        IF res = OK THEN WriteAt(t.idx, IndexHeader+(i-1)*IndexEntry, b, IndexEntry) END;
         INC(i)
       END;
       IF res = OK THEN DEC(t.indexCount) END
     END
-    RETURN res = OK
   END RemoveEntry;
 
-  PROCEDURE Invalidate(VAR t: Table): BOOLEAN;
-    VAR good: BOOLEAN;
+  PROCEDURE Invalidate(VAR t: Table);
   BEGIN t.indexValid := FALSE; t.indexPos := -1;
-    good := WriteHeader(t, FALSE);
-    IF good THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END END
-    RETURN res = OK
+    WriteHeader(t, FALSE);
+    IF res = OK THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END
+    END
   END Invalidate;
 
-  PROCEDURE Finish(VAR t: Table): BOOLEAN;
-    VAR good: BOOLEAN;
+  PROCEDURE Finish(VAR t: Table);
   BEGIN
     (*Persist DBF and index contents before publishing the clean header.*)
     Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError
-    ELSIF WriteHeader(t, TRUE) THEN
-      Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError ELSE t.indexValid := TRUE END
+    ELSE
+      WriteHeader(t, TRUE);
+      IF res = OK THEN
+        Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError ELSE t.indexValid := TRUE END
+      END
     END
-    RETURN res = OK
   END Finish;
 
   PROCEDURE Selected(VAR t: Table);
   BEGIN t.indexPos := -1 END Selected;
 
   PROCEDURE BeforeWrite(VAR t: Table): INTEGER;
-    VAR good: BOOLEAN;
   BEGIN res := OK;
     IF ~t.indexValid THEN res := StaleIndex
-    ELSE good := TRUE;
-      IF ~t.deleted THEN good := MakeKey(t, t.indexKey) END;
-      IF good THEN good := Invalidate(t) END
+    ELSE
+      IF ~t.deleted THEN MakeKey(t, t.indexKey) END;
+      IF res = OK THEN Invalidate(t) END
     END
     RETURN res
   END BeforeWrite;
 
   PROCEDURE AfterWrite(VAR t: Table): INTEGER;
-    VAR good: BOOLEAN;
   BEGIN res := OK;
-    good := RemoveEntry(t, t.recordNo);
-    IF good & ~t.deleted THEN good := InsertEntry(t, t.indexKey, t.recordNo) END;
-    IF good THEN good := Finish(t) END
+    RemoveEntry(t, t.recordNo);
+    IF (res = OK) & ~t.deleted THEN InsertEntry(t, t.indexKey, t.recordNo) END;
+    IF res = OK THEN Finish(t) END
     RETURN res
   END AfterWrite;
 
-  PROCEDURE Close*(VAR t: Table): BOOLEAN;
+  PROCEDURE Close*(VAR t: Table);
   BEGIN res := OK;
     IF t.beforeWrite = BeforeWrite THEN
       IF t.idx.open THEN
@@ -204,39 +202,38 @@ MODULE DBFIndex;
         DBF.DetachHooks(t); t.keyProc := NIL; t.indexValid := FALSE; t.indexPos := -1
       END
     END
-    RETURN res = OK
   END Close;
 
   PROCEDURE Closing(VAR t: Table): INTEGER;
-    VAR good: BOOLEAN;
-  BEGIN good := Close(t)
+  BEGIN Close(t)
     RETURN res
   END Closing;
 
-  PROCEDURE Attach(VAR t: Table): BOOLEAN;
+  PROCEDURE Attach(VAR t: Table);
   BEGIN
-    IF ~DBF.AttachHooks(t, BeforeWrite, AfterWrite, Closing, Selected) THEN res := DBF.res END
-    RETURN res = OK
+    DBF.AttachHooks(t, BeforeWrite, AfterWrite, Closing, Selected);
+    IF DBF.res # DBF.OK THEN res := DBF.res END
   END Attach;
 
-  PROCEDURE Build(VAR t: Table; callback: KeyProc; replace: BOOLEAN): BOOLEAN;
-    VAR saved: ARRAY MaxRecord OF BYTE; i, number, code: INTEGER;
-      loaded, deleted, good: BOOLEAN; key: Key; f: F.File;
-  BEGIN IF Ready(t) THEN
+  PROCEDURE Build(VAR t: Table; callback: KeyProc; replace: BOOLEAN);
+    VAR saved: ARRAY MaxRecord OF BYTE; i, number, code: INTEGER; loaded, deleted: BOOLEAN; key: Key; f: F.File;
+  BEGIN Ready(t);
+    IF res = OK THEN
       IF (callback = NIL) OR
         (((t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR
-          (t.onClose # NIL) OR (t.onSelect # NIL)) &
-          ((t.beforeWrite # BeforeWrite) OR ~replace)) THEN res := BadArgument
+        (t.onClose # NIL) OR (t.onSelect # NIL)) &
+        ((t.beforeWrite # BeforeWrite) OR ~replace)) THEN res := BadArgument
       ELSE
-        good := Close(t);
-        IF good THEN
+        Close(t);
+        IF res = OK THEN
           Init(t); SetName(t, t.dbf.name);
           F.Open(f, t.indexName);
           IF f.open THEN
             F.Close(f);
             IF Drive.res # Drive.OK THEN res := IOError
             ELSIF ~replace THEN res := BadArgument
-            ELSE F.Delete(t.indexName); IF Drive.res # Drive.OK THEN res := IOError END END
+            ELSE F.Delete(t.indexName); IF Drive.res # Drive.OK THEN res := IOError END
+            END
           ELSIF Drive.res # Drive.NotFound THEN res := IOError END;
           IF res = OK THEN
             F.Create(t.idx, t.indexName);
@@ -245,18 +242,21 @@ MODULE DBFIndex;
               number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
               IF loaded THEN saved := t.data END;
               t.indexCount := 0; t.indexPos := -1; t.keyProc := callback;
-              good := Attach(t);
-              IF good THEN good := WriteHeader(t, FALSE) END;
-              IF good THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END END;
+              Attach(t);
+              IF res = OK THEN WriteHeader(t, FALSE) END;
+              IF res = OK THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END
+              END;
               i := 0;
               WHILE (i < t.recordCount) & (res = OK) DO
-                IF ReadRecord(t, i) THEN
+                ReadRecord(t, i);
+                IF res = OK THEN
                   IF ~t.deleted THEN
-                    IF MakeKey(t, key) THEN good := InsertEntry(t, key, i) END
+                    MakeKey(t, key);
+                    IF res = OK THEN InsertEntry(t, key, i) END
                   END
                 END; INC(i)
               END;
-              IF res = OK THEN good := Finish(t) END;
+              IF res = OK THEN Finish(t) END;
               code := res;
               IF loaded THEN t.data := saved END;
               t.recordNo := number; t.loaded := loaded; t.deleted := deleted;
@@ -266,18 +266,17 @@ MODULE DBFIndex;
         END
       END
     END
-    RETURN res = OK
   END Build;
 
-  PROCEDURE Create*(VAR t: Table; callback: KeyProc): BOOLEAN;
-  RETURN Build(t, callback, FALSE)
+  PROCEDURE Create*(VAR t: Table; callback: KeyProc);
+  BEGIN Build(t, callback, FALSE)
   END Create;
 
-  PROCEDURE Rebuild*(VAR t: Table; callback: KeyProc): BOOLEAN;
-  RETURN Build(t, callback, TRUE)
+  PROCEDURE Rebuild*(VAR t: Table; callback: KeyProc);
+  BEGIN Build(t, callback, TRUE)
   END Rebuild;
 
-  PROCEDURE ValidateRecords(VAR t: Table): BOOLEAN;
+  PROCEDURE ValidateRecords(VAR t: Table);
     VAR saved: ARRAY MaxRecord OF BYTE; key: Key;
       number, i, count, pos, code: INTEGER; loaded, deleted: BOOLEAN;
       b: ARRAY IndexEntry OF BYTE;
@@ -285,15 +284,20 @@ MODULE DBFIndex;
     IF loaded THEN saved := t.data END;
     i := 0; count := 0;
     WHILE (i < t.recordCount) & (res = OK) DO
-      IF ReadRecord(t, i) THEN
+      ReadRecord(t, i);
+      IF res = OK THEN
         IF ~t.deleted THEN
           INC(count);
-          IF MakeKey(t, key) THEN
+          MakeKey(t, key);
+          IF res = OK THEN
             pos := LowerBound(t, key, i);
             IF res = OK THEN
               IF pos = t.indexCount THEN res := StaleIndex
-              ELSIF ReadEntry(t, pos, b) THEN
-                IF (Compare(key, b) # 0) OR (GetLE(b, 104, 4) # i) THEN res := StaleIndex END
+              ELSE
+                ReadEntry(t, pos, b);
+                IF res = OK THEN
+                  IF (Compare(key, b) # 0) OR (GetLE(b, 104, 4) # i) THEN res := StaleIndex END
+                END
               END
             END
           END
@@ -306,48 +310,51 @@ MODULE DBFIndex;
     IF loaded THEN t.data := saved END;
     t.recordNo := number; t.loaded := loaded; t.deleted := deleted;
     res := code
-    RETURN res = OK
   END ValidateRecords;
 
-  PROCEDURE Open*(VAR t: Table; callback: KeyProc): BOOLEAN;
-    VAR h: ARRAY IndexHeader OF BYTE; b: ARRAY IndexEntry OF BYTE;
-      previous: Key; i, j, number, last, order, code: INTEGER; good: BOOLEAN;
-  BEGIN IF Ready(t) THEN
+  PROCEDURE Open*(VAR t: Table; callback: KeyProc);
+    VAR h: ARRAY IndexHeader OF BYTE; b: ARRAY IndexEntry OF BYTE; previous: Key; i, j, number, last, order, code: INTEGER;
+  BEGIN Ready(t);
+    IF res = OK THEN
       IF (t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR (t.onClose # NIL) OR
         (t.onSelect # NIL) OR (callback = NIL) THEN res := BadArgument
       ELSE Init(t); SetName(t, t.dbf.name); F.Open(t.idx, t.indexName);
         IF ~t.idx.open THEN
           IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END
         ELSIF t.idx.size < IndexHeader THEN res := Corrupt
-        ELSIF ReadAt(t.idx, 0, h, IndexHeader) THEN
-          IF (h[0] # ORD("I")) OR (h[1] # ORD("D")) OR
-            (h[2] # ORD("X")) OR (h[3] # ORD("1")) THEN res := Unsupported
-          ELSIF h[4] # 0 THEN res := StaleIndex
-          ELSIF (h[11] >= 128) OR (h[15] >= 128) THEN res := Corrupt
-          ELSE
-            t.indexCount := GetLE(h, 8, 4);
-            IF (GetLE(h, 12, 4) # t.recordCount) OR
-              (GetLE(h, 16, 4) # t.recordSize) OR
-              (GetLE(h, 20, 4) # t.headerSize) THEN res := StaleIndex
-            ELSIF (t.indexCount > t.recordCount) OR
-              (t.indexCount > (t.idx.size-IndexHeader) DIV IndexEntry) THEN res := Corrupt
+        ELSE
+          ReadAt(t.idx, 0, h, IndexHeader);
+          IF res = OK THEN
+            IF (h[0] # ORD("I")) OR (h[1] # ORD("D")) OR
+              (h[2] # ORD("X")) OR (h[3] # ORD("1")) THEN res := Unsupported
+            ELSIF h[4] # 0 THEN res := StaleIndex
+            ELSIF (h[11] >= 128) OR (h[15] >= 128) THEN res := Corrupt
             ELSE
-              i := 0; last := -1; previous := "";
-              WHILE (i < t.indexCount) & (res = OK) DO
-                IF ReadEntry(t, i, b) THEN
-                  number := GetLE(b, 104, 4); order := Compare(previous, b);
-                  IF (i > 0) & ((order > 0) OR ((order = 0) & (last >= number))) THEN res := Corrupt
-                  ELSE
-                    FOR j := 0 TO MaxKey DO previous[j] := CHR(b[j]) END; last := number
-                  END
-                END; INC(i)
+              t.indexCount := GetLE(h, 8, 4);
+              IF (GetLE(h, 12, 4) # t.recordCount) OR
+                (GetLE(h, 16, 4) # t.recordSize) OR
+                (GetLE(h, 20, 4) # t.headerSize) THEN res := StaleIndex
+              ELSIF (t.indexCount > t.recordCount) OR
+                (t.indexCount > (t.idx.size-IndexHeader) DIV IndexEntry) THEN res := Corrupt
+              ELSE
+                i := 0; last := -1; previous := "";
+                WHILE (i < t.indexCount) & (res = OK) DO
+                  ReadEntry(t, i, b);
+                  IF res = OK THEN
+                    number := GetLE(b, 104, 4); order := Compare(previous, b);
+                    IF (i > 0) & ((order > 0) OR ((order = 0) & (last >= number))) THEN res := Corrupt
+                    ELSE
+                      FOR j := 0 TO MaxKey DO previous[j] := CHR(b[j]) END; last := number
+                    END
+                  END; INC(i)
+                END
               END
             END
           END
         END;
         IF res = OK THEN
-          t.keyProc := callback; good := ValidateRecords(t);
-          IF good THEN good := Attach(t) END
+          t.keyProc := callback; ValidateRecords(t);
+          IF res = OK THEN Attach(t) END
         END;
         IF res = OK THEN t.indexValid := TRUE; t.indexPos := -1
         ELSE
@@ -357,78 +364,82 @@ MODULE DBFIndex;
         END
       END
     END
-    RETURN res = OK
   END Open;
 
-  PROCEDURE Drop*(VAR t: Table): BOOLEAN;
-  BEGIN IF Ready(t) THEN
-      IF Close(t) THEN
+  PROCEDURE Drop*(VAR t: Table);
+  BEGIN Ready(t);
+    IF res = OK THEN
+      Close(t);
+      IF res = OK THEN
         SetName(t, t.dbf.name); F.Delete(t.indexName);
-        IF Drive.res # Drive.OK THEN IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END END
-      END
-    END
-    RETURN res = OK
-  END Drop;
-
-  PROCEDURE CheckAttached(VAR t: Table): BOOLEAN;
-  BEGIN IF Ready(t) THEN
-      IF t.beforeWrite # BeforeWrite THEN res := NoIndex ELSIF ~t.indexValid THEN res := StaleIndex END
-    END
-    RETURN res = OK
-  END CheckAttached;
-
-  PROCEDURE Read*(VAR t: Table; position: INTEGER): BOOLEAN;
-    VAR b: ARRAY IndexEntry OF BYTE; good: BOOLEAN;
-  BEGIN IF CheckAttached(t) THEN
-      IF (position < 0) OR (position >= t.indexCount) THEN res := NotFound
-      ELSIF ReadEntry(t, position, b) THEN
-        good := ReadRecord(t, GetLE(b, 104, 4));
-        IF good THEN
-          IF t.deleted THEN res := StaleIndex; t.indexValid := FALSE
-          ELSE t.indexPos := position END
+        IF Drive.res # Drive.OK THEN IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END
         END
       END
     END
-    RETURN res = OK
+  END Drop;
+
+  PROCEDURE CheckAttached(VAR t: Table);
+  BEGIN Ready(t);
+    IF res = OK THEN
+      IF t.beforeWrite # BeforeWrite THEN res := NoIndex ELSIF ~t.indexValid THEN res := StaleIndex END
+    END
+  END CheckAttached;
+
+  PROCEDURE Read*(VAR t: Table; position: INTEGER);
+    VAR b: ARRAY IndexEntry OF BYTE;
+  BEGIN CheckAttached(t);
+    IF res = OK THEN
+      IF (position < 0) OR (position >= t.indexCount) THEN res := NotFound
+      ELSE
+        ReadEntry(t, position, b);
+        IF res = OK THEN
+          ReadRecord(t, GetLE(b, 104, 4));
+          IF res = OK THEN
+            IF t.deleted THEN res := StaleIndex; t.indexValid := FALSE
+            ELSE t.indexPos := position END
+          END
+        END
+      END
+    END
   END Read;
 
-  PROCEDURE First*(VAR t: Table): BOOLEAN;
-  RETURN Read(t, 0)
+  PROCEDURE First*(VAR t: Table);
+  BEGIN Read(t, 0)
   END First;
 
-  PROCEDURE Last*(VAR t: Table): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN IF CheckAttached(t) THEN good := Read(t, t.indexCount-1) END
-    RETURN res = OK
+  PROCEDURE Last*(VAR t: Table);
+  BEGIN CheckAttached(t);
+    IF res = OK THEN Read(t, t.indexCount-1) END
   END Last;
 
-  PROCEDURE Next*(VAR t: Table): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN IF CheckAttached(t) THEN good := Read(t, t.indexPos+1) END
-    RETURN res = OK
+  PROCEDURE Next*(VAR t: Table);
+  BEGIN CheckAttached(t);
+    IF res = OK THEN Read(t, t.indexPos+1) END
   END Next;
 
-  PROCEDURE Previous*(VAR t: Table): BOOLEAN;
-    VAR good: BOOLEAN;
-  BEGIN IF CheckAttached(t) THEN good := Read(t, t.indexPos-1) END
-    RETURN res = OK
+  PROCEDURE Previous*(VAR t: Table);
+  BEGIN CheckAttached(t);
+    IF res = OK THEN Read(t, t.indexPos-1) END
   END Previous;
 
-  PROCEDURE SeekKey*(VAR t: Table; key: ARRAY OF CHAR): BOOLEAN;
-    VAR n, pos: INTEGER; b: ARRAY IndexEntry OF BYTE; good: BOOLEAN;
-  BEGIN IF CheckAttached(t) THEN
+  PROCEDURE SeekKey*(VAR t: Table; key: ARRAY OF CHAR);
+    VAR n, pos: INTEGER; b: ARRAY IndexEntry OF BYTE;
+  BEGIN CheckAttached(t);
+    IF res = OK THEN
       n := 0; WHILE key[n] # 0X DO INC(n) END;
       IF n > MaxKey THEN res := BadArgument
       ELSE pos := LowerBound(t, key, -1);
         IF res = OK THEN
           IF pos = t.indexCount THEN res := NotFound
-          ELSIF ReadEntry(t, pos, b) THEN
-            IF Compare(key, b) # 0 THEN res := NotFound ELSE good := Read(t, pos) END
+          ELSE
+            ReadEntry(t, pos, b);
+            IF res = OK THEN
+              IF Compare(key, b) # 0 THEN res := NotFound ELSE Read(t, pos) END
+            END
           END
         END
       END
     END
-    RETURN res = OK
   END SeekKey;
 
 BEGIN res := OK

@@ -1,11 +1,11 @@
- 17.11.26 14:48:52
+ 17.11.26 15:13:46
 load DBFInteropTest.bin
 DBFInteropTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=4757382
-  #instr=2068472
-  #memrd=715385
-  #memwr=296032
+#clks=4757074
+  #instr=2068170
+  #memrd=715351
+  #memwr=296002
   #stack=1348
