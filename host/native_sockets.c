@@ -60,7 +60,7 @@ static int nonblocking(socket_t s) {
 #endif
 
 
-#define LINKS (HOST_TCP_LINKS + 1)
+#define LINKS (HOST_SYSLOG_UDP_LINK + 1)
 #define TCP_LISTEN_BACKLOG 8
 #define CONNECT_TIMEOUT 10000u
 #define UDP_MAX 1460

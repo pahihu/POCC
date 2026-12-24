@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SysLog · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SysLog</h1>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/SysLog.Mod">Lib/Host/SysLog.Mod</a></p>
+<dl class="exports">
+<dt id="0-Emergency"><a href="#0-Emergency">Emergency</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Emergency* = 0;</code></pre></dd>
+<dt id="0-Alert"><a href="#0-Alert">Alert</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Alert* = 1;</code></pre></dd>
+<dt id="0-Critical"><a href="#0-Critical">Critical</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Critical* = 2;</code></pre></dd>
+<dt id="0-Error"><a href="#0-Error">Error</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Error* = 3;</code></pre></dd>
+<dt id="0-Warning"><a href="#0-Warning">Warning</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Warning* = 4;</code></pre></dd>
+<dt id="0-Notice"><a href="#0-Notice">Notice</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Notice* = 5;</code></pre></dd>
+<dt id="0-Info"><a href="#0-Info">Info</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Info* = 6;</code></pre></dd>
+<dt id="0-Debug"><a href="#0-Debug">Debug</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Debug* = 7;</code></pre></dd>
+<dt id="0-User"><a href="#0-User">User</a><span class="line">Line 6</span></dt><dd><pre><code>CONST User* = 1;</code></pre></dd>
+<dt id="0-Local0"><a href="#0-Local0">Local0</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Local0* = 16;</code></pre></dd>
+<dt id="0-MaxMessage"><a href="#0-MaxMessage">MaxMessage</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MaxMessage* = 768;</code></pre></dd>
+<dt id="0-Write"><a href="#0-Write">Write</a><span class="line">Line 8</span></dt><dd><pre><code>PROCEDURE Write* [&quot;pocc_syslog_write&quot;](facility, severity: INTEGER; app, message: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

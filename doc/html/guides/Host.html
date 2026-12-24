@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#files">Files</a></li><li><a href="#sockets-and-scheduling">Sockets and scheduling</a></li></ul></details><article><h1 id="native-pocc-with-orpc">Native POCC with ORPC</h1>
+  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#armv5te-linux">ARMv5TE Linux</a></li><li><a href="#syslog">Syslog</a></li><li><a href="#files">Files</a></li><li><a href="#sockets-and-scheduling">Sockets and scheduling</a></li></ul></details><article><h1 id="native-pocc-with-orpc">Native POCC with ORPC</h1>
 <p>Use a built ORPC from <a
 href="https://github.com/pahihu/Oberon07-tools">Oberon07-tools</a>, a
 native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use
@@ -45,6 +45,43 @@ ORPC also resolves imports beside the importing source.
 The script adds the native adapter objects. ORPC generates the static
 shell command tables for applications that import
 <code>ModuleInfo</code>.</p>
+<h2 id="armv5te-linux">ARMv5TE Linux</h2>
+<p>Apply the ARMv5TE patch on top of the pinned compiler and the <a
+href="CortexM.html#orpc-stack-checks">stack-check and check-options
+patches</a>, then rebuild ORPC:</p>
+<pre class="sh"><code>git apply /path/to/POCC/host/orpc-armv5te.patch
+make -C ORPC -f Makefile.ocg</code></pre>
+<p><code>ORPC Compile Main.Mod/bv5</code> generates C for the 32-bit
+Linux host ABI and a Makefile that defaults to
+<code>arm-linux-gnueabi-gcc</code>. It applies
+<code>-march=armv5te -marm -mfloat-abi=soft</code> to C compilation and
+linking. Use <code>CC</code> or <code>CROSS_COMPILE</code> to select a
+compatible soft-float GCC toolchain with a sysroot for the destination
+Linux system.</p>
+<p>Build POCC host applications with
+<code>make host HOST_TARGET=armv5te</code>. The binaries go under
+<code>build/host-armv5te/&lt;module&gt;/</code>. Run them on ARM Linux
+or with a user-mode emulator and its matching sysroot.</p>
+<h2 id="syslog">Syslog</h2>
+<p>Native ORPC applications can call
+<code>SysLog.Write(facility, severity, app, message)</code> to write to
+the Unix syslog daemon or the Windows Application event log. Windows
+falls back to standard error if the event log write fails. Facilities
+are unshifted values from 0 to 23, and severities range from 0 to 7. The
+module supplies named severities and the <code>User</code> and
+<code>Local0</code> facilities. Use 0X-terminated text. Tags are limited
+to 48 bytes and messages to 768 bytes. The native adapter normalizes
+line breaks and other control characters.</p>
+<p><code>SysLogRemote.Send(transport, host, port, timeout, facility, severity, app, message)</code>
+sends one RFC 5424 message over <code>SysLogRemote.UDP</code> or
+<code>SysLogRemote.TCP</code>. UDP takes an IPv4 address and uses an
+independent ephemeral socket. TCP accepts a hostname or address, uses a
+native TCP slot for the send, and frames the message with its byte count
+as described in RFC 6587. Timeout is in milliseconds. The function
+returns <code>OK</code> when the network stack accepts the message, or a
+status such as <code>Invalid</code>, <code>Failed</code>, or
+<code>Timeout</code>. It does not confirm that the receiving daemon
+recorded the message. Both transports are plaintext.</p>
 <h2 id="files">Files</h2>
 <p><code>FlatDrive.Mount</code> opens the directory named by
 <code>FLATDIR</code>, or the current directory when the variable is

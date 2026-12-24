@@ -1,6 +1,7 @@
 #ifndef POCC_NATIVE_SOCKETS_H
 #define POCC_NATIVE_SOCKETS_H
-enum { HOST_TCP_LINKS = 5, HOST_UDP_LINK = HOST_TCP_LINKS, HOST_DATAGRAM = 1460 };
+enum { HOST_TCP_LINKS = 5, HOST_UDP_LINK = HOST_TCP_LINKS,
+       HOST_SYSLOG_UDP_LINK, HOST_DATAGRAM = 1460 };
 int host_sockets_init(void);
 int host_socket_can_connect(int id);
 int host_socket_has_input(int id);

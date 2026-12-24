@@ -50,6 +50,27 @@ Build POCC host applications with `make host HOST_TARGET=armv5te`.
 The binaries go under `build/host-armv5te/<module>/`. Run them on ARM
 Linux or with a user-mode emulator and its matching sysroot.
 
+## Syslog
+
+Native ORPC applications can call
+`SysLog.Write(facility, severity, app, message)` to write to the Unix syslog
+daemon or the Windows Application event log. Windows falls back to standard
+error if the event log write fails. Facilities are unshifted values from 0 to
+23, and severities range from 0 to 7. The module supplies named severities and
+the `User` and `Local0` facilities. Use 0X-terminated text. Tags are limited
+to 48 bytes and messages to 768 bytes. The native adapter normalizes line
+breaks and other control characters.
+
+`SysLogRemote.Send(transport, host, port, timeout, facility, severity, app, message)`
+sends one RFC 5424 message over `SysLogRemote.UDP` or `SysLogRemote.TCP`.
+UDP takes an IPv4 address and uses an independent ephemeral socket. TCP
+accepts a hostname or address, uses a native TCP slot for the send, and
+frames the message with its byte count as described in RFC 6587. Timeout
+is in milliseconds. The function returns `OK` when the network stack
+accepts the message, or a status such as `Invalid`, `Failed`, or `Timeout`.
+It does not confirm that the receiving daemon recorded the message. Both
+transports are plaintext.
+
 ## Files
 
 `FlatDrive.Mount` opens the directory named by `FLATDIR`, or the current
