@@ -97,6 +97,10 @@ Call SDDrive.Init before using the volume; `make filesystem` builds this stack.
 `make test-sdcard` exercises the real driver in ORTool0 with `/s`; see
 [SD-card integration tests](tests/sdcard/README.md).
 
+`Texts.Mod` provides raw character streams with readers, token scanners, and
+formatted writers over `Files.File` or caller-owned character arrays. See
+[Texts.md](Texts.md) for the API and `make test-texts` for the ORTool0 tests.
+
 ## Channels
 
 ```oberon
