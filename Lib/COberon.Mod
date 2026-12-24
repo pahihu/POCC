@@ -274,8 +274,7 @@ MODULE COberon;
       IF T.pri # pri THEN T.handle := 0 END;
       T.pri := pri;
       IF T.handle = 0 THEN
-        ASSERT((LEN(stack) >= StackSize) & (LEN(stack) MOD 4 = 0) &
-               (SYSTEM.ADR(stack) MOD 4 = 0));
+        ASSERT(LEN(stack) >= StackSize);
         IF pri = HiPri THEN Coroutines.New(HighTask, stack, T.handle)
         ELSE Coroutines.New(T.proc, stack, T.handle)
         END

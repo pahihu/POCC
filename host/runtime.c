@@ -115,7 +115,7 @@ void host_coro_make(void (*entry)(void), uint8_t *stack, ocg_int length, ocg_int
     uintptr_t addr = ((uintptr_t)stack + align - 1) & ~(align - 1);
     ucontext_t *ctx = (ucontext_t *)addr;
     uintptr_t bottom = (addr + sizeof *ctx + 15) & ~(uintptr_t)15;
-    uintptr_t end = (uintptr_t)stack + (uintptr_t)length;
+    uintptr_t end = ((uintptr_t)stack + (uintptr_t)length) & ~(uintptr_t)15;
     if (length <= 0 || bottom >= end || end - bottom < 16384)
         ocg_fail("Stack too small", "Coroutines", 0);
     if (getcontext(ctx) < 0) ocg_fail("getcontext failed", "Coroutines", 0);

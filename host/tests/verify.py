@@ -132,6 +132,10 @@ def main():
         assert "Channel comm + Context Switch" in out, out
         print("ComsTime benchmark passed", flush=True)
 
+        out = run(build(FIXTURES / "HostCoroAlignment.Mod", work), work, env)
+        assert "HostCoroAlignment PASS" in out, out
+        print("Unaligned coroutine stack passed", flush=True)
+
         data = work / "native data"
         data.mkdir()
         out = run(build("CollatzBench", work), work, dict(env, FLATDIR=str(data)))

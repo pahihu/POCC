@@ -274,6 +274,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   suspensions and reinstalls. The host runtime uses POSIX contexts on
   Linux/macOS and OS-managed fibers on Windows. Host watchdog deadlines are
   checked at cooperative scheduler checkpoints.
+- COberon checks the stack's minimum size. RISC5 Coroutines.New checks word
+  alignment for the buffer address and length. The Cortex-M and host
+  runtimes align their own data within the caller's byte array.
 - The v135 host suite passed on Linux with Oberon07-tools `f328d83ee4a2`.
   It checked both filesystem modes, all 251 Collatz DBF rows, TCP/UDP
   loopback, a WebSocket handshake, and the SSH crypto and AES-CTR vectors.

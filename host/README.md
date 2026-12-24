@@ -60,6 +60,7 @@ initialization for compatibility with applications that configure Wi-Fi.
 The OS owns the receive buffers and queues.
 
 The scheduler uses POSIX contexts on Linux/macOS and Windows fibers on Windows.
+The host runtime aligns its coroutine data within the caller's byte array.
 Preserve caller-owned task descriptor and stack storage for the task's lifetime.
 A Windows fiber has its own OS-managed stack. Host time is monotonic and the
 watchdog checks its deadline at scheduler checkpoints. The hardware boot and

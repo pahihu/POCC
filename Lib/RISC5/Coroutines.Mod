@@ -23,6 +23,7 @@ MODULE Coroutines;
   
   PROCEDURE New*(proc: Proc; VAR stk: ARRAY OF BYTE; VAR coro: Coroutine);
   BEGIN
+    ASSERT((LEN(stk) MOD 4 = 0) & (SYSTEM.ADR(stk) MOD 4 = 0));
     coro := SYSTEM.ADR(stk) + LEN(stk) - 12;
     SYSTEM.PUT(coro, SYSTEM.VAL(INTEGER, proc))
   END New;
