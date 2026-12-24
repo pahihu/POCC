@@ -302,13 +302,11 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Cortex-M0 and Thumbulator
 
-- Use Oberon07-tools `3640930` with `cortexm/toolchain/orpc-pocc-exports.patch`,
-  or `f328d83ee4a2` with the bundled `orpc-command-tables.patch`. Use Thumbulator
-  `2197afe59d1e` or later for the standalone ESP-AT UART.
-  Refer to `cortexm/README.md` for the toolchain and archived patch
-  bases. Build guest firmware with `arm-none-eabi-gcc` and Thumbulator with
-  `cosmocc` or a native POSIX C compiler. Thumbulator `2197afe59d1e` built
-  with `cc` on Linux and passed its ESP-AT UART regression.
+- Use the upstream Oberon07-tools and Thumbulator revisions listed in
+  `cortexm/README.md`. Those revisions include the POCC command-table
+  bindings and the Thumbulator UART and instruction changes.
+  Build guest firmware with `arm-none-eabi-gcc` and Thumbulator with
+  `cosmocc` or a native POSIX C compiler.
 - Use Thumbulator's block-based IDE image interface for storage. The second
   UART uses TX at `0xE0000040`, RX at `0xE0000044`, and status at
   `0xE0000048`. Status bit 0 is RX-ready and bit 1 is TX-ready.
@@ -686,6 +684,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - HTTPDevice registers `DBFWeb` under `/dbf/` and uses its static-file
   filter. Preserve the `pub.tables.dbf` allowlist and the HTML escaping of
   DBF values. See `doc/HTTP.md` and `doc/DBFWeb.md`.
+- Keep XML-RPC parsing in `Lib/XmlRpc.Mod`. Parsing is synchronous and
+  compacts decoded text in place. Keep the parser free of scheduler
+  transfers. Preserve the server's public request fields and rebuild
+  dynamic commands against its current symbol files. The client keeps
+  replies in caller-owned records. Run `make test-xmlrpc-client` and the
+  XML-RPC server tests after changing the parser.
 - `WebSocket.Register` installs the HTTP upgrade handler. Keep the standalone
   WebSocket image buildable without the file and POST handlers or an SD image.
   Recheck the HTTP and WebSocket linked sizes after changing shared code.

@@ -22,20 +22,20 @@ or objects.</p>
 <h2 id="preparing-the-input">Preparing the input</h2>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Source</th>
 <th>Initialization</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>String or <code>ARRAY OF CHAR</code></td>
 <td>Declare a <code>StringRiders.Rider</code> and call
 <code>StringRiders.Open(r, text)</code>. The rider borrows the array up
 to its first <code>0X</code> or its declared end. Keep the array alive
 and unchanged while using it.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Open <code>FlatFiles.File</code></td>
 <td>Declare a <code>FlatFileRiders.Rider</code> and call
 <code>FlatFileRiders.Open(r, file)</code>. The rider starts at
@@ -66,33 +66,33 @@ input.</p>
 <h2 id="operations">Operations</h2>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Operation</th>
 <th>Behavior</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>Validate(r)</code></td>
 <td>Checks a complete JSON document from <code>r.pos</code> through the
 end, including scalar roots. <code>res</code> is <code>done</code>,
 <code>partial</code> for an unfinished prefix, <code>illegal</code> for
 malformed input, or <code>maxDepth</code> at the 33rd container.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Search(r, query, pos, len, type)</code></td>
 <td>Returns the span and type of the selected value in a document
 previously validated from <code>r.pos</code>. A missing value or
 malformed query gives <code>notFound</code>. An empty query selects the
 root.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>Iterate(r, pos, pair)</code></td>
 <td>Returns the next direct child of a validated array or object. Start
 at the opening bracket or brace and reuse the updated <code>pos</code>
 on each call. The closing delimiter returns <code>notFound</code>.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Extract(r, pos, len, dest)</code></td>
 <td>Copies the specified bytes and appends <code>0X</code>. An
 out-of-range source span gives <code>illegal</code>. A short destination

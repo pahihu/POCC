@@ -27,25 +27,25 @@ work over the same TCP or serial command channel as the direct commands
 in <a href="ModbusMaster.html">ModbusMaster.md</a>.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Command</th>
 <th>Example reply</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>RELAY 1.2.3.4 0300000001</code></td>
 <td><code>OK 03021234</code></td>
 <td>Send the hex PDU and return the slave's PDU. Modbus exception PDUs
 are returned unchanged.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>TREE 1.2</code></td>
 <td><code>OK 1.2 1.2.3 1.2.3.5@ 1.2.6!</code></td>
 <td>List the selected master and its downstream paths.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>PING</code></td>
 <td><code>PONG 1</code></td>
 <td>Report the receiving master's ID.</td>

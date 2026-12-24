@@ -2,7 +2,7 @@ MODULE XmlRpcDevice;
   IMPORT Main, O := COberon, FlatDrive, TCPNet, HTTP, HTTPXmlRpc, Modules, Storage;
 
   CONST Port = 80; SSID = ""; WiFiPassword = "";
-  VAR descriptor: O.TaskDesc; stack: ARRAY 3584 * O.StackScale OF BYTE;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 2048 * O.StackScale OF BYTE;
 
   PROCEDURE Load(name: ARRAY OF CHAR; VAR module: Modules.Module);
   BEGIN Modules.Load(name, module)

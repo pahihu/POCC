@@ -22,19 +22,19 @@ moving the TimerCheck guard to the call sites and reversing the
 AltReceive timeout/ready condition measures the same value.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Version</th>
 <th style="text-align: right;">Total timed milliseconds</th>
 <th style="text-align: right;">Mean microseconds per iteration</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>Immediately before the two changes</td>
 <td style="text-align: right;">24,421</td>
 <td style="text-align: right;">122.105</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Guard-optimized baseline</td>
 <td style="text-align: right;">24,421</td>
 <td style="text-align: right;">122.105</td>
@@ -75,19 +75,19 @@ communication.</li>
 wait, so they cover more than the timed 200,000 iterations.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Version</th>
 <th style="text-align: right;">Clocks</th>
 <th style="text-align: right;">Instructions</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>Before</td>
 <td style="text-align: right;">305,112,497</td>
 <td style="text-align: right;">200,030,083</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Guard-optimized baseline</td>
 <td style="text-align: right;">305,112,515</td>
 <td style="text-align: right;">200,002,758</td>

@@ -44,28 +44,28 @@ or reuse that endpoint. The timeout is in milliseconds (1–30,000) and
 covers send and receive.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Operation</th>
 <th>Effect</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>Query(host, port, timeout, VAR unixSeconds)</code></td>
 <td>Returns the server's UTC time as signed 32-bit Unix seconds on
 success. The output and local clock are preserved on failure.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Sync(host, port, timeout)</code></td>
 <td>Queries the server and sets the DateTime epoch to Unix and
 WatchDog.Seconds to the returned time on success. It preserves the
 watchdog's millisecond phase.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>ServerPort</code>, <code>DefaultTimeout</code></td>
 <td>Defaults of 123 and 5,000 ms.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>networkResult</code></td>
 <td>UDPNet status for a call that returns <code>Network</code>.</td>
 </tr>

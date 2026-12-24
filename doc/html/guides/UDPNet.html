@@ -33,41 +33,41 @@ ESP-AT UART protocol. If Wi-Fi was already configured on the ESP, call
 <code>Join</code> first.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Call</th>
 <th>Behaviour</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>Init(timeout)</code></td>
 <td>Claim the UART and configure normal AT mode with active receive and
 sender metadata.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Join(ssid, password, timeout)</code></td>
 <td>Join an access point before binding.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>Bind(port, timeout)</code></td>
 <td>Bind the endpoint to a local UDP port in the range 1–65535.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>SendTo(host, port, data, length, timeout)</code></td>
 <td>Send one datagram of 1–1,460 bytes to a dotted-decimal IPv4 address
 terminated by <code>0X</code>. An unterminated address returns
 <code>Invalid</code>.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>ReceiveFrom(VAR data, VAR host, VAR port, VAR length)</code></td>
 <td>Return one queued datagram and its source. Returns
 <code>WouldBlock</code> immediately when the queue is empty.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Close(timeout)</code></td>
 <td>Close the endpoint and discard queued data.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>Recover(timeout)</code></td>
 <td>Reinitialize the driver after an external ESP reset, once the ESP is
 ready and stale UART data has been drained. Bind again afterward.</td>

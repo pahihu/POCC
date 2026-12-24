@@ -42,17 +42,17 @@ uncompressed length in four bytes. The length must be in the range 0
 through 2,147,483,647.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Control byte</th>
 <th>Item</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>0–127</td>
 <td>Copy the following control-byte value plus one literal bytes.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>128–255</td>
 <td>Copy the control-byte value minus 125 bytes from the history. The
 next two bytes give a backward distance of 1–2,048. The match can

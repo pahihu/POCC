@@ -22,49 +22,49 @@ application owns a <code>Modbus.Slave</code> record with fixed buffers.
 All three transports use the same callback types and function codes.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Function</th>
 <th>Data area</th>
 <th style="text-align: right;">Limit per request</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>01</td>
 <td>Read coils</td>
 <td style="text-align: right;">2,000 bits</td>
 </tr>
-<tr>
+<tr class="even">
 <td>02</td>
 <td>Read discrete inputs</td>
 <td style="text-align: right;">2,000 bits</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>03</td>
 <td>Read holding registers</td>
 <td style="text-align: right;">125 registers</td>
 </tr>
-<tr>
+<tr class="even">
 <td>04</td>
 <td>Read input registers</td>
 <td style="text-align: right;">125 registers</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>05</td>
 <td>Write a single coil</td>
 <td style="text-align: right;">1 bit</td>
 </tr>
-<tr>
+<tr class="even">
 <td>06</td>
 <td>Write a single holding register</td>
 <td style="text-align: right;">1 register</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>0F</td>
 <td>Write multiple coils</td>
 <td style="text-align: right;">1,968 bits</td>
 </tr>
-<tr>
+<tr class="even">
 <td>10</td>
 <td>Write multiple holding registers</td>
 <td style="text-align: right;">123 registers</td>

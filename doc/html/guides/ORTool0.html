@@ -15,15 +15,13 @@
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#udp-through-the-esp-at-uart">UDP through the ESP-AT UART</a></li><li><a href="#tcp-listener-through-the-esp-at-uart">TCP listener through the ESP-AT UART</a></li><li><a href="#optional-ds3234-test-support">Optional DS3234 test support</a></li></ul></details><article><h1 id="ortool0-ram-sizes">ORTool0 RAM sizes</h1>
-<p>Apply <code>ORTool0-large-ram.patch</code> at the root of
-Oberon07-tools and rebuild ORTool0. The patch targets commit
-<code>8b4e0bea867ad07d60d33d712ca25fd544f9ac16</code>, which uses LF
-line endings in <code>ORTool0.Mod</code> and <code>WAddress.Mod</code>.
-That checkout already includes 8 MiB RAM support, UDP, and the TCP
-listener. The patch adds the heap layout and the <code>/n</code>
-alias.</p>
-<pre class="sh"><code>git apply /path/to/simulator/ORTool0-large-ram.patch
-make -B -C Oberon0 ORTool0
+<p>Build ORTool0 from the revision in <a
+href="../../../oberon07-tools-revision.txt">oberon07-tools-revision.txt</a>.
+It includes 8 MiB RAM support, UDP, the TCP listener, and the
+<code>/n</code> alias. The bundled <code>ORTool0-large-ram.patch</code>
+is for the older <code>8b4e0bea867ad07d60d33d712ca25fd544f9ac16</code>
+checkout.</p>
+<pre class="sh"><code>make -B -C Oberon0 ORTool0
 ORTool0 Execute ComsTime.bin/il
 ORTool0 Execute prom.mem/ls</code></pre>
 <p>The default is 112 KiB. Add <code>l</code> to the filename's flags
@@ -33,7 +31,7 @@ writes the RAM limit at byte offset 12 and the initial SP at byte offset
 downward. Both <code>n</code> and <code>m</code> select no heap.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Flags for a linked binary</th>
 <th style="text-align: right;">RAM limit</th>
 <th style="text-align: right;">Initial SP</th>
@@ -41,25 +39,25 @@ downward. Both <code>n</code> and <code>m</code> select no heap.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>Default</td>
 <td style="text-align: right;"><code>1C000H</code></td>
 <td style="text-align: right;"><code>18000H</code></td>
 <td style="text-align: right;">16 KiB</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>n</code> or <code>m</code></td>
 <td style="text-align: right;"><code>1C000H</code></td>
 <td style="text-align: right;"><code>1C000H</code></td>
 <td style="text-align: right;">0</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>l</code></td>
 <td style="text-align: right;"><code>800000H</code></td>
 <td style="text-align: right;"><code>30000H</code></td>
 <td style="text-align: right;">8,000 KiB</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>ln</code> or <code>lm</code></td>
 <td style="text-align: right;"><code>800000H</code></td>
 <td style="text-align: right;"><code>800000H</code></td>

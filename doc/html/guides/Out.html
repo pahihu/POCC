@@ -34,24 +34,24 @@ entire number, including its sign. <code>Out.IntB(n, width, base)</code>
 formats signed integers in bases 2 through 36.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Initialization</th>
 <th>Character writer</th>
 <th>Use</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>Out.Init(RS232.PutCh)</code></td>
 <td>Buffered coroutine-aware UART</td>
 <td>COberon tasks</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Out.Init(UART.PutCh)</code></td>
 <td>Blocking UART</td>
 <td>Standalone programs or explicit blocking output</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>Out.Init(MyWriter)</code></td>
 <td>Caller procedure taking CHAR</td>
 <td>Another device or captured output</td>

@@ -94,8 +94,9 @@ The server listens on port 80. Configure the optional network credentials
 in `XmlRpcDevice.Mod` for your deployment. On a 112 KiB RISC5 system, boot
 with the initial stack at the RAM limit. With ORTool0, use `/ims` for a
 directly loaded image and an SD image named `risk.img`. The linked example
-uses about 106 KiB, with 4 KiB reserved for the main stack. The remaining
-space is the dynamic module arena. Use large-RAM mode for larger command
+uses about 106 KiB, including a 2 KiB server coroutine stack. It reserves
+4 KiB separately for the main stack. The remaining space is the dynamic
+module arena. Use large-RAM mode for larger command
 modules or a larger allowlist.
 
 `make test-xmlrpc-server` drives the endpoint with Python's XML-RPC
@@ -106,5 +107,9 @@ allowlist behavior.
 Run `make test-xmlrpc-static XMLRPC_TARGET=host` or set
 `XMLRPC_TARGET=cortexm` to exercise statically linked commands with a
 `NIL` loader. The Cortex-M test uses Thumbulator's standalone ESP-AT
-networking and requires support for the Thumb `SXTB` instruction. The
-[Cortex-M toolchain guide](../cortexm/README.md) links to the bundled patch.
+networking. Use the upstream revision in the
+[Cortex-M toolchain guide](../cortexm/README.md#toolchains).
+
+The server shares XML-RPC parsing with [XmlRpcClient](XmlRpcClient.md).
+Recompile dynamically loaded command modules against the current server's
+symbol files.

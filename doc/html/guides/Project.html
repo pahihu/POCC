@@ -88,23 +88,23 @@ includes the Project Oberon notice identified in that review.</p>
 UART. At the <code>&gt; </code> prompt, enter:</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Input</th>
 <th>Action</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>ShowModules</code> or <code>Shell.ShowModules</code></td>
 <td>List all modules linked into the running image.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>ShowCommands RS232</code> or
 <code>Shell.ShowCommands RS232</code></td>
 <td>List the exported parameterless procedures in
 <code>RS232</code>.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>RS232.Flush</code></td>
 <td>Call the named command.</td>
 </tr>
@@ -338,29 +338,29 @@ measures ordinary SendInt/ReceiveInt traffic; ComsTime does not itself
 execute ALT.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Version</th>
 <th style="text-align: right;">Mean iteration</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>Original uploaded runtime</td>
 <td style="text-align: right;">113.955 us</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Optimized runtime before ALT</td>
 <td style="text-align: right;">91.225 us</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Previous polling ALT with shared descriptors</td>
 <td style="text-align: right;">102.920 us</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Supplied suspending ALT before timeout extension</td>
 <td style="text-align: right;">91.975 us</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Current timeout-capable ALT</td>
 <td style="text-align: right;">95.070 us</td>
 </tr>
@@ -494,6 +494,11 @@ POST bodies are streamed to temporary FlatDir files with a configurable
 12 KiB default limit. Applications can enable files and POST
 independently. See <a href="HTTP.html">HTTP.md</a> for registration,
 sizes and tests.</p>
+<p><a href="HTTPXmlRpc.html">HTTPXmlRpc</a> exposes allowed Oberon
+commands at <code>/rpc2</code>. <a
+href="XmlRpcClient.html">XmlRpcClient</a> calls remote XML-RPC endpoints
+through TCPNet. Both use the shared <code>XmlRpc</code> value
+parser.</p>
 <p>The <a href="DBFWeb.html">DBF web handler</a> browses and edits
 catalog-listed tables at <code>/dbf/</code>, using the exact FlatDir
 catalog filename <code>pub.tables.dbf</code>.</p>

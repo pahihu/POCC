@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XmlRpcClient · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>XmlRpcClient</h1>
+<p>Guide: <a href="../guides/XmlRpcClient.html">XML-RPC client</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/XmlRpcClient.Mod">Lib/XmlRpcClient.Mod</a></p>
+<p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="Timers.html">Timers</a>, <a href="XmlRpc.html">XmlRpc</a></p>
+<dl class="exports">
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 6</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Fault"><a href="#0-Fault">Fault</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Fault* = 1;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Invalid* = 2;</code></pre></dd>
+<dt id="0-NetworkError"><a href="#0-NetworkError">NetworkError</a><span class="line">Line 6</span></dt><dd><pre><code>CONST NetworkError* = 3;</code></pre></dd>
+<dt id="0-HTTPError"><a href="#0-HTTPError">HTTPError</a><span class="line">Line 7</span></dt><dd><pre><code>CONST HTTPError* = 4;</code></pre></dd>
+<dt id="0-BadHTTP"><a href="#0-BadHTTP">BadHTTP</a><span class="line">Line 7</span></dt><dd><pre><code>CONST BadHTTP* = 5;</code></pre></dd>
+<dt id="0-TooLarge"><a href="#0-TooLarge">TooLarge</a><span class="line">Line 7</span></dt><dd><pre><code>CONST TooLarge* = 6;</code></pre></dd>
+<dt id="0-BadXML"><a href="#0-BadXML">BadXML</a><span class="line">Line 7</span></dt><dd><pre><code>CONST BadXML* = 7;</code></pre></dd>
+<dt id="0-MaxBody"><a href="#0-MaxBody">MaxBody</a><span class="line">Line 8</span></dt><dd><pre><code>CONST MaxBody* = XmlRpc.MaxBody;</code></pre></dd>
+<dt id="0-Endpoint"><a href="#0-Endpoint">Endpoint</a><span class="line">Line 16</span></dt><dd><pre><code>TYPE Endpoint* = RECORD
+      host: ARRAY 254 OF CHAR; path: ARRAY 513 OF CHAR; port: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE Reply* = RECORD
+      httpStatus*, netStatus*, root*, valueCount*, faultCode*, faultString*: INTEGER;
+      values*: XmlRpc.Values;
+      text*: XmlRpc.Body
+    END;</code></pre></dd>
+<dt id="0-SetEndpoint"><a href="#0-SetEndpoint">SetEndpoint</a><span class="line">Line 45</span></dt><dd><pre><code>PROCEDURE SetEndpoint*(VAR endpoint: Endpoint; host: ARRAY OF CHAR; port: INTEGER;
+      path: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-StringParam"><a href="#0-StringParam">StringParam</a><span class="line">Line 103</span></dt><dd><pre><code>PROCEDURE StringParam*(s: ARRAY OF CHAR; VAR param: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadText"><a href="#0-ReadText">ReadText</a><span class="line">Line 291</span></dt><dd><pre><code>PROCEDURE ReadText*(reply: Reply; value: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadName"><a href="#0-ReadName">ReadName</a><span class="line">Line 298</span></dt><dd><pre><code>PROCEDURE ReadName*(reply: Reply; value: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Call"><a href="#0-Call">Call</a><span class="line">Line 324</span></dt><dd><pre><code>PROCEDURE Call*(endpoint: Endpoint; method, params: ARRAY OF CHAR;
+      timeout: INTEGER; VAR reply: Reply): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

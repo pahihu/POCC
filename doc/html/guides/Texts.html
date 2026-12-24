@@ -27,54 +27,54 @@ Keep both the descriptor and its backing storage alive for as long as
 any handle, reader, or writer uses them.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Procedure</th>
 <th>Operation</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>TextView(desc)</code></td>
 <td>Return a <code>Text</code> handle for a caller-owned
 descriptor.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Open(T, f)</code></td>
 <td>Bind a <code>Text</code> to an existing <code>Files.File</code>.
 Keep the file open for the stream and use <code>Files</code> to register
 or close it.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>OpenArray(T, buffer, length)</code></td>
 <td>Borrow a caller-owned <code>ARRAY OF CHAR</code> with an initial
 character count between 0 and <code>LEN(buffer)</code>. The whole array
 is available for writing.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Length(T)</code></td>
 <td>Get the current stream length in characters.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>OpenReader(R, T, pos)</code>, <code>Read(R, ch)</code>,
 <code>Pos(R)</code></td>
 <td>Read one character and track the zero-based position of the next
 read.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>OpenScanner(S, T, pos)</code>, <code>Scan(S)</code></td>
 <td>Read tokens using a reader with one character of lookahead.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>OpenWriter(W, T, pos)</code>, <code>Write(W, ch)</code></td>
 <td>Write at the current position, replacing existing characters or
 extending the stream.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Append(T, W.buf)</code></td>
 <td>Copy the writer’s buffered text to the end of <code>T</code>,
 including an exported text such as <code>POShell.Log</code>.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>WriteString</code>, <code>WriteLn</code>,
 <code>WriteInt</code>, <code>WriteHex</code>, <code>WriteReal</code>,
 <code>WriteRealFix</code>, <code>WriteClock</code></td>

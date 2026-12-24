@@ -30,21 +30,21 @@ PROCEDURE Read*(VAR ch: CHAR);
 PROCEDURE ReadLine*(VAR s: ARRAY OF CHAR);</code></pre>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Initialization</th>
 <th>Behavior</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>Input.Init(RS232.GetCh, RS232.Available)</code></td>
 <td>Coroutine-aware input from COberon tasks</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Input.Init(UART.GetCh, UART.Available)</code></td>
 <td>Blocking UART input</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>Input.Init(MyGetCh, MyAvailable)</code></td>
 <td>Another device or injected input</td>
 </tr>

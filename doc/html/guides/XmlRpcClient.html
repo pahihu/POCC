@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XML-RPC client · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/XmlRpc.html">XmlRpc</a>, <a href="../modules/XmlRpcClient.html">XmlRpcClient</a></p><article><h1 id="xml-rpc-client">XML-RPC client</h1>
+<p><code>XmlRpcClient</code> sends a synchronous XML-RPC POST through
+<code>TCPNet</code>. Initialize TCPNet first and call from a COberon
+task on embedded targets. The client opens one connection per call and
+closes it after the response. It uses caller-owned endpoint and reply
+records and does not allocate heap storage.</p>
+<pre class="oberon"><code>VAR endpoint: XmlRpcClient.Endpoint;
+    reply: XmlRpcClient.Reply;
+    param: ARRAY 128 OF CHAR;
+    answer: ARRAY 128 OF CHAR;
+    status: INTEGER;
+
+(* Run after TCPNet.Init. An empty path selects /rpc2. *)
+IF XmlRpcClient.SetEndpoint(endpoint, &quot;server.example&quot;, 80, &quot;&quot;) &amp;
+    XmlRpcClient.StringParam(&quot;Hello &lt;Oberon&gt;&quot;, param) THEN
+  status := XmlRpcClient.Call(endpoint, &quot;examples.Echo&quot;, param, 5000, reply);
+  IF (status = XmlRpcClient.OK) &amp; XmlRpcClient.ReadText(reply, reply.root, answer) THEN
+    (* The decoded text is in answer. *)
+  END
+END</code></pre>
+<p><code>SetEndpoint</code> takes a DNS name or IPv4 address, a port
+from 1 to 65535, and an optional case-sensitive path such as
+<code>/RPC2</code>. An empty path selects <code>/rpc2</code>, the path
+served by <a href="HTTPXmlRpc.html">HTTPXmlRpc</a>. Keep the endpoint
+and request strings stable until <code>Call</code> returns.</p>
+<p>Pass an empty string for a call with zero arguments. For other calls,
+pass a sequence of serialized
+<code>&lt;param&gt;&lt;value&gt;…&lt;/value&gt;&lt;/param&gt;</code>
+elements with a terminating <code>0X</code>. Use
+<code>StringParam</code> to build one string parameter with XML
+escaping. Supply distinct source and destination arrays. Callers
+serialize other parameter types directly.</p>
+<p><code>Call</code> returns <code>OK</code> for a value or
+<code>Fault</code> for a valid XML-RPC fault. Both expose a decoded tree
+with <code>reply.root</code> as the first value.
+<code>reply.values[v].kind</code> uses the <code>XmlRpc</code>
+constants. Use <code>first</code> and <code>next</code> to visit
+children of an array or struct. Index 0 ends a list. The
+<code>integer</code> field holds signed 32-bit integers and booleans as
+0 or 1. <code>ReadText</code> copies a scalar into a terminated string
+and <code>ReadName</code> copies a struct member's name. Double and
+date-time values keep their lexical form. Base64 data can be passed to
+<code>Base64.Decode</code>. For a fault, read the numeric
+<code>reply.faultCode</code> and pass <code>reply.faultString</code> to
+<code>ReadText</code> to retrieve the message. A subsequent call using
+the same reply record replaces the tree.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Return value</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Invalid</code></td>
+<td>Invalid endpoint, method name, request text, or timeout</td>
+</tr>
+<tr class="even">
+<td><code>NetworkError</code></td>
+<td>TCPNet failure, with the result in <code>reply.netStatus</code></td>
+</tr>
+<tr class="odd">
+<td><code>HTTPError</code></td>
+<td>Non-200 response, with the code in
+<code>reply.httpStatus</code></td>
+</tr>
+<tr class="even">
+<td><code>BadHTTP</code></td>
+<td>Invalid or unsupported HTTP response framing</td>
+</tr>
+<tr class="odd">
+<td><code>TooLarge</code></td>
+<td>Request envelope or declared response body exceeds 2,048 bytes</td>
+</tr>
+<tr class="even">
+<td><code>BadXML</code></td>
+<td>Invalid XML-RPC response, type, fault, or tree limit</td>
+</tr>
+</tbody>
+</table>
+<p>The timeout in milliseconds covers connect, send, and receive.
+Cleanup has its own one-second close timeout. The client sends plain
+HTTP/1.0 and accepts HTTP/1.0 or HTTP/1.1 replies with one
+<code>Content-Length</code> header and an uncompressed body. The header
+limits are 4,096 bytes total and 512 bytes per line. The shared <a
+href="../../../Lib/XmlRpc.Mod">XmlRpc</a> parser accepts UTF-8, XML
+character references, comments, and CDATA. Trees are limited to 48
+values and eight levels of nesting.</p>
+<p>Run <code>make test-xmlrpc-client XMLRPC_TARGET=host</code> to test
+against Python's XML-RPC implementation. Use <code>risc5</code> for
+ORTool0 or <code>cortexm</code> for Thumbulator.</p>
+</article></main>
+</body>
+</html>

@@ -38,45 +38,45 @@ import key mismatch. <code>ModuleInfo</code> provides command lookup for
 applications that only need linked metadata.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th style="text-align: right;"><code>Modules.res</code></th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">0</td>
 <td>Loaded successfully or already resident</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">1</td>
 <td>Invalid module name or name too long for the Flat filename</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">2</td>
 <td>Object unavailable on the volume</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">3</td>
 <td>Import symbol key mismatch</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">4</td>
 <td>Unsupported object version</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">5</td>
 <td>Malformed object, including invalid relocation metadata</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">6</td>
 <td>Import cycle</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">7</td>
 <td>Module arena, table, or dependency depth exhausted</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">8</td>
 <td>A load is already in progress</td>
 </tr>
@@ -133,61 +133,61 @@ numeric-case ORP and ORTool0 from Oberon07-tools
 <h2 id="descriptor-abi">Descriptor ABI</h2>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th style="text-align: right;">Byte offset</th>
 <th>Field</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">0</td>
 <td>name, 32 CHARs</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">32</td>
 <td>next</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">36</td>
 <td>key</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">40</td>
 <td>num</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">44</td>
 <td>size</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">48</td>
 <td>refcnt</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">52</td>
 <td>data</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">56</td>
 <td>code</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">60</td>
 <td>imp</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">64</td>
 <td>cmd</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">68</td>
 <td>ent</td>
 </tr>
-<tr>
+<tr class="even">
 <td style="text-align: right;">72</td>
 <td>ptr</td>
 </tr>
-<tr>
+<tr class="odd">
 <td style="text-align: right;">76</td>
 <td>unused</td>
 </tr>

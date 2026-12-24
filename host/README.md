@@ -4,8 +4,8 @@ Use a built ORPC from [Oberon07-tools](https://github.com/pahihu/Oberon07-tools)
 a native C11 compiler, make, Python 3, and a POSIX shell. On Windows, use a
 MinGW-w64 compiler and a shell such as MSYS2. The build uses the ORPC host ABI
 and links directly to the system C and socket libraries. Build ORPC with
-static command-table support and the `pocc_` bindings. For Oberon07-tools
-`3640930`, apply the [POCC export patch](../cortexm/toolchain/orpc-pocc-exports.patch)
+static command-table support and the `pocc_` bindings, included in
+Oberon07-tools `ec246f86e631`. For the older `3640930` checkout, apply the [POCC export patch](../cortexm/toolchain/orpc-pocc-exports.patch)
 and rebuild ORPC. The [Cortex-M toolchain instructions](../cortexm/README.md#toolchains)
 also cover the older compiler checkout.
 

@@ -443,6 +443,10 @@ with the `pub` prefix. POST bodies are streamed to temporary FlatDir files with
 a configurable 12 KiB default limit. Applications can enable files and POST
 independently. See [HTTP.md](doc/HTTP.md) for registration, sizes and tests.
 
+[HTTPXmlRpc](doc/HTTPXmlRpc.md) exposes allowed Oberon commands at
+`/rpc2`. [XmlRpcClient](doc/XmlRpcClient.md) calls remote XML-RPC endpoints
+through TCPNet. Both use the shared `XmlRpc` value parser.
+
 The [DBF web handler](doc/DBFWeb.md) browses and edits catalog-listed tables at
 `/dbf/`, using the exact FlatDir catalog filename `pub.tables.dbf`.
 

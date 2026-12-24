@@ -17,47 +17,43 @@
   <main id="content"><h1>HTTPXmlRpc</h1>
 <p>Guide: <a href="../guides/HTTPXmlRpc.html">XML-RPC over HTTP</a></p>
 <section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/HTTPXmlRpc.Mod">Lib/HTTPXmlRpc.Mod</a></p>
-<p>Imports: <a href="HTTP.html">HTTP</a>, <a href="HTTPBody.html">HTTPBody</a>, <a href="ModuleInfo.html">ModuleInfo</a>, <a href="COberon.html">COberon</a>, <a href="UTF8.html">UTF8</a>, <a href="DateTime.html">DateTime</a>, <a href="Base64Alphabet.html">Base64Alphabet</a></p>
+<p>Imports: <a href="HTTP.html">HTTP</a>, <a href="HTTPBody.html">HTTPBody</a>, <a href="ModuleInfo.html">ModuleInfo</a>, <a href="COberon.html">COberon</a>, <a href="XmlRpc.html">XmlRpc</a></p>
 <dl class="exports">
-<dt id="0-MaxBody"><a href="#0-MaxBody">MaxBody</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxBody* = 2048;</code></pre></dd>
-<dt id="0-MaxValues"><a href="#0-MaxValues">MaxValues</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxValues* = 48;</code></pre></dd>
-<dt id="0-MaxParams"><a href="#0-MaxParams">MaxParams</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxParams* = 16;</code></pre></dd>
-<dt id="0-MaxDepth"><a href="#0-MaxDepth">MaxDepth</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxDepth* = 8;</code></pre></dd>
-<dt id="0-String"><a href="#0-String">String</a><span class="line">Line 7</span></dt><dd><pre><code>CONST String* = 1;</code></pre></dd>
-<dt id="0-Int"><a href="#0-Int">Int</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Int* = 2;</code></pre></dd>
-<dt id="0-Boolean"><a href="#0-Boolean">Boolean</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Boolean* = 3;</code></pre></dd>
-<dt id="0-Double"><a href="#0-Double">Double</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Double* = 4;</code></pre></dd>
-<dt id="0-Date"><a href="#0-Date">Date</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Date* = 5;</code></pre></dd>
-<dt id="0-Binary"><a href="#0-Binary">Binary</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Binary* = 6;</code></pre></dd>
-<dt id="0-Array"><a href="#0-Array">Array</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Array* = 7;</code></pre></dd>
-<dt id="0-Struct"><a href="#0-Struct">Struct</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Struct* = 8;</code></pre></dd>
-<dt id="0-ParseError"><a href="#0-ParseError">ParseError</a><span class="line">Line 9</span></dt><dd><pre><code>CONST ParseError* = -32700;</code></pre></dd>
-<dt id="0-NoMethod"><a href="#0-NoMethod">NoMethod</a><span class="line">Line 9</span></dt><dd><pre><code>CONST NoMethod* = -32601;</code></pre></dd>
-<dt id="0-InternalError"><a href="#0-InternalError">InternalError</a><span class="line">Line 9</span></dt><dd><pre><code>CONST InternalError* = -32603;</code></pre></dd>
-<dt id="0-Loader"><a href="#0-Loader">Loader</a><span class="line">Line 25</span></dt><dd><pre><code>TYPE Loader* = PROCEDURE(name: ARRAY OF CHAR; VAR module: MI.Module);</code></pre></dd>
-<dt id="0-Value"><a href="#0-Value">Value</a><span class="line">Line 26</span></dt><dd><pre><code>TYPE Value* = RECORD
-      kind*, first*, next*: BYTE;
-      start*, length*, nameStart*, nameLength*: INTEGER;
-      integer*: INTEGER
-    END;</code></pre></dd>
-<dt id="0-Method"><a href="#0-Method">Method</a><span class="line">Line 31</span></dt><dd><pre><code>TYPE Method* = ARRAY 64 OF CHAR;</code></pre></dd>
-<dt id="0-Params"><a href="#0-Params">Params</a><span class="line">Line 32</span></dt><dd><pre><code>TYPE Params* = ARRAY MaxParams OF INTEGER;</code></pre></dd>
-<dt id="0-Values"><a href="#0-Values">Values</a><span class="line">Line 33</span></dt><dd><pre><code>TYPE Values* = ARRAY MaxValues+1 OF Value;</code></pre></dd>
-<dt id="0-Body"><a href="#0-Body">Body</a><span class="line">Line 34</span></dt><dd><pre><code>TYPE Body* = ARRAY MaxBody+1 OF CHAR;</code></pre></dd>
-<dt id="0-active"><a href="#0-active">active</a><span class="line">Line 39</span></dt><dd><pre><code>VAR active*: BOOLEAN;</code></pre></dd>
-<dt id="0-methodName"><a href="#0-methodName">methodName</a><span class="line">Line 40</span></dt><dd><pre><code>VAR methodName*: Method;</code></pre></dd>
-<dt id="0-paramCount"><a href="#0-paramCount">paramCount, valueCount</a><span class="line">Line 41</span></dt><dd><pre><code>VAR paramCount*, valueCount*: INTEGER;</code></pre></dd>
-<dt id="0-params"><a href="#0-params">params</a><span class="line">Line 42</span></dt><dd><pre><code>VAR params*: Params;</code></pre></dd>
-<dt id="0-values"><a href="#0-values">values</a><span class="line">Line 43</span></dt><dd><pre><code>VAR values*: Values;</code></pre></dd>
-<dt id="0-text"><a href="#0-text">text</a><span class="line">Line 44</span></dt><dd><pre><code>VAR text*: Body;</code></pre></dd>
-<dt id="0-Allow"><a href="#0-Allow">Allow</a><span class="line">Line 84</span></dt><dd><pre><code>PROCEDURE Allow*(name, module: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Param"><a href="#0-Param">Param</a><span class="line">Line 484</span></dt><dd><pre><code>PROCEDURE Param*(index: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-ReadText"><a href="#0-ReadText">ReadText</a><span class="line">Line 492</span></dt><dd><pre><code>PROCEDURE ReadText*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-ReadName"><a href="#0-ReadName">ReadName</a><span class="line">Line 499</span></dt><dd><pre><code>PROCEDURE ReadName*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Respond"><a href="#0-Respond">Respond</a><span class="line">Line 555</span></dt><dd><pre><code>PROCEDURE Respond*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-RespondString"><a href="#0-RespondString">RespondString</a><span class="line">Line 568</span></dt><dd><pre><code>PROCEDURE RespondString*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Fault"><a href="#0-Fault">Fault</a><span class="line">Line 615</span></dt><dd><pre><code>PROCEDURE Fault*(code: INTEGER; message: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 674</span></dt><dd><pre><code>PROCEDURE Init*(load: Loader): BOOLEAN;</code></pre></dd>
+<dt id="0-MaxBody"><a href="#0-MaxBody">MaxBody</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxBody* = XmlRpc.MaxBody;</code></pre></dd>
+<dt id="0-MaxValues"><a href="#0-MaxValues">MaxValues</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxValues* = XmlRpc.MaxValues;</code></pre></dd>
+<dt id="0-MaxParams"><a href="#0-MaxParams">MaxParams</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MaxParams* = XmlRpc.MaxParams;</code></pre></dd>
+<dt id="0-MaxDepth"><a href="#0-MaxDepth">MaxDepth</a><span class="line">Line 6</span></dt><dd><pre><code>CONST MaxDepth* = XmlRpc.MaxDepth;</code></pre></dd>
+<dt id="0-String"><a href="#0-String">String</a><span class="line">Line 8</span></dt><dd><pre><code>CONST String* = XmlRpc.String;</code></pre></dd>
+<dt id="0-Int"><a href="#0-Int">Int</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Int* = XmlRpc.Int;</code></pre></dd>
+<dt id="0-Boolean"><a href="#0-Boolean">Boolean</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Boolean* = XmlRpc.Boolean;</code></pre></dd>
+<dt id="0-Double"><a href="#0-Double">Double</a><span class="line">Line 8</span></dt><dd><pre><code>CONST Double* = XmlRpc.Double;</code></pre></dd>
+<dt id="0-Date"><a href="#0-Date">Date</a><span class="line">Line 9</span></dt><dd><pre><code>CONST Date* = XmlRpc.Date;</code></pre></dd>
+<dt id="0-Binary"><a href="#0-Binary">Binary</a><span class="line">Line 9</span></dt><dd><pre><code>CONST Binary* = XmlRpc.Binary;</code></pre></dd>
+<dt id="0-Array"><a href="#0-Array">Array</a><span class="line">Line 9</span></dt><dd><pre><code>CONST Array* = XmlRpc.Array;</code></pre></dd>
+<dt id="0-Struct"><a href="#0-Struct">Struct</a><span class="line">Line 9</span></dt><dd><pre><code>CONST Struct* = XmlRpc.Struct;</code></pre></dd>
+<dt id="0-ParseError"><a href="#0-ParseError">ParseError</a><span class="line">Line 10</span></dt><dd><pre><code>CONST ParseError* = -32700;</code></pre></dd>
+<dt id="0-NoMethod"><a href="#0-NoMethod">NoMethod</a><span class="line">Line 10</span></dt><dd><pre><code>CONST NoMethod* = -32601;</code></pre></dd>
+<dt id="0-InternalError"><a href="#0-InternalError">InternalError</a><span class="line">Line 10</span></dt><dd><pre><code>CONST InternalError* = -32603;</code></pre></dd>
+<dt id="0-Loader"><a href="#0-Loader">Loader</a><span class="line">Line 21</span></dt><dd><pre><code>TYPE Loader* = PROCEDURE(name: ARRAY OF CHAR; VAR module: MI.Module);</code></pre></dd>
+<dt id="0-Value"><a href="#0-Value">Value</a><span class="line">Line 22</span></dt><dd><pre><code>TYPE Value* = XmlRpc.Value;</code></pre></dd>
+<dt id="0-Method"><a href="#0-Method">Method</a><span class="line">Line 23</span></dt><dd><pre><code>TYPE Method* = ARRAY 64 OF CHAR;</code></pre></dd>
+<dt id="0-Params"><a href="#0-Params">Params</a><span class="line">Line 24</span></dt><dd><pre><code>TYPE Params* = XmlRpc.Params;</code></pre></dd>
+<dt id="0-Values"><a href="#0-Values">Values</a><span class="line">Line 25</span></dt><dd><pre><code>TYPE Values* = XmlRpc.Values;</code></pre></dd>
+<dt id="0-Body"><a href="#0-Body">Body</a><span class="line">Line 26</span></dt><dd><pre><code>TYPE Body* = XmlRpc.Body;</code></pre></dd>
+<dt id="0-active"><a href="#0-active">active</a><span class="line">Line 31</span></dt><dd><pre><code>VAR active*: BOOLEAN;</code></pre></dd>
+<dt id="0-methodName"><a href="#0-methodName">methodName</a><span class="line">Line 32</span></dt><dd><pre><code>VAR methodName*: Method;</code></pre></dd>
+<dt id="0-paramCount"><a href="#0-paramCount">paramCount, valueCount</a><span class="line">Line 33</span></dt><dd><pre><code>VAR paramCount*, valueCount*: INTEGER;</code></pre></dd>
+<dt id="0-params"><a href="#0-params">params</a><span class="line">Line 34</span></dt><dd><pre><code>VAR params*: Params;</code></pre></dd>
+<dt id="0-values"><a href="#0-values">values</a><span class="line">Line 35</span></dt><dd><pre><code>VAR values*: Values;</code></pre></dd>
+<dt id="0-text"><a href="#0-text">text</a><span class="line">Line 36</span></dt><dd><pre><code>VAR text*: Body;</code></pre></dd>
+<dt id="0-Allow"><a href="#0-Allow">Allow</a><span class="line">Line 75</span></dt><dd><pre><code>PROCEDURE Allow*(name, module: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Param"><a href="#0-Param">Param</a><span class="line">Line 118</span></dt><dd><pre><code>PROCEDURE Param*(index: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ReadText"><a href="#0-ReadText">ReadText</a><span class="line">Line 126</span></dt><dd><pre><code>PROCEDURE ReadText*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadName"><a href="#0-ReadName">ReadName</a><span class="line">Line 133</span></dt><dd><pre><code>PROCEDURE ReadName*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Respond"><a href="#0-Respond">Respond</a><span class="line">Line 189</span></dt><dd><pre><code>PROCEDURE Respond*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-RespondString"><a href="#0-RespondString">RespondString</a><span class="line">Line 202</span></dt><dd><pre><code>PROCEDURE RespondString*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Fault"><a href="#0-Fault">Fault</a><span class="line">Line 249</span></dt><dd><pre><code>PROCEDURE Fault*(code: INTEGER; message: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 309</span></dt><dd><pre><code>PROCEDURE Init*(load: Loader): BOOLEAN;</code></pre></dd>
 </dl>
 </section></main>
 </body>

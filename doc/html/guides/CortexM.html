@@ -24,12 +24,13 @@ equivalent redirection file with absolute source paths so that generated
 C, symbols, ELF and binary files live under
 <code>build/cortexm/Module/</code>.</p>
 <h2 id="toolchains">Toolchains</h2>
-<p>The build uses Oberon07-tools commit <code>3640930</code> with the <a
-href="../../../cortexm/toolchain/orpc-pocc-exports.patch">POCC export
-patch</a>. The patch renames the two compiler-generated command-table
-bindings to <code>pocc_module_root</code> and
-<code>pocc_module_command</code>. Use Thumbulator commit
-<code>2197afe59d1e</code> or later for the standalone ESP-AT UART. <a
+<p>Tested with Oberon07-tools
+<code>ec246f86e631abfeda2765aaf55cc0d00607567e</code> and Thumbulator
+<code>f06a320f05bc7493ac43dd680b4a40d53e4422d1</code>. These revisions
+include the ORPC <code>pocc_</code> command-table bindings and
+Thumbulator's standalone ESP-AT UART,
+<code>SXTB</code>/<code>SXTH</code>, <code>MRS</code>, <code>MSR</code>,
+and architectural SVCall dispatch. <a
 href="https://github.com/pahihu/Oberon07-tools">Oberon07-tools</a> · <a
 href="https://github.com/pahihu/thumbulator">Thumbulator</a></p>
 <p>Build ORPC with the host <code>o2c</code> toolchain. Build
@@ -38,24 +39,10 @@ Use the ARM GNU Toolchain or a compatible <code>arm-none-eabi-gcc</code>
 to build the firmware.</p>
 <pre class="sh"><code>tools=/path/to/Oberon07-tools
 thumb=/path/to/thumbulator
-git -C &quot;$tools&quot; apply &quot;$PWD/cortexm/toolchain/orpc-pocc-exports.patch&quot;
-# Rebuild ORPC after applying the patch.
 make -C &quot;$thumb&quot; CC=cosmocc        # use CC=cc for a native POSIX executable
 export THUMBULATOR=&quot;$thumb/thumbulator&quot;
 export OCG_RUNTIME_DIR=&quot;$tools/ORPC&quot;
 export PATH=&quot;/path/to/arm-gnu-toolchain/bin:$PATH&quot;</code></pre>
-<p>The <a
-href="../../../cortexm/simulator/thumbulator-sxtb.patch">sign-extension
-patch</a> adds <code>SXTB</code> and <code>SXTH</code>. The <a
-href="../../../cortexm/simulator/thumbulator-system-instructions.patch">system-instruction
-patch</a> adds <code>MRS</code> and <code>MSR</code> for the Cortex-M0
-special registers. It also routes <code>SVC</code> through the guest
-SVCall vector, including immediates <code>1</code> and
-<code>0xCC</code>. Apply both patches to Thumbulator
-<code>2197afe59d1e</code> and rebuild:</p>
-<pre class="sh"><code>git -C &quot;$thumb&quot; apply &quot;$PWD/cortexm/simulator/thumbulator-sxtb.patch&quot; \
-    &quot;$PWD/cortexm/simulator/thumbulator-system-instructions.patch&quot;
-make -C &quot;$thumb&quot; CC=cc</code></pre>
 <p>Rebuild POCC Cortex-M images built with older ORPC startup code. The
 POCC build replaces the old <code>SWI 1</code> startup exit with a write
 to the emulator's halt register. Guest code that reads flags can use
@@ -71,11 +58,18 @@ arm-none-eabi-objcopy -O binary system-instructions.elf system-instructions.bin
 &quot;$THUMBULATOR&quot; system-instructions.bin</code></pre>
 <p>The fixture prints <code>P</code> on success and <code>F</code> on a
 failed check.</p>
-<p>For Oberon07-tools <code>f328d83ee4a2</code>, apply the <a
+<p>For older checkouts, apply the <a
+href="../../../cortexm/toolchain/orpc-pocc-exports.patch">POCC export
+patch</a> to Oberon07-tools <code>3640930</code> or the <a
 href="../../../cortexm/toolchain/orpc-command-tables.patch">full
-command-table patch</a> in place of the POCC export patch. The current
-Thumbulator build has the network transport in its single C source. The
-archived simulator patch targets
+command-table patch</a> to <code>f328d83ee4a2</code>, then rebuild ORPC.
+For Thumbulator <code>2197afe59d1e</code>, apply the <a
+href="../../../cortexm/simulator/thumbulator-sxtb.patch">sign-extension
+patch</a> followed by the <a
+href="../../../cortexm/simulator/thumbulator-system-instructions.patch">system-instruction
+patch</a>, then rebuild Thumbulator. The older <a
+href="../../../cortexm/simulator/thumbulator-standalone-esp-at.patch">ESP-AT
+simulator patch</a> targets
 <code>9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8</code>.</p>
 <h2 id="build-and-run">Build and run</h2>
 <pre class="sh"><code>make cortexm-run

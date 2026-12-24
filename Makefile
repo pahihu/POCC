@@ -267,11 +267,11 @@ test-http-server: http-server
 	$(MAKE) -C orp/tests/http test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 	$(MAKE) -C orp/tests/http test-dbf ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
-.PHONY: xmlrpc-server test-xmlrpc-server test-xmlrpc-static
+.PHONY: xmlrpc-server test-xmlrpc-server test-xmlrpc-static test-xmlrpc-client
 xmlrpc-server: XmlRpcDevice.bin
 
-XmlRpcDevice.bin: http-core HTTPBody.Mod HTTPXmlRpc.Mod XmlRpcDevice.Mod
-	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile HTTPBody.Mod/as HTTPXmlRpc.Mod/as XmlRpcDevice.Mod/as > xmlrpc-compile.log
+XmlRpcDevice.bin: http-core HTTPBody.Mod XmlRpc.Mod HTTPXmlRpc.Mod XmlRpcDevice.Mod
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile HTTPBody.Mod/as XmlRpc.Mod/as HTTPXmlRpc.Mod/as XmlRpcDevice.Mod/as > xmlrpc-compile.log
 	cat xmlrpc-compile.log
 	! grep -E 'FAILED|error|not found' xmlrpc-compile.log
 	rm -f $@
@@ -287,6 +287,9 @@ test-xmlrpc-server: xmlrpc-server
 XMLRPC_TARGET ?= host
 test-xmlrpc-static:
 	$(PYTHON) -B orp/tests/xmlrpc/static.py "$(XMLRPC_TARGET)"
+
+test-xmlrpc-client:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/xmlrpc/client.py "$(XMLRPC_TARGET)"
 
 websocket-server: WebSocketDevice.bin
 

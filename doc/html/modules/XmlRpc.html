@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XmlRpc · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>XmlRpc</h1>
+<p>Guide: <a href="../guides/XmlRpcClient.html">XML-RPC client</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/XmlRpc.Mod">Lib/XmlRpc.Mod</a></p>
+<p>Imports: <a href="UTF8.html">UTF8</a>, <a href="DateTime.html">DateTime</a>, <a href="Base64Alphabet.html">Base64Alphabet</a></p>
+<dl class="exports">
+<dt id="0-MaxBody"><a href="#0-MaxBody">MaxBody</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxBody* = 2048;</code></pre></dd>
+<dt id="0-MaxValues"><a href="#0-MaxValues">MaxValues</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxValues* = 48;</code></pre></dd>
+<dt id="0-MaxParams"><a href="#0-MaxParams">MaxParams</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxParams* = 16;</code></pre></dd>
+<dt id="0-MaxDepth"><a href="#0-MaxDepth">MaxDepth</a><span class="line">Line 5</span></dt><dd><pre><code>CONST MaxDepth* = 8;</code></pre></dd>
+<dt id="0-String"><a href="#0-String">String</a><span class="line">Line 6</span></dt><dd><pre><code>CONST String* = 1;</code></pre></dd>
+<dt id="0-Int"><a href="#0-Int">Int</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Int* = 2;</code></pre></dd>
+<dt id="0-Boolean"><a href="#0-Boolean">Boolean</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Boolean* = 3;</code></pre></dd>
+<dt id="0-Double"><a href="#0-Double">Double</a><span class="line">Line 6</span></dt><dd><pre><code>CONST Double* = 4;</code></pre></dd>
+<dt id="0-Date"><a href="#0-Date">Date</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Date* = 5;</code></pre></dd>
+<dt id="0-Binary"><a href="#0-Binary">Binary</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Binary* = 6;</code></pre></dd>
+<dt id="0-Array"><a href="#0-Array">Array</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Array* = 7;</code></pre></dd>
+<dt id="0-Struct"><a href="#0-Struct">Struct</a><span class="line">Line 7</span></dt><dd><pre><code>CONST Struct* = 8;</code></pre></dd>
+<dt id="0-Value"><a href="#0-Value">Value</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE Value* = RECORD
+      kind*, first*, next*: BYTE;
+      start*, length*, nameStart*, nameLength*: INTEGER;
+      integer*: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Params"><a href="#0-Params">Params</a><span class="line">Line 22</span></dt><dd><pre><code>TYPE Params* = ARRAY MaxParams OF INTEGER;</code></pre></dd>
+<dt id="0-Values"><a href="#0-Values">Values</a><span class="line">Line 23</span></dt><dd><pre><code>TYPE Values* = ARRAY MaxValues+1 OF Value;</code></pre></dd>
+<dt id="0-Body"><a href="#0-Body">Body</a><span class="line">Line 24</span></dt><dd><pre><code>TYPE Body* = ARRAY MaxBody+1 OF CHAR;</code></pre></dd>
+<dt id="0-ValidUTF8"><a href="#0-ValidUTF8">ValidUTF8</a><span class="line">Line 44</span></dt><dd><pre><code>PROCEDURE ValidUTF8*(s: ARRAY OF CHAR; n: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-CopyText"><a href="#0-CopyText">CopyText</a><span class="line">Line 361</span></dt><dd><pre><code>PROCEDURE CopyText*(text: Body; start, n: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ParseCall"><a href="#0-ParseCall">ParseCall</a><span class="line">Line 385</span></dt><dd><pre><code>PROCEDURE ParseCall*(VAR text: Body; length: INTEGER;
+      VAR start, count: INTEGER; VAR params: Params; VAR paramCount: INTEGER;
+      VAR values: Values; VAR valueCount: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-ParseReply"><a href="#0-ParseReply">ParseReply</a><span class="line">Line 408</span></dt><dd><pre><code>PROCEDURE ParseReply*(VAR text: Body; length: INTEGER;
+      VAR values: Values; VAR valueCount, root: INTEGER; VAR fault: BOOLEAN): BOOLEAN;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

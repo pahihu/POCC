@@ -32,26 +32,26 @@ hexadecimal digits, up to 253 bytes. Send one command at a time and read
 its reply before sending the next.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Command</th>
 <th>Target</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>RTU 7 0300000001</code></td>
 <td>Read one holding register at offset zero from serial RTU unit
 7.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>ASCII 8 0100000001</code></td>
 <td>Read one coil at offset zero from serial ASCII unit 8.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>TCP 192.168.1.50 502 255 0400000001</code></td>
 <td>Read one input register at offset zero from TCP unit 255.</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>RTU 0 060000002A</code></td>
 <td>Broadcast a write of 42 to holding register offset zero.</td>
 </tr>
@@ -67,33 +67,33 @@ functions 05, 06, 0F, and 10. TCP unit zero receives normal response
 handling. The master does not retry requests automatically.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Error</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>1</td>
 <td>Invalid command, target, or input length.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>2</td>
 <td>The selected transport is unavailable.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>4</td>
 <td>The master or TCP transport is busy.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>5</td>
 <td>The request or response timed out.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>6</td>
 <td>A transport operation failed.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>9</td>
 <td>Invalid checksum, frame, or response identifiers.</td>
 </tr>

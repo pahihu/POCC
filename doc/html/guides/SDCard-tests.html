@@ -56,25 +56,25 @@ generated on demand and excluded from the delivered ZIP.</p>
 <h2 id="coverage">Coverage</h2>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Test</th>
 <th>Checks</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>SDCardAutoInitTest</td>
 <td>Automatic module initialization without Init; attached
 SectorLength/Sector interface; direct VAR buffers and verified round
 trip.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>SDCardIOTest</td>
 <td>Card initialization; verified writes; native 1024-byte RECORD
 arguments; adjacent sectors and both constituent 512-byte blocks; last
 logical sector of the auto-created image.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>FlatFilesSDTest</td>
 <td>Adapted existing filesystem suite through the real driver:
 names/errors, typed values, timestamps, handles, overwrite/append,
@@ -82,30 +82,30 @@ cross-sector I/O, two directory pages, fixed four-sector cache and
 repeated remounts, short writes on a full volume, deletion/free-list
 reuse and failed index allocations.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>FlatFilesRecordSDTest</td>
 <td>Native volume/directory RECORD reads and writes through the real
 sector API, including metadata edits and remount.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>FlatDirSDTest</td>
 <td>Independent raw-file, directory and volume APIs with no FlatFiles
 import; byte I/O, seek, already-open destination rejection, delete,
 metadata and allocator persistence.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>SDPersistWriteTest</td>
 <td>Creates 41 files and two directory pages, writes a 266,257-byte
 patterned file across the 254-sector leaf boundary with the fixed
 four-sector cache, and closes/unmounts.</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>SDPersistReadTest</td>
 <td>In a separate ORTool0 process, mounts without formatting; checks
 every patterned byte, timestamps, typed boundary overwrite and 40 other
 file values; deletes/reuses file pages.</td>
 </tr>
-<tr>
+<tr class="even">
 <td>SDRootBoundaryTest</td>
 <td>Mounts a host-generated, fully materialized 66,064,384-byte file;
 appends past data sector 64,516, allocating a second root and a linked

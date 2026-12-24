@@ -64,41 +64,41 @@ supplied no status. The returned status reports the local SSH
 outcome.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Result</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>OK</code></td>
 <td>The session closed or the user disconnected</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>NetworkError</code></td>
 <td>TCP failure, deadline expiration, or peer disconnect</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>ProtocolError</code></td>
 <td>Unsupported negotiation or invalid SSH packet</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>HostError</code></td>
 <td>Host-key mismatch, signature rejection, or unavailable entropy</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>AuthError</code></td>
 <td>Password authentication failed</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>SessionError</code></td>
 <td>Session, PTY, or shell request refused</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>Busy</code>, <code>Invalid</code></td>
 <td>Another session is running or arguments are invalid</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>KeyExpired</code></td>
 <td>Per-key traffic or time limit reached</td>
 </tr>

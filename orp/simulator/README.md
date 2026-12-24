@@ -1,13 +1,12 @@
 # ORTool0 RAM sizes
 
-Apply `ORTool0-large-ram.patch` at the root of Oberon07-tools and rebuild
-ORTool0. The patch targets commit `8b4e0bea867ad07d60d33d712ca25fd544f9ac16`,
-which uses LF line endings in `ORTool0.Mod` and `WAddress.Mod`. That
-checkout already includes 8 MiB RAM support, UDP, and the TCP listener.
-The patch adds the heap layout and the `/n` alias.
+Build ORTool0 from the revision in
+[oberon07-tools-revision.txt](../../oberon07-tools-revision.txt).
+It includes 8 MiB RAM support, UDP, the TCP listener, and the `/n` alias.
+The bundled `ORTool0-large-ram.patch` is for the older
+`8b4e0bea867ad07d60d33d712ca25fd544f9ac16` checkout.
 
 ```sh
-git apply /path/to/simulator/ORTool0-large-ram.patch
 make -B -C Oberon0 ORTool0
 ORTool0 Execute ComsTime.bin/il
 ORTool0 Execute prom.mem/ls

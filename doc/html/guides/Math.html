@@ -27,29 +27,29 @@ including the range limits and reduction splits used by
 <code>REAL</code> precision.</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Module</th>
 <th>Target</th>
 <th>Precision</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>Math</code></td>
 <td>RISC5, Cortex-M, and 32-bit host</td>
 <td>Binary32 software math</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>Math</code></td>
 <td>64-bit host</td>
 <td>Binary64 software math</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>MathLib</code></td>
 <td>Cortex-M and host</td>
 <td>Binary32 constants and C <code>*f</code> routines</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>MathLibL</code></td>
 <td>Host</td>
 <td>C double routines and binary64 constants on 64-bit hosts</td>
@@ -72,39 +72,39 @@ domains and special-value behavior.</p>
 <h2 id="software-implementation">Software implementation</h2>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th>Function</th>
 <th>Supported inputs</th>
 <th style="text-align: right;">Maximum observed error on RISC5</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>sqrt(x)</code></td>
 <td>Zero or positive normal values</td>
 <td style="text-align: right;">2 ULP</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>exp(x)</code></td>
 <td>Finite values up to <code>MathConst.ExpFiniteLimit</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>ln(x)</code></td>
 <td>Positive normal values</td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>sin(x)</code></td>
 <td>Finite angles with <code>ABS(x) &lt;= 1.0E6</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr>
+<tr class="odd">
 <td><code>cos(x)</code></td>
 <td>Finite angles with <code>ABS(x) &lt;= 1.0E6</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>arctan(x)</code></td>
 <td>Zero and finite normal values of either sign</td>
 <td style="text-align: right;">1 ULP</td>

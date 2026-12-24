@@ -8,11 +8,11 @@ generated C, symbols, ELF and binary files live under `build/cortexm/Module/`.
 
 ## Toolchains
 
-The build uses Oberon07-tools commit `3640930` with the
-[POCC export patch](toolchain/orpc-pocc-exports.patch). The patch renames the
-two compiler-generated command-table bindings to `pocc_module_root` and
-`pocc_module_command`. Use Thumbulator commit `2197afe59d1e` or later for
-the standalone ESP-AT UART.
+Tested with Oberon07-tools `ec246f86e631abfeda2765aaf55cc0d00607567e`
+and Thumbulator `f06a320f05bc7493ac43dd680b4a40d53e4422d1`.
+These revisions include the ORPC `pocc_` command-table bindings and
+Thumbulator's standalone ESP-AT UART, `SXTB`/`SXTH`, `MRS`, `MSR`,
+and architectural SVCall dispatch.
 [Oberon07-tools](https://github.com/pahihu/Oberon07-tools) ·
 [Thumbulator](https://github.com/pahihu/thumbulator)
 
@@ -23,24 +23,10 @@ or a compatible `arm-none-eabi-gcc` to build the firmware.
 ```sh
 tools=/path/to/Oberon07-tools
 thumb=/path/to/thumbulator
-git -C "$tools" apply "$PWD/cortexm/toolchain/orpc-pocc-exports.patch"
-# Rebuild ORPC after applying the patch.
 make -C "$thumb" CC=cosmocc        # use CC=cc for a native POSIX executable
 export THUMBULATOR="$thumb/thumbulator"
 export OCG_RUNTIME_DIR="$tools/ORPC"
 export PATH="/path/to/arm-gnu-toolchain/bin:$PATH"
-```
-
-The [sign-extension patch](simulator/thumbulator-sxtb.patch) adds `SXTB`
-and `SXTH`. The [system-instruction patch](simulator/thumbulator-system-instructions.patch)
-adds `MRS` and `MSR` for the Cortex-M0 special registers. It also routes
-`SVC` through the guest SVCall vector, including immediates `1` and
-`0xCC`. Apply both patches to Thumbulator `2197afe59d1e` and rebuild:
-
-```sh
-git -C "$thumb" apply "$PWD/cortexm/simulator/thumbulator-sxtb.patch" \
-    "$PWD/cortexm/simulator/thumbulator-system-instructions.patch"
-make -C "$thumb" CC=cc
 ```
 
 Rebuild POCC Cortex-M images built with older ORPC startup code. The
@@ -60,11 +46,13 @@ arm-none-eabi-objcopy -O binary system-instructions.elf system-instructions.bin
 
 The fixture prints `P` on success and `F` on a failed check.
 
-For Oberon07-tools `f328d83ee4a2`, apply the
-[full command-table patch](toolchain/orpc-command-tables.patch) in place of
-the POCC export patch. The current Thumbulator build has the network
-transport in its single C source. The archived simulator patch targets
-`9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8`.
+For older checkouts, apply the [POCC export patch](toolchain/orpc-pocc-exports.patch)
+to Oberon07-tools `3640930` or the [full command-table patch](toolchain/orpc-command-tables.patch)
+to `f328d83ee4a2`, then rebuild ORPC. For Thumbulator `2197afe59d1e`,
+apply the [sign-extension patch](simulator/thumbulator-sxtb.patch) followed
+by the [system-instruction patch](simulator/thumbulator-system-instructions.patch),
+then rebuild Thumbulator. The older [ESP-AT simulator patch](simulator/thumbulator-standalone-esp-at.patch)
+targets `9eb2c8f1b0aeccf96d7b5c967f84e48885a623a8`.
 
 ## Build and run
 
