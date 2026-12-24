@@ -1,0 +1,35 @@
+ORP ?= ORP
+ORL ?= ORL
+ORTOOL0 ?= ORTool0
+
+PASS_TESTS = SchedulerTest SequenceTest WatchDogTest AltReceiveTest AltTimeoutTest AltSkipTest
+TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest
+TESTS = $(PASS_TESTS) $(TRAP_TESTS)
+
+.PHONY: test clean
+test:
+	# Keep test symbols, linked programs and logs in this directory.
+	cp ../*.smb ../*.rsc .
+	mkdir -p results
+	$(ORP) Compile $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
+	cat results/compile.log
+	! grep -E 'FAILED|error' results/compile.log
+	@set -e; for name in $(TESTS); do \
+	  rm -f "$$name.bin"; \
+	  $(ORL) Link "$$name/i" > "results/$$name-link.log"; \
+	  if grep 'Link error' "results/$$name-link.log"; then exit 1; fi; \
+	  test -s "$$name.bin"; \
+	done
+	@set -e; for name in $(PASS_TESTS); do \
+	  $(ORTOOL0) Execute "$$name.bin/i" > "results/$$name.log"; \
+	  grep "$$name PASS" "results/$$name.log"; \
+	  if grep 'TRAP' "results/$$name.log"; then exit 1; fi; \
+	done
+	@set -e; for name in $(TRAP_TESTS); do \
+	  $(ORTOOL0) Execute "$$name.bin/i" > "results/$$name.log"; \
+	  grep 'TRAP #7' "results/$$name.log"; \
+	done
+
+clean:
+	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log
+	rm -f results/*.log

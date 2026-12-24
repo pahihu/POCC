@@ -96,6 +96,12 @@ It does not suspend. Consume each non-NIL returned selection exactly once.
 
 ## Tests
 
+All current test sources are in `tests/`; run them with `make test` from the
+package directory. AltSkipTest covers empty polling, no receiver registration
+or yield, first/middle/last selection, reverse arrival order, preservation of
+unselected senders, detached sender lifetime, channel reuse, and one-element
+arrays. Test binaries and logs are generated under `tests/`.
+
 AltReceiveTest exercises the unlimited form, immediate readiness, multiple
 arrivals without double Wake, selection, cleanup and channel reuse.
 AltTimeoutTest covers repeated timeouts and NIL cleanup, observable waiting

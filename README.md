@@ -25,7 +25,7 @@ wake an already-runnable receiver again. Negative timeouts assert.
 A sender that arrives after expiry but before receiver resumption wins if it
 changes the marker; this follows the requested adr-based rule. The selected sender is detached
 from its slot, so ReceiveInt(selected) completes without suspension and other
-ready senders remain available. See Channels.md and AltReceiveTest.Mod for the
+ready senders remain available. See Channels.md and tests/AltReceiveTest.Mod for the
 full contract and example. The returned value is a one-shot selected sender,
 not a persistent shared handle.
 
@@ -49,7 +49,7 @@ make test ORP=/path/to/Oberon07/ORP ORL=/path/to/Oberon07/ORL \
 
 Compilation uses /as, linking uses /i to initialize modules, and execution
 uses /i to enable timer interrupts. `make run` uses that exact simulator
-command. AltReceiveTest.bin is an additional standalone ALT example.
+command. tests/AltReceiveTest.bin is an additional standalone ALT example.
 
 
 ## Task field access and the two markers
@@ -71,8 +71,18 @@ adr-based timeout decision; it is not a data address.
 
 ## Validation
 
+`make test` builds the runtime in the package directory and runs the suite in
+`tests/`. All current test sources live there; historical copies remain in
+their existing history/ and experiments/ subdirectories.
+
+AltSkipTest checks repeated empty polls without receiver registration or
+scheduling, a ready final entry, selection in array order despite reverse
+arrival order, preservation of unselected senders, channel reuse, a detached
+sender remaining asleep until ReceiveInt, received values, and a one-element
+array. A probe task checks that polling and immediate receives do not yield.
+
 All current tests pass: SchedulerTest, SequenceTest (4,000 checked values),
-WatchDogTest, AltReceiveTest (unlimited ALT), and AltTimeoutTest.
+WatchDogTest, AltReceiveTest (unlimited ALT), AltTimeoutTest, and AltSkipTest.
 AltTimeoutInvalidTest deliberately produces trap #7 for a negative timeout.
 Timed tests cover expiry and cleanup, observed waiting state, timer queue
 removal at its head/middle/tail, no later duplicate timer wake-up, two arriving
@@ -114,7 +124,8 @@ Counters include startup, output and the final one-second wait. Means are
 computed from ten millisecond measurements, not the benchmark's truncated
 integer-microsecond display. All runs enable timer interrupts.
 
-Raw current output and tests are in results/. AltTimeoutTest.bin is included
+Current test sources, build outputs and logs are in tests/ (logs in tests/results/).
+Archived benchmark output remains in results/. tests/AltTimeoutTest.bin is built
 as a standalone timed-ALT example. history/untimed-alt/ preserves the previous
 API and sources. history/polling-alt/ and history/before-alt/ preserve older
 variants. Their measurements apply to their own sources, not this default.
