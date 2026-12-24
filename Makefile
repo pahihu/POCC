@@ -9,6 +9,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
           Channels.Mod ComsTime.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
+.PHONY: modbus-slave test-modbus
 all: ComsTime.bin
 
 prom: prom.mem
@@ -152,6 +153,20 @@ MQTTDevice.bin: network MQTT.Mod MQTTDevice.Mod
 
 test-mqtt-client: mqtt-client
 	$(MAKE) -C tests/tcpnet test-mqtt ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
+
+modbus-slave: ModbusDevice.bin
+
+ModbusDevice.bin: Modbus.Mod ModbusDevice.Mod UART.Mod Timers.Mod
+	$(ORP) Compile UART.Mod/as Timers.Mod/as Modbus.Mod/as ModbusDevice.Mod/as > modbus-compile.log
+	cat modbus-compile.log
+	! grep -E 'FAILED|error|not found' modbus-compile.log
+	$(ORL) Link ModbusDevice/i > modbus-link.log
+	cat modbus-link.log
+	! grep -E 'Link error' modbus-link.log
+	test -s $@
+
+test-modbus:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/modbus/interop.py
 
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"

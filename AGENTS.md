@@ -3,7 +3,7 @@
 This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
 ESP8266 UART networking, a serial console, SCP over SSH, HTTP, WebSocket,
-MQTT, and DBF/DBT database support with optional DBFIndex. The package also
+MQTT, Modbus ASCII/RTU, and DBF/DBT database support with optional DBFIndex. The package also
 includes a combined serial and Flat SD boot PROM and a host image tool.
 Modify the active modules in the package root. Tests contain regenerated copies
 of some production modules; update their root originals and let the test build
@@ -89,6 +89,8 @@ explicitly asked to change them.
 | `make test-http-server` | Build HTTPDevice.bin and run HTTP and DBF web form tests. |
 | `make test-websocket-server` | Build WebSocketDevice.bin and exercise the HTTP upgrade and frame handling. |
 | `make test-mqtt-client` | Build MQTTDevice.bin and exercise the MQTT wire protocol. |
+| `make modbus-slave` | Build the standalone UART example, ModbusDevice.bin. |
+| `make test-modbus` | Exercise Modbus ASCII/RTU UART traffic and deterministic framing boundaries in ORTool0. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -311,3 +313,15 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   Call it from a COberon task and service keepalive with `Poll`. Handlers
   run synchronously inside an active MQTT operation and must copy any data
   they keep after returning. See `MQTT.md`.
+
+# Modbus serial slave
+
+- `Modbus.Mod` owns no UART or scheduler. Feed byte-completion timestamps
+  in microseconds. The UART example gets them from `Timers.UTime()`, which
+  reads the counter at byte address `-12` on RISC5 and in ORTool0.
+- Keep the frame buffers in the caller's `Slave` record. Each writer
+  receives a whole validated request range. Preserve silent broadcast writes
+  and the distinction between bad frames and exception replies.
+- The UART example owns the console UART while running. Use
+  `make test-modbus` for both serial modes and the RTU timing boundaries.
+  See `Modbus.md` for callback data layout and RS-485 integration.
