@@ -60,6 +60,14 @@ MODULE POShell;
   BEGIN Shell.ShowModules
   END ShowModules;
 
+  PROCEDURE ShowCommands*;
+  BEGIN Shell.ShowCommands
+  END ShowCommands;
+
+  PROCEDURE Load*;
+  BEGIN Shell.Load
+  END Load;
+
   PROCEDURE ExecuteLine*(text: ARRAY OF CHAR);
   BEGIN Shell.ExecuteLineAs(text, "POShell", SetParameters)
   END ExecuteLine;

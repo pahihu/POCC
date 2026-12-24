@@ -4,7 +4,7 @@ MODULE DynamicConsole;
   VAR shellStack: ARRAY 6144 OF BYTE;
     shellDesc: Oberon.TaskDesc;
 
-  PROCEDURE Load(name: ARRAY OF CHAR);
+  PROCEDURE LoadModule(name: ARRAY OF CHAR);
     VAR m: Modules.Module;
   BEGIN
     Modules.Load(name, m);
@@ -15,11 +15,19 @@ MODULE DynamicConsole;
       IF Modules.imported[0] # 0X THEN Out.Char(" "); Out.String(Modules.imported) END;
       Out.Ln
     END
-  END Load;
+  END LoadModule;
 
   PROCEDURE ShowModules*;
   BEGIN Shell.ShowModules
   END ShowModules;
+
+  PROCEDURE ShowCommands*;
+  BEGIN Shell.ShowCommands
+  END ShowCommands;
+
+  PROCEDURE Load*;
+  BEGIN Shell.Load
+  END Load;
 
   PROCEDURE Edit*;
     VAR m: Modules.Module; command: Modules.Command;
@@ -52,7 +60,7 @@ BEGIN
   ELSE
     Storage.SetStackReserve(4000H); Storage.ReserveBelowStack(1024 * 1024)
   END;
-  Shell.SetLoader(Load);
+  Shell.SetLoader(LoadModule);
   Input.Init(RS232.GetCh, RS232.Available);
   Out.Init(RS232.PutCh);
   Oberon.InstallLo(Oberon.NewTask(shellDesc, Run, 0, 0), shellStack);

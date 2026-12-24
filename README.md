@@ -37,7 +37,7 @@ and connect to its console UART. At the `> ` prompt, enter:
 | Input | Action |
 | --- | --- |
 | `ShowModules` or `Shell.ShowModules` | List all modules linked into the running image. |
-| `ShowCommands RS232` | List the exported parameterless procedures in `RS232`. |
+| `ShowCommands RS232` or `Shell.ShowCommands RS232` | List the exported parameterless procedures in `RS232`. |
 | `RS232.Flush` | Call the named command. |
 
 Unqualified command names resolve in `Shell`. Names are case-sensitive. The
@@ -57,6 +57,7 @@ Build `POShellConsole.bin` with `make poshell`. Run
 The console accepts `Module.Command arg1 arg2 arg3/opt`, `ShowModules`, and
 `ShowCommands Module`. Embedded applications can install a loader with
 `POShell.SetLoader` and dispatch a command string with `POShell.ExecuteLine`.
+With a loader installed, `Load Module` or `Shell.Load Module` calls it.
 
 A parameterless command can read its arguments with
 `Texts.OpenScanner(s, POShell.Par.text, POShell.Par.pos)`. The text contains the

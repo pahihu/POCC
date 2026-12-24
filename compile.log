@@ -1,4 +1,4 @@
- 21.11.26 15:02:23
+ 21.11.26 18:42:03
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Main
@@ -29,18 +29,16 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling FlatDir  2193   132 615F4D39
   compiling FlatFiles   312    24 3DD30B2B
   compiling Files
-  pos 1925 warning: cannot assign entire extensible record
-  new symbol file  1724    52 09AF17B9
+  pos 1925 warning: cannot assign entire extensible record  1724    52 09AF17B9
   compiling Texts
-  pos 825 warning: exported variable base type is anonymous
-  new symbol file  1812   100 406D1589
+  pos 825 warning: exported variable base type is anonymous  1812   100 406D1589
   compiling ModuleInfo   190    28 2E11F8AF
   compiling Modules
   pos 9948 warning: not writable  1689   628 6D9C9FF7
-  compiling Shell   876   188 EF085791
+  compiling Shell
+  pos 6608 warning: unnecessary semicolon   870   156 B0C3A03C
   compiling POShell
-  pos 121 warning: exported variable base type is anonymous
-  new symbol file   222  2204 27499773
+  pos 121 warning: exported variable base type is anonymous   234  2204 1AB81A72
   compiling Channels   285     0 28E56749
   compiling Math   594     0 999FF68D
   compiling ComsTime   217  1200 D8DAD997

@@ -50,6 +50,29 @@ MODULE POShellTest;
     Out.Init(UART.PutCh); Out.String("POShellTest PASS"); Out.Ln; Main.Abort
   END Finish;
 
+  PROCEDURE CheckCommands;
+    VAR start, size, i: INTEGER;
+  BEGIN
+    start := count;
+    Shell.ExecuteLine("ShowCommands POShellTest");
+    size := count - start; ASSERT(size > 0);
+    Shell.ExecuteLine("Shell.ShowCommands POShellTest");
+    POShell.ExecuteLine("ShowCommands POShellTest"); ASSERT(POShell.Par.pos = 13);
+    POShell.ExecuteLine("POShell.ShowCommands POShellTest");
+    ASSERT(count = start + 4 * size);
+    FOR i := size TO 4 * size - 1 DO
+      ASSERT(captured[start + i] = captured[start + i MOD size])
+    END;
+
+    POShell.SetLoader(Load);
+    POShell.ExecuteLine("Load Sample"); ASSERT((loads = 1) & (POShell.Par.pos = 5));
+    Shell.ExecuteLine("Shell.Load Sample"); ASSERT(loads = 2);
+    POShell.ExecuteLine("POShell.Load Sample"); ASSERT(loads = 3);
+    POShell.ExecuteLine("Load Sample junk");
+    Shell.ExecuteLine("Load Sample.Other");
+    Shell.ExecuteLine("Load"); ASSERT(loads = 3)
+  END CheckCommands;
+
   PROCEDURE CheckLog;
     VAR r: Texts.Reader; w: Texts.Writer; t, source: Texts.Text;
       targetDesc, sourceDesc: Texts.TextDesc;
@@ -96,11 +119,8 @@ BEGIN
   ASSERT(calls = 0);
   POShell.ExecuteLine($2020504F5368656C6C546573742E436865636B41726773206172673120343220226172672033222F6F707400$);
   ASSERT(calls = 1);
-  POShell.ExecuteLine("ShowCommands POShellTest");
+  CheckCommands;
   POShell.ExecuteLine("ShowModules");
-  POShell.SetLoader(Load);
-  POShell.ExecuteLine("Load Sample"); ASSERT(loads = 1);
-  POShell.ExecuteLine("Load Sample junk"); ASSERT(loads = 1);
   POShell.ExecuteLine("POShellTest.CheckArgs.bad"); ASSERT(calls = 1);
   ASSERT(count = Texts.Length(POShell.Log));
   interactive := $504F5368656C6C546573742E436865636B41726773206172673120343220226172672033222F6F70740D0A504F5368656C6C546573742E46696E6973680D00$;
