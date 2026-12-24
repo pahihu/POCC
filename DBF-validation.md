@@ -16,3 +16,10 @@
 The individual compile/link/run logs are under tests/results and tests/tcpnet/results.
 DBFTest.log includes a reversible A–P hexadecimal dump for the independent reader.
 No hardware run or power-failure recovery test was performed.
+
+## Host TCPNet portability follow-up
+
+Socket arguments now use C.int and C function results use native LONGINT.
+The previous ID/port SHORT casts were removed. The only remaining SHORT is
+the bounded send-count increment (at most 1,460). The 64-bit ORTool0 rebuild
+and all three TCPNet regressions pass. Native 32-bit execution was not tested.

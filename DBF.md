@@ -159,9 +159,17 @@ JavaDBF: https://github.com/albfernandez/javadbf/blob/main/doc/specs/xbase.txt .
 ## Toolchain checkout
 
 The local Oberon07-tools checkout was refreshed to the commit recorded in
-oberon07-tools-revision.txt. oberon07-tools-build.patch contains the small host
-TCPNet C-argument narrowing fix required by the available feature-64bit-port
-o2c compiler. Apply from the tools repository root with
-`git apply /path/to/pkg/oberon07-tools-build.patch` before building ORTool0 if
-the checkout still has those mismatched LONGINT arguments. No guest TCPNet
-behavior or UART interface was changed by that patch.
+oberon07-tools-revision.txt. oberon07-tools-build.patch contains the host TCPNet portability change.
+Socket arguments and decimal parser outputs use C.int directly, allowing the
+platform's CType module to select the appropriate Oberon type. C function
+results are held in native LONGINT variables. No blanket SHORT casts are used
+for socket IDs or ports: those would narrow a 32-bit port into a 16-bit INTEGER
+on 32-bit o2c. The only SHORT conversion is the send result when incrementing
+a C.int counter; that result is bounded to SendSize (1,460 bytes), fitting even
+a 16-bit INTEGER.
+
+Apply from the tools repository root with
+`git apply /path/to/pkg/oberon07-tools-build.patch` to the unmodified recorded
+revision. This patch replaces the earlier argument-narrowing patch. No guest
+TCPNet behavior or UART interface was changed. The 64-bit build and the three
+TCPNet regression tests pass; a native 32-bit toolchain run was not performed.
