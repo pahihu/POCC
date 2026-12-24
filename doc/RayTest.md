@@ -63,8 +63,9 @@ python3 flatsystem.py -i ray-data/risk.img get sphere.pgm ray-data/sphere.pgm
 `Points` replaces its record-bound methods with module procedures.
 `Spheres.SphereDesc` extends `Surfaces.SurfaceDesc`. Each surface stores
 intersection and normal callbacks. The wrappers pass the receiver as
-`VAR SurfaceDesc`, preserving the dynamic type for the sphere callbacks'
-type guards.
+`VAR SurfaceDesc`, preserving its dynamic type. Each sphere callback uses
+`CASE s OF SphereDesc` once and accesses the sphere fields directly within
+that branch.
 
 `Tracer` keeps the sphere records in a fixed array and visits them in the
 original reverse insertion order. The port uses target-native `REAL` and
@@ -73,3 +74,12 @@ Y normal component in the Z term, is preserved for image comparison.
 Minor pixel differences can occur at binary32 precision. Pixel positions
 come from integer row and column indices so the PGM always contains the
 declared number of pixels, including at multipliers such as 3.
+
+## Type CASE benchmark
+
+The previous implementation used a type guard on each sphere field access.
+With one type CASE per callback, the 100 × 100 render dropped from 26.486 s
+to 25.761 s in ORTool0 and from 165.250 s to 157.674 s in Thumbulator.
+These are simulated guest times. The native 1000 × 1000 render showed no
+clear improvement across nine runs per version. Both implementations
+produced byte-identical images on each target.

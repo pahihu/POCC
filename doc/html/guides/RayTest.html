@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/Points.html">Points</a>, <a href="../modules/RayTest.html">RayTest</a>, <a href="../modules/RayUtils.html">RayUtils</a>, <a href="../modules/Spheres.html">Spheres</a>, <a href="../modules/Surfaces.html">Surfaces</a>, <a href="../modules/Tracer.html">Tracer</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#run-on-the-native-host">Run on the native host</a></li><li><a href="#run-on-risc5-or-cortex-m0">Run on RISC5 or Cortex-M0</a></li><li><a href="#oberon-07-dispatch">Oberon-07 dispatch</a></li></ul></details><article><h1 id="raytest">RayTest</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Points.html">Points</a>, <a href="../modules/RayTest.html">RayTest</a>, <a href="../modules/RayUtils.html">RayUtils</a>, <a href="../modules/Spheres.html">Spheres</a>, <a href="../modules/Surfaces.html">Surfaces</a>, <a href="../modules/Tracer.html">Tracer</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#run-on-the-native-host">Run on the native host</a></li><li><a href="#run-on-risc5-or-cortex-m0">Run on RISC5 or Cortex-M0</a></li><li><a href="#oberon-07-dispatch">Oberon-07 dispatch</a></li><li><a href="#type-case-benchmark">Type CASE benchmark</a></li></ul></details><article><h1 id="raytest">RayTest</h1>
 <p>RayTest ports the Oberon-2 benchmark from the supplied RayTest
 archive. It renders the same 33 spheres and reports elapsed milliseconds
 for scene setup and rendering. The image is a grayscale P2 PGM named
@@ -58,8 +58,9 @@ cp RayTest.bin ray-data/
 procedures. <code>Spheres.SphereDesc</code> extends
 <code>Surfaces.SurfaceDesc</code>. Each surface stores intersection and
 normal callbacks. The wrappers pass the receiver as
-<code>VAR SurfaceDesc</code>, preserving the dynamic type for the sphere
-callbacks' type guards.</p>
+<code>VAR SurfaceDesc</code>, preserving its dynamic type. Each sphere
+callback uses <code>CASE s OF SphereDesc</code> once and accesses the
+sphere fields directly within that branch.</p>
 <p><code>Tracer</code> keeps the sphere records in a fixed array and
 visits them in the original reverse insertion order. The port uses
 target-native <code>REAL</code> and POCC's <code>Math.sqrt</code>. The
@@ -68,6 +69,13 @@ the Z term, is preserved for image comparison. Minor pixel differences
 can occur at binary32 precision. Pixel positions come from integer row
 and column indices so the PGM always contains the declared number of
 pixels, including at multipliers such as 3.</p>
+<h2 id="type-case-benchmark">Type CASE benchmark</h2>
+<p>The previous implementation used a type guard on each sphere field
+access. With one type CASE per callback, the 100 × 100 render dropped
+from 26.486 s to 25.761 s in ORTool0 and from 165.250 s to 157.674 s in
+Thumbulator. These are simulated guest times. The native 1000 × 1000
+render showed no clear improvement across nine runs per version. Both
+implementations produced byte-identical images on each target.</p>
 </article></main>
 </body>
 </html>
