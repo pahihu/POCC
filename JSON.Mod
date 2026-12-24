@@ -1,5 +1,5 @@
 MODULE JSON;
-  IMPORT Riders, StringRider;
+  IMPORT Riders, StringRiders;
   CONST done* = 0; partial* = 1; maxDepth* = 2; illegal* = 3; notFound* = 4; ioError* = 5;
     invalid* = 0; string* = 1; number* = 2; true* = 3; false* = 4; null* = 5;
     object* = 6; array* = 7;
@@ -362,9 +362,9 @@ MODULE JSON;
 
   PROCEDURE Search*(VAR json: Riders.Rider; query: ARRAY OF CHAR; VAR pos, len, type: INTEGER);
     VAR start, size, kind, q, name, index: INTEGER; pair: Pair; ch: CHAR;
-      path: StringRider.Rider;
+      path: StringRiders.Rider;
   BEGIN
-    Riders.Set(json, json.pos); StringRider.Open(path, query);
+    Riders.Set(json, json.pos); StringRiders.Open(path, query);
     Document(json, start, size, kind); q := 0;
     WHILE (res = done) & (At(path, q) # 0X) DO
       ch := At(path, q); name := q; index := 0;

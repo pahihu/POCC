@@ -1,8 +1,13 @@
 MODULE FlatFiles;
   IMPORT D := FlatDrive, Dir := FlatDir, SYSTEM;
   CONST MaxName* = Dir.MaxName; MaxFileSize* = Dir.MaxFileSize;
-  TYPE Name* = Dir.Name; File* = Dir.File;
+  TYPE Name* = Dir.Name; File* = Dir.File; FilePtr* = POINTER TO File;
   VAR res*: INTEGER;
+
+  PROCEDURE FileView*(VAR f: File): FilePtr;
+    (*Borrow the caller's descriptor for as long as it remains alive.*)
+  BEGIN RETURN SYSTEM.VAL(FilePtr, SYSTEM.ADR(f))
+  END FileView;
 
   PROCEDURE ReadByte*(VAR f: File; VAR value: BYTE): BOOLEAN;
     VAR b: ARRAY 1 OF BYTE; n: INTEGER;

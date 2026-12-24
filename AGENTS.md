@@ -86,9 +86,10 @@ explicitly asked to change them.
 - JSON accepts a VAR Riders.Rider for the document. A single positional
   read callback supports both forward scans and revisiting spans. Search and
   Validate start at rider.pos. JSON operations leave rider.pos in place.
-  StringRider borrows a caller's ARRAY OF CHAR and FlatFileRiders.Rider uses an
-  independent file cursor and a 256-byte buffer. Keep both sources valid and
-  unchanged while the rider is in use.
+  StringRiders borrows a caller's ARRAY OF CHAR. FlatFileRiders borrows
+  the file descriptor through FlatFiles.FileView and uses FlatDir.ReadAt
+  with a 256-byte buffer and an independent rider cursor. Keep both sources
+  alive and their contents unchanged while the rider is in use.
 - Search and Iterate return zero-based byte positions and lengths into the
   rider's source, including for UTF-8. Keep the source bytes valid while
   using the spans. Value spans cover the complete token and exclude

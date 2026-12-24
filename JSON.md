@@ -8,8 +8,8 @@ or token table and supports up to 32 nested arrays or objects.
 
 | Source | Initialization |
 | --- | --- |
-| String or `ARRAY OF CHAR` | Declare a `StringRider.Rider` and call `StringRider.Open(r, text)`. The rider borrows the array up to its first `0X` or its declared end. Keep the array alive and unchanged while using it. |
-| Open `FlatFiles.File` | Declare a `FlatFileRiders.Rider` and call `FlatFileRiders.Open(r, file)`. The rider starts at `file.pos` and reads to the file's recorded end through a 256-byte buffer. Keep the file open and unchanged while using the rider. Its file handle's cursor is independent of the rider. |
+| String or `ARRAY OF CHAR` | Declare a `StringRiders.Rider` and call `StringRiders.Open(r, text)`. The rider borrows the array up to its first `0X` or its declared end. Keep the array alive and unchanged while using it. |
+| Open `FlatFiles.File` | Declare a `FlatFileRiders.Rider` and call `FlatFileRiders.Open(r, file)`. The rider starts at `file.pos` and reads to the file's recorded end through a 256-byte buffer. The rider borrows the file handle. Keep the descriptor alive and the file open, with stable contents. The caller and rider can move their cursors independently. |
 
 `Riders.Set(r, pos)` moves the rider's cursor to an offset from zero
 through `r.length`. `Riders.Read(r)` returns the next byte as an
@@ -56,10 +56,10 @@ complete JSON token, including quotes for a string and delimiters for a
 container. Surrounding whitespace is excluded. Both kinds of spans refer
 to the original JSON bytes, so extracting a span preserves escape sequences.
 
-With `r: StringRider.Rider`, the previous array-based calls become:
+With `r: StringRiders.Rider`, the previous array-based calls become:
 
 ```oberon
-StringRider.Open(r, text);
+StringRiders.Open(r, text);
 JSON.Search(r, "items", pos, len, type);
 IF (JSON.res = JSON.done) & (type = JSON.array) THEN
   JSON.Iterate(r, pos, pair);

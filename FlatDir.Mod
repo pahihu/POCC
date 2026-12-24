@@ -377,25 +377,33 @@ MODULE FlatDir;
     END
   END Seek;
 
-  PROCEDURE Read*(VAR f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;
+  PROCEDURE ReadAt*(VAR f: File; position: INTEGER; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;
     VAR done, n, sector, off, chunk: INTEGER;
   BEGIN done := 0;
     IF Ready(f) THEN
-      IF (count < 0) OR (count > LEN(data)) THEN D.SetResult(D.BadArgument)
+      IF (position < 0) OR (position > f.size) OR (count < 0) OR (count > LEN(data)) THEN
+        D.SetResult(D.BadArgument)
       ELSE
-        n := count; IF n > f.size - f.pos THEN n := f.size - f.pos END;
+        n := count; IF n > f.size - position THEN n := f.size - position END;
         WHILE (done < n) & (D.res = D.OK) DO
-          sector := DataSector(f, f.pos DIV D.SectorSize, FALSE);
+          sector := DataSector(f, position DIV D.SectorSize, FALSE);
           IF sector # 0 THEN
-            off := f.pos MOD D.SectorSize;
+            off := position MOD D.SectorSize;
             chunk := D.SectorSize - off; IF chunk > n - done THEN chunk := n - done END;
             D.ReadBytes(sector, off, data, done, chunk);
-            INC(done, chunk); INC(f.pos, chunk)
+            INC(done, chunk); INC(position, chunk)
           END
         END;
         IF (done < count) & (D.res = D.OK) THEN D.SetResult(D.EndOfFile) END
       END
     END
+    RETURN done
+  END ReadAt;
+
+  PROCEDURE Read*(VAR f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;
+    VAR done: INTEGER;
+  BEGIN
+    done := ReadAt(f, f.pos, data, count); INC(f.pos, done)
     RETURN done
   END Read;
 

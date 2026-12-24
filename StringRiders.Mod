@@ -1,4 +1,4 @@
-MODULE StringRider;
+MODULE StringRiders;
   IMPORT Riders, SYSTEM;
 
   TYPE Rider* = RECORD (Riders.Rider)
@@ -20,4 +20,4 @@ MODULE StringRider;
     WHILE (len < LEN(text)) & (text[len] # 0X) DO INC(len) END;
     r.data := SYSTEM.ADR(text); Riders.Init(r, len, ByteAt)
   END Open;
-END StringRider.
+END StringRiders.

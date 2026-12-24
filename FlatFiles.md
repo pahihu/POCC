@@ -97,6 +97,7 @@ never formats the card.
 | FlatDir.Delete(name) | Free file data and both index levels, then reuse its directory slot. |
 | FlatDir.Seek(VAR f, position) | Walk the index list and set position, within 0..size inclusive. |
 | FlatDir.Read(VAR f, VAR bytes, count): INTEGER | Read up to count bytes into an ARRAY OF BYTE; return bytes read. |
+| FlatDir.ReadAt(VAR f, position, VAR bytes, count): INTEGER | Read from a byte offset without advancing the file cursor. |
 | FlatDir.Write(VAR f, bytes, count): INTEGER | Write from an ARRAY OF BYTE; return bytes written. |
 
 All open files are read/write. Open calls Init itself, so a fresh File record
@@ -132,6 +133,11 @@ if fewer than four bytes remain. An invalid stored Boolean consumes its byte,
 reports Corrupt and leaves the output value unchanged.
 
 ### Typed I/O
+
+`FlatFiles.FileView(VAR f: File): FilePtr` returns a pointer to the
+caller-owned descriptor. Keep the descriptor alive while the pointer is in use.
+`FlatFileRiders` uses this view and positional reads to share the descriptor
+while maintaining an independent rider cursor.
 
 Each FlatFiles Read procedure takes `(VAR f, VAR value)` and returns BOOLEAN. Each FlatFiles Write
 procedure takes `(VAR f, value)` and returns BOOLEAN. TRUE means the entire value
