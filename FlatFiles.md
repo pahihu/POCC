@@ -7,18 +7,32 @@ value. Creation also takes a timestamp; reading and closing do not change it.
 The maximum file size is 2,147,483,647 bytes (the signed 32-bit, approximately
 2 GiB limit). No directories, sparse files, rename, truncation, or journal.
 
+## Three-module structure
+
+| Module | Owns |
+|---|---|
+| FlatDrive | Volume header, Format/Mount/Sync/Unmount, cache, sector allocation/free list, raw cached access and shared status. |
+| FlatDir | Names, linked directory pages, native directory records, exclusive entry leases, metadata updates and empty-entry removal. |
+| FlatFiles | File handles, two-level index lists, file creation/open/close/deletion, seeking and typed/byte I/O. |
+
+Dependencies are one-way: FlatFiles imports FlatDir and FlatDrive; FlatDir
+imports FlatDrive; only FlatDrive imports SDDrive. There are no callbacks or
+cyclic imports. Volume operations and status constants/res have moved from
+FlatFiles to FlatDrive. File I/O procedure names are unchanged.
+
 ## Driver and building
 
 The supplied SDDrive.def is included unchanged. Its logical SectorSize is
-1024 bytes (two 512-byte blocks). FlatFiles calls only GetSector/PutSector.
+1024 bytes (two 512-byte blocks). Only FlatDrive calls GetSector/PutSector.
 GetSector is assumed to fill the supplied sector buffer despite the absence
 of VAR in that declaration; the test driver matches these exact signatures.
 
-Supply the real SDDrive.Mod and compile it before FlatFiles.Mod. Use `make filesystem` once the real SDDrive.Mod and its dependencies are
+Supply the real SDDrive.Mod. Compile in order: SDDrive, FlatDrive, FlatDir,
+FlatFiles. Use `make filesystem` once the real SDDrive.Mod and its dependencies are
 available. The default `make` target continues to build the benchmark. The
 filesystem target requires the real driver source and never substitutes the
 test driver.
-`make test` compiles a copied FlatFiles.Mod against tests/SDDrive.Mod instead.
+`make test` compiles copies of all three modules against tests/SDDrive.Mod.
 That in-memory/synthetic driver is for testing and must not replace the real
 SD-card driver in an application.
 
@@ -30,13 +44,13 @@ driver I/O. The module contains no scheduler dependency or internal locks.
 ## Example
 
 ```oberon
-IMPORT Storage, FlatFiles, Out;
+IMPORT Storage, FlatDrive, FlatFiles, Out;
 VAR f: FlatFiles.File;
     value: INTEGER;
     good: BOOLEAN;
 
 (*Mount an already formatted card, using four cached sectors.*)
-good := FlatFiles.Mount(4);
+good := FlatDrive.Mount(4);
 IF good THEN
   f := FlatFiles.Create("example");
   IF f # NIL THEN
@@ -46,11 +60,11 @@ IF good THEN
     IF good THEN Out.Int(value, 0) END;
     FlatFiles.Close(f)
   END;
-  good := FlatFiles.Unmount()
+  good := FlatDrive.Unmount()
 END
 ```
 
-`Format(totalSectors, cachedSectors)` initializes an empty mounted volume and
+`FlatDrive.Format(totalSectors, cachedSectors)` initializes an empty mounted volume and
 overwrites any existing filesystem metadata. It takes the capacity explicitly
 because SDDrive supplies no capacity query. Use the actual card's logical
 sector count, at least 3. Cache size must be 1..8. Do not call Format on a card
@@ -61,10 +75,10 @@ never formats the card.
 
 | Operation | Result/behavior |
 |---|---|
-| Format(sectors, cached): BOOLEAN | Initialize and mount an empty volume. |
-| Mount(cached): BOOLEAN | Load an existing volume; reject incompatible headers. |
-| Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
-| Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
+| FlatDrive.Format(sectors, cached): BOOLEAN | Initialize and mount an empty volume. |
+| FlatDrive.Mount(cached): BOOLEAN | Load an existing volume; reject incompatible headers. |
+| FlatDrive.Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
+| FlatDrive.Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
 | Create(name): File | Create and open an empty file; fail if name already exists. |
 | Open(name): File | Open an existing file at byte offset zero. |
 | Close(VAR f) | Sync, release the handle, and set f to NIL. |
@@ -118,37 +132,65 @@ dependencies when a portable application format is needed.
 
 ### Status
 
-`FlatFiles.res` reports the most recent operation's status. Inspect it before
+`FlatDrive.res` reports the most recent operation's status. Inspect it before
 another call overwrites it. Pointer-returning calls return NIL on failure;
 BOOLEAN calls return FALSE. Codes: OK, NotMounted, NotFound, Exists, BadName,
 Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
 A NUL terminates a name. Other control characters, slash and backslash are
 rejected; a 31-byte array without a terminator is also accepted.
 
+## Directory-layer API
+
+FlatDir can be used independently of FlatFiles; FlatDirTest exercises this.
+It returns exclusive Entry leases with read-only name, size, modified and
+head metadata. Leases are pooled for reuse, and count as volume users. Both
+file handles and direct directory leases therefore prevent Format/Unmount.
+
+| FlatDir operation | Meaning |
+|---|---|
+| Create(name): Entry | Create an empty entry and acquire its lease. |
+| Open(name): Entry | Look up a name and acquire its lease; fail if already leased. |
+| Update(entry, size, modified, head) | Update the record and lease metadata. |
+| Valid(entry): BOOLEAN | Check active lease and mounted volume. |
+| Close(VAR entry) | Release the lease, set it to NIL; dirty data remains buffered. |
+| Remove(VAR entry): BOOLEAN | Erase an empty entry and release it. |
+
+Remove rejects entries that still own a nonzero size or index head. Use
+FlatFiles.Delete for complete file deletion; it frees file sectors, clears
+metadata and calls FlatDir.Remove. Close/Remove invalidate all aliases.
+FlatFiles.Close first calls FlatDrive.Sync, then releases its directory lease.
+Direct directory callers use FlatDrive.Sync or Unmount for persistence.
+
+FlatDir.Update does not clear an existing error when it commits a short
+write's metadata. Other application-level operations begin a new status.
+The shared status and error constants are always read from FlatDrive.
+
+FlatDrive's Address/Dirty, ReadBytes/WriteBytes, Word/SetWord, Allocate/Free,
+Valid/CheckPage and Retain/Release procedures are implementation interfaces
+for the upper layers. Cache views returned through Address are valid only
+until another cache fetch. Callers validate sector numbers and buffer bounds;
+Retain/Release must be balanced. Applications normally use the volume and
+file APIs instead of manipulating raw allocated sectors.
+
 ## Native metadata records
 
-The volume header, directory page and directory entry are now RECORDs.
-VolumeHeader and DirectoryPage are padded to exactly SDDrive.SectorSize;
-DirectoryEntry is exactly 64 bytes. Initialization checks these sizes and
-requires 32-bit INTEGERs.
+FlatDrive owns the sector-sized VolumeHeader and cache-buffer RECORDs;
+FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
+are padded to exactly SDDrive.SectorSize; an entry is exactly 64 bytes.
+Initialization checks their sizes and requires 32-bit INTEGERs.
 
-The compiler accepts these records directly for SDDrive's fixed-size BYTE
-array parameters when their sizes match. Load/Flush therefore pass the volume
-or directory RECORD itself to GetSector/PutSector. There is no metadata
-serialization/deserialization step. Native fields such as capacity, next,
-entries[slot].name, size, modified and head replace raw field-offset accesses.
+FlatDrive passes native header/cache RECORDs directly to SDDrive's fixed-size
+BYTE-array sector parameters. FlatDir overlays the cached storage with its
+typed directory RECORD and accesses named fields; it never issues physical
+I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
+sector contents between layers. There are no additional sector buffers for directory
+views. The RISC5 32-bit little-endian layout remains version-1 compatible.
 
-Typed pointers overlay the existing cached sector storage; they do not
-allocate additional sector buffers or copy sector contents. Cache entries
-track their kind for typed I/O on eviction. Views are used only until the
-next possible cache load, so single-sector caching remains supported.
-Directory entries are initialized/deleted with RECORD assignment.
-
-The RISC5 native 32-bit little-endian layout matches the existing version-1
-format below. Existing images remain compatible. Index/free-list words and
-typed application I/O keep their existing encodings. Application Read/Write
-still use open BYTE buffers; the direct-record extension above applies to the
-driver's fixed-size sector parameters.
+All views are used only until the next possible cache fetch, preserving
+single-sector-cache correctness. Directory entries are initialized/deleted
+with RECORD assignment. Index/free-list words and typed application I/O
+retain their existing encodings. Application Read/Write still use open BYTE
+buffers.
 
 ## Sector layout (version 1)
 
@@ -225,3 +267,7 @@ checks the fields, changes a name and timestamp, writes those records back
 with PutSector, and verifies that FlatFiles sees the changes after remount.
 The existing synthetic images still test compatibility with the byte-defined
 version-1 layout.
+
+FlatDirTest additionally uses directory and volume functionality without
+importing FlatFiles: entry leases, busy protection at the drive layer,
+metadata updates, remount persistence, removal, and allocator/free-list reuse.

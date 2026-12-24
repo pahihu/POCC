@@ -1,5 +1,5 @@
 MODULE FlatFilesRecordTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, F := FlatFiles, SYSTEM;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, F := FlatFiles, D := FlatDrive, SYSTEM;
   TYPE
     Header = RECORD
       magic, version, sectorSize, capacity, freeHead, nextUnused, directory: INTEGER;
@@ -20,10 +20,10 @@ BEGIN
   ASSERT(SYSTEM.SIZE(Header) = SDDrive.SectorSize);
   ASSERT(SYSTEM.SIZE(Entry) = 64);
   ASSERT(SYSTEM.SIZE(Directory) = SDDrive.SectorSize);
-  WatchDog.Disable; SDDrive.Reset(32); ASSERT(F.Format(32, 1));
+  WatchDog.Disable; SDDrive.Reset(32); ASSERT(D.Format(32, 1));
   WatchDog.SetSeconds(456);
   f := F.Create("structured"); ASSERT(f # NIL);
-  ASSERT(F.WriteInt(f, 42)); F.Close(f); ASSERT(F.Unmount());
+  ASSERT(F.WriteInt(f, 42)); F.Close(f); ASSERT(D.Unmount());
 
   (*Read the filesystem's native records directly through the BYTE-array API.*)
   SDDrive.GetSector(0, header); SDDrive.GetSector(1, directory);
@@ -38,10 +38,10 @@ BEGIN
   (*Write native records back and verify that FlatFiles reads those fields.*)
   directory.entries[0].name := "renamed"; directory.entries[0].modified := 789;
   SDDrive.PutSector(0, header); SDDrive.PutSector(1, directory);
-  ASSERT(F.Mount(8)); f := F.Open("structured");
-  ASSERT((f = NIL) & (F.res = F.NotFound)); f := F.Open("renamed");
+  ASSERT(D.Mount(8)); f := F.Open("structured");
+  ASSERT((f = NIL) & (D.res = D.NotFound)); f := F.Open("renamed");
   ASSERT((f # NIL) & (f.size = 4) & (f.modified = 789));
   ASSERT(F.ReadInt(f, value)); ASSERT(value = 42);
-  F.Close(f); ASSERT(F.Unmount());
+  F.Close(f); ASSERT(D.Unmount());
   Out.String("FlatFilesRecordTest PASS"); Out.Ln; Main.Abort
 END FlatFilesRecordTest.

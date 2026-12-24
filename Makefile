@@ -26,8 +26,8 @@ run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 
 # Supply the real driver; tests use their own driver only inside tests/.
-filesystem: compile.stamp SDDrive.Mod FlatFiles.Mod
-	$(ORP) Compile SDDrive.Mod/as FlatFiles.Mod/as > filesystem-compile.log
+filesystem: compile.stamp SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod
+	$(ORP) Compile SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as > filesystem-compile.log
 	cat filesystem-compile.log
 	! grep -E 'FAILED|error|not found' filesystem-compile.log
 	test -s FlatFiles.rsc

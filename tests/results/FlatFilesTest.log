@@ -1,11 +1,11 @@
- 15.11.26 20:44:26
+ 15.11.26 21:11:37
 load FlatFilesTest.bin
 FlatFilesTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=24956519
-  #instr=15518178
-  #memrd=4960930
-  #memwr=2315613
-  #stack=1284
+#clks=25076522
+  #instr=15526277
+  #memrd=4973404
+  #memwr=2304955
+  #stack=1252

@@ -50,12 +50,15 @@ an explicit seconds offset relative to the selected base. See [DateTime.md](Date
 
 ## Flat SD-card filesystem
 
-`FlatFiles.Mod` implements a single-directory filesystem over the supplied
-SDDrive interface. It supports 31-byte names, byte sizes, WatchDog timestamps,
+The single-directory filesystem is split into `FlatDrive.Mod` (volume and
+cache), `FlatDir.Mod` (directory and entry leases), and `FlatFiles.Mod` (file
+handles, index lists and I/O). Only FlatDrive calls the supplied SDDrive.
+The filesystem supports 31-byte names, byte sizes, WatchDog timestamps,
 seekable File handles, basic typed I/O, opaque byte buffers, linked directory
 and two-level linked index pages, a reusable free-sector list, and 1..8 cached
-sectors. Volume headers and directories use sector-sized native RECORDs
-passed directly to the driver, without metadata serialization. Files are
+sectors. Volume headers and directories use native RECORDs in the shared
+cache, without metadata serialization. Volume operations and shared status
+are accessed through FlatDrive; file I/O stays in FlatFiles. Files are
 limited to 2,147,483,647 bytes. See
 [FlatFiles.md](FlatFiles.md) for the API, format and integration instructions.
 The real SDDrive implementation is supplied by the application; `make test`
