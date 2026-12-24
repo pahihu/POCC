@@ -237,18 +237,11 @@ MODULE JSON;
     RETURN root
   END Scan;
 
-  PROCEDURE Document(VAR text: Riders.Rider; VAR pos, len, type: INTEGER);
-    VAR end: INTEGER;
-  BEGIN
-    res := done; pos := text.pos; Skip(text, pos); end := pos;
-    type := Scan(text, end); len := end-pos;
-    IF res = done THEN Skip(text, end); IF At(text, end) # 0X THEN res := illegal END END
-  END Document;
-
   PROCEDURE Validate*(VAR json: Riders.Rider);
-    VAR pos, len, type: INTEGER;
+    VAR pos, kind: INTEGER;
   BEGIN
-    Riders.Set(json, json.pos); Document(json, pos, len, type);
+    Riders.Set(json, json.pos); res := done; pos := json.pos; kind := Scan(json, pos);
+    IF res = done THEN Skip(json, pos); IF At(json, pos) # 0X THEN res := illegal END END;
     IF json.failed THEN res := ioError END
   END Validate;
 
@@ -360,12 +353,26 @@ MODULE JSON;
     RETURN result
   END Index;
 
+  PROCEDURE RootEnd(VAR json: Riders.Rider; start: INTEGER): INTEGER;
+    VAR end: INTEGER; ch: CHAR;
+  BEGIN
+    end := json.length; ch := At(json, end-1);
+    WHILE (end > start) & ((ch = " ") OR (ch = 09X) OR (ch = 0AX) OR (ch = 0DX)) DO
+      DEC(end); ch := At(json, end-1)
+    END
+    RETURN end
+  END RootEnd;
+
   PROCEDURE Search*(VAR json: Riders.Rider; query: ARRAY OF CHAR; VAR pos, len, type: INTEGER);
     VAR start, size, kind, q, name, index: INTEGER; pair: Pair; ch: CHAR;
       path: StringRiders.Rider;
   BEGIN
     Riders.Set(json, json.pos); StringRiders.Open(path, query);
-    Document(json, start, size, kind); q := 0;
+    res := done; start := json.pos; Skip(json, start); kind := Kind(At(json, start));
+    size := 0; q := 0;
+    IF kind = invalid THEN res := notFound
+    ELSIF path.length = 0 THEN size := RootEnd(json, start)-start
+    END;
     WHILE (res = done) & (At(path, q) # 0X) DO
       ch := At(path, q); name := q; index := 0;
       IF ch = "[" THEN

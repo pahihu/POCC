@@ -96,9 +96,9 @@ explicitly asked to change them.
   surrounding whitespace. Object key spans omit the quotes. Array items
   report keyPos = -1 and keyLen = 0. Extract copies raw bytes, preserves
   escapes and appends 0X. A short destination returns partial without writing.
-- Search validates the document before resolving a path. Bracket indices are
-  one-based, an empty path selects the root, and object segments compare
-  decoded keys. Use Iterate for empty keys or keys with path separators.
+- Call Validate successfully before Search. Reuse validation for the same
+  contents and start offset. Bracket indices are one-based, an empty path
+  selects the root, and object segments compare decoded keys. Use Iterate for empty keys or keys with path separators.
 - Start Iterate at the opening brace or bracket of a validated container.
   Reuse its updated cursor, which points to the next comma or closing
   delimiter. Check JSON.res after each call. The next JSON operation

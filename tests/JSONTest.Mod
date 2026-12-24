@@ -28,12 +28,12 @@ MODULE JSONTest;
 
   PROCEDURE Found(text, path, expected: ARRAY OF CHAR; kind: INTEGER);
   BEGIN
-    StringRiders.Open(r, text); FoundRider(r, path, expected, kind)
+    Check(text, JSON.done); FoundRider(r, path, expected, kind)
   END Found;
 
   PROCEDURE Missing(path: ARRAY OF CHAR);
   BEGIN
-    StringRiders.Open(r, doc); JSON.Search(r, path, pos, len, type);
+    Check(doc, JSON.done); JSON.Search(r, path, pos, len, type);
     ASSERT((JSON.res = JSON.notFound) & (pos = -1) & (len = 0) & (type = JSON.invalid))
   END Missing;
 
@@ -93,9 +93,9 @@ MODULE JSONTest;
   END CheckFile;
 
   PROCEDURE CustomByte(VAR base: Riders.Rider; offset: INTEGER): INTEGER;
-    VAR sample: ARRAY 5 OF CHAR; code: INTEGER;
+    VAR sample: ARRAY 8 OF CHAR; code: INTEGER;
   BEGIN
-    sample := "[17]"; code := ORD(sample[offset]);
+    sample := "[17,23]"; code := ORD(sample[offset]);
     IF offset = base(CustomRider).failAt THEN code := Riders.error END
     RETURN code
   END CustomByte;
@@ -103,8 +103,13 @@ MODULE JSONTest;
   PROCEDURE CheckCustom;
     VAR input: CustomRider;
   BEGIN
-    input.failAt := -1; Riders.Init(input, 4, CustomByte);
+    input.failAt := -1; Riders.Init(input, 7, CustomByte);
+    JSON.Validate(input); ASSERT(JSON.res = JSON.done);
+    (*Searching for the first item or the root span can skip the second item.*)
+    input.failAt := 4;
     FoundRider(input, "[1]", "17", JSON.number);
+    JSON.Search(input, "", pos, len, type);
+    ASSERT((JSON.res = JSON.done) & (pos = 0) & (len = 7) & (type = JSON.array));
     input.failAt := 3;
     JSON.Search(input, "[1]", pos, len, type);
     ASSERT((JSON.res = JSON.ioError) & (pos = -1) & (type = JSON.invalid));
@@ -177,10 +182,10 @@ BEGIN
   Missing("foo.bar[2147483648]"); Missing("foo.bar[2]baz"); Missing("foo..bar");
   Missing("foo.bar[2]."); Missing("foo.bar.[1]"); Missing("foo.bar[1].baz");
   Missing("absent");
-  StringRiders.Open(r, "[1,"); JSON.Search(r, "[1]", pos, len, type);
-  ASSERT((JSON.res = JSON.partial) & (pos = -1) & (type = JSON.invalid));
+  Found($09 74 72 75 65 20 0D 0A 09 00$, "", "true", JSON.true);
+  ASSERT((pos = 1) & (len = 4));
 
-  StringRiders.Open(r, doc); cursor := 0;
+  Check(doc, JSON.done); cursor := 0;
   JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.done) & (pair.keyPos = 4) & (pair.keyLen = 3) &
     (pair.type = JSON.object));

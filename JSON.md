@@ -32,7 +32,7 @@ literal NUL bytes in a byte source, such as a file, as illegal input.
 | Operation | Behavior |
 | --- | --- |
 | `Validate(r)` | Checks a complete JSON document from `r.pos` through the end, including scalar roots. `res` is `done`, `partial` for an unfinished prefix, `illegal` for malformed input, or `maxDepth` at the 33rd container. |
-| `Search(r, query, pos, len, type)` | Validates the document from `r.pos` and returns the span and type of the selected value. A missing value or malformed query gives `notFound`. An empty query selects the root. |
+| `Search(r, query, pos, len, type)` | Returns the span and type of the selected value in a document previously validated from `r.pos`. A missing value or malformed query gives `notFound`. An empty query selects the root. |
 | `Iterate(r, pos, pair)` | Returns the next direct child of a validated array or object. Start at the opening bracket or brace and reuse the updated `pos` on each call. The closing delimiter returns `notFound`. |
 | `Extract(r, pos, len, dest)` | Copies the specified bytes and appends `0X`. An out-of-range source span gives `illegal`. A short destination gives `partial`. In either case the destination is untouched. A read failure may leave a partially copied destination. |
 
@@ -41,6 +41,12 @@ Import `FlatFileRiders` where file-backed JSON is used.
 All four operations leave `r.pos` in place and report a source read
 failure as `JSON.ioError`. Spans are absolute offsets from the base of
 the source, including when parsing begins at a nonzero cursor.
+
+Validate once at the document start and check for `JSON.done` before
+searching. Reuse that validation for subsequent searches from the same
+offset while the source remains unchanged. Search scans the values
+encountered during lookup. An empty query determines the root span by
+trimming the document's surrounding whitespace.
 
 For example, `Search(r, "foo.bar[3].baz", pos, len, type)` selects
 `baz` from the third element of `bar`. Array indices are one-based.
@@ -60,12 +66,15 @@ With `r: StringRiders.Rider`, the previous array-based calls become:
 
 ```oberon
 StringRiders.Open(r, text);
-JSON.Search(r, "items", pos, len, type);
-IF (JSON.res = JSON.done) & (type = JSON.array) THEN
-  JSON.Iterate(r, pos, pair);
-  WHILE JSON.res = JSON.done DO
-    (*Use pair.valuePos, pair.valueLen and pair.type before advancing.*)
-    JSON.Iterate(r, pos, pair)
+JSON.Validate(r);
+IF JSON.res = JSON.done THEN
+  JSON.Search(r, "items", pos, len, type);
+  IF (JSON.res = JSON.done) & (type = JSON.array) THEN
+    JSON.Iterate(r, pos, pair);
+    WHILE JSON.res = JSON.done DO
+      (*Use pair.valuePos, pair.valueLen and pair.type before advancing.*)
+      JSON.Iterate(r, pos, pair)
+    END
   END
 END
 ```
