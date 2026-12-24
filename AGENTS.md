@@ -5,7 +5,9 @@ ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
 ESP8266 TCP/UDP networking, a serial console, SCP over SSH, HTTP, WebSocket,
 MQTT, Modbus ASCII/RTU/TCP slaves and master, and DBF/DBT database support
 with optional DBFIndex. It also includes a combined serial and Flat SD
-boot PROM and a host image tool.
+boot PROM and a host image tool. Keep `LICENSE.Project-Oberon.txt` and the
+provenance notes in README.md with the package. The bundled v98 license
+review describes that archive.
 Modify the active modules in the package root. Tests contain regenerated copies
 of some production modules; update their root originals and let the test build
 refresh the copies. Preserve historical experiments and archived variants unless
@@ -102,6 +104,10 @@ explicitly asked to change them.
 | `make all` | Compile and link ComsTime. |
 | `make prom` | Compile BootLoad.Mod with ORP, convert it with ORX and enforce the 512-word PROM limit. |
 | `make shell` | Build the standalone serial console, ShellConsole.bin. |
+| `make poshell` | Build the Project Oberon-style serial console, POShellConsole.bin. |
+| `make test-poshell` | Verify command arguments, dispatch, and log backings in ORTool0. |
+| `make test-texts` | Verify text streams, scanning, and append behavior in ORTool0. |
+| `make test-reals` | Compare REAL formatting with a host decimal reference and check field padding. |
 | `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
@@ -236,7 +242,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   `make boot-update`. The existing PROM loads the fixed selector. The selector
   copies the chosen boot image to address zero through a relocated, stackless
   leaf that passes the detected RAM and stack limit to the new image. The
-  manager uses the same handoff for the named application.
+  manager uses the same handoff for a slot binary. With an `.rsc` application
+  name, it loads the module from the Flat volume through `Modules.Load`.
+  The module body runs in the boot manager task and can install scheduler
+  tasks that continue after it returns.
 - Keep slot binaries at or below 110 KiB. The loader runs in the top 2 KiB of
   112 KiB RAM. The two CRC-checked journal sectors, configuration sector
   and four image slots sit beyond the fixed 112 KiB PROM load area, outside
@@ -288,6 +297,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - COut has been removed. Use portable Out and configure it with
   Out.Init(RS232.PutCh) for task output or Out.Init(UART.PutCh) for blocking
   output. Out imports only Machine; do not add device/scheduler dependencies.
+- Out.Field supports Left, Right, and Center alignment. DefaultWidth is 80
+  columns. Put padding before the sign for right-aligned numeric output,
+  including Machine.MostNeg. OutReals formats through Reals and writes
+  through the configured Out callback.
 - RS232.PutCh/GetCh/Flush require a current COberon task. Do not add a
   pre-Loop output fallback. Configure before Loop, then output from tasks.
 - RS232 queue mutations must not yield. Dequeue only when a byte is accepted
@@ -380,10 +393,36 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   compatibility on disposable SD media. See Modules.md for the memory layout
   and use of ORTool0 `/u` during collection.
 
-# Shell and SCP
+# Text streams and shells
 
+- `Texts.Text` points to `Texts.TextDesc`. `Texts.Buffer` aliases `Text`.
+  For heap-free callers, declare a descriptor, obtain its handle with
+  `Texts.TextView(desc)`, then initialize it with Open or OpenArray. Keep
+  the descriptor and its backing alive while any handle, reader, or writer
+  uses it. Assigning a handle shares the descriptor.
+- Keep OpenArray's VAR array argument. It borrows writable capacity by
+  address. Bounds for SYSTEM.GET and SYSTEM.PUT come from the logical length
+  and the original array capacity. A zero array address routes access
+  through the Files.Rider. Readers snapshot the array length when opened.
+- OpenWriter binds W.buf directly to the text handle. Append consumes bytes
+  successfully copied from a distinct array-backed source, compacts any
+  unwritten suffix, and preserves file-backed sources. Appending to the
+  same text preserves the appended result. A reused array writer clamps
+  its cursor to the shortened length on the next write.
 - Shell resolves parameterless commands in linked module tables. An
   unqualified name resolves in Shell. The standalone serial console uses Shell.Run.
+- POShell shares Shell's parser and dispatcher. Unqualified commands resolve
+  in POShell. Before dispatch, Par.text holds the entire command line and
+  Par.pos points to the first argument or the end of the line. Keep plain
+  Shell's strict trailing-input checks when changing POShell argument handling.
+- POShell.SetLog shares the supplied text handle. POShell.Init installs
+  an Out callback that appends to Log and forwards output to the chosen
+  sink. `Texts.Append(POShell.Log, W.buf)` writes to the backing text
+  directly. The Out callback resynchronizes to the new end before writing.
+  Run `make test-texts` and `make test-poshell` for changes here.
+
+# SCP
+
 - SSHServer accepts only SCP upload and download exec requests. Use explicit
   flat filenames and a fixed transfer buffer. Exclude ssh.users, reject
   overwrites, and clean up incomplete uploads after the session.
