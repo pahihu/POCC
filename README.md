@@ -1,7 +1,7 @@
-# ComsTime optimized RISC5 scheduler
+# ComsTime RISC5 scheduler and ALT channels
 
-The root package contains the fastest measured blocking-channel version.
-Only COberon.Mod and WatchDog.Mod differ from the original runtime; the benchmark workload
+The root package contains the current scheduler and ALT-capable blocking channels.
+COberon.Mod, WatchDog.Mod and Channels.Mod differ from the original runtime; the benchmark workload
 and channel implementation are unchanged. ComsTime.bin is standalone.
 
 ## Build and run
@@ -26,6 +26,27 @@ The makefile compiles with /as (Astrobe extensions and new symbol files),
 links with /i (initialize imported modules), and runs with /i (timer
 interrupts). These /i options belong to different tools and are both needed.
 `make run` uses the exact simulator command above.
+
+## ALT receive
+
+Channels now exports `AltReceive(channels: ARRAY OF Channel): Channel`.
+Initialize channels with Init, copy their shared handles into an array, then:
+
+```oberon
+selected := Channels.AltReceive(inputs);
+value := Channels.ReceiveInt(selected)
+```
+
+ALT returns the first channel in array order with a pending sender. If none
+is ready, it yields and scans again. Receive immediately on the returned
+handle without yielding in between; this receive does not block. NIL array
+entries are disabled. At least one initialized channel is required.
+See Channels.md for the full example, API contract and test coverage.
+
+Channel is now an opaque shared handle rather than an alias for COberon.Task.
+This ensures that consuming through ALT's returned copy updates all aliases.
+Init must be called before constructing ALT arrays or communicating. Code
+that accessed Channel as Task must use the channel API and be recompiled.
 
 ## Runtime changes
 
@@ -66,24 +87,38 @@ Times are simulated target times, not host execution times.
 
 | Metric | Original | Current optimized |
 |---|---:|---:|
-| Timed workload, 200,000 iterations | 22,791 ms | 18,245 ms |
-| Mean iteration | 113.955 us | 91.225 us |
-| Mean / four channel operations | 28.489 us | 22.806 us |
-| Entire-program cycles | 285,540,562 | 231,000,348 |
-| Entire-program instructions | 180,100,725 | 142,303,751 |
+| Timed workload, 200,000 iterations | 22,791 ms | 20,584 ms |
+| Mean iteration | 113.955 us | 102.920 us |
+| Mean / four channel operations | 28.489 us | 25.730 us |
+| Entire-program cycles | 285,540,562 | 259,068,363 |
+| Entire-program instructions | 180,100,725 | 157,545,369 |
 
-Iteration time decreased by 19.95%
-(throughput 1.249x). Means are calculated from all ten
+Iteration time decreased by 9.68%
+(throughput 1.107x). Means are calculated from all ten
 printed millisecond measurements; the benchmark itself displays truncated
 integer microseconds. The /4 figure includes scheduling and idle work and
 is not an isolated context-switch measurement. Whole-program counters also
 include startup, output and the final one-second wait.
 
-The previous inline scheduler measured 93.355 us. Leaf NextTask alone reduced
+Before adding shared ALT-capable channels, the inline scheduler measured
+93.355 us. Leaf NextTask alone reduced
 that to 92.980 us. The idle-maintenance changes further reduce it to
 91.225 us, 1.89% less than the previous default.
 
+Shared ALT-capable channel metadata and validation add 12.82%
+to ComsTime relative to the previous 91.225-us Task-alias channel version.
+The current benchmark still uses only ordinary SendInt/ReceiveInt; this is
+the cost of the new shared-channel representation, not an ALT throughput
+measurement. The previous feature-free default is preserved, buildable, in
+history/before-alt/. Its timing is also in results/previous-before-alt.log.
+
 ## Tests and experiments
+
+AltReceiveTest and AltInvalidTest were added to make test. The first checks
+selection, delayed readiness, sender versus receiver direction, alias-safe
+reuse and absence of a scheduler yield on the receive-after-ALT path. The
+second intentionally checks the assertion for an all-disabled array.
+AltReceiveTest.bin is included as a standalone working example.
 
 WatchDogTest also passes, checking timeout, repeated resets, disable and
 re-enable. The root Makefile includes this test.
@@ -119,4 +154,4 @@ Baseline used /ip (interrupts and profiling); the optimized runs used /i.
 Profiling counts instructions without changing the simulated clock.
 
 Current binary SHA-256:
-`1e417e823825145d3bea0bcf6806b830aed06d9d9056b4bce266888d4628fedb`
+`651d3fec68f6b1f9651d1126cb1fe4874154b808be7839e2b1244a6c758ca587`

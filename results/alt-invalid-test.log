@@ -1,0 +1,11 @@
+ 14.11.26 22:07:03
+load AltInvalidTest.bin
+
+TRAP #7 at 00002598 pos 1690:  assertion failed
+LEDs=OO...OOO
+
+#clks=52899
+  #instr=41286
+  #memrd=1280
+  #memwr=605
+  #stack=168
