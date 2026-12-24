@@ -20,10 +20,12 @@ It accepts fixed-length UTF-8 XML requests with
 <code>Content-Type: text/xml</code> or <code>application/xml</code>.
 Other HTTP routes continue to use their existing handlers.</p>
 <h2 id="register-commands">Register commands</h2>
-<p>On RISC5, mount the Flat volume and install the extension before
-starting the HTTP server. Pass a module-loading procedure to
-<code>Init</code> and register each permitted prefix with
-<code>Allow</code>. Call <code>Init</code> once.</p>
+<p>Call <code>Init</code> once before starting HTTP, then register each
+permitted prefix with <code>Allow</code>. On Host and Cortex-M, import
+each command module in the application alongside <code>HTTPXmlRpc</code>
+and call <code>Init(NIL)</code>. The ORPC build includes those commands
+in the linked <code>ModuleInfo</code> table. For RISC5 dynamic loading,
+mount the Flat volume and pass a loader to <code>Init</code>.</p>
 <pre class="oberon"><code>PROCEDURE Load(name: ARRAY OF CHAR; VAR module: Modules.Module);
 BEGIN
   Modules.Load(name, module)
@@ -37,10 +39,13 @@ IF HTTPXmlRpc.Init(Load) THEN
   END
 END</code></pre>
 <p><code>examples.Echo</code> searches the modules registered under
-<code>examples</code> in registration order. Each candidate is loaded
-from its normal <code>.rsc</code> file on demand if it has yet to be
-loaded. The first exported parameterless command named <code>Echo</code>
-wins. Matching is case-sensitive. Use the same name in both arguments of
+<code>examples</code> in registration order. Each unresolved candidate
+is looked up in <code>ModuleInfo</code> first. If it is absent and a
+loader was supplied, the loader is called. The first exported
+parameterless command named <code>Echo</code> wins. A resolved module
+descriptor is cached and shared by all bindings for that module. A
+failed lookup can be retried on a later request. Matching is
+case-sensitive. Use the same name in both arguments of
 <code>Allow</code> to expose one module under its own name. Each
 <code>Allow</code> call returns whether the binding was registered. The
 endpoint has room for eight bindings.</p>
@@ -103,7 +108,7 @@ python3 flatsystem.py -i risk.img put RpcEcho.rsc</code></pre>
 credentials in <code>XmlRpcDevice.Mod</code> for your deployment. On a
 112 KiB RISC5 system, boot with the initial stack at the RAM limit. With
 ORTool0, use <code>/ims</code> for a directly loaded image and an SD
-image named <code>risk.img</code>. The linked example uses about 105.5
+image named <code>risk.img</code>. The linked example uses about 106
 KiB, with 4 KiB reserved for the main stack. The remaining space is the
 dynamic module arena. Use large-RAM mode for larger command modules or a
 larger allowlist.</p>
@@ -111,10 +116,11 @@ larger allowlist.</p>
 Python's XML-RPC encoder and decoder. It places compiled command modules
 in a disposable Flat image and verifies their on-demand loading, search
 order, and allowlist behavior.</p>
-<p>The extension accepts a loader callback on each platform. The package
-supplies dynamic <code>.rsc</code> loading on RISC5. Host and Cortex-M
-ORPC builds can supply a callback over their linked
-<code>ModuleInfo</code> tables.</p>
+<p>Run <code>make test-xmlrpc-static XMLRPC_TARGET=host</code> or set
+<code>XMLRPC_TARGET=cortexm</code> to exercise statically linked
+commands with a <code>NIL</code> loader. The Cortex-M test uses
+Thumbulator's standalone ESP-AT networking and requires support for the
+Thumb <code>SXTB</code> instruction.</p>
 </article></main>
 </body>
 </html>

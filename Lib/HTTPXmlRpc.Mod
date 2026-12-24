@@ -32,7 +32,8 @@ MODULE HTTPXmlRpc;
     Params* = ARRAY MaxParams OF INTEGER;
     Values* = ARRAY MaxValues+1 OF Value;
     Body* = ARRAY MaxBody+1 OF CHAR;
-    Binding = RECORD prefix, module: MI.ModuleName END;
+    Binding = RECORD prefix: MI.ModuleName; target: INTEGER END;
+    Target = RECORD name: MI.ModuleName; module: MI.Module END;
 
   VAR
     active*: BOOLEAN;
@@ -44,6 +45,7 @@ MODULE HTTPXmlRpc;
 
     loader: Loader; registered, answered: BOOLEAN;
     bindings: ARRAY MaxBindings OF Binding; bound: INTEGER;
+    targets: ARRAY MaxBindings OF Target; targetCount: INTEGER;
     owner: O.Task;
     pos, length: INTEGER; good: BOOLEAN;
     prefix, command: MI.ModuleName;
@@ -71,16 +73,25 @@ MODULE HTTPXmlRpc;
     RETURN (n > 0) & (n < LEN(name)) & (n < LEN(prefix)) & (name[n] = 0X)
   END NameOK;
 
+  PROCEDURE CopyName(source: ARRAY OF CHAR; VAR dest: MI.ModuleName);
+    VAR i: INTEGER;
+  BEGIN
+    i := 0;
+    WHILE source[i] # 0X DO dest[i] := source[i]; INC(i) END;
+    dest[i] := 0X
+  END CopyName;
+
   PROCEDURE Allow*(name, module: ARRAY OF CHAR): BOOLEAN;
     VAR ok: BOOLEAN; i: INTEGER;
   BEGIN
     ok := registered & (owner = NIL) & (bound < LEN(bindings)) & NameOK(name) & NameOK(module);
     IF ok THEN
       i := 0;
-      WHILE name[i] # 0X DO bindings[bound].prefix[i] := name[i]; INC(i) END;
-      bindings[bound].prefix[i] := 0X; i := 0;
-      WHILE module[i] # 0X DO bindings[bound].module[i] := module[i]; INC(i) END;
-      bindings[bound].module[i] := 0X; INC(bound)
+      WHILE (i < targetCount) & (targets[i].name # module) DO INC(i) END;
+      IF i = targetCount THEN
+        CopyName(module, targets[i].name); targets[i].module := NIL; INC(targetCount)
+      END;
+      CopyName(name, bindings[bound].prefix); bindings[bound].target := i; INC(bound)
     END
     RETURN ok
   END Allow;
@@ -606,12 +617,17 @@ MODULE HTTPXmlRpc;
   END Fault;
 
   PROCEDURE Find(): MI.Command;
-    VAR i: INTEGER; module: MI.Module; proc: MI.Command;
+    VAR i, target: INTEGER; module: MI.Module; proc: MI.Command;
   BEGIN
     proc := NIL; i := 0;
     WHILE (i < bound) & (proc = NIL) DO
       IF bindings[i].prefix = prefix THEN
-        module := NIL; loader(bindings[i].module, module);
+        target := bindings[i].target; module := targets[target].module;
+        IF module = NIL THEN
+          module := MI.Find(targets[target].name);
+          IF (module = NIL) & (loader # NIL) THEN loader(targets[target].name, module) END;
+          IF module # NIL THEN targets[target].module := module END
+        END;
         proc := MI.FindCommand(module, command)
       END;
       INC(i)
@@ -658,7 +674,7 @@ MODULE HTTPXmlRpc;
   PROCEDURE Init*(load: Loader): BOOLEAN;
     VAR ok: BOOLEAN;
   BEGIN
-    ok := ~registered & (load # NIL);
+    ok := ~registered;
     IF ok THEN
       loader := load; HTTP.SetPostRoute(Route); registered := TRUE
     END
@@ -666,6 +682,6 @@ MODULE HTTPXmlRpc;
   END Init;
 
 BEGIN
-  registered := FALSE; active := FALSE; owner := NIL; bound := 0;
+  registered := FALSE; active := FALSE; owner := NIL; bound := 0; targetCount := 0;
   paramCount := 0; valueCount := 0; methodName[0] := 0X; text[0] := 0X
 END HTTPXmlRpc.

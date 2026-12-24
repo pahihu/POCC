@@ -44,20 +44,20 @@
 <dt id="0-Params"><a href="#0-Params">Params</a><span class="line">Line 32</span></dt><dd><pre><code>TYPE Params* = ARRAY MaxParams OF INTEGER;</code></pre></dd>
 <dt id="0-Values"><a href="#0-Values">Values</a><span class="line">Line 33</span></dt><dd><pre><code>TYPE Values* = ARRAY MaxValues+1 OF Value;</code></pre></dd>
 <dt id="0-Body"><a href="#0-Body">Body</a><span class="line">Line 34</span></dt><dd><pre><code>TYPE Body* = ARRAY MaxBody+1 OF CHAR;</code></pre></dd>
-<dt id="0-active"><a href="#0-active">active</a><span class="line">Line 38</span></dt><dd><pre><code>VAR active*: BOOLEAN;</code></pre></dd>
-<dt id="0-methodName"><a href="#0-methodName">methodName</a><span class="line">Line 39</span></dt><dd><pre><code>VAR methodName*: Method;</code></pre></dd>
-<dt id="0-paramCount"><a href="#0-paramCount">paramCount, valueCount</a><span class="line">Line 40</span></dt><dd><pre><code>VAR paramCount*, valueCount*: INTEGER;</code></pre></dd>
-<dt id="0-params"><a href="#0-params">params</a><span class="line">Line 41</span></dt><dd><pre><code>VAR params*: Params;</code></pre></dd>
-<dt id="0-values"><a href="#0-values">values</a><span class="line">Line 42</span></dt><dd><pre><code>VAR values*: Values;</code></pre></dd>
-<dt id="0-text"><a href="#0-text">text</a><span class="line">Line 43</span></dt><dd><pre><code>VAR text*: Body;</code></pre></dd>
-<dt id="0-Allow"><a href="#0-Allow">Allow</a><span class="line">Line 74</span></dt><dd><pre><code>PROCEDURE Allow*(name, module: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Param"><a href="#0-Param">Param</a><span class="line">Line 473</span></dt><dd><pre><code>PROCEDURE Param*(index: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-ReadText"><a href="#0-ReadText">ReadText</a><span class="line">Line 481</span></dt><dd><pre><code>PROCEDURE ReadText*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-ReadName"><a href="#0-ReadName">ReadName</a><span class="line">Line 488</span></dt><dd><pre><code>PROCEDURE ReadName*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Respond"><a href="#0-Respond">Respond</a><span class="line">Line 544</span></dt><dd><pre><code>PROCEDURE Respond*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-RespondString"><a href="#0-RespondString">RespondString</a><span class="line">Line 557</span></dt><dd><pre><code>PROCEDURE RespondString*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Fault"><a href="#0-Fault">Fault</a><span class="line">Line 604</span></dt><dd><pre><code>PROCEDURE Fault*(code: INTEGER; message: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 658</span></dt><dd><pre><code>PROCEDURE Init*(load: Loader): BOOLEAN;</code></pre></dd>
+<dt id="0-active"><a href="#0-active">active</a><span class="line">Line 39</span></dt><dd><pre><code>VAR active*: BOOLEAN;</code></pre></dd>
+<dt id="0-methodName"><a href="#0-methodName">methodName</a><span class="line">Line 40</span></dt><dd><pre><code>VAR methodName*: Method;</code></pre></dd>
+<dt id="0-paramCount"><a href="#0-paramCount">paramCount, valueCount</a><span class="line">Line 41</span></dt><dd><pre><code>VAR paramCount*, valueCount*: INTEGER;</code></pre></dd>
+<dt id="0-params"><a href="#0-params">params</a><span class="line">Line 42</span></dt><dd><pre><code>VAR params*: Params;</code></pre></dd>
+<dt id="0-values"><a href="#0-values">values</a><span class="line">Line 43</span></dt><dd><pre><code>VAR values*: Values;</code></pre></dd>
+<dt id="0-text"><a href="#0-text">text</a><span class="line">Line 44</span></dt><dd><pre><code>VAR text*: Body;</code></pre></dd>
+<dt id="0-Allow"><a href="#0-Allow">Allow</a><span class="line">Line 84</span></dt><dd><pre><code>PROCEDURE Allow*(name, module: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Param"><a href="#0-Param">Param</a><span class="line">Line 484</span></dt><dd><pre><code>PROCEDURE Param*(index: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ReadText"><a href="#0-ReadText">ReadText</a><span class="line">Line 492</span></dt><dd><pre><code>PROCEDURE ReadText*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-ReadName"><a href="#0-ReadName">ReadName</a><span class="line">Line 499</span></dt><dd><pre><code>PROCEDURE ReadName*(v: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Respond"><a href="#0-Respond">Respond</a><span class="line">Line 555</span></dt><dd><pre><code>PROCEDURE Respond*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-RespondString"><a href="#0-RespondString">RespondString</a><span class="line">Line 568</span></dt><dd><pre><code>PROCEDURE RespondString*(value: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Fault"><a href="#0-Fault">Fault</a><span class="line">Line 615</span></dt><dd><pre><code>PROCEDURE Fault*(code: INTEGER; message: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 674</span></dt><dd><pre><code>PROCEDURE Init*(load: Loader): BOOLEAN;</code></pre></dd>
 </dl>
 </section></main>
 </body>

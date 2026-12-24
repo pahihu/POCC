@@ -74,7 +74,8 @@ def cases():
     yield "POST", "/rpc20", b"", b"Content-Length: 0\r\n", 404
     yield "GET", "/RpcEcho/Echo", b"", b"", 404
     yield "POST", "/health", b"body", b"Content-Length: 4\r\n", b"ready"
-    yield "POST", "/rpc2", call("examples.Echo", "after faults"), None, ("after faults",)
+    yield "POST", "/rpc2", call("alias.Echo", "after faults"), None, ("after faults",)
+    yield "POST", "/rpc2", call("linked.Linked"), None, ("linked",)
 
 
 def exchange(sock, case):

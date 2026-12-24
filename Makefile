@@ -267,7 +267,7 @@ test-http-server: http-server
 	$(MAKE) -C orp/tests/http test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 	$(MAKE) -C orp/tests/http test-dbf ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
-.PHONY: xmlrpc-server test-xmlrpc-server
+.PHONY: xmlrpc-server test-xmlrpc-server test-xmlrpc-static
 xmlrpc-server: XmlRpcDevice.bin
 
 XmlRpcDevice.bin: http-core HTTPBody.Mod HTTPXmlRpc.Mod XmlRpcDevice.Mod
@@ -283,6 +283,10 @@ XmlRpcDevice.bin: http-core HTTPBody.Mod HTTPXmlRpc.Mod XmlRpcDevice.Mod
 
 test-xmlrpc-server: xmlrpc-server
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/xmlrpc/interop.py
+
+XMLRPC_TARGET ?= host
+test-xmlrpc-static:
+	$(PYTHON) -B orp/tests/xmlrpc/static.py "$(XMLRPC_TARGET)"
 
 websocket-server: WebSocketDevice.bin
 

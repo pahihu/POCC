@@ -6,9 +6,11 @@ Other HTTP routes continue to use their existing handlers.
 
 ## Register commands
 
-On RISC5, mount the Flat volume and install the extension before starting
-the HTTP server. Pass a module-loading procedure to `Init` and register
-each permitted prefix with `Allow`. Call `Init` once.
+Call `Init` once before starting HTTP, then register each permitted prefix
+with `Allow`. On Host and Cortex-M, import each command module in the
+application alongside `HTTPXmlRpc` and call `Init(NIL)`. The ORPC build
+includes those commands in the linked `ModuleInfo` table. For RISC5
+dynamic loading, mount the Flat volume and pass a loader to `Init`.
 
 ```oberon
 PROCEDURE Load(name: ARRAY OF CHAR; VAR module: Modules.Module);
@@ -26,9 +28,11 @@ END
 ```
 
 `examples.Echo` searches the modules registered under `examples` in
-registration order. Each candidate is loaded from its normal `.rsc` file
-on demand if it has yet to be loaded. The first exported parameterless
-command named `Echo` wins. Matching is case-sensitive. Use the same name in
+registration order. Each unresolved candidate is looked up in `ModuleInfo`
+first. If it is absent and a loader was supplied, the loader is called.
+The first exported parameterless command named `Echo` wins. A resolved
+module descriptor is cached and shared by all bindings for that module.
+A failed lookup can be retried on a later request. Matching is case-sensitive. Use the same name in
 both arguments of `Allow` to expose one module under its own name. Each
 `Allow` call returns whether the binding was registered. The endpoint has
 room for eight bindings.
@@ -90,7 +94,7 @@ The server listens on port 80. Configure the optional network credentials
 in `XmlRpcDevice.Mod` for your deployment. On a 112 KiB RISC5 system, boot
 with the initial stack at the RAM limit. With ORTool0, use `/ims` for a
 directly loaded image and an SD image named `risk.img`. The linked example
-uses about 105.5 KiB, with 4 KiB reserved for the main stack. The remaining
+uses about 106 KiB, with 4 KiB reserved for the main stack. The remaining
 space is the dynamic module arena. Use large-RAM mode for larger command
 modules or a larger allowlist.
 
@@ -99,6 +103,7 @@ encoder and decoder. It places compiled command modules in a disposable
 Flat image and verifies their on-demand loading, search order, and
 allowlist behavior.
 
-The extension accepts a loader callback on each platform. The package
-supplies dynamic `.rsc` loading on RISC5. Host and Cortex-M ORPC builds
-can supply a callback over their linked `ModuleInfo` tables.
+Run `make test-xmlrpc-static XMLRPC_TARGET=host` or set
+`XMLRPC_TARGET=cortexm` to exercise statically linked commands with a
+`NIL` loader. The Cortex-M test uses Thumbulator's standalone ESP-AT
+networking and requires support for the Thumb `SXTB` instruction.
