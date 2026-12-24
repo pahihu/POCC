@@ -40,8 +40,10 @@ continues to build the benchmark.
 `make test-sdcard` builds and tests the real SPI/SDCard stack with ORTool0 `/s`.
 See [tests/sdcard/README.md](tests/sdcard/README.md) for coverage and results.
 
-The module uses NEW for cache buffers and handles. In this standalone runtime,
-import Storage to install the allocator, as COberon already does. There is one
+FlatDrive uses exactly four statically allocated 1024-byte sector buffers and
+does not allocate heap records. FlatDir and FlatFiles still use NEW for entry
+leases and file handles. In this standalone runtime, import Storage to install
+the allocator for those handles, as COberon already does. There is one
 mounted volume; callers must serialize file-system operations, including any
 driver I/O. The module contains no scheduler dependency or internal locks.
 
@@ -55,7 +57,7 @@ VAR f: FlatFiles.File;
 
 (*Initialize the card, then mount with four cached sectors.*)
 SDDrive.Init;
-good := FlatDrive.Mount(4);
+good := FlatDrive.Mount();
 IF good THEN
   f := FlatFiles.Create("example");
   IF f # NIL THEN
@@ -69,19 +71,22 @@ IF good THEN
 END
 ```
 
-`FlatDrive.Format(totalSectors, cachedSectors)` initializes an empty mounted volume and
+`FlatDrive.Format(totalSectors)` initializes an empty mounted volume and
 overwrites any existing filesystem metadata. It takes the capacity explicitly
 because SDDrive supplies no capacity query. Use the actual card's logical
-sector count, at least 3. Cache size must be 1..8. Do not call Format on a card
-whose contents you want to retain. Formatting is explicit; a failed Mount
+sector count, at least 3. The cache always contains four sectors. Do not call
+Format on a card whose contents you want to retain. Formatting is explicit; a failed Mount
 never formats the card.
 
 ## API
 
 | Operation | Result/behavior |
 |---|---|
-| FlatDrive.Format(sectors, cached): BOOLEAN | Initialize and mount an empty volume. |
-| FlatDrive.Mount(cached): BOOLEAN | Load an existing volume; reject incompatible headers. |
+| FlatDrive.Format(sectors): BOOLEAN | Initialize and mount an empty volume. |
+| FlatDrive.Mount(): BOOLEAN | Load an existing volume; reject incompatible headers. |
+| FlatDrive.mounted: BOOLEAN | Exported read-only mounted state. |
+| FlatDrive.capacity: INTEGER | Exported read-only logical sector capacity. |
+| FlatDrive.directory: INTEGER | Exported read-only directory head sector. |
 | FlatDrive.Sync(): BOOLEAN | Flush allocator metadata and all dirty cached sectors. |
 | FlatDrive.Unmount(): BOOLEAN | Sync and unmount; fail if handles are still open. |
 | Create(name): File | Create and open an empty file; fail if name already exists. |
@@ -192,8 +197,8 @@ sector contents between layers. There are no additional sector buffers for direc
 views. The RISC5 32-bit little-endian layout remains version-1 compatible.
 
 All views are used only until the next possible cache fetch, preserving
-single-sector-cache correctness. Directory entries are initialized/deleted
-with RECORD assignment. Index/free-list words and typed application I/O
+cache-view correctness even when the next fetch evicts the current view.
+Directory entries are initialized/deleted with RECORD assignment. Index/free-list words and typed application I/O
 retain their existing encodings. Application Read/Write still use open BYTE
 buffers.
 
@@ -228,12 +233,17 @@ empty index pages owned by the file; Delete releases these too.
 ## Cache, persistence and limits
 
 The cache uses a linear hit lookup and round-robin eviction, with dirty
-write-back. Configure 1..8 active sectors at Format/Mount. Sector buffers are
-allocated lazily and retained for reuse: initial one-sector operation needs
-one buffer; increasing the configuration can reserve more, up to eight.
-Reducing the active count does not free buffers already reserved. File handle
-metadata is separate from the sector cache. No sector-sized local buffers are
-used by FlatFiles itself.
+write-back. All four cache records are a static module array, including sector
+numbers, dirty flags and sector data. The 4096 bytes of sector data plus 32 bytes
+of cache metadata consume 4128 bytes of static storage, with no cache heap use.
+Format(sectors) and Mount() reset all four entries. They no longer take a cache
+size argument. File handle metadata remains separate from the sector cache. No
+sector-sized local buffers are used by FlatFiles itself.
+
+The exported variables `mounted`, `capacity` and `directory` replace the former
+IsMounted(), Capacity() and DirectoryHead() getters. Oberon-07 importers can read
+these exports directly but cannot assign them. SetResult remains a procedure
+because other modules must ask FlatDrive to update its read-only exported `res`.
 
 Writes and deletion are buffered. Sync, successful Close and Unmount flush
 all dirty sectors. Dirty eviction also writes its victim. There is no journal
@@ -247,14 +257,16 @@ filesystem repair tool.
 
 FlatFilesTest runs against tests/SDDrive.Mod. It covers:
 
-* Invalid names and cache parameters, 31-byte names, case sensitivity,
+* Invalid names and volume capacity, 31-byte names, case sensitivity,
   duplicate creation, exclusive opens, independent simultaneous handles and
   deletion/unmount while open.
 * All basic typed values, endian representation, an opaque record, short EOF
   reads, unchanged output on typed EOF, sector-boundary reads/writes,
   overwrite, append, timestamps and reopening after unmount/remount.
 * Growth beyond two directory pages and reuse of a deleted entry.
-* Cache sizes 1 through 8, single-slot dirty evictions and cache-hit reuse.
+* Fixed four-sector cache reuse and repeated format/remount cycles.
+* FlatDriveTest separately checks the four-entry eviction boundary, dirty
+  write-back, exported state and zero heap allocation across format/mount/sync.
 * Disk-full partial writes, failure during either index-level allocation, and
   deletion/free-list reuse of data/index pages.
 * Generated valid large-card images: append into a new root page and leaf

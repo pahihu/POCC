@@ -39,10 +39,10 @@ MODULE FlatDir;
 
   PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
     VAR at, steps, i: INTEGER; found, same: BOOLEAN; p: DirectoryPtr;
-  BEGIN at := D.DirectoryHead(); steps := 0; found := FALSE;
+  BEGIN at := D.directory; steps := 0; found := FALSE;
     WHILE (at # 0) & ~found & (D.res = D.OK) DO
       INC(steps);
-      IF (steps >= D.Capacity()) OR ~D.CheckPage(at, D.DirectoryMagic) THEN D.SetResult(D.Corrupt)
+      IF (steps >= D.capacity) OR ~D.CheckPage(at, D.DirectoryMagic) THEN D.SetResult(D.Corrupt)
       ELSE
         p := Page(at); slot := 0;
         WHILE (slot < Entries) & ~found DO
@@ -64,10 +64,10 @@ MODULE FlatDir;
 
   PROCEDURE EmptySlot(VAR sector, slot: INTEGER): BOOLEAN;
     VAR at, last, steps: INTEGER; found: BOOLEAN; p: DirectoryPtr;
-  BEGIN at := D.DirectoryHead(); last := 0; steps := 0; found := FALSE;
+  BEGIN at := D.directory; last := 0; steps := 0; found := FALSE;
     WHILE (at # 0) & ~found & (D.res = D.OK) DO
       INC(steps);
-      IF (steps >= D.Capacity()) OR ~D.CheckPage(at, D.DirectoryMagic) THEN D.SetResult(D.Corrupt)
+      IF (steps >= D.capacity) OR ~D.CheckPage(at, D.DirectoryMagic) THEN D.SetResult(D.Corrupt)
       ELSE
         p := Page(at); slot := 0;
         WHILE (slot < Entries) & ~found DO
@@ -110,7 +110,7 @@ MODULE FlatDir;
   PROCEDURE Valid*(e: Entry): BOOLEAN;
     VAR good: BOOLEAN;
   BEGIN good := FALSE;
-    IF ~D.IsMounted() THEN D.SetResult(D.NotMounted)
+    IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF (e = NIL) OR ~e.active THEN D.SetResult(D.Closed)
     ELSE good := TRUE
     END
@@ -120,7 +120,7 @@ MODULE FlatDir;
   PROCEDURE Create*(name: ARRAY OF CHAR): Entry;
     VAR sector, slot, i: INTEGER; p: DirectoryPtr; e: Entry;
   BEGIN D.SetResult(D.OK); e := NIL;
-    IF ~D.IsMounted() THEN D.SetResult(D.NotMounted)
+    IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
     ELSIF Find(name, sector, slot) THEN D.SetResult(D.Exists)
     ELSIF D.res = D.NotFound THEN
@@ -140,7 +140,7 @@ MODULE FlatDir;
   PROCEDURE Open*(name: ARRAY OF CHAR): Entry;
     VAR sector, slot: INTEGER; e: Entry;
   BEGIN D.SetResult(D.OK); e := NIL;
-    IF ~D.IsMounted() THEN D.SetResult(D.NotMounted)
+    IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
     ELSIF Find(name, sector, slot) THEN
       IF InUse(sector, slot) THEN D.SetResult(D.Busy) ELSE e := Lease(sector, slot) END

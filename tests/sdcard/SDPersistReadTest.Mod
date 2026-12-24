@@ -3,7 +3,7 @@ MODULE SDPersistReadTest;
   VAR f: F.File; data: ARRAY 1024 OF BYTE; name: ARRAY 4 OF CHAR; i, j, n, value, modified: INTEGER;
 BEGIN
   WatchDog.Disable; SDCard.Init(); SDCard.SetVerify(TRUE);
-  ASSERT(D.Mount(8)); ASSERT(D.Capacity() = 8192);
+  ASSERT(D.Mount()); ASSERT(D.capacity = 8192);
   f := F.Open("persistent"); ASSERT(f # NIL);
   ASSERT((f.size = 260 * 1024 + 17) & (f.modified >= 123456));
   modified := f.modified;
@@ -25,7 +25,7 @@ BEGIN
     f := F.Open(name); ASSERT(f # NIL); ASSERT(F.ReadInt(f, value));
     ASSERT(value = j * 12345); F.Close(f)
   END;
-  ASSERT(F.Delete("persistent")); ASSERT(D.Unmount()); ASSERT(D.Mount(1));
+  ASSERT(F.Delete("persistent")); ASSERT(D.Unmount()); ASSERT(D.Mount());
   f := F.Open("persistent"); ASSERT((f = NIL) & (D.res = D.NotFound));
   f := F.Create("reused"); ASSERT(f # NIL);
   FOR j := 0 TO 259 DO

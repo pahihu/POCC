@@ -17,11 +17,9 @@ MODULE FlatFilesTest;
 
 BEGIN
   WatchDog.Disable; SDDrive.Reset(64);
-  ASSERT(~D.Mount(0)); ASSERT(D.res = D.BadArgument);
-  ASSERT(~D.Mount(1)); ASSERT(D.res = D.Corrupt);
-  ASSERT(~D.Format(2, 1)); ASSERT(D.res = D.BadArgument);
-  ASSERT(~D.Format(64, 9)); ASSERT(D.res = D.BadArgument);
-  ASSERT(D.Format(64, 1));
+  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt);
+  ASSERT(~D.Format(2)); ASSERT(D.res = D.BadArgument);
+  ASSERT(D.Format(64));
   f := F.Create(""); ASSERT((f = NIL) & (D.res = D.BadName));
   f := F.Create("a/b"); ASSERT((f = NIL) & (D.res = D.BadName));
   f := F.Create("12345678901234567890123456789012");
@@ -45,7 +43,7 @@ BEGIN
   ASSERT((n = 4) & (actual[0] = 0) & (actual[1] = 0) & (actual[2] = 0) & (actual[3] = 128));
   F.Close(f); ASSERT((f = NIL) & (D.res = D.OK));
   ASSERT(~F.ReadByte(f, b)); ASSERT(D.res = D.Closed);
-  ASSERT(D.Unmount()); ASSERT(D.Mount(8));
+  ASSERT(D.Unmount()); ASSERT(D.Mount());
   f := F.Open("types"); ASSERT((f # NIL) & (f.size = 24) & (f.modified = 456));
   ASSERT(f.name = "types");
   ASSERT(F.ReadByte(f, b)); ASSERT(b = 255);
@@ -94,7 +92,9 @@ BEGIN
   ASSERT((n = 9) & (D.res = D.EndOfFile) & (actual[6] = 77) & (actual[8] = 79));
   ASSERT(F.Seek(f, 4096)); x := 999; ASSERT(~F.ReadInt(f, x));
   ASSERT((D.res = D.EndOfFile) & (x = 999) & (f.pos = 4096));
-  ASSERT(F.Seek(f, 0)); n := F.Read(f, actual, 1); before := SDDrive.reads;
+  (*Warm the four-sector working set after the earlier boundary reads.*)
+  FOR i := 1 TO 4 DO ASSERT(F.Seek(f, 0)); n := F.Read(f, actual, 1) END;
+  before := SDDrive.reads;
   FOR i := 1 TO 8 DO ASSERT(F.Seek(f, 0)); n := F.Read(f, actual, 1) END;
   ASSERT(SDDrive.reads = before); F.Close(f);
 
@@ -110,35 +110,35 @@ BEGIN
 
   (*More than two directory pages, then deletion and tombstone reuse.*)
   FOR i := 0 TO 39 DO Name(i); f := F.Create(name); ASSERT(f # NIL); F.Close(f) END;
-  ASSERT(D.Unmount()); ASSERT(D.Mount(1));
+  ASSERT(D.Unmount()); ASSERT(D.Mount());
   FOR i := 0 TO 39 DO Name(i); f := F.Open(name); ASSERT(f # NIL); F.Close(f) END;
   Name(10); ASSERT(F.Delete(name)); f := F.Open(name);
   ASSERT((f = NIL) & (D.res = D.NotFound));
   f := F.Create("replacement"); ASSERT(f # NIL); F.Close(f);
   ASSERT(F.Delete("blob")); ASSERT(F.Delete("record")); ASSERT(D.Unmount());
 
-  (*Every cache configuration, including single-slot dirty evictions.*)
-  FOR k := 1 TO 8 DO
-    SDDrive.Reset(16); ASSERT(D.Format(16, k));
+  (*Repeated format/remount with the fixed four-sector cache.*)
+  FOR k := 1 TO 3 DO
+    SDDrive.Reset(16); ASSERT(D.Format(16));
     f := F.Create("cache"); ASSERT(F.WriteInt(f, -1234567)); F.Close(f);
-    ASSERT(D.Unmount()); ASSERT(D.Mount(k)); f := F.Open("cache");
+    ASSERT(D.Unmount()); ASSERT(D.Mount()); f := F.Open("cache");
     ASSERT(F.ReadInt(f, x)); ASSERT(x = -1234567); F.Close(f); ASSERT(D.Unmount())
   END;
 
   (*Out-of-space writes report their prefix; deletion reuses all file pages.*)
-  SDDrive.Reset(7); ASSERT(D.Format(7, 1)); f := F.Create("full");
+  SDDrive.Reset(7); ASSERT(D.Format(7)); f := F.Create("full");
   n := F.Write(f, data, 4096);
   ASSERT((n = 3072) & (D.res = D.NoSpace) & (f.size = 3072)); F.Close(f);
   ASSERT(F.Delete("full")); f := F.Create("again");
   n := F.Write(f, data, 3072); ASSERT((n = 3072) & (D.res = D.OK)); F.Close(f);
-  ASSERT(D.Unmount()); ASSERT(D.Mount(1)); f := F.Open("again");
+  ASSERT(D.Unmount()); ASSERT(D.Mount()); f := F.Open("again");
   n := F.Read(f, actual, 4096); ASSERT((n = 3072) & (D.res = D.EndOfFile));
   FOR i := 0 TO 3071 DO ASSERT(actual[i] = data[i]) END;
   F.Close(f); ASSERT(D.Unmount());
 
   (*No-space while allocating either index level still leaves deletable files.*)
   FOR k := 3 TO 4 DO
-    SDDrive.Reset(k); ASSERT(D.Format(k, 1)); f := F.Create("empty");
+    SDDrive.Reset(k); ASSERT(D.Format(k)); f := F.Create("empty");
     n := F.Write(f, patch, 1); ASSERT((n = 0) & (D.res = D.NoSpace) & (f.size = 0));
     F.Close(f); f := F.Open("empty"); ASSERT((f # NIL) & (f.size = 0)); F.Close(f);
     ASSERT(F.Delete("empty")); f := F.Create("reused");
@@ -148,18 +148,18 @@ BEGIN
 
   (*A generated, valid large image exercises a new root page and leaf link
     on append, without storing the 66 MB prefix in simulator RAM.*)
-  SDDrive.LargeImage(FALSE); ASSERT(D.Mount(1)); f := F.Open("large");
+  SDDrive.LargeImage(FALSE); ASSERT(D.Mount()); f := F.Open("large");
   boundary := 64516 * SDDrive.SectorSize;
   ASSERT(f.size = boundary); ASSERT(F.Seek(f, boundary));
   n := F.Write(f, patch, 3); ASSERT((n = 3) & (f.size = boundary + 3)); F.Close(f);
-  ASSERT(D.Unmount()); ASSERT(D.Mount(8)); f := F.Open("large");
+  ASSERT(D.Unmount()); ASSERT(D.Mount()); f := F.Open("large");
   ASSERT(F.Seek(f, boundary - 1)); n := F.Read(f, actual, 4);
   ASSERT((n = 4) & (actual[0] = 64515 MOD 251));
   ASSERT((actual[1] = 77) & (actual[2] = 78) & (actual[3] = 79));
   F.Close(f); ASSERT(D.Unmount());
 
   (*Full signed-size limit and seeking across 33 linked root pages.*)
-  SDDrive.LargeImage(TRUE); ASSERT(D.Mount(1)); f := F.Open("large");
+  SDDrive.LargeImage(TRUE); ASSERT(D.Mount()); f := F.Open("large");
   ASSERT(f.size = F.MaxFileSize); ASSERT(F.Seek(f, F.MaxFileSize));
   n := F.Write(f, patch, 1);
   ASSERT((n = 0) & (D.res = D.TooLarge) & (f.size = F.MaxFileSize));

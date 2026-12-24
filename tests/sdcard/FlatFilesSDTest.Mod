@@ -18,11 +18,9 @@ MODULE FlatFilesSDTest;
 BEGIN
   WatchDog.Disable; SDDrive.Init; SDCard.SetVerify(TRUE);
   CLEAR(zero); SDDrive.PutSector(0, zero);
-  ASSERT(~D.Mount(0)); ASSERT(D.res = D.BadArgument);
-  ASSERT(~D.Mount(1)); ASSERT(D.res = D.Corrupt);
-  ASSERT(~D.Format(2, 1)); ASSERT(D.res = D.BadArgument);
-  ASSERT(~D.Format(64, 9)); ASSERT(D.res = D.BadArgument);
-  ASSERT(D.Format(64, 1));
+  ASSERT(~D.Mount()); ASSERT(D.res = D.Corrupt);
+  ASSERT(~D.Format(2)); ASSERT(D.res = D.BadArgument);
+  ASSERT(D.Format(64));
   f := F.Create(""); ASSERT((f = NIL) & (D.res = D.BadName));
   f := F.Create("a/b"); ASSERT((f = NIL) & (D.res = D.BadName));
   f := F.Create("12345678901234567890123456789012");
@@ -46,7 +44,7 @@ BEGIN
   ASSERT((n = 4) & (actual[0] = 0) & (actual[1] = 0) & (actual[2] = 0) & (actual[3] = 128));
   F.Close(f); ASSERT((f = NIL) & (D.res = D.OK));
   ASSERT(~F.ReadByte(f, b)); ASSERT(D.res = D.Closed);
-  ASSERT(D.Unmount()); ASSERT(D.Mount(8));
+  ASSERT(D.Unmount()); ASSERT(D.Mount());
   f := F.Open("types"); ASSERT((f # NIL) & (f.size = 24) & (f.modified = 456));
   ASSERT(f.name = "types");
   ASSERT(F.ReadByte(f, b)); ASSERT(b = 255);
@@ -111,35 +109,35 @@ BEGIN
 
   (*More than two directory pages, then deletion and tombstone reuse.*)
   FOR i := 0 TO 39 DO Name(i); f := F.Create(name); ASSERT(f # NIL); F.Close(f) END;
-  ASSERT(D.Unmount()); ASSERT(D.Mount(1));
+  ASSERT(D.Unmount()); ASSERT(D.Mount());
   FOR i := 0 TO 39 DO Name(i); f := F.Open(name); ASSERT(f # NIL); F.Close(f) END;
   Name(10); ASSERT(F.Delete(name)); f := F.Open(name);
   ASSERT((f = NIL) & (D.res = D.NotFound));
   f := F.Create("replacement"); ASSERT(f # NIL); F.Close(f);
   ASSERT(F.Delete("blob")); ASSERT(F.Delete("record")); ASSERT(D.Unmount());
 
-  (*Every cache configuration, including single-slot dirty evictions.*)
+  (*Repeated format/remount using the fixed four-sector cache.*)
   FOR k := 1 TO 8 DO
-    ASSERT(D.Format(16, k));
+    ASSERT(D.Format(16));
     f := F.Create("cache"); ASSERT(F.WriteInt(f, -1234567)); F.Close(f);
-    ASSERT(D.Unmount()); ASSERT(D.Mount(k)); f := F.Open("cache");
+    ASSERT(D.Unmount()); ASSERT(D.Mount()); f := F.Open("cache");
     ASSERT(F.ReadInt(f, x)); ASSERT(x = -1234567); F.Close(f); ASSERT(D.Unmount())
   END;
 
   (*Out-of-space writes report their prefix; deletion reuses all file pages.*)
-  ASSERT(D.Format(7, 1)); f := F.Create("full");
+  ASSERT(D.Format(7)); f := F.Create("full");
   n := F.Write(f, data, 4096);
   ASSERT((n = 3072) & (D.res = D.NoSpace) & (f.size = 3072)); F.Close(f);
   ASSERT(F.Delete("full")); f := F.Create("again");
   n := F.Write(f, data, 3072); ASSERT((n = 3072) & (D.res = D.OK)); F.Close(f);
-  ASSERT(D.Unmount()); ASSERT(D.Mount(1)); f := F.Open("again");
+  ASSERT(D.Unmount()); ASSERT(D.Mount()); f := F.Open("again");
   n := F.Read(f, actual, 4096); ASSERT((n = 3072) & (D.res = D.EndOfFile));
   FOR i := 0 TO 3071 DO ASSERT(actual[i] = data[i]) END;
   F.Close(f); ASSERT(D.Unmount());
 
   (*No-space while allocating either index level still leaves deletable files.*)
   FOR k := 3 TO 4 DO
-    ASSERT(D.Format(k, 1)); f := F.Create("empty");
+    ASSERT(D.Format(k)); f := F.Create("empty");
     n := F.Write(f, patch, 1); ASSERT((n = 0) & (D.res = D.NoSpace) & (f.size = 0));
     F.Close(f); f := F.Open("empty"); ASSERT((f # NIL) & (f.size = 0)); F.Close(f);
     ASSERT(F.Delete("empty")); f := F.Create("reused");

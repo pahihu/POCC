@@ -3,9 +3,9 @@ MODULE SDPersistWriteTest;
   VAR f: F.File; data: ARRAY 1024 OF BYTE; name: ARRAY 4 OF CHAR; i, j, n: INTEGER;
 BEGIN
   WatchDog.Disable; SDCard.Init(); SDCard.SetVerify(TRUE);
-  ASSERT(D.Format(8192, 1)); WatchDog.SetSeconds(123456);
+  ASSERT(D.Format(8192)); WatchDog.SetSeconds(123456);
   f := F.Create("persistent"); ASSERT(f # NIL);
-  (*Cross the 254-data-sector leaf boundary using a one-slot cache.*)
+  (*Cross the 254-data-sector leaf boundary using the fixed four-sector cache.*)
   FOR j := 0 TO 259 DO
     FOR i := 0 TO 1023 DO data[i] := (j * 17 + i) MOD 251 END;
     n := F.Write(f, data, 1024); ASSERT(n = 1024)

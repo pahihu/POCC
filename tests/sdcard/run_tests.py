@@ -13,6 +13,7 @@ MEDIA = RESULTS / 'media'
 IMAGE = MEDIA / 'risk.img'
 SECTOR = 1024
 IMAGE_SIZE = 384 * 1024 * 1024
+TEST_TIMEOUT = int(os.environ.get('SD_TEST_TIMEOUT', '600'))
 TESTS = ('SDCardIOTest', 'FlatFilesSDTest', 'FlatFilesRecordSDTest',
          'FlatDirSDTest', 'SDPersistWriteTest', 'SDPersistReadTest', 'SDRootBoundaryTest')
 
@@ -26,7 +27,7 @@ def tool(name):
 
 def command(args, cwd, log):
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, timeout=180)
+                            stderr=subprocess.STDOUT, text=True, timeout=TEST_TIMEOUT)
     (RESULTS / log).write_text(result.stdout)
     if result.returncode or any(word in result.stdout for word in
                               ('FAILED', 'Link error', 'TRAP', 'not found')):

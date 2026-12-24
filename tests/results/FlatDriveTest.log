@@ -1,0 +1,11 @@
+ 16.11.26 17:03:35
+load FlatDriveTest.bin
+FlatDriveTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=445639
+  #instr=299630
+  #memrd=80733
+  #memwr=46555
+  #stack=1132

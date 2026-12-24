@@ -1,7 +1,7 @@
 MODULE FlatDrive;
   IMPORT SDDrive, SYSTEM;
   CONST
-    SectorSize* = SDDrive.SectorSize; MaxCache* = 8;
+    SectorSize* = SDDrive.SectorSize; MaxCache* = 4;
     OK* = 0; NotMounted* = 1; NotFound* = 2; Exists* = 3;
     BadName* = 4; Busy* = 5; NoSpace* = 6; BadArgument* = 7;
     EndOfFile* = 8; Corrupt* = 9; Closed* = 10; TooLarge* = 11;
@@ -15,25 +15,17 @@ MODULE FlatDrive;
     PageHeader = RECORD magic, next: INTEGER; reserved: ARRAY SectorSize - 8 OF BYTE END;
     PagePtr = POINTER TO PageHeader;
     SectorBuffer = RECORD bytes: SDDrive.Sector END;
-    Cache = POINTER TO CacheDesc;
-    CacheDesc = RECORD sector: INTEGER; dirty: BOOLEAN; data: SectorBuffer END;
+    Cache = RECORD sector: INTEGER; dirty: BOOLEAN; data: SectorBuffer END;
   VAR
     res*: INTEGER;
-    mounted, headerDirty: BOOLEAN;
-    capacity, nextUnused, freeHead, directory, cacheSize, victim, users: INTEGER;
+    mounted*: BOOLEAN;
+    capacity*, directory*: INTEGER;
+    headerDirty: BOOLEAN;
+    nextUnused, freeHead, victim, users: INTEGER;
     cache: ARRAY MaxCache OF Cache;
 
   PROCEDURE SetResult*(code: INTEGER);
   BEGIN res := code END SetResult;
-
-  PROCEDURE IsMounted*(): BOOLEAN;
-  BEGIN RETURN mounted END IsMounted;
-
-  PROCEDURE Capacity*(): INTEGER;
-  BEGIN RETURN capacity END Capacity;
-
-  PROCEDURE DirectoryHead*(): INTEGER;
-  BEGIN RETURN directory END DirectoryHead;
 
   PROCEDURE Retain*;
   BEGIN ASSERT(mounted); INC(users) END Retain;
@@ -53,11 +45,10 @@ MODULE FlatDrive;
   BEGIN FOR i := 0 TO 3 DO data[off + i] := value MOD 256; value := value DIV 256 END
   END Put32;
 
-  PROCEDURE Configure(n: INTEGER);
+  PROCEDURE Configure;
     VAR i: INTEGER;
-  BEGIN cacheSize := n; victim := 0;
-    FOR i := 0 TO n - 1 DO
-      IF cache[i] = NIL THEN NEW(cache[i]) END;
+  BEGIN victim := 0;
+    FOR i := 0 TO MaxCache - 1 DO
       cache[i].sector := -1; cache[i].dirty := FALSE
     END
   END Configure;
@@ -80,12 +71,12 @@ MODULE FlatDrive;
   PROCEDURE Fetch(sector: INTEGER): INTEGER;
     VAR i, found: INTEGER; v: VolumePtr;
   BEGIN found := -1; i := 0;
-    WHILE (i < cacheSize) & (found < 0) DO
+    WHILE (i < MaxCache) & (found < 0) DO
       IF cache[i].sector = sector THEN found := i END;
       INC(i)
     END;
     IF found < 0 THEN
-      found := victim; victim := (victim + 1) MOD cacheSize; Flush(found);
+      found := victim; victim := (victim + 1) MOD MaxCache; Flush(found);
       IF sector = 0 THEN v := VolumeView(found); SDDrive.GetSector(0, v^)
       ELSE SDDrive.GetSector(sector, cache[found].data)
       END;
@@ -178,18 +169,18 @@ MODULE FlatDrive;
         v.nextUnused := nextUnused; v.directory := directory;
         cache[i].dirty := TRUE; headerDirty := FALSE
       END;
-      FOR i := 0 TO cacheSize - 1 DO Flush(i) END
+      FOR i := 0 TO MaxCache - 1 DO Flush(i) END
     END
     RETURN res = OK
   END Sync;
 
-  PROCEDURE Format*(sectors, cached: INTEGER): BOOLEAN;
+  PROCEDURE Format*(sectors: INTEGER): BOOLEAN;
     VAR good: BOOLEAN; p: PagePtr;
   BEGIN res := OK; good := FALSE;
     IF users # 0 THEN res := Busy
-    ELSIF (sectors < 3) OR (cached < 1) OR (cached > MaxCache) THEN res := BadArgument
+    ELSIF sectors < 3 THEN res := BadArgument
     ELSE
-      Configure(cached); capacity := sectors; nextUnused := 2;
+      Configure; capacity := sectors; nextUnused := 2;
       freeHead := 0; directory := 1; mounted := TRUE; headerDirty := TRUE;
       Clear(0); Clear(1);
       p := SYSTEM.VAL(PagePtr, Address(1)); p.magic := DirectoryMagic;
@@ -198,13 +189,12 @@ MODULE FlatDrive;
     RETURN good
   END Format;
 
-  PROCEDURE Mount*(cached: INTEGER): BOOLEAN;
+  PROCEDURE Mount*(): BOOLEAN;
     VAR c: INTEGER; v: VolumePtr;
   BEGIN res := OK;
     IF mounted OR (users # 0) THEN res := Busy
-    ELSIF (cached < 1) OR (cached > MaxCache) THEN res := BadArgument
     ELSE
-      Configure(cached); c := Fetch(0); v := VolumeView(c);
+      Configure; c := Fetch(0); v := VolumeView(c);
       IF (v.magic # SuperMagic) OR (v.version # 1) OR (v.sectorSize # SectorSize) THEN res := Corrupt
       ELSE
         capacity := v.capacity; freeHead := v.freeHead;
@@ -231,8 +221,7 @@ BEGIN
   ASSERT(SYSTEM.SIZE(VolumeHeader) = SectorSize);
   ASSERT(SYSTEM.SIZE(PageHeader) = SectorSize);
   ASSERT(SYSTEM.SIZE(SectorBuffer) = SectorSize);
-  res := OK; mounted := FALSE; headerDirty := FALSE; users := 0; cacheSize := 0;
+  res := OK; mounted := FALSE; headerDirty := FALSE; users := 0;
   capacity := 0; nextUnused := 0; freeHead := 0; directory := 0;
-  cache[0] := NIL; cache[1] := NIL; cache[2] := NIL; cache[3] := NIL;
-  cache[4] := NIL; cache[5] := NIL; cache[6] := NIL; cache[7] := NIL
+  Configure
 END FlatDrive.

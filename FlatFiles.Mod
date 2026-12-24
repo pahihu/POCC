@@ -68,7 +68,7 @@ MODULE FlatFiles;
 
   PROCEDURE Ready(f: File): BOOLEAN;
   BEGIN D.SetResult(D.OK);
-    IF ~D.IsMounted() THEN D.SetResult(D.NotMounted)
+    IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF (f = NIL) OR ~f.open THEN D.SetResult(D.Closed)
     ELSE
       IF ~Dir.Valid(f.entry) THEN f.open := FALSE END
@@ -213,7 +213,7 @@ MODULE FlatFiles;
       root := e.head; steps := 0;
       WHILE (root # 0) & (D.res = D.OK) DO
         INC(steps);
-        IF (steps >= D.Capacity()) OR ~D.CheckPage(root, RootMagic) THEN D.SetResult(D.Corrupt)
+        IF (steps >= D.capacity) OR ~D.CheckPage(root, RootMagic) THEN D.SetResult(D.Corrupt)
         ELSE
           nextRoot := D.Word(root, 4); i := 0;
           WHILE (i < Pointers) & (D.res = D.OK) DO

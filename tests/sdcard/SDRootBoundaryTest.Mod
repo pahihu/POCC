@@ -6,11 +6,11 @@ BEGIN
   patch[0] := 77; patch[1] := 78; patch[2] := 79;
   (*A generated, valid large image exercises a new root page and leaf link
     on append, without storing the 66 MB prefix in simulator RAM.*)
-  ASSERT(D.Mount(1)); f := F.Open("large");
+  ASSERT(D.Mount()); f := F.Open("large");
   boundary := 64516 * SDDrive.SectorSize;
   ASSERT(f.size = boundary); ASSERT(F.Seek(f, boundary));
   n := F.Write(f, patch, 3); ASSERT((n = 3) & (f.size = boundary + 3)); F.Close(f);
-  ASSERT(D.Unmount()); ASSERT(D.Mount(8)); f := F.Open("large");
+  ASSERT(D.Unmount()); ASSERT(D.Mount()); f := F.Open("large");
   ASSERT(F.Seek(f, boundary - 1)); n := F.Read(f, actual, 4);
   ASSERT((n = 4) & (actual[0] = 64515 MOD 251));
   ASSERT((actual[1] = 77) & (actual[2] = 78) & (actual[3] = 79));

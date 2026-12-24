@@ -20,7 +20,7 @@ BEGIN
   ASSERT(SYSTEM.SIZE(Header) = SDDrive.SectorSize);
   ASSERT(SYSTEM.SIZE(Entry) = 64);
   ASSERT(SYSTEM.SIZE(Directory) = SDDrive.SectorSize);
-  WatchDog.Disable; SDDrive.Reset(32); ASSERT(D.Format(32, 1));
+  WatchDog.Disable; SDDrive.Reset(32); ASSERT(D.Format(32));
   WatchDog.SetSeconds(456);
   f := F.Create("structured"); ASSERT(f # NIL);
   ASSERT(F.WriteInt(f, 42)); F.Close(f); ASSERT(D.Unmount());
@@ -38,7 +38,7 @@ BEGIN
   (*Write native records back and verify that FlatFiles reads those fields.*)
   directory.entries[0].name := "renamed"; directory.entries[0].modified := 789;
   SDDrive.PutSector(0, header); SDDrive.PutSector(1, directory);
-  ASSERT(D.Mount(8)); f := F.Open("structured");
+  ASSERT(D.Mount()); f := F.Open("structured");
   ASSERT((f = NIL) & (D.res = D.NotFound)); f := F.Open("renamed");
   ASSERT((f # NIL) & (f.size = 4) & (f.modified = 789));
   ASSERT(F.ReadInt(f, value)); ASSERT(value = 42);
