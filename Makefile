@@ -3,7 +3,7 @@ ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
 SOURCES = Main.Mod Machine.Mod UART.Mod Out.Mod MainDebug.Mod Timers.Mod \
-          Storage.Mod Coroutines.Mod WatchDog.Mod COberon.Mod RS232.Mod \
+          Storage.Mod Coroutines.Mod WatchDog.Mod DateTime.Mod COberon.Mod RS232.Mod \
           COut.Mod Channels.Mod ComsTime.Mod
 
 .PHONY: all run test clean

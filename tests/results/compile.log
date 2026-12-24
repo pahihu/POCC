@@ -1,12 +1,13 @@
- 15.11.26 19:12:04
+ 15.11.26 19:21:06
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling TestSupport    12     0 500CC47C
   compiling SchedulerTest   352    36 3E3B2D9D
   compiling SequenceTest   197    16 4F48390C
   compiling WatchDogTest    85     8 3F570B13
-  compiling WatchDogTimeTest
-  new symbol file   194    20 A4C47467
+  compiling WatchDogTimeTest   194    20 A4C47467
+  compiling DateTimeTest
+  new symbol file   663    24 3F552FEC
   compiling AltReceiveTest   401    40 222EA98F
   compiling AltTimeoutTest   570    64 2A2EC292
   compiling AltSkipTest   580    44 A8594911
@@ -19,3 +20,5 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling AltTimeoutInvalidTest    15     8 0EF6046D
   compiling HiAltInvalidTest    27     8 BB8C8471
   compiling HiAltReadyInvalidTest    42     8 18C2EB6E
+  compiling DateTimeBufferInvalidTest
+  new symbol file    10    20 7C64688D

@@ -38,6 +38,14 @@ now := WatchDog.Seconds
 hardware timer, setting seconds mid-second and backwards, and independence
 from watchdog/slice control.
 
+## UTC date and time
+
+`DateTime.Now(text)` converts WatchDog.Seconds from Unix time to the UTC
+ISO 8601 string `YYYY-MM-DDTHH:MM:SSZ`. Allocate `ARRAY DateTime.ISOSize OF CHAR`
+(21 characters including the terminator). `DateTime.Format(unix, text)` formats
+an explicit timestamp. See [DateTime.md](DateTime.md) for examples, the signed
+32-bit range, and tests.
+
 ## Channels
 
 ```oberon
