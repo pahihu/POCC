@@ -1,5 +1,5 @@
 MODULE DBFIndexIsolationTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive,
+  IMPORT Main, MainDebug, Out, WatchDog, SDCard, D := FlatDrive,
     DBF, IX := DBFIndex, UART;
   VAR a: DBF.Table; def: ARRAY 1 OF DBF.Field;
   PROCEDURE Key(VAR t: DBF.Table; VAR key: ARRAY OF CHAR);
