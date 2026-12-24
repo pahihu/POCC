@@ -8,7 +8,7 @@ RISC5_ORPRED ?= $(CURDIR)/orp.red
 vpath %.Mod Lib/RISC5 Lib
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
-          SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
+          SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod Strings.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
           MathConst.Mod Math.Mod UTF8.Mod JSONParser.Mod JSON.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
@@ -499,6 +499,14 @@ test-math: compile.stamp
 .PHONY: test-texts
 test-texts: compile.stamp
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) orp/tests/texts/check.py
+
+STRINGS_TARGET ?= risc5
+.PHONY: test-strings
+ifeq ($(STRINGS_TARGET),risc5)
+test-strings: compile.stamp
+endif
+test-strings:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/strings/check.py "$(STRINGS_TARGET)"
 
 .PHONY: test-reals
 test-reals: compile.stamp

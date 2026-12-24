@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strings · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>Strings</h1>
+<p>Guide: <a href="../guides/Strings.html">Strings</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/Strings.Mod">Lib/Strings.Mod</a></p>
+<dl class="exports">
+<dt id="0-Length"><a href="#0-Length">Length</a><span class="line">Line 3</span></dt><dd><pre><code>PROCEDURE Length*(s: ARRAY OF CHAR): INTEGER;</code></pre></dd>
+<dt id="0-Insert"><a href="#0-Insert">Insert</a><span class="line">Line 11</span></dt><dd><pre><code>PROCEDURE Insert*(source: ARRAY OF CHAR; pos: INTEGER; VAR dest: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Append"><a href="#0-Append">Append</a><span class="line">Line 27</span></dt><dd><pre><code>PROCEDURE Append*(extra: ARRAY OF CHAR; VAR dest: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Delete"><a href="#0-Delete">Delete</a><span class="line">Line 31</span></dt><dd><pre><code>PROCEDURE Delete*(VAR s: ARRAY OF CHAR; pos, n: INTEGER);</code></pre></dd>
+<dt id="0-Replace"><a href="#0-Replace">Replace</a><span class="line">Line 43</span></dt><dd><pre><code>PROCEDURE Replace*(source: ARRAY OF CHAR; pos: INTEGER; VAR dest: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Extract"><a href="#0-Extract">Extract</a><span class="line">Line 58</span></dt><dd><pre><code>PROCEDURE Extract*(source: ARRAY OF CHAR; pos, n: INTEGER; VAR dest: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Pos"><a href="#0-Pos">Pos</a><span class="line">Line 69</span></dt><dd><pre><code>PROCEDURE Pos*(pattern, s: ARRAY OF CHAR; pos: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Cap"><a href="#0-Cap">Cap</a><span class="line">Line 81</span></dt><dd><pre><code>PROCEDURE Cap*(VAR s: ARRAY OF CHAR);</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strings · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Strings.html">Strings</a></p><article><h1 id="strings">Strings</h1>
+<p><code>Strings</code> operates on zero-terminated Oberon
+<code>ARRAY OF CHAR</code> strings. Positions are zero-based.
+<code>Length</code> counts characters before the first <code>0X</code>.
+If the array has no terminator, <code>Length</code> returns the array
+capacity.</p>
+<ul>
+<li><code>Insert</code> inserts text at the given position and moves the
+tail right. <code>Append</code> inserts at the end.</li>
+<li><code>Delete</code> removes up to <code>n</code> characters starting
+at the given position.</li>
+<li><code>Replace</code> overwrites as many characters as the source
+contains. If the source extends past the old end, the result grows up to
+the capacity.</li>
+<li><code>Extract</code> copies up to <code>n</code> characters from the
+source position into the destination. Extraction stops at the end of the
+source.</li>
+<li><code>Pos</code> finds the first case-sensitive match at or after
+the starting position. It returns <code>-1</code> for a missing match or
+an out-of-range start. An empty pattern matches at any valid starting
+position.</li>
+<li><code>Cap</code> converts ASCII lowercase letters to uppercase up to
+the first terminator.</li>
+</ul>
+<p>Insert, append, delete, replace, and extract reserve one byte for the
+terminator. A destination must have room for at least that byte. Editing
+positions range from zero through the string length, and counts must be
+nonnegative. The same array may serve as source and destination.</p>
+<p>Run <code>make test-strings</code> for RISC5 or set
+<code>STRINGS_TARGET</code> to <code>cortexm</code> or <code>host</code>
+to test those targets.</p>
+</article></main>
+</body>
+</html>
