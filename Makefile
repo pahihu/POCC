@@ -259,3 +259,21 @@ boot-update: compile.stamp
 test-boot-update: boot-update
 	test -s prom.mem || $(MAKE) prom
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/sdcard/test_boot_update.py
+
+.PHONY: snmp-agent test-snmp
+
+snmp-agent: SNMPDevice.bin
+
+SNMPDevice.bin: udpnet SNMP.Mod SNMPDevice.Mod
+	$(ORP) Compile SNMP.Mod/as SNMPDevice.Mod/as > snmp-compile.log
+	cat snmp-compile.log
+	! grep -E 'FAILED|error|not found' snmp-compile.log
+	rm -f $@
+	$(ORL) Link SNMPDevice/i > snmp-link.log
+	cat snmp-link.log
+	! grep -E 'Link error' snmp-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -lt $$((112 * 1024))
+
+test-snmp: snmp-agent
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/snmp/interop.py
