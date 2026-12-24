@@ -61,8 +61,11 @@ application tasks wait. High tasks retain their existing scheduling rules.
 The interrupt preserves the link register across returning watchdog callbacks.
 
 For either priority, `Suspend` and blocking channel operations sleep until
-woken. `After` and `Delay` enter the task's priority-specific timer queue,
-suspend, and resume after expiry or an explicit wake. `Stop`/`Sleep` suspend
+woken. `Suspend` requires an active application task. The Idle task cannot
+be suspended, put to sleep, or removed. `After` and `Delay` enter the task's
+priority-specific timer queue, suspend, and resume after expiry or an
+explicit wake. A zero delay or a deadline that has already passed still
+forces a scheduling turn. `Stop`/`Sleep` suspend
 until `Wake`. They no longer return immediately for high tasks. `Wake` and
 `WakeWithAdr` cancel any outstanding timer and enqueue the task at its own
 priority. `CurTask` always identifies the task whose coroutine is running.

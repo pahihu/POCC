@@ -73,11 +73,14 @@ two-millisecond slice while application tasks wait. High tasks retain
 their existing scheduling rules. The interrupt preserves the link
 register across returning watchdog callbacks.</p>
 <p>For either priority, <code>Suspend</code> and blocking channel
-operations sleep until woken. <code>After</code> and <code>Delay</code>
-enter the task's priority-specific timer queue, suspend, and resume
-after expiry or an explicit wake. <code>Stop</code>/<code>Sleep</code>
-suspend until <code>Wake</code>. They no longer return immediately for
-high tasks. <code>Wake</code> and <code>WakeWithAdr</code> cancel any
+operations sleep until woken. <code>Suspend</code> requires an active
+application task. The Idle task cannot be suspended, put to sleep, or
+removed. <code>After</code> and <code>Delay</code> enter the task's
+priority-specific timer queue, suspend, and resume after expiry or an
+explicit wake. A zero delay or a deadline that has already passed still
+forces a scheduling turn. <code>Stop</code>/<code>Sleep</code> suspend
+until <code>Wake</code>. They no longer return immediately for high
+tasks. <code>Wake</code> and <code>WakeWithAdr</code> cancel any
 outstanding timer and enqueue the task at its own priority.
 <code>CurTask</code> always identifies the task whose coroutine is
 running.</p>

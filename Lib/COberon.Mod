@@ -105,7 +105,7 @@ MODULE COberon;
 
   PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
     (*Publish a notification even when expiry has already made T runnable.*)
-  BEGIN ASSERT((T.state = sleep) OR (T.state = waiting) OR (T.state = idle));
+  BEGIN ASSERT((T.state # off) & (T.state # active));
     T.adr := adr;
     IF (T.state = sleep) OR (T.state = waiting) THEN Wake(T) END
   END WakeWithAdr;
@@ -169,7 +169,7 @@ MODULE COberon;
 
   PROCEDURE Sleep*(T: Task);
   BEGIN
-    ASSERT((T.state # sleep) & (T.state # off));
+    ASSERT((T # IdleTask) & (T.state # sleep) & (T.state # off));
     Unlink(T);
     T.state := sleep; Pause
   END Sleep;
@@ -198,8 +198,8 @@ MODULE COberon;
   PROCEDURE Suspend*(adr: INTEGER);
     VAR from, to: Task;
   BEGIN
-    from := CurTask; ASSERT(from.state = active);
-    (*The state check has validated the current task.*)
+    from := CurTask; ASSERT((from # NIL) & (from # IdleTask) & (from.state = active));
+    (*The guard has validated the current task.*)
     (*$P-*)
     from.adr := adr; from.state := sleep;
     (*$P+*)
@@ -326,7 +326,7 @@ MODULE COberon;
   END Install;
 
   PROCEDURE Remove* (T: Task);
-  BEGIN
+  BEGIN ASSERT(T # IdleTask);
     IF T.state # off THEN
       Unlink(T); T.state := off; DEC(NofTasks)
     END
