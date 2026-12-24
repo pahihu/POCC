@@ -83,9 +83,15 @@ explicitly asked to change them.
   a RISC5 SET, with a limit of 32 nested arrays or objects. Opening a 33rd
   returns JSON.maxDepth. The scanner uses constant stack space with respect
   to nesting depth.
+- JSON accepts a VAR Riders.Rider for the document. A single positional
+  read callback supports both forward scans and revisiting spans. Search and
+  Validate start at rider.pos. JSON operations leave rider.pos in place.
+  StringRider borrows a caller's ARRAY OF CHAR and FlatFileRiders.Rider uses an
+  independent file cursor and a 256-byte buffer. Keep both sources valid and
+  unchanged while the rider is in use.
 - Search and Iterate return zero-based byte positions and lengths into the
-  caller's ARRAY OF CHAR, including for UTF-8. Keep the source bytes valid
-  while using the spans. Value spans cover the complete token and exclude
+  rider's source, including for UTF-8. Keep the source bytes valid while
+  using the spans. Value spans cover the complete token and exclude
   surrounding whitespace. Object key spans omit the quotes. Array items
   report keyPos = -1 and keyLen = 0. Extract copies raw bytes, preserves
   escapes and appends 0X. A short destination returns partial without writing.
@@ -98,7 +104,8 @@ explicitly asked to change them.
   overwrites it.
 - Run make test-json after parser changes. The tests cover 32- and 33-level
   nesting, incomplete and illegal input, UTF-8 and escaped keys, span
-  boundaries, iteration and extraction. See JSON.md for the caller API.
+  boundaries, iteration and extraction. They also exercise file buffering
+  and a custom reader's errors. See JSON.md for the caller API.
 
 # Toolchain and build
 

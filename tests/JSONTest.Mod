@@ -1,28 +1,39 @@
 MODULE JSONTest;
-  IMPORT Main, MainDebug, Out, JSON;
+  IMPORT Main, MainDebug, Out, Riders, StringRider, SDCard,
+    Drive := FlatDrive, Dir := FlatDir, FlatFiles, FlatFileRiders, JSON;
 
   (*The document contains nested values, UTF-8, escaped names and an empty key.*)
   CONST doc = $20 09 7B 22 66 6F 6F 22 20 3A 20 7B 22 62 61 72 22 20 3A 20 5B 31 2C 22 74 77 6F 22 2C 20 7B 22 62 61 7A 22 3A 2D 31 2E 32 35 65 2B 32 7D 20 5D 7D 2C 20 22 5C 75 30 30 36 62 22 3A 74 72 75 65 2C 22 5C 75 44 38 33 44 5C 75 44 45 30 30 22 3A 66 61 6C 73 65 2C 22 63 61 66 C3 A9 22 3A 6E 75 6C 6C 2C 22 61 5C 2F 62 22 20 3A 20 5B 5D 20 2C 22 22 3A 7B 7D 7D 20 0D 0A 00$;
-  VAR pos, len, type, cursor, i: INTEGER; pair: JSON.Pair;
+  TYPE CustomRider = RECORD (Riders.Rider)
+    failAt: INTEGER
+  END;
+
+  VAR r: StringRider.Rider;
+    pos, len, type, cursor, i: INTEGER; pair: JSON.Pair;
     dest: ARRAY 160 OF CHAR; small: ARRAY 3 OF CHAR; full: ARRAY 4 OF CHAR;
     nesting: ARRAY 80 OF CHAR;
 
   PROCEDURE Check(text: ARRAY OF CHAR; expected: INTEGER);
   BEGIN
-    JSON.Validate(text); ASSERT(JSON.res = expected)
+    StringRider.Open(r, text); JSON.Validate(r); ASSERT(JSON.res = expected)
   END Check;
+
+  PROCEDURE FoundRider(VAR input: Riders.Rider; path, expected: ARRAY OF CHAR; kind: INTEGER);
+  BEGIN
+    JSON.Search(input, path, pos, len, type);
+    ASSERT((JSON.res = JSON.done) & (type = kind));
+    JSON.Extract(input, pos, len, dest);
+    ASSERT((JSON.res = JSON.done) & (dest = expected))
+  END FoundRider;
 
   PROCEDURE Found(text, path, expected: ARRAY OF CHAR; kind: INTEGER);
   BEGIN
-    JSON.Search(text, path, pos, len, type);
-    ASSERT((JSON.res = JSON.done) & (type = kind));
-    JSON.Extract(text, pos, len, dest);
-    ASSERT((JSON.res = JSON.done) & (dest = expected))
+    StringRider.Open(r, text); FoundRider(r, path, expected, kind)
   END Found;
 
   PROCEDURE Missing(path: ARRAY OF CHAR);
   BEGIN
-    JSON.Search(doc, path, pos, len, type);
+    StringRider.Open(r, doc); JSON.Search(r, path, pos, len, type);
     ASSERT((JSON.res = JSON.notFound) & (pos = -1) & (len = 0) & (type = JSON.invalid))
   END Missing;
 
@@ -35,6 +46,65 @@ MODULE JSONTest;
     FOR j := 1 TO n-1 DO nesting[p+1+j] := "]" END;
     nesting[n*2] := 0X
   END Depth;
+
+  PROCEDURE CheckFile;
+    CONST start = 255;
+    VAR f: FlatFiles.File; input: FlatFileRiders.Rider;
+      prefix: ARRAY Drive.SectorSize - 3 OF BYTE;
+      source: ARRAY 160 OF CHAR; j, offset: INTEGER;
+  BEGIN
+    SDCard.Reset(32); Drive.Format(32); ASSERT(Drive.res = Drive.OK);
+    Dir.Init(f); Dir.Create(f, "document.json"); ASSERT(f.open);
+    FOR j := 0 TO start-1 DO prefix[j] := ORD("#") END;
+    FOR j := start TO LEN(prefix)-1 DO prefix[j] := ORD(" ") END;
+    ASSERT(Dir.Write(f, prefix, LEN(prefix)) = LEN(prefix));
+    source := doc; j := 0;
+    WHILE source[j] # 0X DO ASSERT(FlatFiles.WriteChar(f, source[j])); INC(j) END;
+    Dir.Seek(f, start); ASSERT(Drive.res = Drive.OK);
+    FlatFileRiders.Open(input, f);
+    JSON.Validate(input); ASSERT(JSON.res = JSON.done);
+    FoundRider(input, "foo.bar[3].baz", "-1.25e+2", JSON.number);
+    FoundRider(input, $F0 9F 98 80 00$, "false", JSON.false);
+    JSON.Search(input, "foo.bar", offset, len, type);
+    ASSERT((JSON.res = JSON.done) & (offset > Drive.SectorSize));
+    JSON.Iterate(input, offset, pair); ASSERT(JSON.res = JSON.done);
+    JSON.Extract(input, pair.valuePos, pair.valueLen, dest);
+    ASSERT((JSON.res = JSON.done) & (dest = "1"));
+    ASSERT((input.pos = start) & (f.pos = start));
+    ASSERT(Riders.Read(input) = ORD(" "));
+    ASSERT((input.pos = start+1) & (f.pos = start));
+    Riders.Set(input, input.length); ASSERT(Riders.Read(input) = Riders.eof);
+
+    (*A NUL byte in a file is data, including after a complete value.*)
+    Dir.Seek(f, f.size); ASSERT(FlatFiles.WriteChar(f, 0X));
+    Dir.Seek(f, start); FlatFileRiders.Open(input, f);
+    JSON.Validate(input); ASSERT(JSON.res = JSON.illegal);
+    JSON.Extract(input, f.size-1, 1, dest); ASSERT((JSON.res = JSON.done) & (dest[0] = 0X));
+    Dir.Close(f); FlatFileRiders.Open(input, f);
+    JSON.Validate(input); ASSERT(JSON.res = JSON.ioError);
+    Drive.Unmount(); ASSERT(Drive.res = Drive.OK)
+  END CheckFile;
+
+  PROCEDURE CustomByte(VAR base: Riders.Rider; offset: INTEGER): INTEGER;
+    VAR sample: ARRAY 5 OF CHAR; code: INTEGER;
+  BEGIN
+    sample := "[17]"; code := ORD(sample[offset]);
+    IF offset = base(CustomRider).failAt THEN code := Riders.error END
+    RETURN code
+  END CustomByte;
+
+  PROCEDURE CheckCustom;
+    VAR input: CustomRider;
+  BEGIN
+    input.failAt := -1; Riders.Init(input, 4, CustomByte);
+    FoundRider(input, "[1]", "17", JSON.number);
+    input.failAt := 3;
+    JSON.Search(input, "[1]", pos, len, type);
+    ASSERT((JSON.res = JSON.ioError) & (pos = -1) & (type = JSON.invalid));
+    cursor := 0; JSON.Iterate(input, cursor, pair);
+    ASSERT((JSON.res = JSON.ioError) & (cursor = 0) & (pair.type = JSON.invalid));
+    input.failAt := -1; JSON.Validate(input); ASSERT(JSON.res = JSON.done)
+  END CheckCustom;
 
 BEGIN
   Check("{}", JSON.done);
@@ -100,48 +170,49 @@ BEGIN
   Missing("foo.bar[2147483648]"); Missing("foo.bar[2]baz"); Missing("foo..bar");
   Missing("foo.bar[2]."); Missing("foo.bar.[1]"); Missing("foo.bar[1].baz");
   Missing("absent");
-  JSON.Search("[1,", "[1]", pos, len, type);
+  StringRider.Open(r, "[1,"); JSON.Search(r, "[1]", pos, len, type);
   ASSERT((JSON.res = JSON.partial) & (pos = -1) & (type = JSON.invalid));
 
-  cursor := 0;
-  JSON.Iterate(doc, cursor, pair);
+  StringRider.Open(r, doc); cursor := 0;
+  JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.done) & (pair.keyPos = 4) & (pair.keyLen = 3) &
     (pair.type = JSON.object));
-  JSON.Extract(doc, pair.keyPos, pair.keyLen, dest);
+  JSON.Extract(r, pair.keyPos, pair.keyLen, dest);
   ASSERT((JSON.res = JSON.done) & (dest = "foo"));
-  JSON.Iterate(doc, cursor, pair);
+  JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.done) & (pair.keyLen = 6) & (pair.type = JSON.true));
-  JSON.Extract(doc, pair.keyPos, pair.keyLen, dest);
+  JSON.Extract(r, pair.keyPos, pair.keyLen, dest);
   ASSERT((JSON.res = JSON.done) & (dest = $5C 75 30 30 36 62 00$));
-  FOR i := 1 TO 4 DO JSON.Iterate(doc, cursor, pair); ASSERT(JSON.res = JSON.done) END;
+  FOR i := 1 TO 4 DO JSON.Iterate(r, cursor, pair); ASSERT(JSON.res = JSON.done) END;
   ASSERT((pair.keyLen = 0) & (pair.keyPos >= 0) & (pair.type = JSON.object));
-  JSON.Iterate(doc, cursor, pair);
+  JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.notFound) & (pair.valuePos = -1));
 
-  JSON.Search(doc, "foo.bar", cursor, len, type); ASSERT(JSON.res = JSON.done);
-  JSON.Iterate(doc, cursor, pair);
+  JSON.Search(r, "foo.bar", cursor, len, type); ASSERT(JSON.res = JSON.done);
+  JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.done) & (pair.type = JSON.number) & (pair.valueLen = 1) &
     (pair.keyPos = -1) & (pair.keyLen = 0));
-  JSON.Iterate(doc, cursor, pair);
+  JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.done) & (pair.type = JSON.string) & (pair.valueLen = 5) &
     (pair.keyPos = -1));
-  JSON.Iterate(doc, cursor, pair);
+  JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.done) & (pair.type = JSON.object));
-  JSON.Iterate(doc, cursor, pair); ASSERT(JSON.res = JSON.notFound);
-  JSON.Iterate(doc, cursor, pair); ASSERT(JSON.res = JSON.notFound);
+  JSON.Iterate(r, cursor, pair); ASSERT(JSON.res = JSON.notFound);
+  JSON.Iterate(r, cursor, pair); ASSERT(JSON.res = JSON.notFound);
 
-  cursor := 0; JSON.Iterate("[  ]", cursor, pair);
+  cursor := 0; StringRider.Open(r, "[  ]"); JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.notFound) & (cursor = 3));
-  cursor := 0; JSON.Iterate("{  }", cursor, pair); ASSERT(JSON.res = JSON.notFound);
-  cursor := 0; JSON.Iterate("[1", cursor, pair);
+  cursor := 0; StringRider.Open(r, "{  }"); JSON.Iterate(r, cursor, pair); ASSERT(JSON.res = JSON.notFound);
+  cursor := 0; StringRider.Open(r, "[1"); JSON.Iterate(r, cursor, pair);
   ASSERT((JSON.res = JSON.partial) & (cursor = 0));
-  cursor := -1; JSON.Iterate("[]", cursor, pair); ASSERT(JSON.res = JSON.illegal);
-  small := "ok"; JSON.Extract("value", 0, 3, small);
+  cursor := -1; StringRider.Open(r, "[]"); JSON.Iterate(r, cursor, pair); ASSERT(JSON.res = JSON.illegal);
+  small := "ok"; StringRider.Open(r, "value"); JSON.Extract(r, 0, 3, small);
   ASSERT((JSON.res = JSON.partial) & (small = "ok"));
-  JSON.Extract("value", 7FFFFFFFH, 1, small);
+  JSON.Extract(r, 7FFFFFFFH, 1, small);
   ASSERT((JSON.res = JSON.illegal) & (small = "ok"));
-  JSON.Extract("value", 1, 2, small);
+  JSON.Extract(r, 1, 2, small);
   ASSERT((JSON.res = JSON.done) & (small = "al"));
 
+  CheckFile; CheckCustom;
   Out.String("JSONTest PASS"); Out.Ln; Main.Abort
 END JSONTest.

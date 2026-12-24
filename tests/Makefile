@@ -45,8 +45,9 @@ test:
 .PHONY: test-json
 test-json:
 	cp ../*.smb ../*.rsc .
+	cp ../FlatDrive.Mod ../FlatDir.Mod ../FlatFiles.Mod .
 	mkdir -p results
-	$(ORP) Compile JSONTest.Mod/as > results/JSONTest-compile.log
+	$(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as JSONTest.Mod/as > results/JSONTest-compile.log
 	cat results/JSONTest-compile.log
 	! grep -E 'FAILED|error|not found' results/JSONTest-compile.log
 	rm -f JSONTest.bin

@@ -1,5 +1,6 @@
 MODULE JSON;
-  CONST done* = 0; partial* = 1; maxDepth* = 2; illegal* = 3; notFound* = 4;
+  IMPORT Riders, StringRider;
+  CONST done* = 0; partial* = 1; maxDepth* = 2; illegal* = 3; notFound* = 4; ioError* = 5;
     invalid* = 0; string* = 1; number* = 2; true* = 3; false* = 4; null* = 5;
     object* = 6; array* = 7;
     MaxDepth = 32;
@@ -10,15 +11,18 @@ MODULE JSON;
 
   VAR res*: INTEGER;
 
-  PROCEDURE At(text: ARRAY OF CHAR; pos: INTEGER): CHAR;
-    VAR ch: CHAR;
+  PROCEDURE At(VAR r: Riders.Rider; pos: INTEGER): CHAR;
+    VAR code: INTEGER; ch: CHAR;
   BEGIN
-    ch := 0X;
-    IF pos < LEN(text) THEN ch := text[pos] END
+    code := Riders.At(r, pos); ch := 0X;
+    (*Reserve 0X for end of input. A literal NUL is an illegal control byte.*)
+    IF code = 0 THEN ch := 01X
+    ELSIF code > 0 THEN ch := CHR(code)
+    END
     RETURN ch
   END At;
 
-  PROCEDURE Skip(text: ARRAY OF CHAR; VAR pos: INTEGER);
+  PROCEDURE Skip(VAR text: Riders.Rider; VAR pos: INTEGER);
     VAR ch: CHAR;
   BEGIN
     ch := At(text, pos);
@@ -27,7 +31,7 @@ MODULE JSON;
     END
   END Skip;
 
-  PROCEDURE Require(text: ARRAY OF CHAR; VAR pos: INTEGER; expected: CHAR);
+  PROCEDURE Require(VAR text: Riders.Rider; VAR pos: INTEGER; expected: CHAR);
     VAR ch: CHAR;
   BEGIN
     ch := At(text, pos);
@@ -48,7 +52,7 @@ MODULE JSON;
     RETURN digit
   END Hex;
 
-  PROCEDURE Escape(text: ARRAY OF CHAR; VAR pos: INTEGER): INTEGER;
+  PROCEDURE Escape(VAR text: Riders.Rider; VAR pos: INTEGER): INTEGER;
     VAR code, digit, count: INTEGER; ch: CHAR;
   BEGIN
     ch := At(text, pos); code := -1;
@@ -76,7 +80,7 @@ MODULE JSON;
     RETURN code
   END Escape;
 
-  PROCEDURE Rune(text: ARRAY OF CHAR; VAR pos: INTEGER): INTEGER;
+  PROCEDURE Rune(VAR text: Riders.Rider; VAR pos: INTEGER): INTEGER;
     VAR lead, code, low, high, count, next: INTEGER;
   BEGIN
     lead := ORD(At(text, pos)); code := lead; count := 0; low := 80H; high := 0BFH;
@@ -106,7 +110,7 @@ MODULE JSON;
     RETURN code
   END Rune;
 
-  PROCEDURE StringCode(text: ARRAY OF CHAR; VAR pos: INTEGER): INTEGER;
+  PROCEDURE StringCode(VAR text: Riders.Rider; VAR pos: INTEGER): INTEGER;
     VAR ch: CHAR; code: INTEGER;
   BEGIN
     ch := At(text, pos); code := -1;
@@ -118,7 +122,7 @@ MODULE JSON;
     RETURN code
   END StringCode;
 
-  PROCEDURE ScanString(text: ARRAY OF CHAR; VAR pos: INTEGER);
+  PROCEDURE ScanString(VAR text: Riders.Rider; VAR pos: INTEGER);
     VAR code: INTEGER;
   BEGIN
     Require(text, pos, 22X);
@@ -130,7 +134,7 @@ MODULE JSON;
   BEGIN RETURN (ch >= "0") & (ch <= "9")
   END Digit;
 
-  PROCEDURE Digits(text: ARRAY OF CHAR; VAR pos: INTEGER);
+  PROCEDURE Digits(VAR text: Riders.Rider; VAR pos: INTEGER);
     VAR ch: CHAR;
   BEGIN
     ch := At(text, pos);
@@ -141,7 +145,7 @@ MODULE JSON;
     END
   END Digits;
 
-  PROCEDURE ScanNumber(text: ARRAY OF CHAR; VAR pos: INTEGER);
+  PROCEDURE ScanNumber(VAR text: Riders.Rider; VAR pos: INTEGER);
     VAR ch: CHAR;
   BEGIN
     IF At(text, pos) = "-" THEN INC(pos) END;
@@ -157,7 +161,7 @@ MODULE JSON;
     END
   END ScanNumber;
 
-  PROCEDURE Literal(text: ARRAY OF CHAR; VAR pos: INTEGER; word: ARRAY OF CHAR);
+  PROCEDURE Literal(VAR text: Riders.Rider; VAR pos: INTEGER; word: ARRAY OF CHAR);
     VAR i: INTEGER;
   BEGIN
     i := 0;
@@ -179,13 +183,13 @@ MODULE JSON;
     RETURN result
   END Kind;
 
-  PROCEDURE KeyColon(text: ARRAY OF CHAR; VAR pos: INTEGER);
+  PROCEDURE KeyColon(VAR text: Riders.Rider; VAR pos: INTEGER);
   BEGIN
     ScanString(text, pos);
     IF res = done THEN Skip(text, pos); Require(text, pos, ":") END
   END KeyColon;
 
-  PROCEDURE Scan(text: ARRAY OF CHAR; VAR pos: INTEGER): INTEGER;
+  PROCEDURE Scan(VAR text: Riders.Rider; VAR pos: INTEGER): INTEGER;
     (*The SET holds the kinds of all open containers. Each level uses one bit.*)
     VAR objects: SET; depth, root, kind: INTEGER; ch, close: CHAR; wantValue: BOOLEAN;
   BEGIN
@@ -233,27 +237,29 @@ MODULE JSON;
     RETURN root
   END Scan;
 
-  PROCEDURE Document(text: ARRAY OF CHAR; VAR pos, len, type: INTEGER);
+  PROCEDURE Document(VAR text: Riders.Rider; VAR pos, len, type: INTEGER);
     VAR end: INTEGER;
   BEGIN
-    res := done; pos := 0; Skip(text, pos); end := pos;
+    res := done; pos := text.pos; Skip(text, pos); end := pos;
     type := Scan(text, end); len := end-pos;
     IF res = done THEN Skip(text, end); IF At(text, end) # 0X THEN res := illegal END END
   END Document;
 
-  PROCEDURE Validate*(json: ARRAY OF CHAR);
+  PROCEDURE Validate*(VAR json: Riders.Rider);
     VAR pos, len, type: INTEGER;
-  BEGIN Document(json, pos, len, type)
+  BEGIN
+    Riders.Set(json, json.pos); Document(json, pos, len, type);
+    IF json.failed THEN res := ioError END
   END Validate;
 
-  PROCEDURE Iterate*(json: ARRAY OF CHAR; VAR pos: INTEGER; VAR pair: Pair);
+  PROCEDURE NextPair(VAR json: Riders.Rider; VAR pos: INTEGER; VAR pair: Pair);
     VAR p, start, kind, keyEnd, keyPos, keyLen, valueType, valueLen: INTEGER;
       ch, close: CHAR; first, readValue: BOOLEAN;
   BEGIN
     pair.keyPos := -1; pair.keyLen := 0;
     pair.valuePos := -1; pair.valueLen := 0; pair.type := invalid;
     res := illegal;
-    IF (pos >= 0) & (pos <= LEN(json)) THEN
+    IF (pos >= 0) & (pos <= json.length) THEN
       res := done; p := pos; Skip(json, p); ch := At(json, p);
       kind := Kind(ch); first := (kind = array) OR (kind = object); close := 0X;
       IF first OR (ch = ",") THEN
@@ -295,13 +301,19 @@ MODULE JSON;
       ELSE res := illegal
       END
     END
+  END NextPair;
+
+  PROCEDURE Iterate*(VAR json: Riders.Rider; VAR pos: INTEGER; VAR pair: Pair);
+  BEGIN
+    Riders.Set(json, json.pos); NextPair(json, pos, pair);
+    IF json.failed THEN res := ioError END
   END Iterate;
 
   PROCEDURE NameChar(ch: CHAR): BOOLEAN;
   BEGIN RETURN (ch # 0X) & (ch # ".") & (ch # "[") & (ch # "]")
   END NameChar;
 
-  PROCEDURE KeyMatches(json, query: ARRAY OF CHAR; key, keyEnd, name, nameEnd: INTEGER): BOOLEAN;
+  PROCEDURE KeyMatches(VAR json, query: Riders.Rider; key, keyEnd, name, nameEnd: INTEGER): BOOLEAN;
     VAR code, queryCode, low, next: INTEGER; match: BOOLEAN;
   BEGIN
     match := TRUE;
@@ -318,12 +330,12 @@ MODULE JSON;
     RETURN match & (res = done) & (key = keyEnd) & (name = nameEnd)
   END KeyMatches;
 
-  PROCEDURE Find(json, query: ARRAY OF CHAR; start, name, nameEnd, index: INTEGER; VAR pair: Pair);
+  PROCEDURE Find(VAR json, query: Riders.Rider; start, name, nameEnd, index: INTEGER; VAR pair: Pair);
     VAR matched: BOOLEAN;
   BEGIN
     matched := FALSE;
     REPEAT
-      Iterate(json, start, pair);
+      NextPair(json, start, pair);
       IF res = done THEN
         IF index > 0 THEN DEC(index); matched := index = 0
         ELSE
@@ -334,7 +346,7 @@ MODULE JSON;
     UNTIL matched OR (res # done)
   END Find;
 
-  PROCEDURE Index(query: ARRAY OF CHAR; VAR q: INTEGER): INTEGER;
+  PROCEDURE Index(VAR query: Riders.Rider; VAR q: INTEGER): INTEGER;
     VAR result, n: INTEGER; ch: CHAR;
   BEGIN
     result := 0; INC(q); ch := At(query, q);
@@ -348,46 +360,54 @@ MODULE JSON;
     RETURN result
   END Index;
 
-  PROCEDURE Search*(json, query: ARRAY OF CHAR; VAR pos, len, type: INTEGER);
+  PROCEDURE Search*(VAR json: Riders.Rider; query: ARRAY OF CHAR; VAR pos, len, type: INTEGER);
     VAR start, size, kind, q, name, index: INTEGER; pair: Pair; ch: CHAR;
+      path: StringRider.Rider;
   BEGIN
+    Riders.Set(json, json.pos); StringRider.Open(path, query);
     Document(json, start, size, kind); q := 0;
-    WHILE (res = done) & (At(query, q) # 0X) DO
-      ch := At(query, q); name := q; index := 0;
+    WHILE (res = done) & (At(path, q) # 0X) DO
+      ch := At(path, q); name := q; index := 0;
       IF ch = "[" THEN
-        IF kind = array THEN index := Index(query, q) ELSE res := notFound END
+        IF kind = array THEN index := Index(path, q) ELSE res := notFound END
       ELSIF kind = object THEN
-        WHILE NameChar(At(query, q)) DO INC(q) END;
+        WHILE NameChar(At(path, q)) DO INC(q) END;
         IF name = q THEN res := notFound END
       ELSE res := notFound
       END;
       IF res = done THEN
-        Find(json, query, start, name, q, index, pair);
+        Find(json, path, start, name, q, index, pair);
         IF res = done THEN
           start := pair.valuePos; size := pair.valueLen; kind := pair.type;
-          ch := At(query, q);
+          ch := At(path, q);
           IF ch = "." THEN
-            INC(q); IF ~NameChar(At(query, q)) THEN res := notFound END
+            INC(q); IF ~NameChar(At(path, q)) THEN res := notFound END
           ELSIF (ch # 0X) & (ch # "[") THEN res := notFound
           END
         END
       END
     END;
+    IF json.failed THEN res := ioError END;
     pos := -1; len := 0; type := invalid;
     IF res = done THEN pos := start; len := size; type := kind END
   END Search;
 
-  PROCEDURE Extract*(json: ARRAY OF CHAR; pos, len: INTEGER; VAR dest: ARRAY OF CHAR);
-    VAR i: INTEGER;
+  PROCEDURE Extract*(VAR json: Riders.Rider; pos, len: INTEGER; VAR dest: ARRAY OF CHAR);
+    VAR i, code: INTEGER;
   BEGIN
-    res := illegal;
-    IF (pos >= 0) & (pos <= LEN(json)) & (len >= 0) & (len <= LEN(json)-pos) THEN
+    Riders.Set(json, json.pos); res := illegal;
+    IF (pos >= 0) & (pos <= json.length) & (len >= 0) & (len <= json.length-pos) THEN
       IF len < LEN(dest) THEN
-        FOR i := 0 TO len-1 DO dest[i] := json[pos+i] END;
-        dest[len] := 0X; res := done
+        i := 0;
+        WHILE (i < len) & ~json.failed DO
+          code := Riders.At(json, pos+i);
+          IF code >= 0 THEN dest[i] := CHR(code); INC(i) END
+        END;
+        IF ~json.failed THEN dest[len] := 0X; res := done END
       ELSE res := partial
       END
-    END
+    END;
+    IF json.failed THEN res := ioError END
   END Extract;
 
 BEGIN res := done
