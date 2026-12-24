@@ -100,6 +100,8 @@ explicitly asked to change them.
 | `make test-modbus-master` | Exercise both command interfaces and all downstream transports with the ORTool0 listener patch. |
 | `make modbus-relay` | Build the Modbus relay device, with per-node configuration in ModbusRelayDevice.Mod. |
 | `make test-modbus-relay` | Exercise a three-master TCP tree, child restart and an indexed UART link. |
+| `make boot-update` | Build the SD selector, TCP boot manager and confirming example application. |
+| `make test-boot-update` | Boot the real PROM in ORTool0 and exercise TCP staging, promotion and rollback. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -210,18 +212,33 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   copies the chosen boot image to address zero through a relocated, stackless
   leaf. The manager uses the same handoff for the named application.
 - Keep slot binaries at or below 110 KiB. The loader runs in the top 2 KiB of
-  112 KiB RAM. BootSlots uses two alternating CRC-checked journal records
-  after the fixed 112 KiB PROM load area and changes the active pair through
-  a single journal update. Maintain the layout in `sd_update.py` and
-  `BootUpdate.md` together with BootSlots.Mod.
-- Persist the attempted state before handing off a trial. Applications call
-  `BootSlots.Confirm()` after startup checks. A TCP swap is allowed after
-  confirmation. Keep the physical watchdog/reset path available for hung
-  trials. In COberon tasks, use the BootSlots checkpoint to pause during
-  SD hashing and copying. Keep firmware update operations serialized.
-- `make test-boot-update` drives the actual `prom.mem` against a disposable
-  Flat v3 image and a TCP-capable ORTool0. See `BootUpdate.md` for the host
-  workflow and the update key format.
+  112 KiB RAM. The two CRC-checked journal sectors, configuration sector
+  and four image slots sit beyond the fixed 112 KiB PROM load area, outside
+  the Flat volume. Keep the layout and application name in sync across
+  BootSlots.Mod, BootManager.Mod, `sd_update.py` and `BootUpdate.md`.
+- Invalidate the temporary slot in the journal before writing its bytes.
+  Publish it after verifying the ORL header and SHA-256 digest from SD.
+  Select the newest valid journal generation and verify the alternate record
+  after writing it. Arming a one-image update copies the unchanged image from
+  the permanent side so the trial always boots a complete pair.
+- Persist `Attempted` before handing off a trial. A reset in that state marks
+  it failed and boots the permanent pair. Applications call
+  `BootSlots.Confirm()` after startup checks to record `Healthy`. A reset
+  before promotion still boots the permanent pair. Only `swap` promotes
+  a healthy pair, changing both selections in a single journal update.
+  A hung trial requires a reset from outside the application.
+- Keep updater operations serialized. In COberon tasks, use the BootSlots
+  checkpoint to yield during SD hashing and copying so the scheduler can
+  service the watchdog. The fixed selector runs without a scheduler.
+- Keep the generation check and HMAC coverage consistent between
+  BootUpdate.Mod and `sd_update.py`. Close the command connection and stop the
+  ESP-AT listener before the software jump back to the PROM. Applications
+  that need remote promotion during normal operation can run
+  `BootUpdate.Window` in a dedicated low-priority task.
+- Use `make test-boot-update` with a TCP-capable ORTool0 and its disposable
+  Flat v3 image. Preserve coverage for invalid credentials, interrupted
+  uploads, reboot after promotion and rollback after an unconfirmed trial.
+  Physical FPGA and watchdog behavior still need verification.
 
 # Profiling
 
@@ -265,6 +282,11 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - The ESP-AT listener accepts one peer. Keep the TCPNet results and
   generation checks valid when a remote close races CIPCLOSE or the ESP
   reuses a link ID. Bytes received before Accept belong to that same peer.
+- Bind queued sends and closes to the original generation-stamped handle.
+  The ESP can reuse a link ID after a request completes and before its
+  coroutine resumes. Keep stale cleanup and subsequent send chunks from
+  touching the replacement peer. Exercise rapid reconnects with
+  `make test-boot-update` alongside the TCPNet and Modbus relay tests.
 - A buffered listener permits outgoing `Open` only while its accepted peer
   owns the receive ring. Preserve the peer's generation-stamped handle on
   each queued open and recheck it when the command starts. If that peer
@@ -275,7 +297,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   the incoming peer for Accept and return Busy to the child opener.
 - `TCPNet.Send` counts only chunks acknowledged by `SEND OK`. Keep partial
   counts correct across failures. Recheck the full images after TCPNet changes.
-  The relay build keeps `HTTPDevice.bin` at 114,536 bytes against the
+  The v78 relay build measured `HTTPDevice.bin` at 114,536 bytes against the
   114,688-byte RAM limit with a 1,536-byte coroutine stack. The DBF web
   fixture uses a 1,472-byte stack and checks its guard before reporting success.
 - AttachReceiveBuffer can lend one larger ring to a validated connection.
