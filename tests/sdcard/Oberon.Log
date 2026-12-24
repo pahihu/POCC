@@ -1,0 +1,22 @@
+ 17.11.26 09:37:31
+OR Boot linker/loader  AP 1.5.23
+
+  linking              data      size     code      size  
+  Main               00000150      24   00000168     572
+  Machine            00000454       0   00000454      20
+  UART               000004C4       0   000004C4     148
+  Out                000005C0      40   00000638    1500
+  MainDebug          00000C9C       0   00000D94     480
+  Storage            00000FD8      12   00000FE4     516
+  WatchDog           00001258      20   0000126C     456
+  SPI                000014DC       4   000014E0     704
+  SDCard             00001824       4   00001828    1252
+  SDDrive            00001D8C       0   00001D8C     124
+  FlatDrive          00001E80    4164   00002F14    3948
+  FlatDir            00003F54      72   00003FDC    3784
+  FlatFiles          00004F2C       4   00004F4C    5096
+  DateTime           000063F0       8   0000640C    2632
+  DBF                00006ED0       4   00006F10   22396
+  DBFIndexSDReadTest   0000C78C    7680   0000E5BC     612
+  initializing modules
+  total code=44240 data=12036 (59556 bytes)

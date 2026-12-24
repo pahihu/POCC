@@ -230,4 +230,11 @@ caller-owned static table buffers, zero-based field access, and linear
 case-insensitive field-name lookup. Numeric fields use INTEGER or REAL according
 to precision; dates use DateTime.Date; memo text uses standard 512-byte DBT
 blocks. See [DBF.md](DBF.md) for the complete API, limits and examples.
-`make filesystem` compiles it and `make test` runs DBFTest and DBFInteropTest.
+One optional `.IDX` sidecar supports callback-calculated keys up to 100 characters,
+exact lookup, ordered traversal and automatic updates on record writes.
+`make filesystem` compiles it; `make test` includes DBFTest, DBFInteropTest and
+DBFIndexTest. `make test-sdcard` also tests index persistence across emulator
+processes and independently checks the index bytes from the SD image.
+
+DBF index build tools: Oberon07-tools `61512d6787b9dd6a78792ccba31a29ba9d91492b`,
+refreshed from upstream with no local source patches. See [DBF-validation.md](DBF-validation.md).

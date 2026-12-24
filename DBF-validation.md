@@ -1,25 +1,43 @@
-# DBF validation — 2026-11-16
+# DBF and index validation — 2026-11-17
 
-- Production SPI / SDCard / SDDrive / FlatDrive / FlatDir / FlatFiles / DBF compile: PASS.
-- make test: 20 positive tests PASS, 7 assertion-precondition tests produced the expected TRAP #7.
-- make test-tcpnet: all 3 tests PASS using the refreshed and patched ORTool0.
-- python3 tests/check_dbf.py: independent dbfread 2.0.7 interoperability PASS.
-- DBFTest: all field types, field lookup, integer extrema and zero crossings,
-  blank fields, date validation, record append/update/delete/recall, closing and
-  reopening across volume remount, memo replacement and cross-block terminators,
-  buffer/width/type errors, invalid schemas, non-memo tables, sidecar collision
-  cleanup, raw header and record bytes.
-- DBFInteropTest: independently constructed DBF/DBT fixture, lowercase logical,
-  explicitly signed decimal, leap date, external memo, invalid memo pointer,
-  malformed header terminator and handle cleanup.
+Toolchain: Oberon07-tools 61512d6787b9dd6a78792ccba31a29ba9d91492b,
+refreshed from upstream and rebuilt without local source patches. Numeric-case
+ORP and ORTool0 built with o2c feature-64bit-port
+8c8f1960fa11e2b8c0e41e4631bc1648efae1704 on Linux x86-64.
 
-The individual compile/link/run logs are under tests/results and tests/tcpnet/results.
-DBFTest.log includes a reversible A–P hexadecimal dump for the independent reader.
-No hardware run or power-failure recovery test was performed.
+- `make filesystem`: production SPI / SDCard / SDDrive / FlatDrive / FlatDir /
+  FlatFiles / DBF compile PASS.
+- `make test`: 22 positive tests PASS; 7 assertion-precondition tests produce
+  the expected TRAP #7.
+- `make test-sdcard`: 9 simulator tests and 4 independent host checks PASS.
+- `make test-tcpnet`: all 3 networking tests PASS.
+- `python3 tests/check_dbf.py`: independent dbfread 2.0.7 interoperability PASS.
 
-## Host TCPNet portability follow-up
+DBFIndexTest covers empty indexes/keys, maximum 100-character keys, rejected
+unterminated callback output and oversized seek arguments, duplicates ordered by
+record number, binary exact lookup, forward/backward traversal, updates,
+deletion/recall, appends, close/reopen across remount, rebuild while an unsaved
+record buffer is present, computed uppercase callback keys, changing the callback
+by rebuild, detached writes invalidating the sidecar, dirty headers, malformed
+keys and out-of-range record pointers. Its emulator maximum stack is 5,692 bytes
+(including the 4,000-byte temporary record buffer for rebuild).
 
-Socket arguments now use C.int and C function results use native LONGINT.
-The previous ID/port SHORT casts were removed. The only remaining SHORT is
-the bounded send-count increment (at most 1,460). The 64-bit ORTool0 rebuild
-and all three TCPNet regressions pass. Native 32-bit execution was not tested.
+DBFIndexFullTest exhausts an eight-sector volume, verifies that a failed write
+leaves the index stale, verifies refusal of indexed access/attached writes,
+reopens across remount, and rebuilds the index from the saved DBF records.
+It does not claim rollback of the failed record write.
+
+DBFIndexSDWriteTest and DBFIndexSDReadTest run in separate ORTool0 processes
+using the production SD/SPI drivers and the emulator's SD image. They test
+persistence, duplicate traversal, deletion and recall. The Python runner then
+independently extracts the index from the filesystem image and checks its
+header, every key and every record number.
+
+The existing DBFTest and DBFInteropTest continue to cover all supported DBF/DBT
+field types, integer limits, numeric/date validation, memos, malformed input,
+record operations and standard-format interoperability. Logs and rebuilt test
+programs are under tests/results, tests/sdcard/results and tests/tcpnet/results.
+The large disposable SD test image is excluded from the archive; the runner
+recreates it. No physical hardware, native 32-bit, macOS/Windows execution or
+actual power-cut testing was performed. The custom IDX format is documented
+in DBF.md; it is not a dBase NDX/CDX file.

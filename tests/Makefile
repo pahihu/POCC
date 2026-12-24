@@ -3,7 +3,7 @@ ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
 PASS_TESTS = SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
-             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest DBFTest DBFInteropTest
+             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest DBFTest DBFInteropTest DBFIndexTest DBFIndexFullTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)

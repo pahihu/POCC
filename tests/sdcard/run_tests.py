@@ -15,7 +15,8 @@ SECTOR = 1024
 IMAGE_SIZE = 384 * 1024 * 1024
 TEST_TIMEOUT = int(os.environ.get('SD_TEST_TIMEOUT', '600'))
 TESTS = ('SDCardIOTest', 'FlatFilesSDTest', 'FlatFilesRecordSDTest',
-         'FlatDirSDTest', 'SDPersistWriteTest', 'SDPersistReadTest', 'SDRootBoundaryTest')
+         'FlatDirSDTest', 'SDPersistWriteTest', 'SDPersistReadTest', 'SDRootBoundaryTest',
+         'DBFIndexSDWriteTest', 'DBFIndexSDReadTest')
 
 
 def tool(name):
@@ -155,6 +156,31 @@ def check_large():
     print('Host linked-root/leaf append layout PASS', flush=True)
 
 
+def check_index():
+    # Decode the sidecar independently from the filesystem image.
+    with IMAGE.open('rb') as stream:
+        directory = sector(stream, 1)
+        entries = {}
+        for slot in range(15):
+            entry = directory[8+slot*64:8+(slot+1)*64]
+            name = entry[:32].split(b'\0')[0].decode('ascii')
+            if name:
+                entries[name] = struct.unpack_from('<3i', entry, 32)
+        size, _, rootno = entries['sdindex.IDX']
+        root = sector(stream, rootno)
+        leaf = sector(stream, word(root, 8))
+        data = b''.join(sector(stream, word(leaf, off))
+                        for off in range(8, SECTOR, 4) if word(leaf, off))[:size]
+    assert data[:5] == b'IDX1\0'
+    count, records, record_size, header_size = struct.unpack_from('<4i', data, 8)
+    assert (count, records, record_size, header_size) == (24, 24, 101, 65)
+    actual = [(data[32+i*108:32+i*108+101].split(b'\0')[0],
+               word(data, 32+i*108+104)) for i in range(count)]
+    expected = sorted((b'Zulu' if i % 2 == 0 else b'Alpha', i) for i in range(24))
+    assert actual == expected
+    print('Host DBF index header/key/record layout PASS', flush=True)
+
+
 def main():
     RESULTS.mkdir(exist_ok=True)
     MEDIA.mkdir(exist_ok=True)
@@ -178,7 +204,10 @@ def main():
     make_large()
     run('SDRootBoundaryTest')
     check_large()
-    print('SD card integration: 7 simulator tests + 3 host checks PASS', flush=True)
+    run('DBFIndexSDWriteTest')
+    run('DBFIndexSDReadTest')
+    check_index()
+    print('SD card integration: 9 simulator tests + 4 host checks PASS', flush=True)
 
 
 if __name__ == '__main__':

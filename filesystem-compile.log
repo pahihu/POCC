@@ -1,4 +1,4 @@
- 16.11.26 21:38:19
+ 17.11.26 09:37:31
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SPI
@@ -24,5 +24,4 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 2752 warning: formal parameter is BYTE array   987  4244 C6FB4E3E
   compiling FlatDir   946   136 DF2B9267
   compiling FlatFiles  1274    32 57AEB5F7
-  compiling DBF
-  new symbol file  3912    52 A13FB9EE
+  compiling DBF  5599    56 F5886D77
