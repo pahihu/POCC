@@ -8,6 +8,7 @@ MODULE WatchDog;
 
   VAR WDT: INTEGER;
       SliceLeft*: INTEGER;
+      Milliseconds*, Seconds*: INTEGER;
   		SystemReset: Handler;
 
   PROCEDURE Disable*;
@@ -22,6 +23,11 @@ MODULE WatchDog;
   BEGIN SliceLeft := TimeSlice
   END StartSlice;
 
+  PROCEDURE* SetSeconds*(value: INTEGER);
+    (*One atomic store; preserve the current subsecond phase.*)
+  BEGIN Seconds := value
+  END SetSeconds;
+
   PROCEDURE Fire;
   BEGIN
     LED(192 + 21); SystemReset
@@ -31,6 +37,10 @@ MODULE WatchDog;
     VAR lnk: INTEGER;
   BEGIN
     lnk := SYSTEM.REG(15);
+    INC(Milliseconds);
+    IF Milliseconds = 1000 THEN
+      Milliseconds := 0; INC(Seconds)
+    END;
     IF SliceLeft # 0 THEN DEC(SliceLeft) END;
   	IF WDT # 0 THEN
   		DEC(WDT); IF WDT = 0 THEN Fire END
@@ -43,7 +53,7 @@ MODULE WatchDog;
   	SystemReset := R
   END SetHandler;
 
-BEGIN WDT := 0; SliceLeft := 0;
+BEGIN WDT := 0; SliceLeft := 0; Milliseconds := 0; Seconds := 0;
 	Main.Assign(INTHandler, 04H);
 	Main.EnableINT
 END WatchDog.

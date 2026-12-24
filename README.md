@@ -18,6 +18,26 @@ rotating on the next Pause; blocking and ready HiPri work still schedule
 immediately. See [Priorities.md](Priorities.md) for dispatch, timers and
 blocking rules.
 
+## WatchDog timekeeping
+
+`WatchDog.Seconds` starts at zero and increments every 1,000 millisecond
+interrupts. `WatchDog.Milliseconds` exposes the fractional count, from 0 to
+999, and resets to zero at each second rollover. Both counters continue while
+the watchdog is disabled; watchdog resets and task slices do not set the clock.
+
+Use `WatchDog.SetSeconds(value)` to set the seconds counter. This performs one
+atomic integer store, preserves the millisecond fraction, and leaves interrupt
+state unchanged. The value can also be moved backwards.
+
+```oberon
+WatchDog.SetSeconds(12345);
+now := WatchDog.Seconds
+```
+
+`tests/WatchDogTimeTest.Mod` checks rollover, fractional counting against the
+hardware timer, setting seconds mid-second and backwards, and independence
+from watchdog/slice control.
+
 ## Channels
 
 ```oberon

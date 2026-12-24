@@ -1,11 +1,11 @@
- 15.11.26 17:28:30
+ 15.11.26 19:12:20
 load PriorityTest.bin
 PriorityTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=56282
-  #instr=39155
-  #memrd=9112
-  #memwr=4258
+#clks=56338
+  #instr=39189
+  #memrd=9130
+  #memwr=4264
   #stack=92

@@ -98,6 +98,8 @@ Run `make test` from the package directory. Sources and outputs are under
 * `TimeSliceTest`: retained early Pause calls, interrupt-only expiry, rotation
   at the next Pause, renewed budgets, immediate HiPri dispatch, blocking with
   budget remaining, and high timer service before LoPri slice expiry.
+* `WatchDogTimeTest`: second rollover, millisecond fractions, setting seconds,
+  and clock operation independently of watchdog/slice control.
 * `WatchDogTest`: independent slice countdown while the watchdog is disabled,
   saturation at zero, and returning watchdog callbacks.
 * `PriorityTest`: high dispatch before low work, FIFO rotation on high Pause,

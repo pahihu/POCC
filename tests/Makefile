@@ -2,7 +2,7 @@ ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
-PASS_TESTS = SchedulerTest SequenceTest WatchDogTest AltReceiveTest AltTimeoutTest AltSkipTest \
+PASS_TESTS = SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
              PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)
