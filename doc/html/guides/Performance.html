@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#alt-marker-check-in-v188">ALT marker check in v188</a></li><li><a href="#channel-check-order-in-v189">Channel check order in v189</a></li><li><a href="#round-robin-self-removal-in-v191">Round-robin self-removal in v191</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#alt-marker-check-in-v188">ALT marker check in v188</a></li><li><a href="#channel-check-order-in-v189">Channel check order in v189</a></li><li><a href="#round-robin-self-removal-in-v191">Round-robin self-removal in v191</a></li><li><a href="#shared-round-robin-dispatch-in-v192">Shared round-robin dispatch in v192</a></li><li><a href="#leaf-round-robin-state-transition-in-v193">Leaf round-robin state transition in v193</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
 <h2 id="blocking-integer-rendezvous">Blocking integer rendezvous</h2>
 <p>POCC v184 shares one register-local runnable-queue selector between
 <code>Pause</code>, <code>Suspend</code>, and the scheduler's initial
@@ -329,6 +329,70 @@ predecessor for that switch. Normal yields start from
 </table>
 <p>Both runs use the pinned toolchain, interrupts enabled and cache
 disabled. Each run times ten batches of 20,000 iterations.</p>
+<h2 id="shared-round-robin-dispatch-in-v192">Shared round-robin dispatch
+in v192</h2>
+<p><code>COberonRR.NextTask</code> now handles startup, the ring scan,
+watchdog polling, and the coroutine transfer. It polls after selecting a
+candidate and before assigning <code>CurTask</code>, so a synchronous
+watchdog reset sees the outgoing coroutine.</p>
+<table>
+<thead>
+<tr class="header">
+<th>ComsTimeRR at 12 MHz in ORTool0</th>
+<th style="text-align: right;">v191</th>
+<th style="text-align: right;">v192</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mean time per iteration</td>
+<td style="text-align: right;">74.330 µs</td>
+<td style="text-align: right;">90.750 µs</td>
+</tr>
+<tr class="even">
+<td>Linked binary</td>
+<td style="text-align: right;">20,788 bytes</td>
+<td style="text-align: right;">20,748 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>Both runs use the pinned toolchain, interrupts enabled and cache
+disabled. Each run times ten batches of 20,000 iterations. Sharing
+dispatch saves 40 bytes. The scheduler now keeps state across procedure
+calls inside the dispatch routine, and iteration time increases by
+22.1%.</p>
+<h2 id="leaf-round-robin-state-transition-in-v193">Leaf round-robin
+state transition in v193</h2>
+<p><code>NextTask</code> is a leaf procedure again. It changes an active
+starting task to idle, scans the ring, and activates the selected task
+when it was idle. <code>Pause</code> polls before selection and switches
+only when the selected task differs from the outgoing task.</p>
+<table>
+<thead>
+<tr class="header">
+<th>ComsTimeRR at 12 MHz in ORTool0</th>
+<th style="text-align: right;">v191</th>
+<th style="text-align: right;">v192</th>
+<th style="text-align: right;">v193</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mean time per iteration</td>
+<td style="text-align: right;">74.330 µs</td>
+<td style="text-align: right;">90.750 µs</td>
+<td style="text-align: right;">75.420 µs</td>
+</tr>
+<tr class="even">
+<td>Linked binary</td>
+<td style="text-align: right;">20,788 bytes</td>
+<td style="text-align: right;">20,748 bytes</td>
+<td style="text-align: right;">20,772 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>Each run times ten batches of 20,000 iterations using the pinned
+toolchain, with interrupts enabled and cache disabled.</p>
 <h2 id="comstime-performance-before-lopri-time-slicing">ComsTime
 performance before LoPri time slicing</h2>
 <p>The guard-optimized pre-slicing version measured <strong>122.105
