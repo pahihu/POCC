@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RayTest · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Points.html">Points</a>, <a href="../modules/RayTest.html">RayTest</a>, <a href="../modules/RayUtils.html">RayUtils</a>, <a href="../modules/Spheres.html">Spheres</a>, <a href="../modules/Surfaces.html">Surfaces</a>, <a href="../modules/Tracer.html">Tracer</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#run-on-the-native-host">Run on the native host</a></li><li><a href="#run-on-risc5-or-cortex-m0">Run on RISC5 or Cortex-M0</a></li><li><a href="#oberon-07-dispatch">Oberon-07 dispatch</a></li></ul></details><article><h1 id="raytest">RayTest</h1>
+<p>RayTest ports the Oberon-2 benchmark from the supplied RayTest
+archive. It renders the same 33 spheres and reports elapsed milliseconds
+for scene setup and rendering. The image is a grayscale P2 PGM named
+<code>sphere.pgm</code> in the mounted Flat volume. A successful render
+replaces any previous image of that name.</p>
+<p>The default resolution multiplier is 4, which produces a 400 × 400
+image. For another size, put the decimal multiplier in
+<code>raytest.cfg</code> in the output directory or Flat image. Values
+from 1 through 200 give images from 100 × 100 to 20,000 × 20,000. Use an
+optional LF, CRLF, or CR after the digits. Large images need more free
+space and take longer to render. About 1 MiB of free space suffices at
+the default resolution, including space for a staged replacement.</p>
+<h2 id="run-on-the-native-host">Run on the native host</h2>
+<p>Set up ORPC as described in the <a href="Host.html">host guide</a>,
+then run:</p>
+<pre class="sh"><code>mkdir -p ray-data
+FLATDIR=&quot;$PWD/ray-data&quot; make host-run HOST_APP=RayTest</code></pre>
+<p>The image is <code>ray-data/sphere.pgm</code>. To render a smaller
+test image, write <code>printf '1\n' &gt; ray-data/raytest.cfg</code>
+before running.</p>
+<h2 id="run-on-risc5-or-cortex-m0">Run on RISC5 or Cortex-M0</h2>
+<p>The following commands create a separate 1 MiB Flat image and select
+a 100 × 100 test render. See the <a href="ORTool0.html">RISC5 simulator
+guide</a> and the <a href="CortexM.html">Cortex-M guide</a> for
+toolchain setup.</p>
+<pre class="sh"><code>mkdir -p ray-data
+python3 flatsystem.py -i ray-data/risk.img mkfs --sectors 1024
+printf &#39;1\n&#39; &gt; ray-data/raytest.cfg
+python3 flatsystem.py -i ray-data/risk.img put ray-data/raytest.cfg</code></pre>
+<p>For RISC5, use ORTool0 from the directory containing
+<code>risk.img</code>:</p>
+<pre class="sh"><code>make raytest
+cp RayTest.bin ray-data/
+(cd ray-data &amp;&amp; ORTool0 Execute RayTest.bin/ims)</code></pre>
+<p>For Cortex-M0, give the image to Thumbulator:</p>
+<pre class="sh"><code>make cortexm-run CORTEXM_APP=RayTest CORTEXM_RUN_ARGS=&quot;-h $PWD/ray-data/risk.img&quot;</code></pre>
+<p>After either run, extract the PGM:</p>
+<pre class="sh"><code>python3 flatsystem.py -i ray-data/risk.img get sphere.pgm ray-data/sphere.pgm</code></pre>
+<h2 id="oberon-07-dispatch">Oberon-07 dispatch</h2>
+<p><code>Points</code> replaces its record-bound methods with module
+procedures. <code>Spheres.SphereDesc</code> extends
+<code>Surfaces.SurfaceDesc</code>. Each surface stores intersection and
+normal callbacks. The wrappers pass the receiver as
+<code>VAR SurfaceDesc</code>, preserving the dynamic type for the sphere
+callbacks' type guards.</p>
+<p><code>Tracer</code> keeps the sphere records in a fixed array and
+visits them in the original reverse insertion order. The port uses
+target-native <code>REAL</code> and POCC's <code>Math.sqrt</code>. The
+original shading formula, including its use of the Y normal component in
+the Z term, is preserved for image comparison. Minor pixel differences
+can occur at binary32 precision. Pixel positions come from integer row
+and column indices so the PGM always contains the declared number of
+pixels, including at multipliers such as 3.</p>
+</article></main>
+</body>
+</html>

@@ -40,6 +40,8 @@ MODULE_GUIDES = {
     "POShell": "Texts", "Shell": "Modules", "Storage": "Modules",
     "ModbusWire": "Modbus", "ModbusTCP": "Modbus", "ModbusSerial": "Modbus",
     "TCPUART": "TCPNet", "TFTPTransfer": "TFTP", "AESCTR": "SSHCrypto",
+    "Points": "RayTest", "RayUtils": "RayTest", "Surfaces": "RayTest",
+    "Spheres": "RayTest", "Tracer": "RayTest",
 }
 
 

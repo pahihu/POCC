@@ -113,6 +113,23 @@ SimSpeed.bin: compile.stamp SimSpeed.Mod
 	! grep -E 'Link error' sim-speed-link.log
 	test -s $@
 
+# RayTest uses the shared math and flat filesystem modules from compile.stamp.
+RAYTEST_SOURCES = RayUtils.Mod Points.Mod Surfaces.Mod Spheres.Mod Tracer.Mod RayTest.Mod
+
+.PHONY: raytest
+raytest: RayTest.bin
+
+RayTest.bin: compile.stamp $(RAYTEST_SOURCES)
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile $(addsuffix /as,$(RAYTEST_SOURCES)) > raytest-compile.log
+	cat raytest-compile.log
+	! grep -Ei 'FAILED|error|not found' raytest-compile.log
+	test -s RayTest.rsc
+	rm -f $@
+	ORPRED="$(RISC5_ORPRED)" $(ORL) Link RayTest/i > raytest-link.log
+	cat raytest-link.log
+	! grep -i 'Link error' raytest-link.log
+	test -s $@
+
 run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 

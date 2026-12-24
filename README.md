@@ -22,6 +22,12 @@ The POCC C bindings use the `pocc_` prefix. Rebuild ORPC with the
 [POCC command-table patch](cortexm/toolchain/orpc-pocc-exports.patch) if
 your compiler still generates the old command-table bindings.
 
+## RayTest benchmark
+
+[RayTest](doc/RayTest.md) renders the original 33-sphere scene to
+`sphere.pgm` and reports elapsed milliseconds. Build with `make raytest`
+for RISC5 or select `RayTest` as the native host or Cortex-M application.
+
 ## Simulator speed
 
 Run `make sim-speed` to build and execute the standalone `SimSpeed` benchmark.
