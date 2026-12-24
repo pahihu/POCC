@@ -1,195 +1,84 @@
 MODULE DBFImportJSON;
-  IMPORT Drive := FlatDrive, Raw := FlatDir, FlatFiles, DBF, DBFText, UTF8;
+  IMPORT Drive := FlatDrive, Raw := FlatDir, FlatFiles, Riders, FlatFileRiders, P := JSONParser, DBF, DBFText;
 
   CONST OK* = DBF.OK; Closed* = DBF.Closed; BadArgument* = DBF.BadArgument;
     Corrupt* = DBF.Corrupt; IOError* = DBF.IOError; BufferSmall* = DBF.BufferSmall;
     Busy* = 14; MaxField* = 4095;
-    End = -1; Quote = 22H; Backslash = 5CH; ExpLimit = MaxField+32;
+    Quote = 22X; ExpLimit = MaxField+32;
 
-  TYPE Reader = RECORD
-    data: ARRAY 256 OF BYTE;
-    next, count, pos, ch, status: INTEGER
+  TYPE Reader = RECORD (FlatFileRiders.Rider)
+    offset, status: INTEGER; ch: CHAR
   END;
 
   VAR res*: INTEGER;
     active: BOOLEAN;
     text: ARRAY MaxField+1 OF CHAR;
 
-  PROCEDURE Next(VAR r: Reader; VAR json: FlatFiles.File);
-    VAR n, got: INTEGER;
+  PROCEDURE Update(VAR r: Reader; status: INTEGER);
   BEGIN
-    IF r.ch # End THEN INC(r.pos) END;
-    r.ch := End;
-    IF r.status = OK THEN
-      IF (r.next = r.count) & (json.pos < json.size) THEN
-        n := json.size-json.pos;
-        IF n > LEN(r.data) THEN n := LEN(r.data) END;
-        got := Raw.Read(json, r.data, n);
-        IF (got # n) OR (Drive.res # Drive.OK) THEN r.status := IOError
-        ELSE r.next := 0; r.count := n
-        END
-      END;
-      IF (r.status = OK) & (r.next < r.count) THEN
-        r.ch := r.data[r.next]; INC(r.next)
-      END
+    IF status = P.done THEN r.ch := P.At(r, r.offset) END;
+    IF r.failed THEN r.status := IOError
+    ELSIF status = P.bufferSmall THEN r.status := BufferSmall
+    ELSIF status = P.nul THEN r.status := BadArgument
+    ELSIF status # P.done THEN r.status := Corrupt
     END
-  END Next;
+  END Update;
 
-  PROCEDURE Seek(VAR r: Reader; VAR json: FlatFiles.File; pos: INTEGER);
+  PROCEDURE Space(VAR r: Reader);
   BEGIN
-    Raw.Seek(json, pos);
-    IF Drive.res # Drive.OK THEN r.status := IOError
-    ELSE
-      r.pos := pos; r.ch := End; r.next := 0; r.count := 0;
-      Next(r, json)
-    END
-  END Seek;
-
-  PROCEDURE Space(VAR r: Reader; VAR json: FlatFiles.File);
-  BEGIN
-    WHILE (r.ch = 20H) OR (r.ch = 09H) OR (r.ch = 0AH) OR (r.ch = 0DH) DO Next(r, json) END
+    IF r.status = OK THEN P.Skip(r, r.offset); Update(r, P.done) END
   END Space;
 
-  PROCEDURE Require(VAR r: Reader; VAR json: FlatFiles.File; expected: INTEGER);
+  PROCEDURE Require(VAR r: Reader; expected: CHAR);
+    VAR status: INTEGER;
   BEGIN
     IF r.status = OK THEN
-      IF r.ch = expected THEN Next(r, json) ELSE r.status := Corrupt END
+      status := P.done; P.Require(r, r.offset, expected, status); Update(r, status)
     END
   END Require;
 
-  PROCEDURE Literal(VAR r: Reader; VAR json: FlatFiles.File; word: ARRAY OF CHAR);
-    VAR i: INTEGER;
+  PROCEDURE Literal(VAR r: Reader; word: ARRAY OF CHAR);
+    VAR status: INTEGER;
   BEGIN
-    i := 0;
-    WHILE (r.status = OK) & (word[i] # 0X) DO Require(r, json, ORD(word[i])); INC(i) END
+    status := P.done; P.Literal(r, r.offset, word, status); Update(r, status)
   END Literal;
 
-  PROCEDURE Push(VAR r: Reader; VAR n: INTEGER; value: INTEGER);
+  PROCEDURE String(VAR r: Reader; VAR n: INTEGER);
+    VAR status: INTEGER;
   BEGIN
     IF r.status = OK THEN
-      IF n = MaxField THEN r.status := BufferSmall
-      ELSE text[n] := CHR(value); INC(n)
-      END
+      status := P.done; P.ReadString(r, r.offset, text, n, status); Update(r, status)
     END
-  END Push;
-
-  PROCEDURE Digit(ch: INTEGER): BOOLEAN;
-  BEGIN RETURN (ch >= 30H) & (ch <= 39H)
-  END Digit;
-
-  PROCEDURE HexWord(VAR r: Reader; VAR json: FlatFiles.File): INTEGER;
-    VAR i, digit, value: INTEGER;
-  BEGIN
-    i := 0; value := 0;
-    WHILE (i < 4) & (r.status = OK) DO
-      digit := -1;
-      IF Digit(r.ch) THEN digit := r.ch-30H
-      ELSIF (r.ch >= 41H) & (r.ch <= 46H) THEN digit := r.ch-37H
-      ELSIF (r.ch >= 61H) & (r.ch <= 66H) THEN digit := r.ch-57H
-      END;
-      IF digit < 0 THEN r.status := Corrupt
-      ELSE value := value*16+digit; INC(i); Next(r, json)
-      END
-    END
-    RETURN value
-  END HexWord;
-
-  PROCEDURE Encode(VAR r: Reader; VAR n: INTEGER; value: INTEGER);
-  BEGIN
-    IF value = 0 THEN r.status := BadArgument
-    ELSIF value < 80H THEN Push(r, n, value)
-    ELSE
-      IF value < 800H THEN Push(r, n, 0C0H+value DIV 64)
-      ELSE
-        IF value < 10000H THEN Push(r, n, 0E0H+value DIV 4096)
-        ELSE
-          Push(r, n, 0F0H+value DIV 262144);
-          Push(r, n, 80H+value DIV 4096 MOD 64)
-        END;
-        Push(r, n, 80H+value DIV 64 MOD 64)
-      END;
-      Push(r, n, 80H+value MOD 64)
-    END
-  END Encode;
-
-  PROCEDURE Escape(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
-    VAR ch, low: INTEGER;
-  BEGIN
-    Next(r, json); ch := r.ch;
-    IF ch = ORD("u") THEN
-      Next(r, json); ch := HexWord(r, json);
-      IF (r.status = OK) & (ch >= 0D800H) & (ch <= 0DFFFH) THEN
-        IF ch > 0DBFFH THEN r.status := Corrupt
-        ELSE
-          Require(r, json, Backslash); Require(r, json, ORD("u"));
-          low := HexWord(r, json);
-          IF r.status = OK THEN
-            IF (low < 0DC00H) OR (low > 0DFFFH) THEN r.status := Corrupt
-            ELSE ch := 10000H+(ch-0D800H)*1024+low-0DC00H
-            END
-          END
-        END
-      END;
-      IF r.status = OK THEN Encode(r, n, ch) END
-    ELSIF r.status = OK THEN
-      IF ch = ORD("b") THEN ch := 8
-      ELSIF ch = ORD("f") THEN ch := 12
-      ELSIF ch = ORD("n") THEN ch := 10
-      ELSIF ch = ORD("r") THEN ch := 13
-      ELSIF ch = ORD("t") THEN ch := 9
-      ELSIF (ch # Quote) & (ch # Backslash) & (ch # ORD("/")) THEN r.status := Corrupt
-      END;
-      IF r.status = OK THEN Push(r, n, ch); IF r.status = OK THEN Next(r, json) END END
-    END
-  END Escape;
-
-  PROCEDURE Rune(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
-    VAR d: UTF8.Decoder; code: INTEGER;
-  BEGIN
-    UTF8.Init(d);
-    REPEAT
-      IF r.ch = End THEN code := UTF8.invalid ELSE code := UTF8.Feed(d, r.ch) END;
-      IF code = UTF8.invalid THEN r.status := Corrupt
-      ELSE Push(r, n, r.ch); IF r.status = OK THEN Next(r, json) END
-      END
-    UNTIL (code # UTF8.more) OR (r.status # OK)
-  END Rune;
-
-  PROCEDURE String(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
-  BEGIN
-    n := 0; Require(r, json, Quote);
-    WHILE (r.status = OK) & (r.ch # Quote) DO
-      IF r.ch < 20H THEN r.status := Corrupt
-      ELSIF r.ch = Backslash THEN Escape(r, json, n)
-      ELSIF r.ch >= 80H THEN Rune(r, json, n)
-      ELSE Push(r, n, r.ch); IF r.status = OK THEN Next(r, json) END
-      END
-    END;
-    Require(r, json, Quote); text[n] := 0X
   END String;
 
-  PROCEDURE Digits(VAR r: Reader; VAR json: FlatFiles.File; VAR n: INTEGER);
+  PROCEDURE CopyDigits(VAR r: Reader; first, end: INTEGER; VAR n: INTEGER);
+    VAR i: INTEGER;
   BEGIN
-    IF (r.status = OK) & ~Digit(r.ch) THEN r.status := Corrupt END;
-    WHILE (r.status = OK) & Digit(r.ch) DO
-      Push(r, n, r.ch); IF r.status = OK THEN Next(r, json) END
+    i := first;
+    WHILE (i < end) & ~r.failed DO
+      text[n] := P.At(r, i);
+      IF r.failed THEN r.offset := i
+      ELSE INC(n); INC(i)
+      END
     END
-  END Digits;
+  END CopyDigits;
 
-  PROCEDURE Exponent(VAR r: Reader; VAR json: FlatFiles.File): INTEGER;
-    VAR value: INTEGER; negative: BOOLEAN;
+  PROCEDURE Exponent(VAR r: Reader; first, end: INTEGER): INTEGER;
+    VAR i, value: INTEGER; ch: CHAR; negative: BOOLEAN;
   BEGIN
-    value := 0; Next(r, json); negative := r.ch = 2DH;
-    IF negative OR (r.ch = 2BH) THEN Next(r, json) END;
-    IF (r.status = OK) & ~Digit(r.ch) THEN r.status := Corrupt END;
-    WHILE (r.status = OK) & Digit(r.ch) DO
-      IF value < ExpLimit THEN
-        value := value*10+r.ch-30H;
-        IF value > ExpLimit THEN value := ExpLimit END
+    value := 0;
+    IF first < end THEN
+      i := first+1; ch := P.At(r, i); negative := ch = "-";
+      IF r.failed THEN r.offset := i END;
+      IF negative OR (ch = "+") THEN INC(i) END;
+      WHILE (i < end) & (value < ExpLimit) & ~r.failed DO
+        value := value*10+ORD(P.At(r, i))-ORD("0");
+        IF r.failed THEN r.offset := i END;
+        IF value > ExpLimit THEN value := ExpLimit END;
+        INC(i)
       END;
-      Next(r, json)
-    END;
-    IF negative THEN value := -value END
+      IF negative THEN value := -value END
+    END
     RETURN value
   END Exponent;
 
@@ -229,22 +118,17 @@ MODULE DBFImportJSON;
     value[out] := 0X
   END Decimal;
 
-  PROCEDURE Number(VAR r: Reader; VAR json: FlatFiles.File; width, precision: INTEGER;
-      VAR value: ARRAY OF CHAR);
-    VAR n, point: INTEGER; negative: BOOLEAN;
+  PROCEDURE Number(VAR r: Reader; width, precision: INTEGER; VAR value: ARRAY OF CHAR);
+    VAR n, point, status: INTEGER; negative: BOOLEAN; parts: P.NumberParts;
   BEGIN
-    n := 0; negative := r.ch = 2DH;
-    IF negative THEN Next(r, json) END;
-    IF r.ch = 30H THEN
-      Push(r, n, 30H); Next(r, json);
-      IF (r.status = OK) & Digit(r.ch) THEN r.status := Corrupt END
-    ELSE Digits(r, json, n)
+    status := P.done; negative := r.ch = "-";
+    P.ScanNumber(r, r.offset, MaxField, parts, status);
+    IF status = P.done THEN
+      n := 0; CopyDigits(r, parts.whole, parts.point, n); point := n;
+      CopyDigits(r, parts.fraction, parts.exponent, n);
+      point := point+Exponent(r, parts.exponent, r.offset)
     END;
-    point := n;
-    IF (r.status = OK) & (r.ch = 2EH) THEN Next(r, json); Digits(r, json, n) END;
-    IF (r.status = OK) & ((r.ch = 65H) OR (r.ch = 45H)) THEN
-      point := point+Exponent(r, json)
-    END;
+    Update(r, status);
     IF r.status = OK THEN Decimal(r, n, point, width, precision, negative, value) END
   END Number;
 
@@ -259,16 +143,16 @@ MODULE DBFImportJSON;
     END
   END CheckMemo;
 
-  PROCEDURE Value(VAR r: Reader; VAR json: FlatFiles.File; VAR t: DBF.Table;
+  PROCEDURE Value(VAR r: Reader; VAR t: DBF.Table;
       index: INTEGER; writeMemos: BOOLEAN; VAR hasMemo: BOOLEAN);
     VAR kind: CHAR; n, i, j: INTEGER; scalar: ARRAY 22 OF CHAR;
   BEGIN
     kind := t.fields[index].type;
-    IF r.ch = ORD("n") THEN Literal(r, json, "null")
+    IF r.ch = "n" THEN Literal(r, "null")
     ELSIF (kind = "C") OR (kind = "M") OR (kind = "D") THEN
       IF r.ch # Quote THEN r.status := BadArgument
       ELSE
-        String(r, json, n);
+        String(r, n);
         IF r.status = OK THEN
           IF kind = "M" THEN
             IF n > 0 THEN
@@ -292,16 +176,16 @@ MODULE DBFImportJSON;
         END
       END
     ELSIF kind = "L" THEN
-      IF r.ch = ORD("t") THEN Literal(r, json, "true"); scalar[0] := "T"
-      ELSIF r.ch = ORD("f") THEN Literal(r, json, "false"); scalar[0] := "F"
+      IF r.ch = "t" THEN Literal(r, "true"); scalar[0] := "T"
+      ELSIF r.ch = "f" THEN Literal(r, "false"); scalar[0] := "F"
       ELSE r.status := BadArgument
       END;
       IF (r.status = OK) & ~writeMemos THEN
         scalar[1] := 0X; DBFText.Write(t, index, scalar); r.status := DBF.res
       END
     ELSIF kind = "N" THEN
-      IF Digit(r.ch) OR (r.ch = 2DH) THEN
-        Number(r, json, t.fields[index].length, t.fields[index].precision, scalar);
+      IF P.Digit(r.ch) OR (r.ch = "-") THEN
+        Number(r, t.fields[index].length, t.fields[index].precision, scalar);
         IF (r.status = OK) & ~writeMemos THEN
           DBFText.Write(t, index, scalar); r.status := DBF.res
         END
@@ -311,29 +195,29 @@ MODULE DBFImportJSON;
     END
   END Value;
 
-  PROCEDURE Row(VAR r: Reader; VAR json: FlatFiles.File; VAR t: DBF.Table;
+  PROCEDURE Row(VAR r: Reader; VAR t: DBF.Table;
       writeMemos: BOOLEAN; VAR hasMemo: BOOLEAN);
     VAR seen: ARRAY DBF.MaxFields OF BOOLEAN; i, n, index, count: INTEGER;
   BEGIN
     FOR i := 0 TO t.fieldCount-1 DO seen[i] := FALSE END;
-    Require(r, json, ORD("{")); Space(r, json); count := 0;
-    IF (r.status = OK) & (r.ch # ORD("}")) THEN
+    Require(r, "{"); Space(r); count := 0;
+    IF (r.status = OK) & (r.ch # "}") THEN
       REPEAT
-        IF count > 0 THEN Next(r, json); Space(r, json) END;
-        String(r, json, n);
+        IF count > 0 THEN INC(r.offset); Space(r) END;
+        String(r, n);
         IF r.status = OK THEN
           index := DBF.FieldIndex(t, text);
           IF (index < 0) OR seen[index] THEN r.status := BadArgument
           ELSE
             seen[index] := TRUE; INC(count);
-            Space(r, json); Require(r, json, ORD(":")); Space(r, json);
-            IF r.status = OK THEN Value(r, json, t, index, writeMemos, hasMemo) END;
-            Space(r, json)
+            Space(r); Require(r, ":"); Space(r);
+            IF r.status = OK THEN Value(r, t, index, writeMemos, hasMemo) END;
+            Space(r)
           END
         END
-      UNTIL (r.status # OK) OR (r.ch # ORD(","))
+      UNTIL (r.status # OK) OR (r.ch # ",")
     END;
-    Require(r, json, ORD("}"));
+    Require(r, "}");
     IF (r.status = OK) & (count # t.fieldCount) THEN r.status := BadArgument END
   END Row;
 
@@ -351,27 +235,27 @@ MODULE DBFImportJSON;
     ELSIF SameFile(json, t.dbf) OR SameFile(json, t.dbt) OR SameFile(json, t.idx) THEN res := BadArgument
     ELSE
       active := TRUE; r.status := OK;
-      r.pos := json.pos; r.ch := End; r.next := 0; r.count := 0;
-      Next(r, json); Space(r, json); Require(r, json, ORD("[")); Space(r, json);
-      IF (r.status = OK) & (r.ch # ORD("]")) THEN
+      FlatFileRiders.Open(r, json); r.offset := json.pos;
+      Space(r); Require(r, "["); Space(r);
+      IF (r.status = OK) & (r.ch # "]") THEN
         first := TRUE;
         REPEAT
-          IF ~first THEN Next(r, json); Space(r, json) END;
-          start := r.pos; hasMemo := FALSE; first := FALSE;
+          IF ~first THEN INC(r.offset); Space(r) END;
+          start := r.offset; hasMemo := FALSE; first := FALSE;
           IF r.status = OK THEN DBF.Blank(t); r.status := DBF.res END;
-          Row(r, json, t, FALSE, hasMemo); Space(r, json);
-          IF (r.status = OK) & (r.ch # ORD(",")) & (r.ch # ORD("]")) THEN r.status := Corrupt END;
+          Row(r, t, FALSE, hasMemo); Space(r);
+          IF (r.status = OK) & (r.ch # ",") & (r.ch # "]") THEN r.status := Corrupt END;
           IF (r.status = OK) & hasMemo THEN
             (*Validate the complete object before appending any memo blocks.*)
-            Seek(r, json, start); Row(r, json, t, TRUE, hasMemo); Space(r, json)
+            r.offset := start; Row(r, t, TRUE, hasMemo); Space(r)
           END;
           IF r.status = OK THEN DBF.WriteRecord(t); r.status := DBF.res END
-        UNTIL (r.status # OK) OR (r.ch # ORD(","))
+        UNTIL (r.status # OK) OR (r.ch # ",")
       END;
-      Require(r, json, ORD("]")); Space(r, json);
-      IF (r.status = OK) & (r.ch # End) THEN r.status := Corrupt END;
-      IF json.pos # r.pos THEN
-        Raw.Seek(json, r.pos);
+      Require(r, "]"); Space(r);
+      IF (r.status = OK) & (r.ch # 0X) THEN r.status := Corrupt END;
+      IF json.pos # r.offset THEN
+        Raw.Seek(json, r.offset);
         IF (r.status = OK) & (Drive.res # Drive.OK) THEN r.status := IOError END
       END;
       res := r.status; active := FALSE

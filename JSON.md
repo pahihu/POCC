@@ -81,3 +81,16 @@ END
 
 Run `make test-json` to exercise validation, depth limits, navigation,
 and extraction with string, file, and custom riders in ORTool0.
+
+## Token parsing
+
+`JSONParser` provides single-token operations over a rider and an explicit
+byte offset. Initialize the status argument to `JSONParser.done` and check
+the rider's `failed` flag for I/O errors. The operations advance the supplied
+offset and leave `r.pos` in place. `ReadString` decodes a quoted string into a
+caller-owned NUL-terminated buffer, reporting a decoded NUL, invalid
+surrogate, or capacity error. `ScanNumber` validates the number and returns
+the digit spans for exact decimal conversion.
+
+`DBFImportJSON` uses these operations on its file rider as it imports
+rows. `JSON` uses the same token rules for document validation and search.
