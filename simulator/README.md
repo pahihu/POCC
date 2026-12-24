@@ -32,3 +32,10 @@ Apply `ORTool0-udp.patch` to the Oberon07-tools revision in
 `oberon07-tools-revision.txt` and rebuild `Oberon0/ORTool0`. The patch adds
 nonblocking host IPv4 UDP sockets to the existing ESP-AT emulator. See
 [UDPNet.md](../UDPNet.md) for the build and integration test.
+
+## TCP listener through the ESP-AT UART
+
+Apply `ORTool0-tcp-listener.patch` after `ORTool0-udp.patch` and rebuild
+ORTool0. The listener binds to IPv4 loopback and emulates one accepted
+ESP-AT server peer alongside outbound TCP links. The Modbus master test
+uses this path for its controller connection.

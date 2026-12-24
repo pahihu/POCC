@@ -1,5 +1,5 @@
 MODULE Modbus;
-  IMPORT SYSTEM;
+  IMPORT ModbusWire;
 
   CONST
     RTU* = 0; ASCII* = 1; TCP = 2;
@@ -105,64 +105,9 @@ MODULE Modbus;
     data[at] := ASR(value, 8) MOD 256; data[at + 1] := value MOD 256
   END PutRegister;
 
-  PROCEDURE CRC(data: ARRAY OF BYTE; length: INTEGER): INTEGER;
-    VAR i, j, crc, b: INTEGER;
-  BEGIN
-    crc := 0FFFFH;
-    FOR i := 0 TO length - 1 DO
-      b := data[i];
-      crc := SYSTEM.VAL(INTEGER, SYSTEM.VAL(SET, crc) / SYSTEM.VAL(SET, b));
-      FOR j := 1 TO 8 DO
-        IF ODD(crc) THEN crc := SYSTEM.VAL(INTEGER, SYSTEM.VAL(SET, ASR(crc, 1)) / {15, 13, 0})
-        ELSE crc := ASR(crc, 1)
-        END
-      END
-    END
-    RETURN crc
-  END CRC;
-
-  PROCEDURE LRC(data: ARRAY OF BYTE; length: INTEGER): INTEGER;
-    VAR i, sum: INTEGER;
-  BEGIN
-    sum := 0;
-    FOR i := 0 TO length - 1 DO INC(sum, data[i]) END
-    RETURN (-sum) MOD 256
-  END LRC;
-
-  PROCEDURE Hex(digit: INTEGER): INTEGER;
-  BEGIN
-    IF digit < 10 THEN INC(digit, ORD("0")) ELSE INC(digit, ORD("A") - 10) END
-    RETURN digit
-  END Hex;
-
-  PROCEDURE Unhex(ch: CHAR): INTEGER;
-    VAR digit: INTEGER;
-  BEGIN
-    digit := -1;
-    IF (ch >= "0") & (ch <= "9") THEN digit := ORD(ch) - ORD("0")
-    ELSIF (ch >= "A") & (ch <= "F") THEN digit := ORD(ch) - ORD("A") + 10
-    ELSIF (ch >= "a") & (ch <= "f") THEN digit := ORD(ch) - ORD("a") + 10
-    END
-    RETURN digit
-  END Unhex;
-
   PROCEDURE Send(VAR s: Slave; length: INTEGER);
-    VAR check, i, b, at: INTEGER;
   BEGIN
-    IF s.mode = RTU THEN
-      check := CRC(s.frame, length);
-      s.frame[length] := check MOD 256; s.frame[length + 1] := ASR(check, 8);
-      INC(length, 2)
-    ELSE
-      s.frame[length] := LRC(s.frame, length);
-      (*Expand backwards so input and output share the same frame buffer.*)
-      FOR i := length TO 0 BY -1 DO
-        b := s.frame[i]; at := i * 2 + 1;
-        s.frame[at] := Hex(ASR(b, 4)); s.frame[at + 1] := Hex(b MOD 16)
-      END;
-      s.frame[0] := ORD(":"); length := (length + 1) * 2 + 1;
-      s.frame[length] := 0DH; s.frame[length + 1] := 0AH; INC(length, 2)
-    END;
+    length := ModbusWire.Encode(s.frame, length, s.mode = RTU);
     s.send(s.frame, length)
   END Send;
 
@@ -302,7 +247,7 @@ MODULE Modbus;
   BEGIN
     valid := (s.state = Receiving) & (s.length >= 4);
     s.state := Idle;
-    IF valid & (CRC(s.frame, s.length) = 0) THEN Request(s, s.length - 2) END
+    IF valid & (ModbusWire.CRC(s.frame, s.length) = 0) THEN Request(s, s.length - 2) END
   END FinishRTU;
 
   PROCEDURE FeedRTU(VAR s: Slave; ch: CHAR; now: INTEGER);
@@ -331,12 +276,12 @@ MODULE Modbus;
     ELSIF (s.state # Idle) & (now - s.last <= ASCIITimeout) THEN
       IF s.state = AfterCR THEN
         s.state := Idle;
-        IF (ch = 0AX) & (s.length >= 3) & (LRC(s.frame, s.length) = 0) THEN
+        IF (ch = 0AX) & (s.length >= 3) & (ModbusWire.LRC(s.frame, s.length) = 0) THEN
           Request(s, s.length - 1)
         END
       ELSIF (ch = 0DX) & (s.high < 0) THEN s.state := AfterCR
       ELSE
-        digit := Unhex(ch);
+        digit := ModbusWire.Unhex(ch);
         IF (digit < 0) OR (s.length = MaxDecodedASCII) THEN s.state := Idle
         ELSIF s.high < 0 THEN s.high := digit
         ELSE

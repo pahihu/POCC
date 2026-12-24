@@ -131,11 +131,14 @@ A peer that disconnects before Accept is discarded. If ESP-AT reuses a link ID
 after a disconnect, the old handle is retired and unread data for that handle
 is dropped. A pending reader on the old connection returns Closed.
 
-This configuration supports one inbound peer at a time. Open and Join return
-Busy while the listener is starting or running. Close the accepted handle
-and finish any Accept call before calling `Listen(0, timeout)` to stop the
-server. The driver reports Busy while link slots are still reserved. The
-listener and its links are cleared by the external reset and Recover path.
+This configuration supports one inbound peer at a time. With a buffered
+listener, the accepted peer that owns the receive ring allows outbound
+`Open` calls on free links. This lets a controller send commands while
+its session stays connected. `Open` returns Busy while the listener is
+starting or has no accepted ring owner. If that peer closes during an
+outbound AT open, the driver rejects the ambiguous link assignment.
+`Join` returns Busy while listening. Close the handles and finish any
+Accept call before calling `Listen(0, timeout)` to stop the server.
 
 Inbound data uses the existing active-receive mode and 512-byte ring, with
 the same Overflow result as outbound connections. Passive receive using

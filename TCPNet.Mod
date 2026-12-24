@@ -23,7 +23,8 @@ MODULE TCPNet;
       next: Request;
       task: O.Task;  (*NIL marks a free slot; only the caller releases it.*)
       c: Link;
-      op, deadline, result, adr, length, count, step: INTEGER;
+      deadline, result, adr, length: INTEGER;
+      op, step: BYTE;
       text: ARRAY 256 OF CHAR
     END;
   VAR
@@ -136,6 +137,14 @@ MODULE TCPNet;
     RETURN id < MaxLinks
   END HasLinks;
 
+  PROCEDURE ListenerPeer(): Connection;
+    VAR handle: Connection;
+  BEGIN
+    handle := 0;
+    IF listening & (receiveOwner # NIL) & receiveOwner.connected THEN handle := receiveOwner.handle END
+    RETURN handle
+  END ListenerPeer;
+
   PROCEDURE Prepare;
     VAR r: Request;
   BEGIN r := current;
@@ -172,7 +181,9 @@ MODULE TCPNet;
         i := 2;
         WHILE i <= lineLen DO line[i - 2] := line[i]; INC(i) END;
         IF line = "CONNECT" THEN
-          IF listening OR ((r # NIL) & (r.op = listen) & (r.step = 1) & (phase = response)) THEN
+          IF (r # NIL) & (r.op = open) & (r.c = c) THEN
+            c.connected := TRUE
+          ELSIF listening OR ((r # NIL) & (r.op = listen) & (r.step = 1) & (phase = response)) THEN
             IF ~c.reserved OR ~c.connected THEN
               IF c.writing THEN Fail(Protocol)
               ELSE
@@ -183,10 +194,10 @@ MODULE TCPNet;
                 Notify(acceptor)
               END
             END
-          ELSIF c.reserved THEN c.connected := TRUE
           END
         ELSIF (line = "CLOSED") & c.reserved THEN
           c.connected := FALSE; Notify(c.reader);
+          IF (r # NIL) & (r.op = open) & (r.adr # 0) & (r.adr = c.handle) THEN Fail(Protocol) END;
           IF c.handle = 0 THEN
             c.reserved := FALSE;
             IF c = receiveOwner THEN receiveOwner := NIL END
@@ -218,7 +229,7 @@ MODULE TCPNet;
           ELSIF r.op = join THEN Finish(OK)
           END
         ELSIF (line = "SEND OK") & (r.op = send) & (phase = sent) THEN
-          INC(r.count, r.length); Finish(OK)
+          Finish(OK)
         END
       END
     END;
@@ -290,6 +301,8 @@ MODULE TCPNet;
         IF first = NIL THEN last := NIL END;
         IF Timers.Time() - current.deadline >= 0 THEN Finish(Timeout)
         ELSIF (current.op = send) & ~current.c.connected THEN Finish(Closed)
+        ELSIF (current.op = open) & (ListenerPeer() # current.adr) THEN
+          Finish(Closed)
         ELSE Prepare END
       END;
       (*TCPUART.Write does not yield or parse replies; current stays stable. *)
@@ -318,7 +331,7 @@ MODULE TCPNet;
       r := SYSTEM.VAL(Request, SYSTEM.ADR(requests[i]));
       r.op := op; r.task := O.CurTask;
       r.deadline := Timers.Time() + timeout; r.result := NotReady;
-      r.c := NIL; r.next := NIL; r.step := 0; r.count := 0
+      r.c := NIL; r.next := NIL; r.step := 0
     END
     RETURN r
   END New;
@@ -456,10 +469,10 @@ MODULE TCPNet;
   PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;
     VAR r: Request;
       p: Link;
-      id, result: INTEGER;
-  BEGIN c := 0; result := NotReady;
+      id, result, peer: INTEGER;
+  BEGIN c := 0; result := NotReady; peer := ListenerPeer();
     IF (port <= 0) OR (port > 65535) OR (timeout <= 0) THEN result := Invalid
-    ELSIF listening OR configuring THEN result := Busy
+    ELSIF configuring OR (listening & (peer = 0)) THEN result := Busy
     ELSIF ready THEN
       id := 0;
       WHILE (id < MaxLinks) & links[id].reserved DO INC(id) END;
@@ -474,7 +487,8 @@ MODULE TCPNet;
             Add(r.text, ","); Number(r.text, port);
             p := links[id];
             Reserve(p); p.handle := Handle(p);
-            r.c := p; result := Submit(r);
+            r.c := p; r.adr := peer;
+            result := Submit(r);
             IF result = OK THEN c := p.handle
             ELSIF fault = OK THEN p.reserved := FALSE END
           ELSE result := Invalid END;
@@ -551,7 +565,9 @@ MODULE TCPNet;
             r.deadline := deadline; r.c := p;
             r.adr := SYSTEM.ADR(data) + count; r.length := chunk;
             r.text := "AT+CIPSEND="; Number(r.text, p.id); Add(r.text, ","); Number(r.text, chunk);
-            result := Submit(r); INC(count, r.count); r.task := NIL
+            result := Submit(r);
+            IF result = OK THEN INC(count, chunk) END;
+            r.task := NIL
           END
         END;
         p.writing := FALSE

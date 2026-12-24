@@ -364,3 +364,9 @@ and TCP transports. Build the examples with `make modbus-slave` and
 [UDPNet.md](UDPNet.md) describes the standalone UDP driver, its datagram
 API, and the ORTool0 patch for host UDP sockets. Build with `make udpnet`
 and test with `make test-udpnet` against the rebuilt simulator.
+
+### Modbus master
+
+[ModbusMaster.md](ModbusMaster.md) documents the serial and TCP command
+interfaces and ASCII, RTU, and TCP downstream routing. Build the example
+with `make modbus-master` and test it with `make test-modbus-master`.

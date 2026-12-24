@@ -1,0 +1,201 @@
+diff --git a/Oberon0/TCPNet.Mod b/Oberon0/TCPNet.Mod
+index 79a4df4..5454885 100644
+--- a/Oberon0/TCPNet.Mod
++++ b/Oberon0/TCPNet.Mod
+@@ -9,7 +9,7 @@ MODULE TCPNet;
+     command: ARRAY 512 OF CHAR;
+     length, pos: INTEGER;
+     echo, joined, discard, ipInfo: BOOLEAN;
+-    connected, udp: ARRAY Links OF BOOLEAN;
++    connected, udp, accepted: ARRAY Links OF BOOLEAN;
+     (*C arguments use CType's platform mapping; results stay native LONGINT.*)
+     opening, sending, wanted, collected, sent: Sys.INT32;
+     payload: ARRAY SendSize OF CHAR;
+@@ -65,6 +65,10 @@ MODULE TCPNet;
+     RETURN ok
+   END Match;
+ 
++  PROCEDURE Begin(s: ARRAY OF CHAR): BOOLEAN;
++  BEGIN pos := 0; RETURN Match(s)
++  END Begin;
++
+   PROCEDURE Decimal(VAR n: Sys.INT32): BOOLEAN;
+     VAR start: INTEGER; ok: BOOLEAN;
+   BEGIN Skip; start := pos; n := 0; ok := TRUE;
+@@ -106,7 +110,7 @@ MODULE TCPNet;
+     VAR i: INTEGER;
+   BEGIN
+     TCPSockets.CloseAll;
+-    FOR i := 0 TO Links - 1 DO connected[i] := FALSE; udp[i] := FALSE END;
++    FOR i := 0 TO Links - 1 DO connected[i] := FALSE; udp[i] := FALSE; accepted[i] := FALSE END;
+     opening := -1; sending := -1; wanted := 0; collected := 0; sent := 0
+   END Close;
+ 
+@@ -134,6 +138,12 @@ MODULE TCPNet;
+     ELSIF (command = "AT+CWMODE=1") OR (command = "AT+CIPMODE=0") OR
+           (command = "AT+CIPMUX=1") OR
+           (command = "AT+CIPRECVMODE=0") THEN Reply(TRUE)
++    ELSIF command = "AT+CIPSERVERMAXCONN=1" THEN Reply(TRUE)
++    ELSIF command = "AT+CIPSERVER=0,1" THEN
++      FOR i := 0 TO Links - 1 DO
++        IF accepted[i] THEN connected[i] := FALSE; accepted[i] := FALSE; Event(i, "CLOSED") END
++      END;
++      TCPSockets.StopListener; Reply(TRUE)
+     ELSIF command = "AT+RST" THEN Reset; Reply(TRUE); Line("ready")
+     ELSIF command = "AT+CWQAP" THEN
+       FOR i := 0 TO Links - 1 DO
+@@ -144,6 +154,10 @@ MODULE TCPNet;
+       ok := Quoted(host) & Comma() & Quoted(password) & End();
+       IF ok THEN joined := TRUE; Line("WIFI CONNECTED"); Line("WIFI GOT IP") END;
+       Reply(ok)
++    ELSIF Begin("AT+CIPSERVER=1,") THEN
++      ok := Decimal(port) & End() & joined;
++      IF ok THEN ok := TCPSockets.Listen(port) = 0 END;
++      Reply(ok)
+     ELSE
+       pos := 0;
+       IF Match("AT+CIPSTART=") THEN
+@@ -186,7 +200,7 @@ MODULE TCPNet;
+             ok := Decimal(id) & End() & (id >= 0) & (id < Links);
+             IF ok THEN ok := connected[id] END;
+             IF ok THEN
+-              TCPSockets.Close(id); connected[id] := FALSE;
++              TCPSockets.Close(id); connected[id] := FALSE; accepted[id] := FALSE;
+               Event(id, "CLOSED")
+             END;
+             Reply(ok)
+@@ -201,6 +215,10 @@ MODULE TCPNet;
+     VAR id, n, i: Sys.INT32; senderPort: LONGINT;
+   BEGIN
+     IF QueueSize - count >= Reserve THEN
++      id := TCPSockets.Accept();
++      IF id >= 0 THEN
++        connected[id] := TRUE; accepted[id] := TRUE; udp[id] := FALSE; Event(id, "CONNECT")
++      END;
+       IF opening >= 0 THEN
+         n := TCPSockets.Poll(opening);
+         IF n # 0 THEN
+@@ -224,7 +242,7 @@ MODULE TCPNet;
+               INC(sent, n);
+               IF sent = wanted THEN Line("SEND OK"); sending := -1 END
+             ELSE
+-              TCPSockets.Close(sending); connected[sending] := FALSE;
++              TCPSockets.Close(sending); connected[sending] := FALSE; accepted[sending] := FALSE;
+               Event(sending, "CLOSED"); Line("SEND FAIL"); sending := -1
+             END
+           END
+@@ -258,7 +276,7 @@ MODULE TCPNet;
+           Put(":");
+           FOR i := 0 TO n - 1 DO Put(received[i]) END
+         ELSIF n = -1 THEN
+-          TCPSockets.Close(id); connected[id] := FALSE; Event(id, "CLOSED")
++          TCPSockets.Close(id); connected[id] := FALSE; accepted[id] := FALSE; Event(id, "CLOSED")
+         END
+       END
+     END
+diff --git a/lib/TCPSockets.Mod b/lib/TCPSockets.Mod
+index e84e368..9f3829d 100644
+--- a/lib/TCPSockets.Mod
++++ b/lib/TCPSockets.Mod
+@@ -14,6 +14,9 @@ MODULE TCPSockets ["C"] EXTERNAL ["TCPSockets.c"];
+                        count: C.int; host: ARRAY OF C.char; port: C.int): C.int;
+   (* 0 no packet, -1 error, otherwise datagram size plus one. Peer is IPv4 + network-order port. *)
+   PROCEDURE UDPReceive* ["TCPSockets_UDPReceive"] (id: C.int; VAR data, peer: ARRAY OF C.char): C.int;
++  PROCEDURE Listen* ["TCPSockets_Listen"] (port: C.int): C.int;
++  PROCEDURE Accept* ["TCPSockets_Accept"] (): C.int;
++  PROCEDURE StopListener* ["TCPSockets_StopListener"];
+   PROCEDURE Close* ["TCPSockets_Close"] (id: C.int);
+   PROCEDURE CloseAll* ["TCPSockets_CloseAll"];
+ END TCPSockets.
+diff --git a/lib/TCPSockets.c b/lib/TCPSockets.c
+index ff6cd0c..e8aeaad 100644
+--- a/lib/TCPSockets.c
++++ b/lib/TCPSockets.c
+@@ -74,10 +74,12 @@ typedef struct {
+     int phase; /* 0 idle/failed, 1 resolving, 2 connecting, 3 TCP, 4 UDP */
+     uint32_t started;
+     struct sockaddr_in peer;
++    int accepted;
+     int udp_mode; /* ESP-AT peer update policy */
+ } Link;
+ static Link links[LINKS];
+ static int initialized, available;
++static socket_t listener = BAD_SOCKET;
+ 
+ static void resolve(Link *p)
+ {
+@@ -113,6 +115,7 @@ void TCPSockets_Close(int id)
+     if (p->socket != BAD_SOCKET) close_socket(p->socket);
+     p->socket = BAD_SOCKET;
+     p->phase = 0;
++    p->accepted = 0;
+     LOCK();
+     if (p->resolver_state == 1) p->resolver_state = 3;
+     else if (p->resolver_state != 3) {
+@@ -123,9 +126,66 @@ void TCPSockets_Close(int id)
+     UNLOCK();
+ }
+ 
++void TCPSockets_StopListener(void)
++{
++    int i;
++    if (listener != BAD_SOCKET) close_socket(listener);
++    listener = BAD_SOCKET;
++    for (i = 0; i < LINKS; ++i) {
++        if (links[i].accepted) TCPSockets_Close(i);
++    }
++}
++
++int TCPSockets_Listen(int port)
++{
++    struct sockaddr_in address;
++    socket_t s;
++    if (!available || port < 1 || port > 65535 || listener != BAD_SOCKET) return -1;
++    s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
++    if (s == BAD_SOCKET) return -1;
++#ifndef _WIN32
++    { int one = 1; (void)setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one); }
++#endif
++    memset(&address, 0, sizeof address);
++    address.sin_family = AF_INET;
++    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++    address.sin_port = htons((uint16_t)port);
++    if (nonblocking(s) != 0 ||
++        bind(s, (const struct sockaddr *)&address, sizeof address) != 0 ||
++        listen(s, 1) != 0) {
++        close_socket(s);
++        return -1;
++    }
++    listener = s;
++    return 0;
++}
++
++int TCPSockets_Accept(void)
++{
++    int i, id = -1;
++    socket_t s;
++    if (listener == BAD_SOCKET) return -1;
++    for (i = 0; i < LINKS; ++i) {
++        if (links[i].accepted) return -1;
++        if (id < 0 && links[i].phase == 0) id = i;
++    }
++    if (id < 0) return -1;
++    s = accept(listener, NULL, NULL);
++    if (s == BAD_SOCKET) return -1;
++    if (nonblocking(s) != 0) { close_socket(s); return -1; }
++#ifdef SO_NOSIGPIPE
++    { int one = 1; (void)setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one); }
++#endif
++    links[id].socket = s;
++    links[id].phase = 3;
++    links[id].accepted = 1;
++    return id;
++}
++
+ void TCPSockets_CloseAll(void)
+ {
+     int i;
++    TCPSockets_StopListener();
+     for (i = 0; i < LINKS; ++i) TCPSockets_Close(i);
+ }
+ 

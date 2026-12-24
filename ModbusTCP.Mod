@@ -4,7 +4,7 @@ MODULE ModbusTCP;
   CONST Port* = 502; Header = 6; FrameSize = Header + Modbus.MaxTCPBody;
   VAR listenerRing: ARRAY 1024 OF BYTE;
 
-  PROCEDURE ReadExact(c: TCPNet.Connection; VAR frame: ARRAY OF BYTE;
+  PROCEDURE ReadExact*(c: TCPNet.Connection; VAR frame: ARRAY OF BYTE;
                       at, length, deadline: INTEGER): INTEGER;
     VAR part: ARRAY 64 OF BYTE; wait, wanted, count, i, status: INTEGER;
   BEGIN

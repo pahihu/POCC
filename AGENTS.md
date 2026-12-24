@@ -94,6 +94,7 @@ explicitly asked to change them.
 | `make modbus-slave` | Build the standalone UART example, ModbusDevice.bin. |
 | `make test-modbus` | Exercise Modbus ASCII/RTU UART traffic and deterministic framing boundaries in ORTool0. |
 | `make test-modbus-tcp` | Build the TCP slave and test MBAP framing and callbacks over ORTool0 TCP streams. |
+| `make test-modbus-master` | Exercise both command interfaces and all downstream transports with the ORTool0 listener patch. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -302,7 +303,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - Validate with OpenSSH and OpenSSL 3 using `make test-ssh-server`. It
   uses only scp -O, disposable media, a test host key and a loopback relay
   over a guest outbound TCP connection because the host ESP-AT emulator
-  provides only outgoing sockets. Validate the inbound AT listener
+  originally provided only outgoing sockets. Validate the inbound AT listener
   separately with `make test-tcpnet`. Report simulator and hardware
   results according to the paths actually exercised.
 
@@ -323,7 +324,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   run synchronously inside an active MQTT operation and must copy any data
   they keep after returning. See `MQTT.md`.
 
-# Modbus slaves
+# Modbus
 
 - `Modbus.Mod` owns no UART or scheduler. Feed byte-completion timestamps
   in microseconds. The UART example gets them from `Timers.UTime()`, which
@@ -338,3 +339,7 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   codes and callback exception handling stay consistent. Modbus TCP echoes
   the MBAP transaction and unit identifiers. Unit 0 on TCP has no serial
   broadcast semantics. Use `make test-modbus-tcp` for the stream tests.
+- Preserve the Modbus master command protocol in `ModbusMaster.md`.
+  The TCP controller uses the buffered listener and retains its link
+  while TCPNet opens a downstream link. Preserve the guard against
+  link-ID reuse if the accepted controller disconnects mid-open.
