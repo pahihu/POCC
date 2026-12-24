@@ -316,3 +316,12 @@ initialization; the attached SectorLength/Sector/GetSector/PutSector interface
 is retained. SectorSize, Init, SetVerify and SizeToSectors support existing
 package clients. SDDrive and its definition/test adapter now use VAR buffers.
 See SDCard.md and tests/sdcard/README.md for protocol behavior and simulator setup.
+
+
+## TCP listener and SSH primitives
+
+`TCPNet.Listen` and `TCPNet.Accept` provide one inbound TCP connection
+at a time. See [TCPNet.md](TCPNet.md) for listener lifecycle and timeout
+semantics. [SSHCrypto.md](SSHCrypto.md) covers the Curve25519 exchange,
+HMAC-SHA-256 packet MAC, footprint, and simulator tests. The TCP listener
+and crypto module are building blocks for an SSH endpoint.

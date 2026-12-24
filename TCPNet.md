@@ -1,6 +1,6 @@
-# TCPNet: cooperative ESP8266 TCP client
+# TCPNet: cooperative ESP8266 TCP connections
 
-`TCPNet.Mod` implements outbound TCP connections through an ESP8266EX running
+`TCPNet.Mod` implements outbound TCP connections and a single-peer TCP listener through an ESP8266EX running
 ESP-AT firmware. `TCPUART.Mod` accesses the second UART: data at -24, status at
 -20, with RX-ready bit 0 and TX-ready bit 1, matching the existing UART's bit
 convention. The first UART and its console driver are unchanged.
@@ -10,10 +10,11 @@ convention. The first UART and its console driver are unchanged.
 All TCPNet connection descriptors, receive buffers and request records are
 statically allocated in the code/data region. TCPNet contains no `NEW` calls.
 Defaults are five connection slots, 512 receive bytes per slot, and eight
-command request slots. The linker reports 5,432 bytes of static module data (the compiler reports
-5,488 bytes including its module overhead) and
-9,912 bytes of code with numeric-case ORP at Oberon07-tools 00ffda58.
-See TCPNet-size.md for the v48 same-toolchain comparison and validation. Symbol/type
+command request slots. The linker reports 5,436 bytes of static module data (the compiler reports
+5,492 bytes including its module overhead) and
+11,976 bytes of code with numeric-case ORP at Oberon07-tools 00ffda58.
+The listener adds 2,064 instruction bytes and four bytes of static data to
+the baseline in TCPNet-size.md. It reuses the existing request pool and link rings. Symbol/type
 metadata and the small TCPUART driver are additional linker overhead.
 
 The only startup heap use is the scheduler's ordinary `NewTask`/`InstallHi`
@@ -64,6 +65,8 @@ TYPE Connection = INTEGER; (*opaque handle; zero is invalid*)
 
 PROCEDURE Init(timeout: INTEGER): INTEGER;
 PROCEDURE Join(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;
+PROCEDURE Listen(port, timeout: INTEGER): INTEGER;
+PROCEDURE Accept(timeout: INTEGER; VAR c: Connection): INTEGER;
 PROCEDURE Open(host: ARRAY OF CHAR; port, timeout: INTEGER;
                VAR c: Connection): INTEGER;
 PROCEDURE Close(c: Connection; timeout: INTEGER): INTEGER;
@@ -76,7 +79,8 @@ PROCEDURE Recover(timeout: INTEGER): INTEGER;
 ```
 
 * Timeouts are milliseconds. Init/Join/Open/Close/Send require positive values.
-  Receive accepts zero for an indefinite sleep. Follow the scheduler's existing
+  Listen also requires a positive timeout. Accept and Receive accept zero for
+  an indefinite sleep. Follow the scheduler's existing
   timer range/wrap limitations; do not use deadlines near signed clock rollover.
 * Init is idempotent after successful setup. Join requires no reserved connection
   slots, including remotely closed connections not yet released with Close.
@@ -107,6 +111,30 @@ PROCEDURE Recover(timeout: INTEGER): INTEGER;
   Overflow is sticky for that connection until Close; the unread buffer is
   discarded on overflow so an incomplete stream cannot be consumed unnoticed.
   Status returns global readiness/fault, rather than a per-connection state.
+
+## Inbound connections
+
+After Init and Join, call `Listen(port, timeout)` for a port in 1..65535.
+It applies `AT+CIPSERVERMAXCONN=1` and starts a TCP listener with
+`AT+CIPSERVER=1,<port>`, using one deadline for both operations.
+
+Call `Accept(timeout, c)` from a scheduler task. A second concurrent acceptor
+returns Busy. A successful Accept returns a normal generation-stamped handle
+for Send, Receive and Close. The driver buffers data arriving before Accept.
+A peer that disconnects before Accept is discarded. If ESP-AT reuses a link ID
+after a disconnect, the old handle is retired and unread data for that handle
+is dropped. A pending reader on the old connection returns Closed.
+
+This configuration supports one inbound peer at a time. Open and Join return
+Busy while the listener is starting or running. Close the accepted handle
+and finish any Accept call before calling `Listen(0, timeout)` to stop the
+server. The driver reports Busy while link slots are still reserved. The
+listener and its links are cleared by the external reset and Recover path.
+
+Inbound data uses the existing active-receive mode and 512-byte ring, with
+the same Overflow result as outbound connections. Passive receive using
+`CIPRECVDATA` would add TCP backpressure before driving bulk SSH traffic.
+The listener exposes a raw TCP stream.
 
 ## Scheduling and UART capacity
 
@@ -159,11 +187,13 @@ to tests/tcpnet and never substituted into the production build.
 TCPNetExample.Mod is an opt-in echo-client example. Replace its Wi-Fi credentials
 and echo-server address, then call TCPNetExample.Start before the main O.Loop
 (or from a running task). Importing the example alone does not start networking.
-It does not listen for incoming TCP clients, implement TLS, or add UDP support.
+The example uses the outbound API. TCPNet itself provides raw TCP in both modes.
 
 Tests cover five simultaneous connections, stale handles, binary payloads,
 chunked sends, partial reads, reader/writer concurrency, receive timeout,
 remote close with buffered data, AT errors, overflow, stopped UART TX, missing
 replies, global fault wake-up, explicit recovery, malformed IPD, disconnects,
-request-pool saturation and repeated open/send/close without heap growth.
+request-pool saturation and repeated open/send/close without heap growth. Listener tests cover setup errors,
+accept timeouts, wake-up, data arriving before Accept, firmware ID reuse, stop
+and restart, and a modem reset while Accept is waiting.
 The real UART timing and ESP hardware have not been exercised in this environment.

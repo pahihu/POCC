@@ -37,7 +37,7 @@ MODULE TCPUART;
         IF ~Silent THEN
           IF Error THEN Error := FALSE; Line("ERROR")
           ELSIF (LastCommand[0] = "A") & (LastCommand[3] = "C") & (LastCommand[4] = "I") &
-              (LastCommand[5] = "P") & (LastCommand[6] = "S") & (LastCommand[7] = "E") THEN
+              (LastCommand[5] = "P") & (LastCommand[6] = "S") & (LastCommand[7] = "E") & (LastCommand[8] = "N") THEN
             link := ORD(LastCommand[11]) - 30H; i := 13; payload := 0;
             WHILE LastCommand[i] # 0X DO payload := payload * 10 + ORD(LastCommand[i]) - 30H; INC(i) END;
             Line("OK"); Text("> ")

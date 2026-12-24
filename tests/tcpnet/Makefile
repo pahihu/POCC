@@ -1,7 +1,7 @@
 ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
-TESTS = TCPNetTest TCPNetFaultTest TCPNetQueueTest
+TESTS = TCPNetTest TCPNetFaultTest TCPNetQueueTest TCPNetListenTest
 .PHONY: test clean
 test:
 	cp ../../*.smb ../../*.rsc .

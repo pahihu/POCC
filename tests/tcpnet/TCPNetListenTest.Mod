@@ -1,0 +1,60 @@
+MODULE TCPNetListenTest;
+  IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
+  VAR c, next: TCPNet.Connection;
+    buffer: ARRAY 8 OF BYTE;
+    mode: INTEGER; done: BOOLEAN;
+
+  PROCEDURE Inject;
+    VAR other: TCPNet.Connection;
+  BEGIN
+    ASSERT(TCPNet.Accept(1, other) = TCPNet.Busy);
+    IF mode = 0 THEN
+      TCPUART.Text($312C434F4E4E4543540D0A00$); (* 1,CONNECT *)
+      TCPUART.Text("+IPD,1,3:"); TCPUART.Feed(0); TCPUART.Feed(255); TCPUART.Feed(10)
+    ELSE TCPUART.Text($72656164790D0A00$) (* ready *)
+    END;
+    done := TRUE; O.Stop
+  END Inject;
+
+  PROCEDURE Check;
+    VAR n, before: INTEGER;
+  BEGIN
+    ASSERT(TCPNet.Accept(2, c) = TCPNet.NotReady);
+    ASSERT(TCPNet.Init(200) = TCPNet.OK);
+    ASSERT(TCPNet.Listen(-1, 200) = TCPNet.Invalid);
+    TCPUART.Configure(FALSE, FALSE, TRUE);
+    ASSERT(TCPNet.Listen(2222, 200) = TCPNet.ATError);
+    before := TCPUART.Commands;
+    ASSERT(TCPNet.Listen(2222, 200) = TCPNet.OK);
+    ASSERT((TCPUART.LastCommand = "AT+CIPSERVER=1,2222") & (TCPUART.Commands = before + 2));
+    ASSERT(TCPNet.Open("localhost", 80, 200, c) = TCPNet.Busy);
+    ASSERT(TCPNet.Accept(4, c) = TCPNet.Timeout);
+    O.InstallLo(O.NewTask(Inject, 0, 0));
+    ASSERT(TCPNet.Accept(0, c) = TCPNet.OK);
+    ASSERT(done);
+    ASSERT(TCPNet.Receive(c, buffer, 8, 100, n) = TCPNet.OK);
+    ASSERT((n = 3) & (buffer[0] = 0) & (buffer[1] = 255) & (buffer[2] = 10));
+    ASSERT(TCPNet.Listen(0, 200) = TCPNet.Busy);
+    ASSERT(TCPNet.Send(c, buffer, 3, 200, n) = TCPNet.OK); ASSERT(n = 3);
+    TCPUART.Text($312C434C4F5345440D0A312C434F4E4E4543540D0A00$);
+    ASSERT(TCPNet.Accept(100, next) = TCPNet.OK); ASSERT(next # c);
+    ASSERT(TCPNet.Close(c, 200) = TCPNet.Invalid);
+    ASSERT(TCPNet.Close(next, 200) = TCPNet.OK);
+    ASSERT(TCPNet.Listen(0, 200) = TCPNet.OK);
+    ASSERT(TCPUART.LastCommand = "AT+CIPSERVER=0,1");
+    ASSERT(TCPNet.Open("localhost", 80, 200, c) = TCPNet.OK);
+    ASSERT(TCPNet.Listen(2222, 200) = TCPNet.Busy);
+    ASSERT(TCPNet.Close(c, 200) = TCPNet.OK);
+    ASSERT(TCPNet.Listen(2222, 200) = TCPNet.OK);
+    mode := 1; done := FALSE; O.InstallLo(O.NewTask(Inject, 0, 0));
+    ASSERT(TCPNet.Accept(0, c) = TCPNet.Disconnected);
+    ASSERT(done & (c = 0));
+    TCPUART.Reset;
+    ASSERT(TCPNet.Recover(200) = TCPNet.OK);
+    ASSERT(TCPNet.Accept(2, c) = TCPNet.NotReady);
+    Out.String("TCPNetListenTest PASS"); Out.Ln; Main.Abort
+  END Check;
+BEGIN
+  Out.Init(UART.PutCh); mode := 0; done := FALSE;
+  O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
+END TCPNetListenTest.

@@ -7,7 +7,7 @@ MODULE TCPNet;
     Timeout* = 5; ATError* = 6; Closed* = 7; Overflow* = 8;
     Protocol* = 9; Disconnected* = 10;
     MaxLinks* = 5; BufferSize* = 512; MaxRequests* = 8; SendSize* = 1460;
-    init = 0; join = 1; open = 2; close = 3; send = 4;
+    init = 0; join = 1; open = 2; close = 3; send = 4; listen = 5; unlisten = 6;
     command = 0; response = 1; payload = 2; sent = 3;
   TYPE
     Connection* = INTEGER; (*opaque generation-stamped handle; 0 is invalid*)
@@ -33,14 +33,13 @@ MODULE TCPNet;
     linkStore: ARRAY MaxLinks OF LinkDesc;
     requests: ARRAY MaxRequests OF RequestDesc;
     first, last, current: Request;
-    worker: O.Task;
-    ready, started: BOOLEAN;
+    worker, acceptor: O.Task;
+    ready, started, listening, configuring: BOOLEAN;
     fault, phase, tx, textLen, lineLen, remaining, rxID, i, generation: INTEGER;
     line: ARRAY 256 OF CHAR;
 
-  PROCEDURE Notify(c: Link);
-    VAR task: O.Task;
-  BEGIN task := c.reader;
+  PROCEDURE Notify(task: O.Task);
+  BEGIN
     IF (task # NIL) & ((task.state = O.sleep) OR (task.state = O.waiting)) THEN
       O.Wake(task)
     END
@@ -55,9 +54,9 @@ MODULE TCPNet;
 
   PROCEDURE Fail(result: INTEGER);
     VAR i: INTEGER; p: Link;
-  BEGIN fault := result; ready := FALSE;
+  BEGIN fault := result; ready := FALSE; listening := FALSE; Notify(acceptor);
     FOR i := 0 TO MaxLinks - 1 DO
-      p := links[i]; p.connected := FALSE; p.error := result; Notify(p)
+      p := links[i]; p.connected := FALSE; p.error := result; Notify(p.reader)
     END;
     IF current # NIL THEN Finish(result) END;
     WHILE first # NIL DO
@@ -115,6 +114,24 @@ MODULE TCPNet;
     RETURN valid
   END Quote;
 
+  PROCEDURE Reserve(c: Link);
+  BEGIN
+    c.handle := 0; c.reserved := TRUE; c.connected := FALSE; c.writing := FALSE;
+    c.reader := NIL; c.head := 0; c.count := 0; c.error := OK
+  END Reserve;
+
+  PROCEDURE Handle(c: Link): Connection;
+  BEGIN INC(generation, MaxLinks)
+    RETURN generation + c.id
+  END Handle;
+
+  PROCEDURE HasLinks(): BOOLEAN;
+    VAR id: INTEGER;
+  BEGIN id := 0;
+    WHILE (id < MaxLinks) & ~links[id].reserved DO INC(id) END
+    RETURN id < MaxLinks
+  END HasLinks;
+
   PROCEDURE Prepare;
     VAR r: Request;
   BEGIN r := current;
@@ -128,6 +145,8 @@ MODULE TCPNet;
         5: r.text := "AT+CIPDINFO=0" |
         6: r.text := "AT+CIPRECVMODE=0"
       END
+    ELSIF (r.op = listen) & (r.step = 1) THEN
+      r.text := "AT+CIPSERVER=1,"; Number(r.text, r.length)
     END;
     textLen := Length(r.text);
     r.text[textLen] := 0DX; r.text[textLen + 1] := 0AX;
@@ -146,17 +165,26 @@ MODULE TCPNet;
     ELSE
       IF (lineLen >= 2) & (line[0] >= 30X) & (line[0] <= 34X) & (line[1] = 2CX) THEN
         id := ORD(line[0]) - 30H; c := links[id];
-        IF c.reserved THEN
-          i := 2;
-          WHILE i <= lineLen DO line[i - 2] := line[i]; INC(i) END;
-          IF line = "CONNECT" THEN c.connected := TRUE
-          ELSIF line = "CLOSED" THEN c.connected := FALSE; Notify(c)
+        i := 2;
+        WHILE i <= lineLen DO line[i - 2] := line[i]; INC(i) END;
+        IF line = "CONNECT" THEN
+          IF listening OR ((r # NIL) & (r.op = listen) & (r.step = 1) & (phase = response)) THEN
+            IF ~c.reserved OR ~c.connected THEN
+              IF c.writing THEN Fail(Protocol)
+              ELSE Notify(c.reader); Reserve(c); c.connected := TRUE; Notify(acceptor)
+              END
+            END
+          ELSIF c.reserved THEN c.connected := TRUE
           END
+        ELSIF (line = "CLOSED") & c.reserved THEN
+          c.connected := FALSE; Notify(c.reader);
+          IF c.handle = 0 THEN c.reserved := FALSE END
         END
       ELSIF (r # NIL) & (phase # command) THEN
         IF (line = "ERROR") OR (line = "FAIL") OR (line = "SEND FAIL") THEN
           IF r.op = init THEN Fail(ATError)
           ELSIF (r.op = open) & r.c.connected THEN Fail(Protocol)
+          ELSIF (r.op = listen) & HasLinks() THEN Fail(Protocol)
           ELSE Finish(ATError) END
         ELSIF line = "OK" THEN
           IF r.op = init THEN
@@ -165,7 +193,16 @@ MODULE TCPNet;
           ELSIF r.op = open THEN
             IF r.c.connected THEN Finish(OK) ELSE Finish(Closed) END
           ELSIF r.op = close THEN
-            r.c.connected := FALSE; Notify(r.c); Finish(OK)
+            r.c.connected := FALSE; Notify(r.c.reader); Finish(OK)
+          ELSIF r.op = listen THEN
+            IF r.step = 0 THEN INC(r.step); Prepare
+            ELSE listening := TRUE; Finish(OK) END
+          ELSIF r.op = unlisten THEN
+            listening := FALSE;
+            FOR i := 0 TO MaxLinks - 1 DO
+              links[i].reserved := FALSE; links[i].connected := FALSE
+            END;
+            Finish(OK)
           ELSIF r.op = join THEN Finish(OK)
           END
         ELSIF (line = "SEND OK") & (r.op = send) & (phase = sent) THEN
@@ -203,7 +240,7 @@ MODULE TCPNet;
           c.buffer[(c.head + c.count) MOD BufferSize] := b; INC(c.count)
         ELSE c.error := Overflow; c.count := 0
         END;
-        Notify(c)
+        Notify(c.reader)
       END;
       DEC(remaining)
     ELSIF (b = 3EH) & (lineLen = 0) & (current # NIL) &
@@ -308,12 +345,10 @@ MODULE TCPNet;
 
   PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;
     VAR r: Request;
-      result, i: INTEGER;
-      free: BOOLEAN;
-  BEGIN result := NotReady; free := TRUE;
-    FOR i := 0 TO MaxLinks - 1 DO IF links[i].reserved THEN free := FALSE END END;
+      result: INTEGER;
+  BEGIN result := NotReady;
     IF timeout <= 0 THEN result := Invalid
-    ELSIF ~free THEN result := Busy
+    ELSIF listening OR configuring OR HasLinks() THEN result := Busy
     ELSIF ready THEN
       r := New(join, timeout);
       IF r = NIL THEN result := Busy
@@ -329,12 +364,63 @@ MODULE TCPNet;
     RETURN result
   END Join;
 
+  PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;
+    (*One ESP listener and one incoming TCP peer at a time. Port zero stops it.*)
+    VAR op, result: INTEGER; r: Request;
+  BEGIN result := NotReady;
+    IF (port < 0) OR (port > 65535) OR (timeout <= 0) THEN result := Invalid
+    ELSIF fault # OK THEN result := fault
+    ELSIF ready THEN
+      IF configuring OR (acceptor # NIL) OR HasLinks() THEN result := Busy
+      ELSIF (port = 0) & ~listening THEN result := OK
+      ELSIF (port # 0) & listening THEN result := Busy
+      ELSE
+        IF port = 0 THEN op := unlisten ELSE op := listen END;
+        r := New(op, timeout);
+        IF r = NIL THEN result := Busy
+        ELSE
+          IF port = 0 THEN r.text := "AT+CIPSERVER=0,1"
+          ELSE r.length := port; r.text := "AT+CIPSERVERMAXCONN=1" END;
+          configuring := TRUE; result := Submit(r);
+          r.used := FALSE; configuring := FALSE
+        END
+      END
+    END
+    RETURN result
+  END Listen;
+
+  PROCEDURE Accept*(timeout: INTEGER; VAR c: Connection): INTEGER;
+    VAR i, deadline, result: INTEGER;
+  BEGIN c := 0; result := NotReady;
+    IF timeout < 0 THEN result := Invalid
+    ELSIF fault # OK THEN result := fault
+    ELSIF acceptor # NIL THEN result := Busy
+    ELSIF listening & ~configuring THEN
+      acceptor := O.CurTask; deadline := Timers.Time() + timeout;
+      REPEAT
+        i := 0;
+        WHILE (i < MaxLinks) & (~links[i].reserved OR (links[i].handle # 0)) DO INC(i) END;
+        IF fault # OK THEN result := fault
+        ELSIF i < MaxLinks THEN
+          IF generation > 7FFFFFF0H THEN result := NoSlot
+          ELSE c := Handle(links[i]); links[i].handle := c; result := OK END
+        ELSIF timeout = 0 THEN O.Suspend(0)
+        ELSIF Timers.Time() - deadline < 0 THEN O.After(deadline)
+        ELSE result := Timeout
+        END
+      UNTIL result # NotReady;
+      acceptor := NIL
+    END
+    RETURN result
+  END Accept;
+
   PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;
     VAR r: Request;
       p: Link;
       id, result: INTEGER;
   BEGIN c := 0; result := NotReady;
     IF (port <= 0) OR (port > 65535) OR (timeout <= 0) THEN result := Invalid
+    ELSIF listening OR configuring THEN result := Busy
     ELSIF ready THEN
       id := 0;
       WHILE (id < MaxLinks) & links[id].reserved DO INC(id) END;
@@ -348,9 +434,7 @@ MODULE TCPNet;
           IF Quote(r.text, host) THEN
             Add(r.text, ","); Number(r.text, port);
             p := links[id];
-            INC(generation, MaxLinks); p.handle := generation + id;
-            p.id := id; p.reserved := TRUE; p.connected := FALSE; p.writing := FALSE;
-            p.reader := NIL; p.head := 0; p.count := 0; p.error := OK;
+            Reserve(p); p.handle := Handle(p);
             r.c := p; result := Submit(r);
             IF result = OK THEN c := p.handle
             ELSIF fault = OK THEN p.reserved := FALSE END
@@ -424,20 +508,23 @@ MODULE TCPNet;
       IF p.reader # NIL THEN result := Busy
       ELSE
         p.reader := O.CurTask; deadline := Timers.Time() + timeout;
-        WHILE (p.count = 0) & p.connected & (p.error = OK) &
+        WHILE (p.handle = c) & (p.count = 0) & p.connected & (p.error = OK) &
             ((timeout = 0) OR (Timers.Time() - deadline < 0)) DO
           IF timeout = 0 THEN O.Suspend(0) ELSE O.After(deadline) END
         END;
-        p.reader := NIL;
-        IF p.error # OK THEN result := p.error
-        ELSIF p.count > 0 THEN
-          WHILE (count < maximum) & (p.count > 0) DO
-            data[count] := p.buffer[p.head]; p.head := (p.head + 1) MOD BufferSize;
-            DEC(p.count); INC(count)
-          END;
-          result := OK
-        ELSIF ~p.connected THEN result := Closed
-        ELSE result := Timeout END
+        IF p.handle # c THEN result := Closed
+        ELSE
+          p.reader := NIL;
+          IF p.error # OK THEN result := p.error
+          ELSIF p.count > 0 THEN
+            WHILE (count < maximum) & (p.count > 0) DO
+              data[count] := p.buffer[p.head]; p.head := (p.head + 1) MOD BufferSize;
+              DEC(p.count); INC(count)
+            END;
+            result := OK
+          ELSIF ~p.connected THEN result := Closed
+          ELSE result := Timeout END
+        END
       END
     END
     RETURN result
@@ -455,7 +542,7 @@ MODULE TCPNet;
       IF (p.reader # NIL) OR p.writing THEN idle := FALSE END
     END;
     IF timeout <= 0 THEN result := Invalid
-    ELSIF (fault # OK) & idle THEN
+    ELSIF (fault # OK) & idle & (acceptor = NIL) THEN
       FOR i := 0 TO MaxLinks - 1 DO
         links[i].reserved := FALSE
       END;
@@ -475,8 +562,9 @@ MODULE TCPNet;
 BEGIN
   FOR i := 0 TO MaxLinks - 1 DO
     links[i] := SYSTEM.VAL(Link, SYSTEM.ADR(linkStore[i]));
-    links[i].reserved := FALSE; links[i].reader := NIL; links[i].writing := FALSE
+    links[i].id := i; links[i].reserved := FALSE; links[i].reader := NIL; links[i].writing := FALSE
   END;
   FOR i := 0 TO MaxRequests - 1 DO requests[i].used := FALSE END; first := NIL; last := NIL; current := NIL; ready := FALSE; started := FALSE;
-  fault := OK; generation := 0; worker := NIL; lineLen := 0; remaining := 0
+  fault := OK; generation := 0; worker := NIL; acceptor := NIL;
+  listening := FALSE; configuring := FALSE; lineLen := 0; remaining := 0
 END TCPNet.
