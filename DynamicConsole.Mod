@@ -56,7 +56,7 @@ BEGIN
   IF Main.MemLim <= 112 * 1024 THEN
     (*The loader has a separate coroutine stack. Leave room for editor code
       and buffers in the module arena, and for staged file descriptors.*)
-    Storage.SetStackReserve(4096); Storage.ReserveBelowStack(4096)
+    Storage.SetStackReserve(4096); Storage.ReserveBelowStack(3840)
   ELSE
     Storage.SetStackReserve(4000H); Storage.ReserveBelowStack(1024 * 1024)
   END;

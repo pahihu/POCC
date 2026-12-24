@@ -64,7 +64,7 @@ A directly loaded ORTool0 binary can receive a heap above the initial SP
 from the simulator. The PROM starts with SP at the physical RAM limit.
 In that configuration, DynamicConsole reserves a below-stack heap at startup.
 The reservation uses at most half the free space above the image and below
-the stack. Its cap is 4 KiB on 112 KiB systems and 1 MiB on larger systems. An application that only loads code through the Files reader
+the stack. Its cap is 3.75 KiB on 112 KiB systems and 1 MiB on larger systems. An application that only loads code through the Files reader
 can run without a heap.
 
 `Storage` installs the allocator via Main's NEW/DISPOSE trap hooks.

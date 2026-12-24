@@ -170,31 +170,14 @@ MODULE Shell;
   END ExecuteLine;
 
   PROCEDURE RunSession(home: ARRAY OF CHAR; parameters: Parameters);
-    VAR len: INTEGER; ch: CHAR;
-      afterCR, overflow: BOOLEAN;
   BEGIN
     IF running THEN Out.String("Shell is already running"); Out.Ln
     ELSE
-      running := TRUE; afterCR := FALSE;
+      running := TRUE;
       REPEAT
-        Out.String("> "); len := 0; overflow := FALSE;
-        REPEAT
-          Input.Read(ch);
-          IF afterCR & (ch = 0AX) THEN Input.Read(ch) END;
-          afterCR := FALSE;
-          IF (ch = 08X) OR (ch = 7FX) THEN
-            IF ~overflow & (len > 0) THEN
-              DEC(len); Out.Char(08X); Out.Char(" "); Out.Char(08X)
-            END
-          ELSIF White(ch) OR ((" " <= ch) & (ch <= "~")) THEN
-            IF len = LEN(line)-1 THEN overflow := TRUE
-            ELSE line[len] := ch; INC(len); Out.Char(ch)
-            END
-          END
-        UNTIL (ch = 0DX) OR (ch = 0AX);
-        afterCR := ch = 0DX; Out.Ln;
-        IF overflow THEN Out.String("Line too long"); Out.Ln
-        ELSE line[len] := 0X; Execute(home, parameters)
+        Out.String("> "); Input.ReadLine(line);
+        IF Input.res = Input.done THEN Execute(home, parameters)
+        ELSE Out.String("Line too long"); Out.Ln
         END
       UNTIL FALSE
     END

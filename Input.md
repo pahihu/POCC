@@ -1,15 +1,19 @@
-# Portable Input — v49, 2026-11-17
+# Portable Input
 
-Input.Mod has no imports and contains no UART register accesses or scheduler
-calls. Applications supply both character-reading and readiness callbacks:
+Input has no UART register accesses or scheduler calls. Applications supply
+character-reading and readiness callbacks. Configure `Out.Init` before using
+`ReadLine` so it can echo to the output sink.
 
 ```oberon
+CONST done* = 0; overflow* = 1;
 TYPE
   Reader* = PROCEDURE(): CHAR;
   Ready* = PROCEDURE(): BOOLEAN;
+VAR res*: INTEGER;
 PROCEDURE Init*(get: Reader; ready: Ready);
 PROCEDURE Available*(): INTEGER;
 PROCEDURE Read*(VAR ch: CHAR);
+PROCEDURE ReadLine*(VAR s: ARRAY OF CHAR);
 ```
 
 | Initialization | Behavior |
@@ -23,6 +27,12 @@ switches both callbacks. Available preserves the uploaded module's 0/1 INTEGER
 result; it does not return the RS232 ring's byte count. Read preserves the VAR
 CHAR interface and obtains exactly one character by calling the configured
 reader. Both routines use ordinary procedures because they invoke callbacks.
+
+`ReadLine` accepts CR, LF, or CRLF and supports Backspace and Delete. It
+echoes printable ASCII and tabs, writes a terminating `0X` when the buffer has
+space, and sets `res` to `done` on success. The buffer must have room for the
+terminator. On overflow it keeps the prefix that fits, consumes the rest of
+the line, and sets `res` to `overflow`. `Init` resets the status and CRLF state.
 
 UART.GetCh is a new CHAR-returning wrapper around the existing blocking
 UART.Receive BYTE routine. Existing UART byte and output APIs are unchanged.
