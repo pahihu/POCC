@@ -10,8 +10,14 @@ MODULE ModbusControl;
     END;
     ReadByte* = PROCEDURE (VAR b: BYTE): BOOLEAN;
     WriteBytes* = PROCEDURE (data: ARRAY OF BYTE; length: INTEGER);
+    Extension* = PROCEDURE (VAR master: M.Master; line: ARRAY OF CHAR;
+                            VAR response: ARRAY OF BYTE; timeout: INTEGER): INTEGER;
 
-  VAR ring: ARRAY 1024 OF BYTE;
+  VAR extension: Extension; ring: ARRAY 1024 OF BYTE;
+
+  PROCEDURE SetExtension*(handler: Extension);
+  BEGIN extension := handler
+  END SetExtension;
 
   PROCEDURE Token(text: ARRAY OF CHAR; VAR at, first: INTEGER): INTEGER;
   BEGIN
@@ -98,7 +104,8 @@ MODULE ModbusControl;
     IF b = 0AH THEN
       IF (s.used > 0) & (s.line[s.used-1] = 0DX) THEN DEC(s.used) END;
       s.line[s.used] := 0X;
-      reply := Execute(master, s, timeout);
+      IF ~s.overflow & (extension # NIL) THEN reply := extension(master, s.line, s.response, timeout) END;
+      IF reply = 0 THEN reply := Execute(master, s, timeout) END;
       s.used := 0; s.overflow := FALSE
     ELSIF (s.used < LEN(s.line)-1) & ((b = 0DH) OR ((b >= 20H) & (b < 7FH))) THEN
       s.line[s.used] := CHR(b); INC(s.used)
@@ -153,4 +160,5 @@ MODULE ModbusControl;
     END
     RETURN status
   END Listen;
+BEGIN extension := NIL
 END ModbusControl.

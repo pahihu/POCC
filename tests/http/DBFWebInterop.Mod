@@ -1,8 +1,8 @@
 MODULE DBFWebInterop;
-  IMPORT Main, UART, O := COberon, FlatDrive, TCPNet, HTTP, HTTPServeFiles, HTTPPost, DBFWeb, SYSTEM;
+  IMPORT O := COberon, FlatDrive, TCPNet, HTTP, HTTPServeFiles, HTTPPost, DBFWeb, SYSTEM;
 
   CONST Sessions = 18; Guard = 13579BDFH;
-  VAR descriptor: O.TaskDesc; stack: ARRAY 1664 OF BYTE; port: INTEGER;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 1472 OF BYTE; port: INTEGER;
 
   PROCEDURE Run;
     VAR c: TCPNet.Connection; i, guard: INTEGER;
@@ -18,7 +18,8 @@ MODULE DBFWebInterop;
       ASSERT(TCPNet.Close(c, 5000) = TCPNet.OK)
     END;
     SYSTEM.GET(SYSTEM.ADR(stack), guard); ASSERT(guard = Guard);
-    UART.PutCh("O"); UART.PutCh("K"); UART.PutCh(0AX); Main.Abort
+    SYSTEM.PUT(-60, 0AAH);
+    REPEAT UNTIL FALSE
   END Run;
 
 BEGIN

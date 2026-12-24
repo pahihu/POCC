@@ -98,6 +98,8 @@ explicitly asked to change them.
 | `make test-modbus-tcp` | Build the TCP slave and test MBAP framing and callbacks over ORTool0 TCP streams. |
 | `make modbus-master` | Build ModbusMasterDevice.bin, whose default controller listens on TCP port 1502. |
 | `make test-modbus-master` | Exercise both command interfaces and all downstream transports with the ORTool0 listener patch. |
+| `make modbus-relay` | Build the Modbus relay device, with per-node configuration in ModbusRelayDevice.Mod. |
+| `make test-modbus-relay` | Exercise a three-master TCP tree, child restart and an indexed UART link. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -248,11 +250,14 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   each queued open and recheck it when the command starts. If that peer
   closes during the AT open, the driver reports a protocol fault to avoid
   assigning an incoming link to the outbound request.
+- `OpenRelay` opens persistent child links without an accepted upstream peer.
+  If an incoming peer takes the selected link ID during the open, preserve
+  the incoming peer for Accept and return Busy to the child opener.
 - `TCPNet.Send` counts only chunks acknowledged by `SEND OK`. Keep partial
   counts correct across failures. Recheck the full images after TCPNet changes.
-  The v76 `HTTPDevice.bin` linked at 114,536 bytes against the 114,688-byte
-  RAM limit. The DBF web test fixture uses a 1,664-byte coroutine stack
-  with a guard checked after the exchanges.
+  The relay build keeps `HTTPDevice.bin` at 114,536 bytes against the
+  114,688-byte RAM limit with a 1,536-byte coroutine stack. The DBF web
+  fixture uses a 1,472-byte stack and checks its guard before reporting success.
 - AttachReceiveBuffer can lend one larger ring to a validated connection.
   Preserve unread bytes when changing rings. The caller owns the storage
   until Close succeeds, the handle is retired on link-ID reuse, or Recover
@@ -379,3 +384,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   together, serial broadcast completion, exception forwarding, transaction
   ID and checksum failures, and timeouts. Physical ESP8266EX and RS-485
   behavior still needs hardware verification.
+- `ModbusRelay` routes the remaining dotted path to the next configured
+  child. Keep the PONG identity check, separate ping and connect deadlines,
+  and persistent child handles independent of the upstream caller. Preserve
+  `TREE` path prefixes and its `!` and `@` markers. See `ModbusRelay.md`
+  for configuration and the tree protocol.

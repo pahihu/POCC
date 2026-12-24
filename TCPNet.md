@@ -140,6 +140,12 @@ outbound AT open, the driver rejects the ambiguous link assignment.
 `Join` returns Busy while listening. Close the handles and finish any
 Accept call before calling `Listen(0, timeout)` to stop the server.
 
+`OpenRelay` keeps downstream relay links independent of the upstream
+controller. It can open a child connection while the listener is waiting
+for its first peer. If an incoming connection takes the selected link
+ID during the open, the AT error leaves the incoming peer available to
+`Accept` and the relay open returns `Busy`.
+
 Inbound data uses the existing active-receive mode and 512-byte ring, with
 the same Overflow result as outbound connections. Passive receive using
 `CIPRECVDATA` would add TCP backpressure before driving bulk SSH traffic.

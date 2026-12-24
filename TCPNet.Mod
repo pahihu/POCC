@@ -145,6 +145,15 @@ MODULE TCPNet;
     RETURN handle
   END ListenerPeer;
 
+  PROCEDURE Inbound(c: Link);
+  BEGIN
+    c.handle := 0; c.connected := TRUE;
+    IF (listenerSize > 0) & (receiveOwner = NIL) & (c.count = 0) THEN
+      receiveAddress := listenerAddress; receiveSize := listenerSize; receiveOwner := c
+    END;
+    Notify(acceptor)
+  END Inbound;
+
   PROCEDURE Prepare;
     VAR r: Request;
   BEGIN r := current;
@@ -187,17 +196,17 @@ MODULE TCPNet;
             IF ~c.reserved OR ~c.connected THEN
               IF c.writing THEN Fail(Protocol)
               ELSE
-                Notify(c.reader); Reserve(c); c.connected := TRUE;
-                IF (listenerSize > 0) & (receiveOwner = NIL) THEN
-                  receiveAddress := listenerAddress; receiveSize := listenerSize; receiveOwner := c
-                END;
-                Notify(acceptor)
+                Notify(c.reader); Reserve(c); Inbound(c)
               END
             END
           END
         ELSIF (line = "CLOSED") & c.reserved THEN
           c.connected := FALSE; Notify(c.reader);
-          IF (r # NIL) & (r.op = open) & (r.adr # 0) & (r.adr = c.handle) THEN Fail(Protocol) END;
+          IF (r # NIL) & (r.op = open) THEN
+            IF (r.adr < 0) & (r.c = c) THEN c.head := 0; c.count := 0; c.error := OK
+            ELSIF (r.adr > 0) & (r.adr = c.handle) THEN Fail(Protocol)
+            END
+          END;
           IF c.handle = 0 THEN
             c.reserved := FALSE;
             IF c = receiveOwner THEN receiveOwner := NIL END
@@ -206,7 +215,10 @@ MODULE TCPNet;
       ELSIF (r # NIL) & (phase # command) THEN
         IF (line = "ERROR") OR (line = "FAIL") OR (line = "SEND FAIL") THEN
           IF r.op = init THEN Fail(ATError)
-          ELSIF (r.op = open) & r.c.connected THEN Fail(Protocol)
+          ELSIF (r.op = open) & r.c.connected THEN
+            IF r.adr < 0 THEN Inbound(r.c); Finish(Busy)
+            ELSE Fail(Protocol)
+            END
           ELSIF (r.op = listen) & HasLinks() THEN Fail(Protocol)
           ELSE Finish(ATError) END
         ELSIF line = "OK" THEN
@@ -301,8 +313,8 @@ MODULE TCPNet;
         IF first = NIL THEN last := NIL END;
         IF Timers.Time() - current.deadline >= 0 THEN Finish(Timeout)
         ELSIF (current.op = send) & ~current.c.connected THEN Finish(Closed)
-        ELSIF (current.op = open) & (ListenerPeer() # current.adr) THEN
-          Finish(Closed)
+        ELSIF (current.op = open) & ((current.c.handle # current.length) OR
+              ((current.adr >= 0) & (ListenerPeer() # current.adr))) THEN Finish(Closed)
         ELSE Prepare END
       END;
       (*TCPUART.Write does not yield or parse replies; current stays stable. *)
@@ -466,11 +478,13 @@ MODULE TCPNet;
     RETURN result
   END Accept;
 
-  PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;
+  PROCEDURE OpenLink(host: ARRAY OF CHAR; port, timeout: INTEGER; relay: BOOLEAN;
+                     VAR c: Connection): INTEGER;
     VAR r: Request;
       p: Link;
       id, result, peer: INTEGER;
   BEGIN c := 0; result := NotReady; peer := ListenerPeer();
+    IF relay & listening THEN peer := -1 END;
     IF (port <= 0) OR (port > 65535) OR (timeout <= 0) THEN result := Invalid
     ELSIF configuring OR (listening & (peer = 0)) THEN result := Busy
     ELSIF ready THEN
@@ -487,17 +501,26 @@ MODULE TCPNet;
             Add(r.text, ","); Number(r.text, port);
             p := links[id];
             Reserve(p); p.handle := Handle(p);
-            r.c := p; r.adr := peer;
+            r.c := p; r.adr := peer; r.length := p.handle;
             result := Submit(r);
             IF result = OK THEN c := p.handle
-            ELSIF fault = OK THEN p.reserved := FALSE END
+            ELSIF (fault = OK) & (p.handle = r.length) THEN p.reserved := FALSE END
           ELSE result := Invalid END;
           r.task := NIL
         END
       END
     END
     RETURN result
+  END OpenLink;
+
+  PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;
+  BEGIN RETURN OpenLink(host, port, timeout, FALSE, c)
   END Open;
+
+  PROCEDURE OpenRelay*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;
+    (*Start or reestablish a child link even with no accepted upstream peer.*)
+  BEGIN RETURN OpenLink(host, port, timeout, TRUE, c)
+  END OpenRelay;
 
   PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;
     (*Single optional larger ring. Caller owns storage until Close or Recover.*)

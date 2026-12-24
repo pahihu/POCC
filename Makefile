@@ -12,6 +12,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
 .PHONY: modbus-slave test-modbus udpnet test-udpnet
 .PHONY: modbus-tcp-slave test-modbus-tcp
 .PHONY: modbus-master test-modbus-master
+.PHONY: modbus-relay test-modbus-relay
 all: ComsTime.bin
 
 prom: prom.mem
@@ -199,6 +200,21 @@ ModbusMasterDevice.bin: ModbusTCPDevice.bin ModbusMaster.Mod ModbusControl.Mod M
 
 test-modbus-master: modbus-master
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/modbus/master_interop.py
+
+modbus-relay: ModbusRelayDevice.bin
+
+ModbusRelayDevice.bin: ModbusMasterDevice.bin ModbusRelay.Mod ModbusRelayDevice.Mod
+	$(ORP) Compile ModbusRelay.Mod/as ModbusRelayDevice.Mod/as > modbus-relay-compile.log
+	cat modbus-relay-compile.log
+	! grep -E 'FAILED|error|not found' modbus-relay-compile.log
+	$(ORL) Link ModbusRelayDevice/i > modbus-relay-link.log
+	cat modbus-relay-link.log
+	! grep -E 'Link error' modbus-relay-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -le $$((112 * 1024))
+
+test-modbus-relay: modbus-relay
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/modbus/relay_interop.py
 
 udpnet: compile.stamp TCPUART.Mod UDPNet.Mod
 	$(ORP) Compile TCPUART.Mod/as UDPNet.Mod/as > udpnet-compile.log

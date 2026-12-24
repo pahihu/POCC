@@ -73,7 +73,7 @@ def check(simulator):
                     if expected == 303:
                         assert f"Location: {table}".encode() in headers
                 output, _ = sim.communicate(timeout=10)
-                assert b"\nOK\n" in output and b"TRAP" not in output, output
+                assert b"LEDs=O.O.O.O." in output and b"TRAP" not in output, output
             except BaseException:
                 sim.kill()
                 output, _ = sim.communicate()

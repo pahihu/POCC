@@ -370,3 +370,9 @@ and test with `make test-udpnet` against the rebuilt simulator.
 [ModbusMaster.md](ModbusMaster.md) documents the serial and TCP command
 interfaces and ASCII, RTU, and TCP downstream routing. Build the example
 with `make modbus-master` and test it with `make test-modbus-master`.
+
+### Modbus relay network
+
+[ModbusRelay.md](ModbusRelay.md) documents dotted slave addresses, the
+`RELAY` and `TREE` commands, TCP and indexed UART child links, and heartbeat
+reconnection. Build the example with `make modbus-relay`.

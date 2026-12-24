@@ -2,7 +2,7 @@ MODULE HTTPDevice;
   IMPORT Main, O := COberon, FlatDrive, TCPNet, HTTP, HTTPServeFiles, HTTPPost, DBFWeb;
 
   CONST Port = 80; SSID = ""; WiFiPassword = "";
-  VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
+  VAR descriptor: O.TaskDesc; stack: ARRAY 1536 OF BYTE;
 
   PROCEDURE Run;
     VAR status: INTEGER;
