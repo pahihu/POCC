@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OTLPLogs · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>OTLPLogs</h1>
+<p>Guide: <a href="../guides/Host.html">Native POCC with ORPC</a></p>
+<section><h2 id="source-0">Native host</h2><p><a href="../../../Lib/Host/OTLPLogs.Mod">Lib/Host/OTLPLogs.Mod</a></p>
+<p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="OTLPHTTP.html">OTLPHTTP</a>, <a href="SysLog.html">SysLog</a>, <a href="UTF8.html">UTF8</a>, <a href="JSON.html">JSON</a>, <a href="JSONParser.html">JSONParser</a>, <a href="StringRiders.html">StringRiders</a></p>
+<dl class="exports">
+<dt id="0-DefaultPort"><a href="#0-DefaultPort">DefaultPort</a><span class="line">Line 4</span></dt><dd><pre><code>CONST DefaultPort* = 4318;</code></pre></dd>
+<dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
+<dt id="0-Partial"><a href="#0-Partial">Partial</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Partial* = 1;</code></pre></dd>
+<dt id="0-Retry"><a href="#0-Retry">Retry</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Retry* = 2;</code></pre></dd>
+<dt id="0-Rejected"><a href="#0-Rejected">Rejected</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Rejected* = 3;</code></pre></dd>
+<dt id="0-Invalid"><a href="#0-Invalid">Invalid</a><span class="line">Line 5</span></dt><dd><pre><code>CONST Invalid* = 4;</code></pre></dd>
+<dt id="0-BadResponse"><a href="#0-BadResponse">BadResponse</a><span class="line">Line 5</span></dt><dd><pre><code>CONST BadResponse* = 5;</code></pre></dd>
+<dt id="0-Record"><a href="#0-Record">Record</a><span class="line">Line 9</span></dt><dd><pre><code>TYPE Record* = RECORD
+      level*: INTEGER;
+      message*: ARRAY SysLog.MaxMessage+1 OF CHAR;
+      timestamp: ARRAY 24 OF CHAR
+    END;</code></pre></dd>
+<dt id="0-Reply"><a href="#0-Reply">Reply</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Reply* = RECORD
+      httpStatus*, netStatus*, retryAfter*, rejected*: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Capture"><a href="#0-Capture">Capture</a><span class="line">Line 21</span></dt><dd><pre><code>PROCEDURE Capture*(VAR item: Record; level: INTEGER; message: ARRAY OF CHAR; timestamp: BOOLEAN);</code></pre></dd>
+<dt id="0-ValidHost"><a href="#0-ValidHost">ValidHost</a><span class="line">Line 32</span></dt><dd><pre><code>PROCEDURE ValidHost*(host: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 177</span></dt><dd><pre><code>PROCEDURE Send*(host: ARRAY OF CHAR; port, timeout: INTEGER; service: ARRAY OF CHAR;
+      VAR records: ARRAY OF Record; first, count: INTEGER; VAR used: INTEGER; VAR info: Reply): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

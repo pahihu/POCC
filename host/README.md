@@ -71,6 +71,25 @@ accepts the message, or a status such as `Invalid`, `Failed`, or `Timeout`.
 It does not confirm that the receiving daemon recorded the message. Both
 transports are plaintext.
 
+## OTLP/HTTP JSON logs
+
+`OTLPLogs.Capture` stores an event in a caller-owned `OTLPLogs.Record`. It
+can capture the wall-clock timestamp as decimal Unix nanoseconds. Supply
+0X-terminated text. Syslog severities are mapped to OTLP severity numbers.
+
+`OTLPLogs.Send` exports consecutive entries from a caller-owned ring by
+HTTP/1.1 POST to `/v1/logs`. It tags the batch with `service.name` and
+reports how many entries fit in its bounded payload. The caller keeps the
+ring entries live until the call returns. `Reply` provides HTTP and network
+status, a numeric retry delay in milliseconds, and the rejected-record
+count when available. `Partial` is an acknowledgement and the caller must
+retire that batch. `Retry` signals a transient transport or HTTP error.
+Callers own scheduling, retry limits, and the queue. Use a background
+coroutine when application requests must remain independent of the exporter.
+
+The exporter uses POCC's TCP stack and adds no external library dependency
+on Host. It supports plaintext HTTP and the logs signal.
+
 ## Files
 
 `FlatDrive.Mount` opens the directory named by `FLATDIR`, or the current

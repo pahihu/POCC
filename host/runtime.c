@@ -3,6 +3,7 @@
 #include "ocg_runtime.h"
 
 #include <errno.h>
+#include <inttypes.h>
 #include <time.h>
 
 #ifdef _WIN32
@@ -50,6 +51,29 @@ static uint64_t elapsed_micros(void)
 ocg_int host_time(void) { return (ocg_int)(elapsed_micros() / 1000); }
 ocg_int host_utime(void) { return (ocg_int)elapsed_micros(); }
 ocg_int pocc_host_unix_time(void) { return (ocg_int)time(NULL); }
+void pocc_host_unix_nanos(uint8_t *text, ocg_int capacity)
+{
+    if (capacity < 1) return;
+    text[0] = 0;
+#ifdef _WIN32
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    uint64_t ticks = ((uint64_t)now.dwHighDateTime << 32) | now.dwLowDateTime;
+    const uint64_t epoch = UINT64_C(116444736000000000);
+    if (ticks < epoch) return;
+    ticks -= epoch;
+    uint64_t seconds = ticks / UINT64_C(10000000);
+    unsigned long nanos = (unsigned long)(ticks % UINT64_C(10000000)) * 100;
+#else
+    struct timespec now;
+    if (timespec_get(&now, TIME_UTC) != TIME_UTC || now.tv_sec < 0) return;
+    uint64_t seconds = (uint64_t)now.tv_sec;
+    unsigned long nanos = (unsigned long)now.tv_nsec;
+#endif
+    int length = snprintf((char *)text, (size_t)capacity, "%" PRIu64 "%09lu", seconds, nanos);
+    if (length < 0 || length >= capacity) text[0] = 0;
+}
+
 void pocc_host_exit(ocg_int status) { exit((int)status); }
 
 ocg_int pocc_host_getenv(const uint8_t *name, ocg_int name_length, uint8_t *dest, ocg_int capacity)

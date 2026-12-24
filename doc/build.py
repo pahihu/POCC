@@ -28,6 +28,7 @@ EXTRA_GUIDES = {
 }
 GUIDE_TITLES = {"DBF-validation": "DBF validation and runtime history"}
 MODULE_GUIDES = {
+    "OTLPHTTP": "Host", "OTLPLogs": "Host",
     "ComsTimeRR": "Performance", "COberonRR": "RoundRobin", "COberon": "Priorities", "BootLoad": "BootUpdate", "BootSlots": "BootUpdate",
     "BootUpdate": "BootUpdate", "BootManager": "BootUpdate", "BootSelector": "BootUpdate",
     "DBFTypes": "DBF", "DBFText": "DBF", "DBFExportCSV": "DBF", "DBFExportJSON": "DBF",
