@@ -17,6 +17,18 @@ ORTool0 Execute prom.mem/ims
 
 Provisioning can also use an existing Flat v3 image and preserves its directory and files. It extends the image as needed. When copying the resulting image to a card, ensure the card has room for the complete image. The manager uses the ESP8266's existing Wi-Fi configuration by default. To join a network explicitly, set `SSID` and `WiFiPassword` in `BootManager.Mod` before building.
 
+## Start a dynamic application
+
+Set `AppName` in `BootManager.Mod` to `MyApp.rsc` and rebuild with `make boot-update`. Compile `MyApp.Mod` with `ORP Compile MyApp.Mod/as` using the same symbol files as the boot manager. Copy the object and each dependency that is absent from the manager to the Flat volume:
+
+```sh
+python3 flatsystem.py -i risk.img put MyApp.rsc
+```
+
+The `.rsc` suffix is case-sensitive. Use the module's exact name, up to 15 characters before the suffix. `Modules.Load` initializes the imports and runs the application body in the boot manager's low-priority task. The body can install its own tasks with `COberon.InstallLo` or `COberon.InstallHi` and return. The scheduler is already running. See [Modules.md](Modules.md) for object compatibility and RAM limits.
+
+Paired provisioning still takes a linked `.bin` for the application slot. The manager reads `.rsc` applications from the Flat volume, so `stage-app` and `swap` govern the binary slots only. Use `--app-name MyApp.rsc` when provisioning to match the manager. If a dynamic application fails to load during a trial, the board reboots so the selector can restore the permanent pair. A permanent manager with a failed load enters the recovery window if TCP is available.
+
 ## Update and promote
 
 ```sh

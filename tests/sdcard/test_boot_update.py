@@ -46,6 +46,65 @@ def eventually(test, timeout=120):
     raise TimeoutError("device did not reach expected state")
 
 
+def check_dynamic_application(work, manager, fallback, key):
+    boot = build(work, "BootManager", manager.replace('"Application.bin"', '"DynamicBoot.rsc"'))
+    (work / "DynamicDep.Mod").write_text('''MODULE DynamicDep;
+  VAR value*: INTEGER;
+BEGIN value := 42
+END DynamicDep.
+''')
+    (work / "DynamicBoot.Mod").write_text('''MODULE DynamicBoot;
+  IMPORT DynamicDep, O := COberon, UART, Main;
+  TYPE Item = POINTER TO RECORD value: INTEGER END;
+  VAR item: Item; desc: O.TaskDesc; stack: ARRAY 512 OF BYTE;
+
+  PROCEDURE Run;
+  BEGIN
+    ASSERT(Main.memoryBusy = 0);
+    ASSERT(item.value = 42);
+    UART.PutCh("T"); UART.PutCh(0AX);
+    O.Suspend(0)
+  END Run;
+
+BEGIN
+  NEW(item); ASSERT(item # NIL);
+  item.value := DynamicDep.value;
+  UART.PutCh("R"); UART.PutCh(0AX);
+  O.InstallLo(O.NewTask(desc, Run, 0, 0), stack)
+END DynamicBoot.
+''')
+    run_tool(work, "ORP", "Compile", "DynamicDep.Mod/as", "DynamicBoot.Mod/as")
+
+    image = work / "risk.img"
+    flatsystem.format_image(image, 1024, None, True)
+    sd_update.provision(image, work / "BootSelector.bin", boot, fallback, key, "DynamicBoot.rsc")
+    for name in ("DynamicDep.rsc", "DynamicBoot.rsc"):
+        subprocess.run([sys.executable, str(ROOT / "flatsystem.py"), "put", name],
+                       cwd=work, check=True)
+
+    log = work / "dynamic-console"
+    with log.open("wb") as output:
+        simulator = subprocess.Popen(
+            [os.environ.get("ORTOOL0", "ORTool0"), "Execute", "prom.mem/iams"],
+            cwd=work, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
+        )
+        try:
+            def started():
+                trace = log.read_bytes()
+                assert simulator.poll() is None and b"TRAP" not in trace, trace
+                return trace if b"R\nT\n" in trace else None
+
+            trace = eventually(started, timeout=60)
+            assert b"aPP\n" not in trace, trace
+            print("dynamic application body, dependency, heap and scheduler passed", flush=True)
+        except Exception:
+            print(log.read_bytes().decode("ascii", "backslashreplace"), file=sys.stderr)
+            raise
+        finally:
+            simulator.terminate()
+            simulator.wait(timeout=5)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="sd-boot-update-") as tmp:
         work = Path(tmp)
@@ -152,6 +211,8 @@ END RejectedApp.
             finally:
                 simulator.terminate()
                 simulator.wait(timeout=5)
+
+        check_dynamic_application(work, manager, app_a, key)
 
 
 if __name__ == "__main__":
