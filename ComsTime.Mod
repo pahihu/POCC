@@ -1,5 +1,5 @@
 MODULE ComsTime;
-  IMPORT Main, MainDebug, Oberon := COberon, Out, Timers, Channels, RS232;
+  IMPORT Main, MainDebug, Oberon := COberon, Out, Timers, Channels, RS232, RTC;
 
   VAR
     chanA, chanB, chanC, chanD: Channels.Channel;
@@ -87,7 +87,7 @@ MODULE ComsTime;
     Oberon.Install(Oberon.NewTask(consumeDesc, Consume, 0, 99), consumeStack)
   END ComsTime;
 
-BEGIN Out.Init(RS232.PutCh); ComsTime;
+BEGIN RTC.SetEpoch; Out.Init(RS232.PutCh); ComsTime;
   Oberon.Loop
 END ComsTime.
 (* vim:set ts=2 sw=2 et: *)

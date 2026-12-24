@@ -1,8 +1,8 @@
-# Self-contained SPI SD/MMC driver
+# SPI SD/MMC driver
 
-SDCard.Mod accesses the same data/control registers as BootSPI (-48/-44), uses
-CARD0 selection and the existing fast/word control bits, and has no SPI module
-dependency. InitSPI is called automatically in the module body.
+SDCard uses the shared SPI module for the data/control registers at -48/-44.
+It selects the SD card with bit 0, enables fast mode with bit 3, and enables
+word reads with bit 4. InitSPI is called automatically in the module body.
 
 The attached interface is retained: SectorLength = 1024, Sector = ARRAY 1024 OF
 BYTE, GetSector(src: INTEGER; VAR dst: Sector), and PutSector(dst: INTEGER;
@@ -32,10 +32,6 @@ word mode are corrected. Commands still use CRC7 values 95H/87H for CMD0/CMD8
 and dummy CRC otherwise, with the normal SPI-mode default of CRC disabled.
 Existing logical sector data/file formats are unchanged.
 
-Verification uses the ComsTime production SDDrive/FlatDrive/FlatDir/FlatFiles
-and DBF stack. The simulator patch in tests/sdcard supplies complete R7/OCR
-responses and selectable SDHC/SDSC/legacy-MMC fixtures. The default upstream
-emulator's abbreviated initialization responses are insufficient for validating
-real-card negotiation. See tests/sdcard/README.md for applying the patch.
-No physical board/card was available; results establish simulator behavior,
-not electrical timing or compatibility with every card/controller variant.
+`make test-sdcard` verifies the production SDCard/FlatDrive/FlatDir/FlatFiles
+and DBF stack. See [simulator/README.md](simulator/README.md) for the matching
+SPI control encoding in ORTool0.

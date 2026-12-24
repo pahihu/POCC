@@ -1,7 +1,7 @@
 MODULE FlatFilesSDTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, SDDrive, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM, UART;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM, UART;
   TYPE Packet = RECORD id: INTEGER; flag: BOOLEAN; ch: CHAR END;
-  VAR zero: SDDrive.Sector; f, g: F.File;
+  VAR zero: SDCard.Sector; f, g: F.File;
     data, actual: ARRAY 4096 OF BYTE;
     patch: ARRAY 3 OF BYTE;
     raw: ARRAY 8 OF BYTE;
@@ -17,9 +17,9 @@ MODULE FlatFilesSDTest;
 
 BEGIN Out.Init(UART.PutCh);
   Raw.Init(f); Raw.Init(g);
-  WatchDog.Disable; SDDrive.Init;
+  WatchDog.Disable; SDCard.Init;
   ASSERT(~F.ReadByte(f, b)); ASSERT(F.res = D.res); ASSERT(F.res = D.NotMounted); SDCard.SetVerify(TRUE);
-  CLEAR(zero); SDDrive.PutSector(0, zero);
+  CLEAR(zero); SDCard.PutSector(0, zero);
   D.Mount(); ASSERT(D.res # D.OK); ASSERT(D.res = D.Corrupt);
   D.Format(2); ASSERT(D.res # D.OK); ASSERT(D.res = D.BadArgument);
   D.Format(64); ASSERT(D.res = D.OK);

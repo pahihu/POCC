@@ -1,51 +1,33 @@
 MODULE SDCard;
   (*SPI SD/MMC driver; logical sectors consist of two 512-byte blocks.*)
-  IMPORT SYSTEM;
+  IMPORT SYSTEM, SPI;
   CONST
     SectorLength* = 1024; SectorSize* = SectorLength; BlockSize = 512;
-    spiData = -48; spiCtrl = -44;
-    CARD0 = 1; SPIFAST = 8; SPIWORD = 16;
-    TransferLimit = 100000; ReadyLimit = 100000; InitLimit = 10000;
+    ReadyLimit = 100000; InitLimit = 10000;
   TYPE Sector* = ARRAY SectorLength OF BYTE;
   VAR initialized, highCapacity, verify: BOOLEAN;
 
-  PROCEDURE SPI(value: INTEGER);
-    VAR left: INTEGER;
-  BEGIN SYSTEM.PUT(spiData, value); left := TransferLimit;
-    WHILE ~SYSTEM.BIT(spiCtrl, 0) & (left > 0) DO DEC(left) END;
-    ASSERT(left > 0)
-  END SPI;
-
-  PROCEDURE Receive(): INTEGER;
-    VAR value: INTEGER;
-  BEGIN SPI(-1); SYSTEM.GET(spiData, value)
-    RETURN value
-  END Receive;
-
-  PROCEDURE ReceiveByte(): INTEGER;
-  BEGIN RETURN Receive() MOD 100H END ReceiveByte;
-
   PROCEDURE SPIIdle(count: INTEGER);
-  BEGIN WHILE count > 0 DO SPI(0FFH); DEC(count) END END SPIIdle;
+  BEGIN WHILE count > 0 DO SPI.Send(0FFH); DEC(count) END END SPIIdle;
 
   PROCEDURE WaitReady;
     VAR value, left: INTEGER;
   BEGIN left := ReadyLimit;
-    REPEAT value := ReceiveByte(); DEC(left) UNTIL (value = 0FFH) OR (left = 0);
+    REPEAT value := SPI.ByteIn(); DEC(left) UNTIL (value = 0FFH) OR (left = 0);
     ASSERT(value = 0FFH)
   END WaitReady;
 
   PROCEDURE Deselect;
-  BEGIN SYSTEM.PUT(spiCtrl, SPIFAST); SPIIdle(1) END Deselect;
+  BEGIN SPI.Select(SPI.Fast); SPIIdle(1) END Deselect;
 
   PROCEDURE SPICmd(command, arg: INTEGER): INTEGER;
     VAR i, value, crc: INTEGER;
   BEGIN WaitReady;
     IF command = 0 THEN crc := 095H ELSIF command = 8 THEN crc := 087H ELSE crc := 0FFH END;
-    SPI(40H + command);
-    FOR i := 24 TO 0 BY -8 DO SPI(ROR(arg, i) MOD 100H) END;
-    SPI(crc); i := 32;
-    REPEAT value := ReceiveByte(); DEC(i) UNTIL (value < 80H) OR (i = 0);
+    SPI.Send(40H + command);
+    FOR i := 24 TO 0 BY -8 DO SPI.Send(ROR(arg, i) MOD 100H) END;
+    SPI.Send(crc); i := 32;
+    REPEAT value := SPI.ByteIn(); DEC(i) UNTIL (value < 80H) OR (i = 0);
     ASSERT(value < 80H)
     RETURN value
   END SPICmd;
@@ -53,18 +35,18 @@ MODULE SDCard;
   PROCEDURE InitSPI;
     VAR response, retries, arg, ocr, value, i: INTEGER; version2, mmc: BOOLEAN;
   BEGIN initialized := FALSE; highCapacity := FALSE; mmc := FALSE;
-    SYSTEM.PUT(spiCtrl, 0); SPIIdle(10);
-    SYSTEM.PUT(spiCtrl, CARD0);
+    SPI.Select(0); SPIIdle(10);
+    SPI.Select(SPI.SD);
     retries := InitLimit;
     REPEAT response := SPICmd(0, 0); DEC(retries) UNTIL (response = 1) OR (retries = 0);
     ASSERT(response = 1);
     response := SPICmd(8, 1AAH); version2 := response = 1;
     IF version2 THEN
       (*Consume all four R7 bytes and check voltage/echo pattern.*)
-      value := ReceiveByte(); ASSERT(value = 0);
-      value := ReceiveByte(); ASSERT(value = 0);
-      value := ReceiveByte(); ASSERT(value = 1);
-      value := ReceiveByte(); ASSERT(value = 0AAH)
+      value := SPI.ByteIn(); ASSERT(value = 0);
+      value := SPI.ByteIn(); ASSERT(value = 0);
+      value := SPI.ByteIn(); ASSERT(value = 1);
+      value := SPI.ByteIn(); ASSERT(value = 0AAH)
     ELSE ASSERT(response = 5) (*idle plus illegal command: SD v1 or MMC*)
     END;
     arg := 0; IF version2 THEN arg := 40000000H END;
@@ -83,7 +65,7 @@ MODULE SDCard;
     ASSERT(response = 0);
     IF ~mmc THEN
       response := SPICmd(58, 0); ASSERT(response = 0);
-      ocr := ReceiveByte(); FOR i := 1 TO 3 DO value := ReceiveByte() END;
+      ocr := SPI.ByteIn(); FOR i := 1 TO 3 DO value := SPI.ByteIn() END;
       ASSERT(ocr >= 80H); highCapacity := version2 & (ocr MOD 80H >= 40H)
     END;
     IF ~highCapacity THEN response := SPICmd(16, BlockSize); ASSERT(response = 0) END;
@@ -91,7 +73,7 @@ MODULE SDCard;
   END InitSPI;
 
   PROCEDURE Init*;
-    (*Compatibility with existing SDDrive clients; module initialization did this.*)
+    (*The card normally initializes when this module is linked.*)
   BEGIN IF ~initialized THEN InitSPI END END Init;
 
   PROCEDURE SetVerify*(enabled: BOOLEAN);
@@ -109,33 +91,33 @@ MODULE SDCard;
 
   PROCEDURE ReadSD(block, address: INTEGER; compare: BOOLEAN);
     VAR response, value, expected, i, left: INTEGER;
-  BEGIN SYSTEM.PUT(spiCtrl, SPIFAST + CARD0);
+  BEGIN SPI.Select(SPI.Fast + SPI.SD);
     response := SPICmd(17, BlockAddress(block)); ASSERT(response = 0);
     left := ReadyLimit;
-    REPEAT value := ReceiveByte(); DEC(left) UNTIL (value # 0FFH) OR (left = 0);
+    REPEAT value := SPI.ByteIn(); DEC(left) UNTIL (value # 0FFH) OR (left = 0);
     ASSERT(value = 0FEH);
-    SYSTEM.PUT(spiCtrl, SPIWORD + SPIFAST + CARD0);
+    SPI.Select(SPI.Word + SPI.Fast + SPI.SD);
     FOR i := 0 TO BlockSize - 4 BY 4 DO
-      value := Receive();
+      value := SPI.Receive();
       IF compare THEN SYSTEM.GET(address, expected); ASSERT(value = expected)
       ELSE SYSTEM.PUT(address, value) END;
       INC(address, 4)
     END;
-    SYSTEM.PUT(spiCtrl, SPIFAST + CARD0);
-    value := ReceiveByte(); value := ReceiveByte(); (*CRC16*)
+    SPI.Select(SPI.Fast + SPI.SD);
+    value := SPI.ByteIn(); value := SPI.ByteIn(); (*CRC16*)
     Deselect
   END ReadSD;
 
   PROCEDURE WriteSD(block, address: INTEGER);
     VAR response, value, i, left: INTEGER; b: BYTE;
-  BEGIN SYSTEM.PUT(spiCtrl, SPIFAST + CARD0);
+  BEGIN SPI.Select(SPI.Fast + SPI.SD);
     response := SPICmd(24, BlockAddress(block)); ASSERT(response = 0);
-    SPI(0FFH); SPI(0FEH);
+    SPI.Send(0FFH); SPI.Send(0FEH);
     (*Byte writes also work with controllers whose WORD bit accelerates reads only.*)
-    FOR i := 0 TO BlockSize - 1 DO SYSTEM.GET(address, b); SPI(b); INC(address) END;
-    SPI(0FFH); SPI(0FFH); (*CRC16, in byte mode*)
+    FOR i := 0 TO BlockSize - 1 DO SYSTEM.GET(address, b); SPI.Send(b); INC(address) END;
+    SPI.Send(0FFH); SPI.Send(0FFH); (*CRC16, in byte mode*)
     left := ReadyLimit;
-    REPEAT value := ReceiveByte(); DEC(left) UNTIL (value # 0FFH) OR (left = 0);
+    REPEAT value := SPI.ByteIn(); DEC(left) UNTIL (value # 0FFH) OR (left = 0);
     ASSERT(value MOD 32 = 5); (*accepted data-response token*)
     WaitReady; Deselect
   END WriteSD;

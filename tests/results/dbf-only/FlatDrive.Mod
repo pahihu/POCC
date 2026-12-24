@@ -1,7 +1,7 @@
 MODULE FlatDrive;
-  IMPORT SDDrive, SYSTEM;
+  IMPORT SDCard, SYSTEM;
   CONST
-    SectorSize* = SDDrive.SectorSize; MaxCache* = 4;
+    SectorSize* = SDCard.SectorSize; MaxCache* = 4;
     OK* = 0; NotMounted* = 1; NotFound* = 2; Exists* = 3;
     BadName* = 4; Busy* = 5; NoSpace* = 6; BadArgument* = 7;
     EndOfFile* = 8; Corrupt* = 9; Closed* = 10; TooLarge* = 11;
@@ -22,7 +22,7 @@ MODULE FlatDrive;
     headerDirty: BOOLEAN;
     nextUnused, freeHead, victim, users: INTEGER;
     cache: ARRAY MaxCache OF Cache;
-    buffers: ARRAY MaxCache OF SDDrive.Sector;
+    buffers: ARRAY MaxCache OF SDCard.Sector;
 
   PROCEDURE SetResult*(code: INTEGER);
   BEGIN res := code END SetResult;
@@ -59,7 +59,7 @@ MODULE FlatDrive;
   PROCEDURE Flush(c: INTEGER);
   BEGIN
     IF cache[c].dirty THEN
-      SDDrive.PutSector(cache[c].sector, buffers[cache[c].idx]);
+      SDCard.PutSector(cache[c].sector, buffers[cache[c].idx]);
       cache[c].dirty := FALSE
     END
   END Flush;
@@ -73,7 +73,7 @@ MODULE FlatDrive;
     END;
     IF found < 0 THEN
       found := victim; victim := (victim + 1) MOD MaxCache; Flush(found);
-      SDDrive.GetSector(sector, buffers[cache[found].idx]);
+      SDCard.GetSector(sector, buffers[cache[found].idx]);
       cache[found].sector := sector; cache[found].dirty := FALSE
     END
     RETURN found
@@ -209,7 +209,7 @@ BEGIN
   ASSERT(SYSTEM.SIZE(INTEGER) = 4);
   ASSERT(SYSTEM.SIZE(VolumeHeader) = SectorSize);
   ASSERT(SYSTEM.SIZE(PageHeader) = SectorSize);
-  ASSERT(SYSTEM.SIZE(SDDrive.Sector) = SectorSize);
+  ASSERT(SYSTEM.SIZE(SDCard.Sector) = SectorSize);
   res := OK; mounted := FALSE; headerDirty := FALSE; users := 0;
   capacity := 0; nextUnused := 0; freeHead := 0; directory := 0;
   Configure

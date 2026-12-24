@@ -67,3 +67,19 @@ For that older checkout, apply `ORTool0-tcp-listener.patch` after `ORTool0-udp.p
 ORTool0. The listener binds to IPv4 loopback and emulates one accepted
 ESP-AT server peer alongside outbound TCP links. The Modbus master test
 uses this path for its controller connection.
+
+## Optional DS3234 test support
+
+The existing SPI control map uses WORD at bit 4 and FAST at bit 3. The RTC
+is selected with bit 1 and is present by default. SD uses bit 0 and the
+`s` flag. Use `TZ=UTC ORTool0 Execute ComsTime.bin/i` on POSIX.
+
+For DS3234 status-register emulation and the `r` option to simulate missing
+hardware, apply `ORTool0-spi-rtc.patch` after the large-RAM patch described
+above, then rebuild ORTool0. This patch leaves the SPI control map intact.
+
+```sh
+git apply /path/to/simulator/ORTool0-spi-rtc.patch
+make -B -C Oberon0 ORTool0
+TZ=UTC ORTool0 Execute ComsTime.bin/ir
+```

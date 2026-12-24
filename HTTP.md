@@ -18,7 +18,7 @@ registers either of the following modules before starting HTTP.
 | POST with temporary FlatDir bodies | `HTTPPost.Register(HTTPPost.DefaultBodyLimit)` | POST returns 501 for a valid request head |
 
 Mount FlatDrive before using either handler. With both imports omitted, HTTP
-links without FlatDir, FlatDrive, SDDrive or SDCard. Other application modules
+links without FlatDir, FlatDrive or SDCard. Other application modules
 can independently require those dependencies. Both handlers reuse the core's
 512-byte buffer.
 

@@ -1,5 +1,5 @@
 MODULE FlatDirSDTest;
-  IMPORT Main, MainDebug, Out, WatchDog, SDDrive, D := FlatDrive, R := FlatDir, UART;
+  IMPORT Main, MainDebug, Out, WatchDog, SDCard, D := FlatDrive, R := FlatDir, UART;
   VAR e, other: R.File; a, b, c, i: INTEGER;
     f, g: R.File; data, actual: ARRAY 8 OF BYTE;
 BEGIN Out.Init(UART.PutCh);
@@ -9,7 +9,7 @@ BEGIN Out.Init(UART.PutCh);
   ASSERT(~other.open & (other.name = "") & (other.size = 0) & (other.pos = 0));
   (*Directory/volume operations work independently of the FlatFiles module.*)
   ASSERT(~D.mounted); ASSERT((D.capacity = 0) & (D.directory = 0));
-  WatchDog.Disable; SDDrive.Init; D.Format(32); ASSERT(D.res = D.OK);
+  WatchDog.Disable; SDCard.Init; D.Format(32); ASSERT(D.res = D.OK);
   ASSERT(D.mounted); ASSERT((D.capacity = 32) & (D.directory = 1));
   WatchDog.SetSeconds(77); R.Create(e, "directory-only");
   ASSERT((e.open) & (e.name = "directory-only") & (e.size = 0) & (e.head = 0));

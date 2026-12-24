@@ -1,5 +1,5 @@
 MODULE SDRootBoundaryTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, SDDrive, D := FlatDrive, Raw := FlatDir, F := FlatFiles, UART;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive, Raw := FlatDir, F := FlatFiles, UART;
   VAR f: F.File; boundary, n: INTEGER; patch: ARRAY 3 OF BYTE; actual: ARRAY 4 OF BYTE;
 BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
@@ -8,7 +8,7 @@ BEGIN Out.Init(UART.PutCh);
   (*A generated, valid large image exercises a new root page and leaf link
     on append, without storing the 66 MB prefix in simulator RAM.*)
   D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");
-  boundary := 64262 * SDDrive.SectorSize;
+  boundary := 64262 * SDCard.SectorSize;
   ASSERT(f.size = boundary); Raw.Seek(f, boundary); ASSERT(D.res = D.OK);
   n := Raw.Write(f, patch, 3); ASSERT((n = 3) & (f.size = boundary + 3)); Raw.Close(f);
   D.Unmount(); ASSERT(D.res = D.OK); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");

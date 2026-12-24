@@ -1,6 +1,6 @@
 MODULE HTTPInterop;
   IMPORT Main, MainDebug, O := COberon, Out, UART, TCPNet,
-         FlatDrive, FlatDir, HTTP, HTTPServeFiles, HTTPPost, SYSTEM, WatchDog, SDDrive;
+         FlatDrive, FlatDir, HTTP, HTTPServeFiles, HTTPPost, SYSTEM, WatchDog, SDCard;
 
   CONST Sessions = 34;
   VAR task: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
@@ -62,7 +62,7 @@ MODULE HTTPInterop;
   PROCEDURE Run;
     VAR c: TCPNet.Connection; i: INTEGER; f: FlatDir.File;
   BEGIN
-    posts := 0; Out.Init(UART.PutCh); WatchDog.Disable; SDDrive.Init;
+    posts := 0; Out.Init(UART.PutCh); WatchDog.Disable; SDCard.Init;
     FlatDrive.Format(64); ASSERT(FlatDrive.res = FlatDrive.OK);
     FOR i := 0 TO LEN(data) - 1 DO data[i] := ORD("a") + i MOD 26 END;
     MakeFile("pub.index.html", LEN(data));

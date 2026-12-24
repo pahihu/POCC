@@ -1,4 +1,4 @@
- 21.11.26 18:55:00
+ 21.11.26 19:23:32
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Main
@@ -23,8 +23,10 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling MainDebug   126     0 E3CCC6F8
   compiling DateTime
   pos 1648 warning: cannot assign entire extensible record   653    28 C8B8E90B
-  compiling SDCard   593     4 82065C89
-  compiling SDDrive    31     0 DA433832
+  compiling SPI
+  new symbol file    58     0 9C99A6EB
+  compiling RTC   324     0 80E16B56
+  compiling SDCard   542     4 82065C89
   compiling FlatDrive  1003  4240 CDEB9CBD
   compiling FlatDir  2193   132 615F4D39
   compiling FlatFiles   312    24 3DD30B2B
@@ -41,4 +43,4 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 121 warning: exported variable base type is anonymous   234  2204 1AB81A72
   compiling Channels   285     0 28E56749
   compiling Math   594     0 999FF68D
-  compiling ComsTime   217  1200 D8DAD997
+  compiling ComsTime   218  1200 D8DAD997

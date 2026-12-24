@@ -1,7 +1,0 @@
-MODULE SDDrive;
-  CONST SectorSize* = 1024;
-  TYPE Sector* = ARRAY SectorSize OF BYTE;
-  PROCEDURE Init*;
-  PROCEDURE GetSector*(sectorNumber: INTEGER; VAR sector: Sector);
-  PROCEDURE PutSector*(sectorNumber: INTEGER; VAR sector: Sector);
-END SDDrive.

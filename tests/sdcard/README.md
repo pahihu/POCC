@@ -2,15 +2,12 @@
 
 These tests execute the production stack:
 
-`FlatFiles → FlatDir / FlatDrive → SDDrive → SDCard → SPI registers → ORTool0 SD emulator → risk.img`
+`FlatFiles → FlatDir / FlatDrive → SDCard → SPI → ORTool0 SD emulator → risk.img`
 
-The replacement SDCard.Mod contains SPI register access and InitSPI, called at
-module initialization. SPI.Mod is no longer needed. SDDrive.Mod adapts the same
-1024-byte sector buffers using VAR parameters. Init is an idempotent compatibility
-entry point; SDCardAutoInitTest deliberately never calls it.
-
-Current upstream (tested at 00ffda58) already contains complete CMD8 R7 and
-CMD58 OCR replies; no patch is needed. For older revisions such as 84094a3,
+SDCard initializes during module initialization. SDCardAutoInitTest checks
+that behavior without calling the idempotent Init procedure. The existing ORTool0 SPI control map is supported. The tested upstream base already has complete
+CMD8 R7 and CMD58 OCR replies.
+For older revisions such as 84094a3,
 apply simulator-r7-ocr.patch to an isolated checkout and rebuild ORTool0:
 
 ```sh

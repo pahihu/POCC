@@ -1,5 +1,5 @@
 MODULE SSHInterop;
-  IMPORT Main, MainDebug, O := COberon, Out, UART, FlatDrive, FlatDir, TCPNet, SYSTEM, SDDrive, WatchDog,
+  IMPORT Main, MainDebug, O := COberon, Out, UART, FlatDrive, FlatDir, TCPNet, SYSTEM, SDCard, WatchDog,
          C := SSHCrypto, SSHServer, SSHUART, SSHPasswd;
   VAR
     runDesc: O.TaskDesc;
@@ -24,7 +24,7 @@ MODULE SSHInterop;
   PROCEDURE Run;
     VAR c: TCPNet.Connection; status: INTEGER;
   BEGIN
-    WatchDog.Disable; SDDrive.Init; FlatDrive.Mount;
+    WatchDog.Disable; SDCard.Init; FlatDrive.Mount;
     IF ~FlatDrive.mounted THEN Provision($626F623A6F746865720D0A616C6963653A7365637265743A7061737300$) END;
     ASSERT(SSHUART.HostKey(public)); ASSERT(TCPNet.Init(5000) = TCPNet.OK);
     ASSERT(TCPNet.Open("localhost", port, 10000, c) = TCPNet.OK);

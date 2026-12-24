@@ -1,5 +1,5 @@
 MODULE DBFTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive,
     Raw := FlatDir, F := FlatFiles, DateTime, DBF, UART;
   VAR t: DBF.Table; def: ARRAY 6 OF DBF.Field;
     date, actualDate: DateTime.Date;
@@ -24,7 +24,7 @@ MODULE DBFTest;
 
 BEGIN Out.Init(UART.PutCh);
   Raw.Init(file);
-  WatchDog.Disable; SDDrive.Reset(256); D.Format(256); ASSERT(D.res = D.OK);
+  WatchDog.Disable; SDCard.Reset(256); D.Format(256); ASSERT(D.res = D.OK);
   DateTime.SetEpoch(2026, 11, 16, 0, 0, 0); WatchDog.SetSeconds(0);
   Field(0, "NAME", "C", 12, 0); Field(1, "COUNT", "N", 11, 0);
   Field(2, "PRICE", "N", 12, 2); Field(3, "ACTIVE", "L", 1, 0);

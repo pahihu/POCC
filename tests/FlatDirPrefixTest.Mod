@@ -1,5 +1,5 @@
 MODULE FlatDirPrefixTest;
-  IMPORT Main, MainDebug, Out, UART, SDDrive, D := FlatDrive, F := FlatDir, O := COberon, DBF;
+  IMPORT Main, MainDebug, Out, UART, SDCard, D := FlatDrive, F := FlatDir, O := COberon, DBF;
   VAR
     checkDesc, otherDesc: O.TaskDesc;
     other: O.Task; stack, otherStack: ARRAY 2048 OF BYTE; done: BOOLEAN;
@@ -59,7 +59,7 @@ MODULE FlatDirPrefixTest;
 
 BEGIN
   Out.Init(UART.PutCh);
-  SDDrive.Reset(32); D.Format(32); ASSERT(D.res = D.OK);
+  SDCard.Reset(32); D.Format(32); ASSERT(D.res = D.OK);
   Create("item"); Create("abc.item"); Create("x.item"); Create("fallback");
   Create("abc.123456789012345"); Create("1234567890123456");
   Expect("item", "item");

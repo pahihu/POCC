@@ -1,6 +1,6 @@
 # FlatFiles
 
-A small flat file system over the supplied SDDrive interface. It has one
+A small flat file system over the supplied SDCard interface. It has one
 directory, case-sensitive names of 1..19 CHAR bytes, and seekable File handles.
 Each file stores a byte size and the last successful write's WatchDog.Seconds
 value. Creation also takes a timestamp; reading and closing do not change it.
@@ -16,24 +16,22 @@ The maximum file size is 2,147,483,647 bytes (the signed 32-bit, approximately
 | FlatFiles | Typed Byte/Char/Boolean/Integer/Real/Set I/O over FlatDir.File. |
 
 Dependencies are one-way: FlatFiles imports FlatDir and FlatDrive; FlatDir
-imports FlatDrive; only FlatDrive imports SDDrive. There are no callbacks or
+imports FlatDrive; only FlatDrive imports SDCard. There are no callbacks or
 cyclic imports. Volume operations and status constants/res have moved from
 FlatFiles to FlatDrive. Raw file operations now belong to FlatDir; typed I/O
 remains in FlatFiles. See the migration table below.
 
 ## Driver and building
 
-SDDrive.def and the production/test adapters use VAR sector buffers. Logical
-SectorSize is 1024 bytes (two 512-byte card blocks). The self-contained
-SDCard.Mod owns SPI register access and initializes the card at module load;
-there is no production SPI.Mod dependency. SDDrive.Init/SDCard.Init remain
-idempotent compatibility calls. Compile in order: SDCard, SDDrive, FlatDrive,
-FlatDir, FlatFiles.
+The production and test SDCard drivers use VAR sector buffers. Logical
+SectorSize is 1024 bytes (two 512-byte card blocks). SDCard initializes at
+module load and uses SPI.Mod for register access. SDCard.Init is idempotent.
+Compile in order: SPI, SDCard, FlatDrive, FlatDir, FlatFiles.
 `make filesystem` builds this production stack. The default `make` target
 continues to build the benchmark.
 
 `make test` compiles copies of all three filesystem modules against
-`tests/SDDrive.Mod`. That in-memory/synthetic driver remains confined to tests.
+`tests/SDCard.Mod`. That in-memory/synthetic driver remains confined to tests.
 `make test-sdcard` builds and tests the production SDCard stack with ORTool0 `/s`.
 See [tests/sdcard/README.md](tests/sdcard/README.md) for coverage and results.
 
@@ -47,13 +45,13 @@ mounted volume; callers serialize filesystem and driver operations.
 ## Example
 
 ```oberon
-IMPORT SDDrive, FlatDrive, FlatDir, FlatFiles, Out;
+IMPORT SDCard, FlatDrive, FlatDir, FlatFiles, Out;
 VAR f: FlatDir.File;
     value: INTEGER;
     good: BOOLEAN;
 
 FlatDir.Init(f);
-SDDrive.Init;
+SDCard.Init;
 FlatDrive.Mount();
 IF FlatDrive.res = FlatDrive.OK THEN
   FlatDir.Create(f, "example");
@@ -74,7 +72,7 @@ END
 
 `FlatDrive.Format(totalSectors)` initializes an empty mounted volume and
 overwrites any existing filesystem metadata. It takes the capacity explicitly
-because SDDrive supplies no capacity query. Use the actual card's logical
+because SDCard supplies no capacity query. Use the actual card's logical
 sector count, at least 3. The cache always contains four sectors. Do not call
 Format on a card whose contents you want to retain. Formatting is explicit; a failed Mount
 never formats the card.
@@ -211,11 +209,11 @@ file APIs instead of manipulating raw allocated sectors.
 ## Native metadata records
 
 FlatDrive owns the sector-sized VolumeHeader and a separate static array of
-SDDrive.Sector buffers; FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
-are padded to exactly SDDrive.SectorSize; an entry is exactly 32 bytes.
+SDCard.Sector buffers; FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
+are padded to exactly SDCard.SectorSize; an entry is exactly 32 bytes.
 Initialization checks their sizes and requires 32-bit INTEGERs.
 
-FlatDrive passes SDDrive.Sector buffers directly to SDDrive.GetSector/PutSector.
+FlatDrive passes SDCard.Sector buffers directly to SDCard.GetSector/PutSector.
 VolumeHeader is a typed view over the selected buffer. FlatDir overlays the cached storage with its
 typed directory, root and leaf RECORDs and accesses named fields; it never issues physical
 I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
@@ -283,7 +281,7 @@ empty index pages owned by the file; Delete releases these too.
 The cache uses a linear hit lookup and round-robin eviction, with dirty
 write-back. Housekeeping is a static four-entry array of
 `RECORD sector: INTEGER; dirty: BOOLEAN; idx: INTEGER END`. Sector contents
-occupy a separate `ARRAY MaxCache OF SDDrive.Sector`; idx selects the buffer
+occupy a separate `ARRAY MaxCache OF SDCard.Sector`; idx selects the buffer
 owned by each metadata entry. Configure initializes idx to the entry number.
 Every cache data access, typed view and SD transfer uses this indirection.
 There is no SectorBuffer wrapper. On RISC5 the 4096 bytes of sector data plus
@@ -310,7 +308,7 @@ filesystem repair tool.
 
 ## Tests
 
-FlatFilesTest runs against tests/SDDrive.Mod. It covers:
+FlatFilesTest runs against tests/SDCard.Mod. It covers:
 
 * Invalid names and volume capacity, 19-byte names, case sensitivity,
   duplicate creation, already-open Create rejection, independent file records and
@@ -334,7 +332,7 @@ allocating a 2 GiB card image in the simulator's small RAM. No real SD card is
 formatted or accessed by these tests. Run with the package's `make test`.
 
 FlatFilesRecordTest independently declares sector-sized header/directory
-records, reads a freshly created volume directly with SDDrive.GetSector,
+records, reads a freshly created volume directly with SDCard.GetSector,
 checks the fields, changes a name and timestamp, writes those records back
 with PutSector, and verifies that FlatFiles sees the changes after remount.
 The existing synthetic images still test compatibility with the byte-defined

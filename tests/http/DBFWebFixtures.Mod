@@ -1,5 +1,5 @@
 MODULE DBFWebFixtures;
-  IMPORT Main, MainDebug, Out, UART, WatchDog, SDDrive, D := FlatDrive, F := FlatDir, DBF, DBFText;
+  IMPORT Main, MainDebug, Out, UART, WatchDog, SDCard, D := FlatDrive, F := FlatDir, DBF, DBFText;
 
   VAR table: DBF.Table; def: ARRAY 5 OF DBF.Field; cat: ARRAY 1 OF DBF.Field;
     source, target: F.File; data: ARRAY 256 OF BYTE;
@@ -30,7 +30,7 @@ MODULE DBFWebFixtures;
   END CopyCatalog;
 
 BEGIN
-  Out.Init(UART.PutCh); WatchDog.Disable; SDDrive.Init;
+  Out.Init(UART.PutCh); WatchDog.Disable; SDCard.Init;
   D.Format(128); ASSERT(D.res = D.OK); DBF.Init(table);
   cat[0].name := "NAME"; cat[0].type := "C"; cat[0].length := F.MaxName; cat[0].precision := 0;
   DBF.Create(table, "pub.tables", cat); ASSERT(DBF.res = DBF.OK);

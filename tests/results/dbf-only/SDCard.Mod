@@ -1,5 +1,5 @@
-MODULE SDDrive;
-  (*Test driver only. Public sector signatures match the supplied SDDrive.def.*)
+MODULE SDCard;
+  (*Test driver only. The sector interface matches the production driver.*)
   IMPORT SYSTEM;
   CONST BlockSize = 512; SectorSize* = 2 * BlockSize; Slots = 24;
   TYPE Sector* = ARRAY SectorSize OF BYTE;
@@ -92,4 +92,4 @@ MODULE SDDrive;
     SYSTEM.COPY(SYSTEM.ADR(sector), SYSTEM.ADR(media[found]), SectorSize DIV 4)
   END PutSector;
 BEGIN Reset(64)
-END SDDrive.
+END SDCard.

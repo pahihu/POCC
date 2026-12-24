@@ -17,9 +17,9 @@ for pattern in ('*.smb', '*.rsc'):
     for source in ROOT.glob(pattern):
         if source.stem != 'DBFIndex':
             shutil.copy2(source, BUILD)
-names = ('SDDrive', 'FlatDrive', 'FlatDir', 'FlatFiles', 'DBFTypes', 'DBF', 'DBFHooksTest')
+names = ('SDCard', 'FlatDrive', 'FlatDir', 'FlatFiles', 'DBFTypes', 'DBF', 'DBFHooksTest')
 for name in names:
-    source = HERE / (name + '.Mod') if name in ('SDDrive', 'DBFHooksTest') else ROOT / (name + '.Mod')
+    source = HERE / (name + '.Mod') if name in ('SDCard', 'DBFHooksTest') else ROOT / (name + '.Mod')
     shutil.copy2(source, BUILD)
 assert not any(BUILD.glob('DBFIndex.*'))
 

@@ -1,5 +1,5 @@
 MODULE FlatFilesTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM, UART;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM, UART;
   TYPE Packet = RECORD id: INTEGER; flag: BOOLEAN; ch: CHAR END;
   VAR f, g: F.File;
     data, actual: ARRAY 4096 OF BYTE;
@@ -17,7 +17,7 @@ MODULE FlatFilesTest;
 
 BEGIN Out.Init(UART.PutCh);
   Raw.Init(f); Raw.Init(g);
-  WatchDog.Disable; SDDrive.Reset(64);
+  WatchDog.Disable; SDCard.Reset(64);
   ASSERT(~F.ReadByte(f, b)); ASSERT(F.res = D.res); ASSERT(F.res = D.NotMounted);
   D.Mount(); ASSERT(D.res # D.OK); ASSERT(D.res = D.Corrupt);
   D.Format(2); ASSERT(D.res # D.OK); ASSERT(D.res = D.BadArgument);
@@ -96,9 +96,9 @@ BEGIN Out.Init(UART.PutCh);
   ASSERT((D.res = D.EndOfFile) & (x = 999) & (f.pos = 4096));
   (*Warm the four-sector working set after the earlier boundary reads.*)
   FOR i := 1 TO 4 DO Raw.Seek(f, 0); ASSERT(D.res = D.OK); n := Raw.Read(f, actual, 1) END;
-  before := SDDrive.reads;
+  before := SDCard.reads;
   FOR i := 1 TO 8 DO Raw.Seek(f, 0); ASSERT(D.res = D.OK); n := Raw.Read(f, actual, 1) END;
-  ASSERT(SDDrive.reads = before); Raw.Close(f);
+  ASSERT(SDCard.reads = before); Raw.Close(f);
 
   (*Opaque records use byte arrays; COPY's count is in words on RISC5.*)
   FOR i := 0 TO 7 DO raw[i] := 0 END;
@@ -121,14 +121,14 @@ BEGIN Out.Init(UART.PutCh);
 
   (*Repeated format/remount with the fixed four-sector cache.*)
   FOR k := 1 TO 3 DO
-    SDDrive.Reset(16); D.Format(16); ASSERT(D.res = D.OK);
+    SDCard.Reset(16); D.Format(16); ASSERT(D.res = D.OK);
     Raw.Create(f, "cache"); ASSERT(F.WriteInt(f, -1234567)); ASSERT(F.res = D.res); Raw.Close(f);
     D.Unmount(); ASSERT(D.res = D.OK); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "cache");
     ASSERT(F.ReadInt(f, x)); ASSERT(F.res = D.res); ASSERT(x = -1234567); Raw.Close(f); D.Unmount(); ASSERT(D.res = D.OK)
   END;
 
   (*Out-of-space writes report their prefix; deletion reuses all file pages.*)
-  SDDrive.Reset(7); D.Format(7); ASSERT(D.res = D.OK); Raw.Create(f, "full");
+  SDCard.Reset(7); D.Format(7); ASSERT(D.res = D.OK); Raw.Create(f, "full");
   n := Raw.Write(f, data, 4096);
   ASSERT((n = 3072) & (D.res = D.NoSpace) & (f.size = 3072)); Raw.Close(f);
   Raw.Delete("full"); ASSERT(D.res = D.OK); Raw.Create(f, "again");
@@ -140,7 +140,7 @@ BEGIN Out.Init(UART.PutCh);
 
   (*No-space while allocating either index level still leaves deletable files.*)
   FOR k := 3 TO 4 DO
-    SDDrive.Reset(k); D.Format(k); ASSERT(D.res = D.OK); Raw.Create(f, "empty");
+    SDCard.Reset(k); D.Format(k); ASSERT(D.res = D.OK); Raw.Create(f, "empty");
     n := Raw.Write(f, patch, 1); ASSERT((n = 0) & (D.res = D.NoSpace) & (f.size = 0));
     Raw.Close(f); Raw.Open(f, "empty"); ASSERT((f.open) & (f.size = 0)); Raw.Close(f);
     Raw.Delete("empty"); ASSERT(D.res = D.OK); Raw.Create(f, "reused");
@@ -150,8 +150,8 @@ BEGIN Out.Init(UART.PutCh);
 
   (*A generated, valid large image exercises a new root page and leaf link
     on append, without storing the 66 MB prefix in simulator RAM.*)
-  SDDrive.LargeImage(FALSE); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");
-  boundary := 64262 * SDDrive.SectorSize;
+  SDCard.LargeImage(FALSE); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");
+  boundary := 64262 * SDCard.SectorSize;
   ASSERT(f.size = boundary); Raw.Seek(f, boundary); ASSERT(D.res = D.OK);
   n := Raw.Write(f, patch, 3); ASSERT((n = 3) & (f.size = boundary + 3)); Raw.Close(f);
   D.Unmount(); ASSERT(D.res = D.OK); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");
@@ -161,7 +161,7 @@ BEGIN Out.Init(UART.PutCh);
   Raw.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
 
   (*Full signed-size limit and seeking across 33 linked root pages.*)
-  SDDrive.LargeImage(TRUE); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");
+  SDCard.LargeImage(TRUE); D.Mount(); ASSERT(D.res = D.OK); Raw.Open(f, "large");
   ASSERT(f.size = Raw.MaxFileSize); Raw.Seek(f, Raw.MaxFileSize); ASSERT(D.res = D.OK);
   n := Raw.Write(f, patch, 1);
   ASSERT((n = 0) & (D.res = D.TooLarge) & (f.size = Raw.MaxFileSize));
@@ -174,7 +174,7 @@ BEGIN Out.Init(UART.PutCh);
   ASSERT((n = 3) & (actual[1] = 77) & (actual[2] = 78));
   Raw.Close(f); D.Unmount(); ASSERT(D.res = D.OK);
   (*A typed write can fail after transferring a one-byte prefix.*)
-  SDDrive.Reset(5); D.Format(5); ASSERT(D.res = D.OK); Raw.Create(f, "partial");
+  SDCard.Reset(5); D.Format(5); ASSERT(D.res = D.OK); Raw.Create(f, "partial");
   n := Raw.Write(f, data, 1023); ASSERT(n = 1023);
   ASSERT(~F.WriteInt(f, 12345)); ASSERT(F.res = D.NoSpace); ASSERT(F.res = D.res);
   ASSERT((f.pos = 1024) & (f.size = 1024));

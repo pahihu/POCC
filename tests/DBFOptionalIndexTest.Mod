@@ -1,5 +1,5 @@
 MODULE DBFOptionalIndexTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive,
     Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex, UART;
   VAR a: DBF.Table; def: ARRAY 1 OF DBF.Field; f: F.File;
     flag: BYTE; text: ARRAY 20 OF CHAR;
@@ -23,7 +23,7 @@ MODULE DBFOptionalIndexTest;
 
 BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
-  WatchDog.Disable; SDDrive.Reset(64); D.Format(64); ASSERT(D.res = D.OK);
+  WatchDog.Disable; SDCard.Reset(64); D.Format(64); ASSERT(D.res = D.OK);
   DBF.Init(a);
   def[0].name := "NAME"; def[0].type := "C"; def[0].length := 12; def[0].precision := 0;
   DBF.Create(a, "optional", def); ASSERT(DBF.res = DBF.OK); ASSERT(a.beforeWrite = NIL);

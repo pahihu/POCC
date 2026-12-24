@@ -1,20 +1,19 @@
- 18.11.26 17:58:00
+ 21.11.26 18:23:40
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling SDCard   593     4 82065C89
-  compiling SDDrive    31     0 DA433832
+  compiling SDCard   542     4 82065C89
   compiling FlatDrive  1003  4240 CDEB9CBD
-  compiling FlatDir  1780   132 9D6C6AF7
-  compiling FlatFiles   312    24 F3F84CB0
+  compiling FlatDir  2193   132 615F4D39
+  compiling FlatFiles   312    24 3DD30B2B
   compiling DBFTypes
-  pos 896 warning: exported variable base type is anonymous
-  pos 961 warning: exported variable base type is anonymous
-  pos 1170 warning: exported variable base type is anonymous
-  pos 1225 warning: exported variable base type is anonymous
-  pos 1267 warning: exported variable base type is anonymous
-  pos 1304 warning: exported variable base type is anonymous     5    40 5BC2FBA3
+  pos 813 warning: exported variable base type is anonymous
+  pos 1045 warning: exported variable base type is anonymous
+  pos 1110 warning: exported variable base type is anonymous
+  pos 1295 warning: exported variable base type is anonymous
+  pos 1350 warning: exported variable base type is anonymous
+  pos 1392 warning: exported variable base type is anonymous
+  pos 1429 warning: exported variable base type is anonymous     5    60 84615741
   compiling DBF
-  pos 4876 warning: not a scalar
-  pos 6222 warning: not a scalar
-  pos 6521 warning: not a scalar
-  pos 9143 warning: cannot assign entire extensible record  3743    84 D9E046DD
+  pos 4746 warning: not a scalar
+  pos 6160 warning: not a scalar
+  pos 6459 warning: not a scalar  3915   104 6637DB8F

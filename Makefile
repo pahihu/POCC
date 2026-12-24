@@ -6,7 +6,7 @@ ORTOOL0 ?= ORTool0
 PYTHON ?= python3
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
-          SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
+          SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
           Channels.Mod Math.Mod ComsTime.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
@@ -95,8 +95,8 @@ run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 
 # Production SPI/SDCard driver; unit tests keep their own driver inside tests/.
-filesystem: compile.stamp SDCard.Mod SDDrive.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBF.Mod
-	$(ORP) Compile SDCard.Mod/as SDDrive.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
+filesystem: compile.stamp SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBF.Mod
+	$(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
 	cat filesystem-compile.log
 	! grep -E 'FAILED|error|not found' filesystem-compile.log
 	test -s FlatFiles.rsc
@@ -400,3 +400,7 @@ test-poshell: poshell
 .PHONY: test-seditor
 test-seditor: dynamic-shell prom.mem
 	ORP="$(ORP)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/seditor/check.py
+
+.PHONY: test-rtc
+test-rtc: compile.stamp
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/rtc/check.py

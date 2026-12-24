@@ -128,12 +128,12 @@ For paired SD boot and application updates over TCP, see [BootUpdate.md](BootUpd
 
 The single-directory filesystem is split into `FlatDrive.Mod` (volume and
 cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, caller-owned File records,
-index lists and raw file I/O), and `FlatFiles.Mod` (typed I/O). Only FlatDrive calls the supplied SDDrive.
+index lists and raw file I/O), and `FlatFiles.Mod` (typed I/O). FlatDrive calls SDCard directly.
 The filesystem supports 19-character names in 20-byte name fields, byte sizes, WatchDog timestamps,
 seekable File records, basic typed I/O, opaque byte buffers, linked directory
 and two-level linked index pages, a reusable free-sector list, and four statically
 allocated cached sectors. Cache housekeeping (sector, dirty, idx) is separate
-from the SDDrive.Sector buffer array; idx selects each buffer. FlatDrive exports mounted, capacity and directory
+from the SDCard.Sector buffer array; idx selects each buffer. FlatDrive exports mounted, capacity and directory
 directly as read-only module variables. Volume headers and directories use native RECORDs in the shared
 cache, without metadata serialization. Volume operations and shared status
 are accessed through FlatDrive; raw file I/O uses FlatDir and typed I/O uses
@@ -141,8 +141,7 @@ FlatFiles. Files are
 limited to 2,147,483,647 bytes. Directory entries are 32 bytes (31 per sector),
 using filesystem format version 2; old version-1 volumes are rejected. See
 [FlatFiles.md](FlatFiles.md) for the API, format and integration instructions.
-The supplied SPI and SDCard drivers are included with an SDDrive adapter.
-Call SDDrive.Init before using the volume; `make filesystem` builds this stack.
+SDCard initializes automatically. `make filesystem` builds the production stack.
 `make test` uses the matching in-memory/synthetic driver in tests/.
 `make test-sdcard` exercises the real driver in ORTool0 with `/s`; see
 [SD-card integration tests](tests/sdcard/README.md).
@@ -367,14 +366,12 @@ returns an INTEGER, hooks return INTEGER status codes, and key callbacks fill
 their VAR output. Examples and tests use explicit module-status checks. The
 disk formats are unchanged; see DBF.md and DBFIndex.md for migration examples.
 
-### Self-contained SDCard replacement
+### Shared SPI and optional RTC
 
-SDCard.Mod replaces the separate SPI.Mod/SDCard.Mod pair. InitSPI runs at module
-initialization; the attached SectorLength/Sector/GetSector/PutSector interface
-is retained. SectorSize, Init, SetVerify and SizeToSectors support existing
-package clients. SDDrive and its definition/test adapter now use VAR buffers.
-See SDCard.md and tests/sdcard/README.md for protocol behavior and simulator setup.
-
+`SPI.Mod` drives the shared SD/DS3234 bus. `RTC.Mod` exposes `GetHMS`,
+`GetDMY`, and the packed `Clock` value. ComsTime calls `RTC.SetEpoch` at
+startup. See [RTC.md](RTC.md) for time conventions, absent-device behavior,
+and the ORTool0 patch.
 
 ## TCP listener and SCP server
 
