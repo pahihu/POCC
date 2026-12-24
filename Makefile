@@ -553,7 +553,7 @@ HOST_APP ?= ComsTime
 HOST_OUTPUT ?= $(CURDIR)/build/host/$(basename $(notdir $(HOST_APP)))
 HOST_EXEEXT ?= $(if $(filter Windows_NT,$(OS)),.exe)
 
-.PHONY: host host-run host-test
+.PHONY: host host-run host-test test-memshare-channel
 host:
 	./host/build.sh "$(HOST_APP)" "$(HOST_OUTPUT)"
 
@@ -564,3 +564,6 @@ host-test:
 	$(PYTHON) -B host/tests/verify.py
 	$(PYTHON) -B orp/tests/math/check.py host
 	$(PYTHON) -B orp/tests/reals/check.py host
+
+test-memshare-channel:
+	$(PYTHON) -B orp/tests/memshare/interop.py

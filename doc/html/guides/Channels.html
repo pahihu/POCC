@@ -16,8 +16,9 @@
   </nav></header>
   <main id="content"><p class="context">Module reference: <a href="../modules/Channels.html">Channels</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#integer-array-rendezvous">Integer-array rendezvous</a></li><li><a href="#non-blocking-alt">Non-blocking ALT</a></li><li><a href="#suspending-alt-with-timeout">Suspending ALT with timeout</a></li><li><a href="#queue-and-marker-behavior">Queue and marker behavior</a></li><li><a href="#priority-interaction">Priority interaction</a></li><li><a href="#channel-contract">Channel contract</a></li><li><a href="#tests">Tests</a></li><li><a href="#task-field-access-and-the-two-markers">Task field access and the two markers</a></li></ul></details><article><h1 id="record-rendezvous">Record rendezvous</h1>
 <p>Use <a href="TCPChannel.html">TCPChannel</a> or <a
-href="UDPChannel.html">UDPChannel</a> for rendezvous between two
-systems.</p>
+href="UDPChannel.html">UDPChannel</a> for rendezvous between systems, or
+<a href="MemShareChannel.html">MemShareChannel</a> between processes on
+one host.</p>
 <pre class="oberon"><code>TYPE Message* = RecordInfo.Base;
 PROCEDURE SendMessage*(VAR C: Channel; M: Message);
 PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);</code></pre>

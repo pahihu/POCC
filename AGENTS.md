@@ -114,6 +114,10 @@ documented in `host/README.md`.
 - UDPChannel uses UDPNet's single socket for four incoming IDs. Preserve
   acknowledgment after consumption and deduplication per channel. Run
   `make test-udp-channel` with `UDP_CHANNEL_TARGET` set to the test target.
+- MemShareChannel is a native host module. Keep one shared mailbox per
+  destination node and channel, hold the node ID lock for the process lifetime,
+  and acknowledge only after a receive consumes the mailbox. Native lock attempts
+  must stay nonblocking so waiting tasks can yield. Run `make test-memshare-channel`.
 
 # REAL math
 

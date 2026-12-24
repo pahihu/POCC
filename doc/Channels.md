@@ -1,7 +1,8 @@
 # Record rendezvous
 
 Use [TCPChannel](TCPChannel.md) or [UDPChannel](UDPChannel.md) for rendezvous
-between two systems.
+between systems, or [MemShareChannel](MemShareChannel.md) between processes
+on one host.
 
 ```oberon
 TYPE Message* = RecordInfo.Base;

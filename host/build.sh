@@ -51,7 +51,7 @@ cat translate.log
 test -s "$name.mk"
 if grep -Eq 'FAILED|^  build:' translate.log; then exit 1; fi
 objects=
-for obj in runtime native_files native_net native_sockets; do
+for obj in runtime native_files native_net native_sockets native_memshare; do
     if ! cmp -s "$pkg/host/$obj.c" "$obj.c"; then cp "$pkg/host/$obj.c" "$obj.c"; fi
     objects="$objects $obj.o"
 done

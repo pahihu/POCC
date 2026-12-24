@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemShareChannel · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/MemShareChannel.html">MemShareChannel</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#operations">Operations</a></li><li><a href="#sharing-a-group">Sharing a group</a></li></ul></details><article><h1 id="memsharechannel">MemShareChannel</h1>
+<p>MemShareChannel provides shared-memory rendezvous between native POCC
+processes on one host. Each runtime claims one node ID from 0 through
+31. Other processes can address any node by its ID and one of four
+channel IDs from 0 through 3.</p>
+<pre class="oberon"><code>(* Receiver process *)
+ASSERT(MemShareChannel.Start(31) = MemShareChannel.OK);
+MemShareChannel.Init(incoming, 31, 0);
+n := MemShareChannel.ReceiveInt(incoming);
+
+(* Sender process *)
+ASSERT(MemShareChannel.Start(0) = MemShareChannel.OK);
+MemShareChannel.Init(outgoing, 31, 0);
+MemShareChannel.SendInt(outgoing, 42);</code></pre>
+<p><code>Start</code> claims the process's node ID until exit. It
+returns <code>Busy</code> if another process owns the ID. Initializing
+with your own node ID registers an incoming channel. Initializing with
+another node ID selects its outgoing destination. Register an incoming
+channel before sending to it. Each incoming channel has one
+pending-message slot and one receiving task. Different channels can wait
+independently.</p>
+<h2 id="operations">Operations</h2>
+<ul>
+<li><code>SendInt</code> and <code>ReceiveInt</code> transfer one signed
+integer. <code>Send</code> and <code>Receive</code> transfer
+equal-length arrays of up to 32 integers.</li>
+<li><code>SendMessage</code> and <code>ReceiveMessage</code> transfer up
+to 256 bytes using a <code>Message</code> with fields
+<code>length</code> and <code>data</code>.</li>
+<li><code>AltSkip</code> checks for a ready channel immediately.
+<code>AltReceive</code> waits for a channel or for its timeout in
+milliseconds. Zero waits indefinitely. Both select the first ready
+channel in array order and clear its entry. Consume the returned channel
+with the matching receive procedure.</li>
+</ul>
+<p>Each operation reports its status in the channel's read-only
+<code>res</code> field. A send completes when the receiver consumes the
+message. The routines yield cooperatively while waiting. A mismatched
+kind, length, or integer range returns <code>Protocol</code> at both
+ends. <code>ReceiveInt</code> returns zero on error. Sending to an
+offline node returns <code>Disconnected</code>, and an unregistered
+destination channel returns <code>Invalid</code>. When a process exits,
+the OS releases its node ID. Unconsumed data from an exited sender is
+discarded.</p>
+<h2 id="sharing-a-group">Sharing a group</h2>
+<p>All participating processes use the same memory-mapped file
+<code>.pocc-memshare-v1</code>. The default directory is the user's home
+directory on POSIX or local application data directory on Windows. To
+run independent groups, set <code>POCC_MEMSHARE_DIR</code> to a
+different existing local directory for each group and use the same
+setting in every process within a group. The file stays in place after
+processes exit. Keep it in place while any process in the group is
+running.</p>
+<p>Run <code>make test-memshare-channel</code> with the native ORPC
+toolchain configured. The test covers all four channels across separate
+processes, duplicate node IDs, ALT, payload mismatch, and process exit
+during a rendezvous.</p>
+</article></main>
+</body>
+</html>

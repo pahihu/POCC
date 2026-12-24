@@ -71,6 +71,9 @@ endpoint with sender address and port. The two modules can run at the
 same time. <code>Join</code> succeeds after initialization for
 compatibility with applications that configure Wi-Fi. The OS owns the
 receive buffers and queues.</p>
+<p><a href="MemShareChannel.html">MemShareChannel</a> provides
+shared-memory rendezvous between native POCC processes under the same
+user account.</p>
 <p>The scheduler uses POSIX contexts on Linux/macOS and Windows fibers
 on Windows. The host runtime aligns its coroutine data within the
 caller's byte array. Preserve caller-owned task descriptor and stack
