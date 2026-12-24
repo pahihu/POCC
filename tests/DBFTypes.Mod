@@ -16,8 +16,13 @@ MODULE DBFTypes;
       length*, precision*: INTEGER
     END;
     Definition* = ARRAY MaxFields OF Field;
+    FieldDesc* = RECORD
+      name*: FieldName;
+      type*: CHAR;
+      length*, precision*: BYTE
+    END;
     Table* = RECORD
-      fields*: Definition;
+      fields*: ARRAY MaxFields OF FieldDesc;
       fieldCount*, recordCount*, recordSize*, recordNo*: INTEGER;
       flags*: SET;
       dbf*, dbt*, idx*: F.File;

@@ -9,7 +9,7 @@ MODULE DBF;
     LoadedBit* = T.LoadedBit; DeletedBit* = T.DeletedBit; IndexValidBit* = T.IndexValidBit;
   TYPE
     FieldNameBytes = ARRAY 11 OF BYTE;
-    FieldPtr = POINTER TO Field;
+    FieldPtr = POINTER TO FieldDesc;
     HeaderBytes = ARRAY 32 OF BYTE;
     (*RISC5 little-endian layout; 16-bit lengths remain explicit bytes.*)
     Header = RECORD
@@ -22,6 +22,7 @@ MODULE DBF;
     MemoAllocation = RECORD next: INTEGER END;
     MemoAllocationPtr = POINTER TO MemoAllocation;
     FieldName* = T.FieldName; Field* = T.Field; Definition* = T.Definition;
+    FieldDesc* = T.FieldDesc;
     Table* = T.Table; Hook* = T.Hook; Notification* = T.Notification;
   VAR res*: INTEGER;
 
@@ -113,42 +114,38 @@ MODULE DBF;
     END
   END Names;
 
-  PROCEDURE Schema(VAR t: Table);
-    VAR i, j, k, n: INTEGER; ch: CHAR; field: FieldPtr;
-  BEGIN t.recordSize := 1;
-    IF (t.fieldCount < 1) OR (t.fieldCount > MaxFields) THEN res := Unsupported END;
-    i := 0;
-    WHILE (i < t.fieldCount) & (res = OK) DO
-      (*Bind each field through its checked array access.*)
-      field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
-      k := 0;
-      WHILE (k < 11) & (field.name[k] # 0X) DO
-        ch := Upper(field.name[k]); field.name[k] := ch;
-        IF ~(((ch >= "A") & (ch <= "Z")) OR (ch = "_") OR
-          ((k > 0) & (ch >= "0") & (ch <= "9"))) THEN res := BadArgument END;
-        INC(k)
-      END;
-      IF (k = 0) OR (k > 10) THEN res := BadArgument
-      ELSE FillRange(SYSTEM.VAL(FieldNameBytes, field.name), k, 11-k, 0)
-      END;
-      FOR j := 0 TO i - 1 DO
-        IF Same(field.name, t.fields[j].name) THEN res := BadArgument END
-      END;
-      ch := field.type; n := field.length; k := field.precision;
-      IF ch = "C" THEN
-        IF (n < 1) OR (n > 254) OR (k # 0) THEN res := BadArgument END
-      ELSIF ch = "N" THEN
-        IF (n < 1) OR (n > 20) OR (k < 0) OR (k > 15) OR
-          ((k > 0) & (k + 2 > n)) THEN res := BadArgument END
-      ELSIF ch = "L" THEN IF (n # 1) OR (k # 0) THEN res := BadArgument END
-      ELSIF ch = "D" THEN IF (n # 8) OR (k # 0) THEN res := BadArgument END
-      ELSIF ch = "M" THEN IF (n # 10) OR (k # 0) THEN res := BadArgument END
-      ELSE res := Unsupported
-      END;
-      t.offsets[i] := t.recordSize; INC(t.recordSize, n); INC(i)
+  PROCEDURE SchemaField(VAR t: Table; i: INTEGER; field: FieldPtr; n, precision: INTEGER);
+    VAR j, k: INTEGER; ch: CHAR;
+  BEGIN k := 0;
+    WHILE (k < 11) & (field.name[k] # 0X) DO
+      ch := Upper(field.name[k]); field.name[k] := ch;
+      IF ~(((ch >= "A") & (ch <= "Z")) OR (ch = "_") OR
+        ((k > 0) & (ch >= "0") & (ch <= "9"))) THEN res := BadArgument END;
+      INC(k)
     END;
-    IF t.recordSize > MaxRecord THEN res := Unsupported END
-  END Schema;
+    IF (k = 0) OR (k > 10) THEN res := BadArgument
+    ELSE FillRange(SYSTEM.VAL(FieldNameBytes, field.name), k, 11-k, 0)
+    END;
+    FOR j := 0 TO i - 1 DO
+      IF Same(field.name, t.fields[j].name) THEN res := BadArgument END
+    END;
+    ch := field.type;
+    IF ch = "C" THEN
+      IF (n < 1) OR (n > 254) OR (precision # 0) THEN res := BadArgument END
+    ELSIF ch = "N" THEN
+      IF (n < 1) OR (n > 20) OR (precision < 0) OR (precision > 15) OR
+        ((precision > 0) & (precision + 2 > n)) THEN res := BadArgument END
+    ELSIF ch = "L" THEN IF (n # 1) OR (precision # 0) THEN res := BadArgument END
+    ELSIF ch = "D" THEN IF (n # 8) OR (precision # 0) THEN res := BadArgument END
+    ELSIF ch = "M" THEN IF (n # 10) OR (precision # 0) THEN res := BadArgument END
+    ELSE res := Unsupported
+    END;
+    IF res = OK THEN
+      field.length := n; field.precision := precision;
+      t.offsets[i] := t.recordSize; INC(t.recordSize, n);
+      IF t.recordSize > MaxRecord THEN res := Unsupported END
+    END
+  END SchemaField;
 
   PROCEDURE Stamp(VAR b: ARRAY OF BYTE);
     VAR text: ARRAY DateTime.ISOSize OF CHAR; year: INTEGER;
@@ -233,16 +230,21 @@ MODULE DBF;
 
   PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field);
     VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, code: INTEGER; memo, madeMemo: BOOLEAN;
+      field: FieldPtr;
   BEGIN res := OK; madeMemo := FALSE;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
       Names(base, a, m);
       IF res = OK THEN
         t.fieldCount := LEN(definition);
-        IF t.fieldCount > MaxFields THEN res := Unsupported
+        IF (t.fieldCount = 0) OR (t.fieldCount > MaxFields) THEN res := Unsupported
         ELSE
-          FOR i := 0 TO t.fieldCount-1 DO t.fields[i] := definition[i] END;
-          Schema(t);
+          t.recordSize := 1; i := 0;
+          WHILE (i < t.fieldCount) & (res = OK) DO
+            field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
+            field.name := definition[i].name; field.type := definition[i].type;
+            SchemaField(t, i, field, definition[i].length, definition[i].precision); INC(i)
+          END;
           IF res = OK THEN
             t.recordCount := 0; t.recordNo := -1; EXCL(t.flags, LoadedBit);
             t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
@@ -288,6 +290,7 @@ MODULE DBF;
 
   PROCEDURE Open*(VAR t: Table; base: ARRAY OF CHAR);
     VAR a, m: Raw.Name; b: ARRAY 32 OF BYTE; i, size, code: INTEGER; memo: BOOLEAN; h: HeaderPtr; allocation: MemoAllocationPtr;
+      field: FieldPtr;
   BEGIN res := OK;
     IF (t.dbf.open) OR (t.dbt.open) THEN res := BadArgument
     ELSE
@@ -312,24 +315,21 @@ MODULE DBF;
                 ELSIF (t.headerSize > t.dbf.size) OR
                   (t.recordCount > (t.dbf.size - t.headerSize) DIV size) THEN res := Corrupt
                 ELSE
-                  i := 0;
+                  t.recordSize := 1; i := 0;
                   WHILE (i < t.fieldCount) & (res = OK) DO
                     ReadAt(t.dbf, 32+i*32, b, 32);
                     IF res = OK THEN
-                      GetChars(b, 0, 11, t.fields[i].name);
-                      t.fields[i].type := CHR(b[11]); t.fields[i].length := b[16];
-                      t.fields[i].precision := b[17]
+                      field := SYSTEM.VAL(FieldPtr, SYSTEM.ADR(t.fields[i]));
+                      GetChars(b, 0, 11, field.name); field.type := CHR(b[11]);
+                      SchemaField(t, i, field, b[16], b[17])
                     END; INC(i)
                   END;
                   IF res = OK THEN
-                    Schema(t);
-                    IF res = OK THEN
-                      IF t.recordSize # size THEN res := Corrupt
-                      ELSE
-                        ReadAt(t.dbf, t.headerSize-1, b, 1);
-                        IF res = OK THEN
-                          IF b[0] # 0DH THEN res := Corrupt END
-                        END
+                    IF t.recordSize # size THEN res := Corrupt
+                    ELSE
+                      ReadAt(t.dbf, t.headerSize-1, b, 1);
+                      IF res = OK THEN
+                        IF b[0] # 0DH THEN res := Corrupt END
                       END
                     END
                   END;
@@ -692,5 +692,6 @@ BEGIN
   ASSERT(SYSTEM.SIZE(Header) = SYSTEM.SIZE(HeaderBytes));
   ASSERT(SYSTEM.SIZE(MemoAllocation) = 4);
   ASSERT(SYSTEM.SIZE(FieldNameBytes) = SYSTEM.SIZE(FieldName));
+  ASSERT(SYSTEM.SIZE(FieldDesc) = 16);
   res := OK
 END DBF.

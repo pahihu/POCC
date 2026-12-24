@@ -12,16 +12,15 @@ explicitly asked to change them.
 # Oberon-07 language and compiler usage
 
 - Use whole-record assignment when the source and target have the same record
-  type. For example, DBF.Create uses `t.fields[i] := definition[i]`; do not copy
-  name, type, length and precision individually.
+  type. DBF.Create accepts `Field` definitions and stores `FieldDesc` records
+  in the table. Validate the INTEGER length and precision before storing bytes.
 - Whole-array assignment is valid for the same array type, or arrays with the
   same length and base type. For ARRAY OF CHAR assignment, the target length
   must be at least the source length. An open-array parameter retains its
   actual length; do not assume that a short string has a short declared array.
 - Keep a loop when copying only part of an array, converting base types, or
   copying elements from a shorter array into a longer non-CHAR array. DBF's
-  definition is an open ARRAY OF Field and can be shorter than Table.fields:
-  copy each complete Field record, not the entire definition array.
+  definition is an open ARRAY OF Field and can be shorter than Table.fields.
 - Arrays and records are passed by reference by this compiler. VAR parameters
   permit modification; non-VAR parameters are read-only. Respect the static
   and dynamic type restrictions of VAR record assignment; do not use it to

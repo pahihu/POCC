@@ -113,12 +113,25 @@ BEGIN Out.Init(UART.PutCh);
   DBF.Create(t, "123456789012345", def); ASSERT(DBF.res = DBF.OK); DBF.Close(t); ASSERT(DBF.res = DBF.OK);
   Raw.Delete("123456789012345.DBF"); ASSERT(D.res = D.OK); Raw.Delete("123456789012345.DBT"); ASSERT(D.res = D.OK);
   (*No-memo schema, duplicate names, invalid lengths and repeated opens.*)
-  Field(5, "NOTE", "C", 10, 0); DBF.Create(t, "plain", def); ASSERT(DBF.res = DBF.OK); DBF.Close(t); ASSERT(DBF.res = DBF.OK);
-  DBF.Open(t, "plain"); ASSERT(DBF.res = DBF.OK); DBF.Open(t, "people"); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.BadArgument);
+  Field(2, "PRICE", "N", 20, 15); Field(5, "NOTE", "C", 254, 0);
+  DBF.Create(t, "plain", def); ASSERT(DBF.res = DBF.OK);
+  ASSERT((t.fields[5].length = 254) & (t.fields[2].precision = 15));
+  DBF.Close(t); ASSERT(DBF.res = DBF.OK);
+  DBF.Open(t, "plain"); ASSERT(DBF.res = DBF.OK);
+  ASSERT((t.fields[5].length = 254) & (t.fields[2].precision = 15));
+  DBF.Open(t, "people"); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.BadArgument);
   DBF.Close(t); ASSERT(DBF.res = DBF.OK); Field(1, "name", "N", 11, 0);
   DBF.Create(t, "bad", def); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.BadArgument);
   Field(1, "COUNT", "N", 11, 0); Field(5, "NOTE", "M", 9, 0);
   DBF.Create(t, "bad", def); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.BadArgument);
+  (*Validate the input integers before a byte assignment can wrap them.*)
+  Field(5, "NOTE", "C", 257, 0);
+  DBF.Create(t, "bad", def); ASSERT(DBF.res = DBF.BadArgument);
+  Field(5, "NOTE", "C", -2, 0);
+  DBF.Create(t, "bad", def); ASSERT(DBF.res = DBF.BadArgument);
+  Field(5, "NOTE", "C", 254, 0); Field(2, "PRICE", "N", 20, 256);
+  DBF.Create(t, "bad", def); ASSERT(DBF.res = DBF.BadArgument);
+  Raw.Open(file, "bad.DBF"); ASSERT(~file.open & (D.res = D.NotFound));
   DBF.ReadRecord(t, 0); ASSERT(DBF.res # DBF.OK); ASSERT(DBF.res = DBF.Closed);
   D.Unmount(); ASSERT(D.res = D.OK); Out.String("DBFTest PASS"); Out.Ln; Main.Abort
 END DBFTest.

@@ -18,6 +18,8 @@ has `name: ARRAY 11 OF CHAR`, `type: CHAR`, `length: INTEGER`, and
 `precision: INTEGER`. Names contain 1–10 ASCII letters, digits or underscores,
 start with a letter or underscore, and are unique ignoring ASCII case. Create
 copies and uppercases the definition. Non-numeric precision must be zero.
+Entries in an open table's `fields` array are 16-byte `DBF.FieldDesc` records.
+Their lengths and precisions are stored as `BYTE` after validation.
 
 | Type | Length | Access |
 | --- | --- | --- |
