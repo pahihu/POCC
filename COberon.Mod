@@ -53,17 +53,6 @@ MODULE COberon;
     BPtr := T
   END EnQ;
 
-  PROCEDURE Wake*(T: Task);
-  BEGIN ASSERT(T.state = sleep);
-    (*$P-*)
-    (*Log.Ln; Log.String("wake "); Log.Int(T.arg, 0);*)
-    (*The checked task joins the runnable FIFO tail.*)
-    T.state := idle; T.next := NIL;
-    IF FPtr = NIL THEN FPtr := T ELSE BPtr.next := T END;
-    BPtr := T
-    (*$P+*)
-  END Wake;
-
   PROCEDURE TimerCheck;
     CONST timer = -64;
     VAR T: Task;
@@ -111,6 +100,18 @@ MODULE COberon;
     END ;
     T.next := NIL
   END Unlink;
+
+  PROCEDURE Wake*(T: Task);
+  BEGIN ASSERT((T.state = sleep) OR (T.state = waiting));
+    IF T.state = waiting THEN Unlink(T) END;
+    (*$P-*)
+    (*Log.Ln; Log.String("wake "); Log.Int(T.arg, 0);*)
+    (*The checked task joins the runnable FIFO tail.*)
+    T.state := idle; T.next := NIL;
+    IF FPtr = NIL THEN FPtr := T ELSE BPtr.next := T END;
+    BPtr := T
+    (*$P+*)
+  END Wake;
 
   PROCEDURE SelectTask(): Task;
     VAR ct: Task;

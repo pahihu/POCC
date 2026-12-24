@@ -1,0 +1,11 @@
+ 14.11.26 23:28:50
+load AltTimeoutInvalidTest.bin
+
+TRAP #7 at 00002598 pos 1140:  assertion failed
+LEDs=OO...OOO
+
+#clks=52849
+  #instr=41253
+  #memrd=1264
+  #memwr=604
+  #stack=180

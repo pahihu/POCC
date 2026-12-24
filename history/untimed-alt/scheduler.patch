@@ -1,0 +1,201 @@
+--- original/COberon.Mod
++++ current/COberon.Mod
+@@ -34,7 +34,7 @@
+     END ;
+ 
+   VAR
+-    FPtr, BPtr: Task;  (*runnable FIFO; CurTask is never linked here*)
++    FPtr, BPtr: Task;  (*runnable FIFO; CurTask is never linked here; BPtr valid when FPtr # NIL*)
+     WPtr: Task;        (*timer waiters, increasing nextTime*)
+     IdleTask: Task;
+     NofTasks*: INTEGER;
+@@ -43,8 +43,8 @@
+     NofLoops*, NofPauses*: INTEGER;
+     Tasker: Coroutines.Coroutine;
+ 
+-  PROCEDURE EnQ(T: Task);
+-  BEGIN
++  PROCEDURE* EnQ(T: Task);
++  BEGIN T.next := NIL;
+     IF FPtr = NIL THEN
+       FPtr := T
+     ELSE
+@@ -55,8 +55,13 @@
+ 
+   PROCEDURE Wake*(T: Task);
+   BEGIN ASSERT(T.state = sleep);
++    (*$P-*)
+     (*Log.Ln; Log.String("wake "); Log.Int(T.arg, 0);*)
+-    T.state := idle; EnQ(T)
++    (*The checked task joins the runnable FIFO tail.*)
++    T.state := idle; T.next := NIL;
++    IF FPtr = NIL THEN FPtr := T ELSE BPtr.next := T END;
++    BPtr := T
++    (*$P+*)
+   END Wake;
+ 
+   PROCEDURE TimerCheck;
+@@ -113,32 +118,44 @@
+     ct := FPtr;
+     ASSERT(ct # NIL);  (*Idle remain runnable*)
+     FPtr := ct.next;
++    ct.next := NIL;
+     ct.state := active;
+     CurTask := ct
+     RETURN ct
+   END SelectTask;
+ 
++  PROCEDURE* NextTask(): Task;
++    VAR from, to: Task;
++  BEGIN
++    (*The caller validates CurTask and availability before entering this leaf.*)
++    from := CurTask;
++    IF from.state = active THEN
++      from.state := idle; from.next := NIL;
++      IF FPtr = NIL THEN FPtr := from ELSE BPtr.next := from END;
++      BPtr := from
++    END;
++    to := FPtr; FPtr := to.next; to.next := NIL;
++    to.state := active; CurTask := to
++    RETURN to
++  END NextTask;
++
+   PROCEDURE Pause*;
+-    VAR to, from: Task;
+-  BEGIN
+-    from := CurTask;
+-    (*sleeping or removed tasks must not be requeued*)
+-    IF from.state = active THEN
+-      from.state := idle;
+-      EnQ(from)
+-    END ;
+-
+-    to := SelectTask();
+-
++    VAR from, to: Task;
++  BEGIN
++    from := CurTask; ASSERT(from # NIL);
++    ASSERT((FPtr # NIL) OR (from.state = active));
++    to := NextTask();
++    (*$P-*)
+     IF to # from THEN
+-      Coroutines.Transfer(from.handle, to.handle)
+-    END
++      Coroutines.FastTransfer(from.handle, to.handle)
++    END
++    (*$P+*)
+   END Pause;
+ 
+   PROCEDURE Loop*;
+     VAR T: Task;
+   BEGIN T := SelectTask();
+-    Coroutines.Transfer(Tasker, T.handle)
++    Coroutines.FastTransfer(Tasker, T.handle)
+   END Loop;
+ 
+   PROCEDURE Delay*(delay: INTEGER);
+@@ -198,9 +215,19 @@
+   END Stop;
+ 
+   PROCEDURE Suspend*(adr: INTEGER);
+-  BEGIN ASSERT(CurTask.state = active);
+-    CurTask.adr := adr;
+-    CurTask.state := sleep; Pause
++    VAR from, to: Task;
++  BEGIN
++    from := CurTask;
++    ASSERT(from.state = active);
++    (*$P-*)
++    from.adr := adr; from.state := sleep;
++    (*A blocked task cannot select itself; avoid the general Pause path.*)
++    to := FPtr; ASSERT(to # NIL);
++    FPtr := to.next;
++    to.next := NIL;
++    to.state := active; CurTask := to;
++    Coroutines.FastTransfer(from.handle, to.handle)
++    (*$P+*)
+   END Suspend;
+ 
+   PROCEDURE Submit*(adr: INTEGER);
+@@ -214,7 +241,7 @@
+       (*Idle called in each Loop, so work scheduled 
+         for each loop should be done here*)
+       WatchDog.Reset;
+-      TimerCheck;
++      IF WPtr # NIL THEN TimerCheck END;
+ 
+       (*idle loop functionality*)
+       DEC(ActCnt);
+--- original/WatchDog.Mod
++++ current/WatchDog.Mod
+@@ -12,7 +12,7 @@
+   BEGIN WDT := 0
+   END Disable;
+ 
+-  PROCEDURE Reset*;
++  PROCEDURE* Reset*;
+   BEGIN WDT := Timeout
+   END Reset;
+ 
+--- original/Channels.Mod
++++ current/Channels.Mod
+@@ -1,5 +1,8 @@
+ MODULE Channels; (*CSP Phu 10.11.26*)
+ 	IMPORT Oberon := COberon, SYSTEM;
++
++  CONST
++    AltWait = -1;
+ 
+ 	TYPE
+ 		Channel* = Oberon.Task;
+@@ -7,6 +10,10 @@
+   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
+   BEGIN
+     IF C = NIL THEN
++      C := Oberon.CurTask;
++      Oberon.Suspend(SYSTEM.ADR(data))
++    ELSIF C.adr = AltWait THEN
++      IF C.state = Oberon.sleep THEN Oberon.Wake(C) END ;
+       C := Oberon.CurTask;
+       Oberon.Suspend(SYSTEM.ADR(data))
+     ELSE
+@@ -30,6 +37,39 @@
+     RETURN data
+   END ReceiveInt;
+ 
++  PROCEDURE AltReceive*(VAR c: ARRAY OF Channel): Channel;
++    VAR me: Oberon.Task;
++      rdy: Channel;
++      i, n: INTEGER;
++  BEGIN me := Oberon.CurTask; rdy := NIL;
++    i := 0; n := LEN(c);
++    (*enable channels*)
++    WHILE (rdy = NIL) & (i < n) DO
++      IF c[i] = NIL THEN
++        c[i] := me
++      ELSE
++        rdy := c[i] (*ready*)
++      END ;
++      INC(i)
++    END ;
++    IF rdy = NIL THEN
++      Oberon.Suspend(AltWait)
++    ELSE
++      n := i;
++      rdy := NIL
++    END ;
++    (*select 1st ready channel*)
++    FOR i := 0 TO n - 1 DO
++      IF c[i] = me THEN
++        c[i] := NIL
++      ELSIF rdy = NIL THEN
++        rdy := c[i];
++        c[i] := NIL
++      END
++    END
++    RETURN rdy
++  END AltReceive;
++
+   PROCEDURE Init*(VAR C: Channel);
+     (**initializes the channel*)
+   BEGIN C := NIL

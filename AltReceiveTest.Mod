@@ -37,7 +37,7 @@ MODULE AltReceiveTest;
   BEGIN
     (*Immediate readiness in the final array entry, with empty slots before it.*)
     before := progress;
-    selected := Channels.AltReceive(inputs); ASSERT(selected = senderC);
+    selected := Channels.AltReceive(inputs, 0); ASSERT(selected = senderC);
     ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
     value := Channels.ReceiveInt(selected); ASSERT(value = 33);
     ASSERT((selected = NIL) & (progress = before));
@@ -48,7 +48,7 @@ MODULE AltReceiveTest;
       the already-runnable receiver again. Array order chooses A before B.*)
     O.Wake(senderA); O.Wake(senderB);
     observe := TRUE;
-    selected := Channels.AltReceive(inputs);
+    selected := Channels.AltReceive(inputs, 0);
     observe := FALSE;
     ASSERT(sawSuspended); ASSERT(selected = senderA);
     ASSERT((senderA.state = O.sleep) & (senderB.state = O.sleep));
@@ -56,7 +56,7 @@ MODULE AltReceiveTest;
     before := progress;
     value := Channels.ReceiveInt(selected); ASSERT(value = 11);
     ASSERT(progress = before);
-    selected := Channels.AltReceive(inputs); ASSERT(selected = senderB);
+    selected := Channels.AltReceive(inputs, 0); ASSERT(selected = senderB);
     value := Channels.ReceiveInt(selected); ASSERT(value = 22);
     ASSERT(progress = before);
     ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
@@ -64,11 +64,11 @@ MODULE AltReceiveTest;
 
     (*Reuse the actual array entries, then wait for a timer-delayed sender.*)
     O.Wake(senderA); O.Wake(senderC);
-    selected := Channels.AltReceive(inputs); ASSERT(selected = senderA);
+    selected := Channels.AltReceive(inputs, 0); ASSERT(selected = senderA);
     before := progress;
     value := Channels.ReceiveInt(selected); ASSERT(value = 44);
     ASSERT(progress = before);
-    selected := Channels.AltReceive(inputs); ASSERT(selected = senderC);
+    selected := Channels.AltReceive(inputs, 0); ASSERT(selected = senderC);
     O.Pause; ASSERT(senderC.state = O.sleep); (*Detached sender stays reserved.*)
     before := progress;
     value := Channels.ReceiveInt(selected); ASSERT(value = 66);

@@ -1,22 +1,29 @@
-# ComsTime with a suspending ALT
+# ComsTime with timed suspending ALT
 
-The root package uses the user's supplied Channels.Mod unchanged. It retains
-Channel = COberon.Task and implements ALT by registering, suspending and
-cleaning up. There is no polling or channel-descriptor allocation. The
+The root package extends the user's suspending Channels.Mod with a timeout.
+It retains Channel = COberon.Task and implements ALT by registering, waiting
+and cleaning up. There is no polling or channel-descriptor allocation. The
 previous scheduler and Idle optimizations are retained.
 
 ## Channels
 
 ```oberon
-selected := Channels.AltReceive(inputs);
-value := Channels.ReceiveInt(selected)
+selected := Channels.AltReceive(inputs, 100);
+IF selected # NIL THEN value := Channels.ReceiveInt(selected) END
 ```
 
 Use the actual array entries as channel variables: each sender sends through
 its corresponding inputs[i]. Channels are unidirectional, connect exactly one
 sender and one receiver, and there is at most one channel per direction
 between each pair of tasks. NIL means an empty channel, not a disabled input.
-The receiver suspends when no sender is ready. The selected sender is detached
+With timeout 0, the receiver sleeps indefinitely when no sender is ready.
+With a positive timeout in milliseconds, it enters WaitQ in state waiting.
+Expiry returns NIL if adr still contains AltWait when the receiver resumes.
+A sender changes the marker to AltReady; Wake removes a receiver that is still
+waiting from WaitQ before enqueueing it. Multiple arriving senders do not
+wake an already-runnable receiver again. Negative timeouts assert.
+A sender that arrives after expiry but before receiver resumption wins if it
+changes the marker; this follows the requested adr-based rule. The selected sender is detached
 from its slot, so ReceiveInt(selected) completes without suspension and other
 ready senders remain available. See Channels.md and AltReceiveTest.Mod for the
 full contract and example. The returned value is a one-shot selected sender,
@@ -47,7 +54,11 @@ command. AltReceiveTest.bin is an additional standalone ALT example.
 ## Validation
 
 All current tests pass: SchedulerTest, SequenceTest (4,000 checked values),
-WatchDogTest, and AltReceiveTest. WakePreconditionTest must deliberately
+WatchDogTest, AltReceiveTest (unlimited ALT), and AltTimeoutTest.
+AltTimeoutInvalidTest deliberately produces trap #7 for a negative timeout.
+Timed tests cover expiry and cleanup, observed waiting state, timer queue
+removal at its head/middle/tail, no later duplicate timer wake-up, two arriving
+senders, and sender arrival after timer expiry has queued the receiver. WakePreconditionTest must deliberately
 produce assertion trap #7. The former AltInvalidTest, which rejected an
 all-NIL input array, is removed because that is a valid waiting ALT here.
 
@@ -70,26 +81,27 @@ ComsTime does not itself execute ALT.
 | Original uploaded runtime | 113.955 us |
 | Optimized runtime before ALT | 91.225 us |
 | Previous polling ALT with shared descriptors | 102.920 us |
-| Current supplied suspending ALT | 91.975 us |
+| Supplied suspending ALT before timeout extension | 91.975 us |
+| Current timeout-capable ALT | 95.070 us |
 
-The current version is 10.63% less time than the previous
-polling/shared-descriptor version, 0.82% more than the
-pre-ALT optimized version, and 19.29% less than the
-original upload. Means are calculated from all ten millisecond measurements;
-the benchmark itself displays truncated integer microseconds.
+The current version is 7.63% less time than the prior
+polling/shared-descriptor version and 3.37% more than the
+untimed suspending ALT version. The ordinary message path now checks both
+ALT markers, and Wake supports waiting-task cancellation. ComsTime itself
+still does not execute ALT. This is not an ALT latency measurement.
 
-Current timed total: 18,395 ms over 200,000 iterations.
-Whole-program clocks: 232,800,272; instructions: 143,503,555.
-Whole-program counters also include startup, output and the final one-second
-wait. The simulator reports a 96-byte main-stack excursion for ComsTime;
-that statistic does not bound every coroutine stack.
+Current timed total: 19,014 ms over 200,000 iterations; mean 95.070 us.
+Whole-program clocks: 240,216,267; instructions: 148,713,310.
+Counters include startup, output and the final one-second wait. Means are
+computed from ten millisecond measurements, not the benchmark's truncated
+integer-microsecond display. All runs enable timer interrupts.
 
-Raw current logs are in results/. history/polling-alt/ preserves the replaced
-polling implementation and documentation. history/before-alt/ preserves the
-pre-ALT runtime. Earlier optimization experiments remain in experiments/.
-Their measurements describe their own saved sources, not the current default.
-channels.patch is the channel change from the original upload;
-scheduler.patch contains all three modified runtime modules.
+Raw current output and tests are in results/. AltTimeoutTest.bin is included
+as a standalone timed-ALT example. history/untimed-alt/ preserves the previous
+API and sources. history/polling-alt/ and history/before-alt/ preserve older
+variants. Their measurements apply to their own sources, not this default.
+channels.patch shows the Channels change from the upload; scheduler.patch
+contains all three modified runtime modules.
 
 ## Toolchain revisions
 
@@ -101,4 +113,4 @@ baseline used /ip for interrupts and profiling; profiling does not change
 simulated clock accounting. The current run used exactly /i.
 
 ComsTime.bin SHA-256:
-`1789686ce4e20dfba74348e19582067e057eb9bb61115052f2c746db5814d403`
+`b0c6d40314f617fc7f2801203b04c2b7686862053cecfdd25b02254a21c65f7a`

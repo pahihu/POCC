@@ -1,87 +1,99 @@
-# Suspending ALT receive
-
-Channels.Mod is the user's supplied implementation, unchanged. It retains
-`Channel = COberon.Task` and allocates no channel descriptors.
-
-Each channel is unidirectional and connects exactly one sending task and one
-receiving task. There is at most one channel in each direction between a pair
-of tasks. Each input in an ALT therefore has a distinct sender. The ALT is
-executed by the receiving task.
-
-## API and storage
+# Suspending ALT with timeout
 
 ```oberon
-PROCEDURE Init*(VAR C: Channel);
-PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
-PROCEDURE ReceiveInt*(VAR C: Channel): INTEGER;
-PROCEDURE AltReceive*(VAR c: ARRAY OF Channel): Channel;
+PROCEDURE AltReceive*(VAR c: ARRAY OF Channel; timeout: INTEGER): Channel;
 ```
 
-The array entries must be the actual channel variables used by the senders:
+`timeout` is a relative duration in milliseconds, using Timers.Time:
+
+* 0: no timeout; wait indefinitely for a sender.
+* Positive: when no sender is immediately ready, wait on COberon's WaitQ
+  until a sender arrives or the timer makes the receiver runnable.
+* Negative: assertion failure before any channel registration is changed.
+
+Example, executing in the receiving task:
+
+```oberon
+selected := Channels.AltReceive(inputs, 100);
+IF selected # NIL THEN
+  value := Channels.ReceiveInt(selected)
+ELSE
+  (*No sender arrived before this timed ALT resumed.*)
+END
+```
+
+Use `AltReceive(inputs, 0)` for the previous unlimited behavior. A ready sender
+is selected immediately even with a positive timeout; it does not enter WaitQ.
+
+## Queue and marker behavior
+
+The receiver registers itself in the empty input slots. An unlimited ALT
+uses Suspend(-1), giving it state sleep. A timed ALT sets adr to AltWait (-1)
+and calls After(Time() + timeout), which inserts it into WaitQ in state waiting.
+It suspends; no polling is used.
+
+SendInt recognizes both AltWait (-1) and AltReady (-2). It changes the
+receiver's adr to AltReady when a sender arrives. If the receiver is still
+sleeping or waiting, it wakes it. Wake now accepts either state and removes
+a waiting task from WaitQ through Unlink BEFORE adding it to the runnable FIFO.
+If the receiver is already runnable, the sender does not enqueue it again.
+The second marker also lets additional senders recognize that same ALT while
+the first sender has already made its receiver runnable.
+
+Timer expiry removes the receiver from WaitQ and makes it runnable without
+changing adr. When ALT resumes, adr still equal to AltWait means timeout:
+registrations are cleaned up and the result is NIL. If a sender arrived
+before the receiver resumed, adr is AltReady and ALT selects a sender instead.
+This includes arrival after the deadline has queued the receiver but before
+it runs: sender arrival wins according to the requested adr-based rule.
+This is not a strict rejection of every arrival after the wall-clock deadline.
+
+A cancelled timer cannot later enqueue the receiver again. Wake still rejects
+an already-runnable task; SendInt checks state so it does not invoke Wake twice.
+
+## Channel contract
+
+Channel remains COberon.Task. Channels are unidirectional and connect exactly
+one sender and one receiver; at most one channel in each direction connects
+a given pair of tasks. Each ALT input therefore has its own distinct sender.
+The receiving task executes ALT on the actual array entries used by senders:
 
 ```oberon
 VAR inputs: ARRAY 2 OF Channels.Channel;
     selected: Channels.Channel;
     value: INTEGER;
 
-(*Initialization*)
+(*Initialize shared channel VARIABLES, not shared descriptor handles.*)
 Channels.Init(inputs[0]); Channels.Init(inputs[1]);
-
-(*Sender A*)
-Channels.SendInt(inputs[0], 10);
-
-(*Sender B*)
-Channels.SendInt(inputs[1], 20);
-
-(*Receiver*)
-selected := Channels.AltReceive(inputs);
+(*Sender A: Channels.SendInt(inputs[0], 10)*)
+(*Sender B: Channels.SendInt(inputs[1], 20)*)
+(*Receiver:*)
+selected := Channels.AltReceive(inputs, 0);
 value := Channels.ReceiveInt(selected)
 ```
 
-The sender and receiver examples execute in their respective tasks. Do not
-copy separate channel variables into a temporary array: copying Task values
-does not make those variables share mutable channel storage.
+Do not copy separate channel variables into a temporary array. NIL means no
+participant is registered, not a disabled input. An all-NIL array is valid and
+waits for arrivals. Pass a nonempty array of actual incoming channels.
 
-NIL means no participant is currently registered on that channel. An array
-whose entries are all NIL is a valid ALT input; ALT registers the receiver and
-suspends until a sender arrives. NIL entries are not disabled guards. Pass a
-nonempty array of actual incoming channels; no empty-array assertion was
-added to the supplied implementation.
+Cleanup selects the first ready sender in array order, detaches it from its
+slot and removes the receiver's other registrations. Other ready senders stay
+registered. The returned Channel is a one-shot detached sender; ReceiveInt on
+that value reads its data, wakes the sender and clears the selected variable.
+It does not suspend. Consume each non-NIL returned selection exactly once.
 
-## Selection and suspension
+## Tests
 
-ALT registers the current task in empty channel entries. If it encounters a
-ready sender, it stops enabling and cleans up the inspected prefix. Otherwise
-it calls Suspend(-1), removing the receiver from the runnable queue.
+AltReceiveTest exercises the unlimited form, immediate readiness, multiple
+arrivals without double Wake, selection, cleanup and channel reuse.
+AltTimeoutTest covers repeated timeouts and NIL cleanup, observable waiting
+state, immediate readiness after an earlier timeout, sender wake-up with the
+receiver at the head/middle/tail of WaitQ, no later duplicate timer wake-ups,
+a sender arriving after timer expiry has made the receiver runnable, and
+two senders arriving on a timed ALT before its receiver resumes.
+AltTimeoutInvalidTest expects assertion trap #7 for a negative timeout.
+SchedulerTest, SequenceTest, WatchDogTest and the expected WakePreconditionTest
+trap also pass. make test runs all of these with timer interrupts enabled.
 
-A sender encountering the ALT marker wakes the receiver if it is still
-sleeping, replaces that channel entry with itself, and suspends with the data
-address. Further senders can register before the receiver runs without trying
-to wake the already-runnable receiver a second time.
-
-Cleanup chooses the first ready sender in array order, removes the receiver's
-remaining registrations, and detaches the selected sender from its array
-entry. Other ready senders remain registered for a later ALT.
-
-The returned Channel is the detached sender task, not a persistent shared
-channel handle. ReceiveInt(selected) reads its value, wakes it, and clears the
-local selected variable. This receive does not suspend. The sender remains
-blocked until that receive completes; the ALT test also verifies consumption
-after the receiver deliberately yields once. Consume each returned selection
-exactly once using ReceiveInt.
-
-## Verification
-
-AltReceiveTest covers readiness in the last array entry, cleanup of earlier
-empty entries, an actually suspended ALT receiver, two arriving senders before
-the receiver resumes, avoidance of double Wake, deterministic selection,
-preservation of the unselected ready sender, detachment, repeated use of the
-same channel slots, and a timer-delayed sender. A runnable probe verifies that
-ReceiveInt on the selected sender does not yield. Deferred consumption after
-one deliberate Pause is also checked.
-
-SchedulerTest, SequenceTest (4,000 checked values), WatchDogTest and the
-expected WakePreconditionTest assertion trap #7 also pass. AltReceiveTest.bin
-is included as a working standalone example. The old all-NIL-invalid test
-belongs only to the historical polling implementation and is removed from
-the current test target.
+AltTimeoutTest's busy sender is diagnostic code used to arrange the expiry/
+arrival race; the runtime ALT itself does not busy-wait or poll.

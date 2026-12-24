@@ -2,33 +2,39 @@
 +++ current/Channels.Mod
 @@ -1,5 +1,8 @@
  MODULE Channels; (*CSP Phu 10.11.26*)
- 	IMPORT Oberon := COberon, SYSTEM;
+-	IMPORT Oberon := COberon, SYSTEM;
++	IMPORT Oberon := COberon, SYSTEM, Timers;
 +
 +  CONST
-+    AltWait = -1;
++    AltWait = -1; AltReady = -2;
  
  	TYPE
  		Channel* = Oberon.Task;
-@@ -7,6 +10,10 @@
+@@ -7,6 +10,13 @@
    PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
    BEGIN
      IF C = NIL THEN
 +      C := Oberon.CurTask;
 +      Oberon.Suspend(SYSTEM.ADR(data))
-+    ELSIF C.adr = AltWait THEN
-+      IF C.state = Oberon.sleep THEN Oberon.Wake(C) END ;
++    ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
++      C.adr := AltReady;
++      IF (C.state = Oberon.sleep) OR (C.state = Oberon.waiting) THEN
++        Oberon.Wake(C)
++      END ;
        C := Oberon.CurTask;
        Oberon.Suspend(SYSTEM.ADR(data))
      ELSE
-@@ -30,6 +37,39 @@
+@@ -30,6 +40,47 @@
      RETURN data
    END ReceiveInt;
  
-+  PROCEDURE AltReceive*(VAR c: ARRAY OF Channel): Channel;
++  PROCEDURE AltReceive*(VAR c: ARRAY OF Channel; timeout: INTEGER): Channel;
 +    VAR me: Oberon.Task;
 +      rdy: Channel;
 +      i, n: INTEGER;
-+  BEGIN me := Oberon.CurTask; rdy := NIL;
++      timedOut: BOOLEAN;
++  BEGIN ASSERT(timeout >= 0);
++    me := Oberon.CurTask; rdy := NIL; timedOut := FALSE;
 +    i := 0; n := LEN(c);
 +    (*enable channels*)
 +    WHILE (rdy = NIL) & (i < n) DO
@@ -40,7 +46,13 @@
 +      INC(i)
 +    END ;
 +    IF rdy = NIL THEN
-+      Oberon.Suspend(AltWait)
++      IF timeout = 0 THEN
++        Oberon.Suspend(AltWait)
++      ELSE
++        me.adr := AltWait;
++        Oberon.After(Timers.Time() + timeout)
++      END;
++      timedOut := me.adr = AltWait
 +    ELSE
 +      n := i;
 +      rdy := NIL
@@ -49,7 +61,7 @@
 +    FOR i := 0 TO n - 1 DO
 +      IF c[i] = me THEN
 +        c[i] := NIL
-+      ELSIF rdy = NIL THEN
++      ELSIF (rdy = NIL) & ~timedOut THEN
 +        rdy := c[i];
 +        c[i] := NIL
 +      END
