@@ -1,10 +1,9 @@
 MODULE WebSocket;
-  IMPORT HTTP, O := COberon, UTF8, Word32, SYSTEM;
+  IMPORT HTTP, O := COberon, UTF8, Word32, Base64, SYSTEM;
 
   CONST MaxMessage* = 1024; Text* = 1; Binary* = 2;
     Close = 8; Ping = 9; Pong = 10;
     IdleTime = 60000; FrameTime = 5000; MaxHeaders = 4096;
-    Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     Switch = "HTTP/1.1 101 Switching Protocols";
     UpgradeLine = "Upgrade: websocket";
@@ -20,19 +19,6 @@ MODULE WebSocket;
     control: ARRAY 125 OF BYTE;
     tx: ARRAY MaxMessage + 4 OF BYTE;
 
-  PROCEDURE BaseIndex(ch: CHAR): INTEGER;
-    VAR n: INTEGER;
-  BEGIN
-    n := -1;
-    IF (ch >= "A") & (ch <= "Z") THEN n := ORD(ch)-65
-    ELSIF (ch >= "a") & (ch <= "z") THEN n := ORD(ch)-97+26
-    ELSIF (ch >= "0") & (ch <= "9") THEN n := ORD(ch)-48+52
-    ELSIF ch = "+" THEN n := 62
-    ELSIF ch = "/" THEN n := 63
-    END
-    RETURN n
-  END BaseIndex;
-
   PROCEDURE Append(VAR response: ARRAY OF CHAR; VAR n: INTEGER; text: ARRAY OF CHAR);
     VAR i: INTEGER;
   BEGIN
@@ -42,22 +28,6 @@ MODULE WebSocket;
     END;
     response[n] := 0X
   END Append;
-
-  PROCEDURE Encode(digest: ARRAY OF BYTE; alphabet: ARRAY OF CHAR; VAR text: ARRAY OF CHAR);
-    VAR i, n, x: INTEGER;
-  BEGIN
-    i := 0; n := 0;
-    WHILE i+2 < LEN(digest) DO
-      x := LSL(digest[i],16) + LSL(digest[i+1],8) + digest[i+2];
-      text[n] := alphabet[x DIV 262144]; text[n+1] := alphabet[x DIV 4096 MOD 64];
-      text[n+2] := alphabet[x DIV 64 MOD 64]; text[n+3] := alphabet[x MOD 64];
-      INC(i,3); INC(n,4)
-    END;
-    (*A SHA-1 digest has 20 bytes and thus ends with two bytes and one pad.*)
-    x := LSL(digest[i],8) + digest[i+1];
-    text[n] := alphabet[x DIV 1024]; text[n+1] := alphabet[x DIV 16 MOD 64];
-    text[n+2] := alphabet[LSL(x MOD 16, 2)]; text[n+3] := "="; text[n+4] := 0X
-  END Encode;
 
   PROCEDURE AcceptKey(key: Key; guid: ARRAY OF CHAR; VAR response: ARRAY OF CHAR);
     VAR w: ARRAY 16 OF INTEGER; hash: ARRAY 5 OF INTEGER;
@@ -99,7 +69,7 @@ MODULE WebSocket;
     FOR i := 0 TO 4 DO
       FOR j := 0 TO 3 DO digest[4*i+j] := Word32.Rotate(hash[i],24-8*j) MOD 256 END
     END;
-    Encode(digest, Alphabet, response)
+    i := Base64.Encode(digest, LEN(digest), response); ASSERT(i = 28)
   END AcceptKey;
 
   PROCEDURE Lower(c: CHAR): CHAR;
@@ -141,6 +111,7 @@ MODULE WebSocket;
 
   PROCEDURE Headers(VAR key: Key): INTEGER;
     VAR name: ARRAY 32 OF CHAR; value: ARRAY 256 OF CHAR;
+      decodedKey: ARRAY 16 OF BYTE;
       b, n, i, budget, status: INTEGER;
       host, upgrade, connection, version, versionOK, keyOK: BOOLEAN;
   BEGIN
@@ -180,15 +151,11 @@ MODULE WebSocket;
             ELSE version := TRUE; versionOK := value = "13"
             END
           ELSIF name = "sec-websocket-key" THEN
-            IF keyOK OR (n # LEN(key)) OR (value[22] # "=") OR (value[23] # "=") THEN b := -1
+            IF keyOK OR (n # LEN(key)) OR (Base64.Decode(value, decodedKey) # LEN(decodedKey)) THEN
+              b := -1
             ELSE
-              i := 0;
-              WHILE (i < 22) & (BaseIndex(value[i]) >= 0) DO INC(i) END;
-              IF (i # 22) OR (BaseIndex(value[21]) MOD 16 # 0) THEN b := -1
-              ELSE
-                FOR i := 0 TO LEN(key)-1 DO key[i] := value[i] END;
-                keyOK := TRUE
-              END
+              FOR i := 0 TO LEN(key)-1 DO key[i] := value[i] END;
+              keyOK := TRUE
             END
           ELSIF (name = "transfer-encoding") OR
                 ((name = "content-length") & (value # "0")) THEN b := -1

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base64 · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Base64.html">Base64</a></p><article><h1 id="base64">Base64</h1>
+<p><code>Lib/Base64.Mod</code> encodes binary data using the standard
+Base64 alphabet (A–Z, a–z, 0–9, <code>+</code>, <code>/</code>) with
+<code>=</code> padding. It uses caller-provided buffers.</p>
+<ul>
+<li><code>Encode(data: ARRAY OF BYTE; count: INTEGER; VAR text: ARRAY OF CHAR): INTEGER</code>
+reads the first <code>count</code> bytes and writes a
+<code>0X</code>-terminated string. Reserve
+<code>4 * ((count + 2) DIV 3) + 1</code> characters, including the
+terminator. The return value excludes the terminator.</li>
+<li><code>Decode(text: ARRAY OF CHAR; VAR data: ARRAY OF BYTE): INTEGER</code>
+reads through the first <code>0X</code> and returns the number of bytes
+written. It requires complete groups of four characters, canonical
+padding and zero pad bits. Whitespace and the URL-safe alphabet are
+rejected. An empty string decodes to zero bytes.</li>
+</ul>
+<p>Both procedures return <code>Base64.Invalid</code> (−1) for invalid
+input or <code>Base64.NoSpace</code> (−2) when the destination is too
+small. Encode leaves its destination untouched on error. Decode checks
+capacity before writing and may leave a decoded prefix if it encounters
+malformed text during decoding. Use the destination only after a
+nonnegative result.</p>
+<p>Run <code>make test-base64</code> for RISC5. Set
+<code>BASE64_TARGET=host</code> or <code>BASE64_TARGET=cortexm</code> to
+run the same vectors on those targets.</p>
+</article></main>
+</body>
+</html>

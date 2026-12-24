@@ -17,14 +17,14 @@
   <main id="content"><h1>WebSocket</h1>
 <p>Guide: <a href="../guides/WebSocket.html">WebSocket on RISC5</a></p>
 <section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/WebSocket.Mod">Lib/WebSocket.Mod</a></p>
-<p>Imports: <a href="HTTP.html">HTTP</a>, <a href="COberon.html">COberon</a>, <a href="UTF8.html">UTF8</a>, <a href="Word32.html">Word32</a>, <code>SYSTEM</code></p>
+<p>Imports: <a href="HTTP.html">HTTP</a>, <a href="COberon.html">COberon</a>, <a href="UTF8.html">UTF8</a>, <a href="Word32.html">Word32</a>, <a href="Base64.html">Base64</a>, <code>SYSTEM</code></p>
 <dl class="exports">
 <dt id="0-MaxMessage"><a href="#0-MaxMessage">MaxMessage</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxMessage* = 1024;</code></pre></dd>
 <dt id="0-Text"><a href="#0-Text">Text</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Text* = 1;</code></pre></dd>
 <dt id="0-Binary"><a href="#0-Binary">Binary</a><span class="line">Line 4</span></dt><dd><pre><code>CONST Binary* = 2;</code></pre></dd>
-<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Handler* = PROCEDURE(opcode, length: INTEGER; VAR payload: ARRAY OF BYTE);</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 227</span></dt><dd><pre><code>PROCEDURE Send*(opcode: INTEGER; data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
-<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 376</span></dt><dd><pre><code>PROCEDURE Register*(handler: Handler);</code></pre></dd>
+<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Handler* = PROCEDURE(opcode, length: INTEGER; VAR payload: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 194</span></dt><dd><pre><code>PROCEDURE Send*(opcode: INTEGER; data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Register"><a href="#0-Register">Register</a><span class="line">Line 343</span></dt><dd><pre><code>PROCEDURE Register*(handler: Handler);</code></pre></dd>
 </dl>
 </section></main>
 </body>

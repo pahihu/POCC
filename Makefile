@@ -9,7 +9,7 @@ vpath %.Mod Lib/RISC5 Lib
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
           SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod Strings.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
-          MathConst.Mod Math.Mod UTF8.Mod JSONParser.Mod JSON.Mod
+          MathConst.Mod Math.Mod UTF8.Mod Base64.Mod JSONParser.Mod JSON.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 .PHONY: modbus-slave test-modbus udpnet test-udpnet
@@ -524,6 +524,14 @@ test-strings: compile.stamp
 endif
 test-strings:
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/strings/check.py "$(STRINGS_TARGET)"
+
+BASE64_TARGET ?= risc5
+.PHONY: test-base64
+ifeq ($(BASE64_TARGET),risc5)
+test-base64: compile.stamp
+endif
+test-base64:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/base64/check.py "$(BASE64_TARGET)"
 
 .PHONY: test-reals
 test-reals: compile.stamp
