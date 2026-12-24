@@ -67,10 +67,9 @@ documented in `host/README.md`.
   The DBF, DBT, IDX, and boot journal metadata use explicit byte codecs.
   Preserve their existing little-endian offsets and reserved bytes.
   Files and FlatFiles use representation conversions for REAL and SET I/O.
-- Use typed RECORD views for structured sector metadata, with SYSTEM.SIZE
-  assertions for the required layout. This compiler permits a record/array
-  actual argument for a BYTE-array formal where the applicable size rules
-  match; preserve the driver's existing parameter conventions.
+- Use logical RECORDs for structured metadata and explicit byte codecs
+  for shared disk layouts. ORPC places a type tag in native records.
+  Keep SDCard's BYTE-array buffer parameter conventions.
 - SYSTEM.COPY's count is in 32-bit words in this RISC5 toolchain, not bytes.
   Do not substitute a byte count. Preserve alignment and exact object sizes.
 - PROCEDURE* and interrupt declarations are compiler extensions used here.
@@ -342,22 +341,17 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   is valid while its owning procedure activation stays live. Release
   every borrowed view before that activation returns or the owner
   reuses the storage.
-- The RISC5 and Cortex-M sector backend owns exactly four static sector
-  buffers. D.Address returns a
-  temporary view into that cache, valid only until a later cache fetch can
-  evict it. Reacquire typed views after allocation, freeing, or another operation
-  that may fetch a sector. Store sector numbers/indices, not persistent cache
-  pointers, in File records. Mark modified sectors dirty through FlatDrive.
+- The RISC5 and Cortex-M sector backend sizes its static cache from
+  FlatDriveConfig.MaxCache (four by default, at least one). D.Address returns
+  a temporary view valid until the next cache fetch. Store sector numbers
+  and indices in File records. Let FlatDrive track dirty sectors.
 - FlatDrive owns volume allocation/cache; FlatDir owns directory and raw file
   operations; FlatFiles owns typed I/O. DBFIndex is optional: DBF must build and
   work without importing or linking DBFIndex. Its public names omit a redundant
   Index suffix, e.g. DBFIndex.Open.
-- DirectoryEntryPtr must originate from the checked indexed expression
-  `SYSTEM.ADR(p.entries[slot])`. Rebind it for each slot in a scan; never advance
-  the pointer through the entries array or bypass the index check.
-- Use RootPage and LeafPage fields/arrays for index metadata, not Word/SetWord
-  calls. Root pages form a doubly linked chain. Seek starts at the cached root
-  index; leaf indices are global within the file. Preserve reciprocal links,
+- FlatDir decodes directory entries into DirectoryEntry records using the
+  existing 32-byte disk encoding. Root and leaf links are read and written
+  one word at a time through FlatDrive. Preserve reciprocal root links,
   cross-root leaf links, and invalidation when the file's head changes.
 - Current disk format is version 3: 1024-byte sectors; 20-byte Name (at most
   19 characters plus 0X); 32-byte directory entries; 253 leaf addresses per root

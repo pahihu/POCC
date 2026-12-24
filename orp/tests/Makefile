@@ -12,9 +12,9 @@ TESTS = $(PASS_TESTS) $(TRAP_TESTS)
 test:
 	# Keep test symbols, linked programs and logs in this directory.
 	cp ../../*.smb ../../*.rsc .
-	cp ../../Lib/FlatDrive.Mod ../../Lib/FlatDir.Mod ../../Lib/FlatFiles.Mod ../../Lib/DBFTypes.Mod ../../Lib/DBFIndex.Mod ../../Lib/DBF.Mod ../../Lib/DBFText.Mod ../../Lib/DBFExportIO.Mod ../../Lib/DBFExportCSV.Mod ../../Lib/DBFExportJSON.Mod ../../Lib/DBFImportCSV.Mod ../../Lib/DBFImportJSON.Mod ../../Lib/LZ77.Mod .
+	cp ../../Lib/FlatDriveConfig.Mod ../../Lib/FlatDrive.Mod ../../Lib/FlatDir.Mod ../../Lib/FlatFiles.Mod ../../Lib/DBFTypes.Mod ../../Lib/DBFIndex.Mod ../../Lib/DBF.Mod ../../Lib/DBFText.Mod ../../Lib/DBFExportIO.Mod ../../Lib/DBFExportCSV.Mod ../../Lib/DBFExportJSON.Mod ../../Lib/DBFImportCSV.Mod ../../Lib/DBFImportJSON.Mod ../../Lib/LZ77.Mod .
 	mkdir -p results
-	$(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as DBFIndex.Mod/as DBFText.Mod/as DBFExportIO.Mod/as DBFExportCSV.Mod/as DBFExportJSON.Mod/as DBFImportCSV.Mod/as DBFImportJSON.Mod/as LZ77.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(filter-out RecordChannelTypeTest,$(TESTS))) RecordChannelTypeTest.Mod/ash > results/compile.log
+	$(ORP) Compile SDCard.Mod/as FlatDriveConfig.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as DBFIndex.Mod/as DBFText.Mod/as DBFExportIO.Mod/as DBFExportCSV.Mod/as DBFExportJSON.Mod/as DBFImportCSV.Mod/as DBFImportJSON.Mod/as LZ77.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(filter-out RecordChannelTypeTest,$(TESTS))) RecordChannelTypeTest.Mod/ash > results/compile.log
 	cat results/compile.log
 	! grep -E 'FAILED|error' results/compile.log
 	@set -e; for name in $(TESTS); do \
@@ -45,9 +45,9 @@ test:
 .PHONY: test-json
 test-json:
 	cp ../../*.smb ../../*.rsc .
-	cp ../../Lib/FlatDrive.Mod ../../Lib/FlatDir.Mod ../../Lib/FlatFiles.Mod .
+	cp ../../Lib/FlatDriveConfig.Mod ../../Lib/FlatDrive.Mod ../../Lib/FlatDir.Mod ../../Lib/FlatFiles.Mod .
 	mkdir -p results
-	$(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as JSONTest.Mod/as > results/JSONTest-compile.log
+	$(ORP) Compile SDCard.Mod/as FlatDriveConfig.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as JSONTest.Mod/as > results/JSONTest-compile.log
 	cat results/JSONTest-compile.log
 	! grep -E 'FAILED|error|not found' results/JSONTest-compile.log
 	rm -f JSONTest.bin
@@ -59,6 +59,6 @@ test-json:
 	! grep 'TRAP' results/JSONTest.log
 
 clean:
-	rm -f FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod DBFText.Mod DBFExportIO.Mod DBFExportCSV.Mod DBFExportJSON.Mod DBFImportCSV.Mod DBFImportJSON.Mod LZ77.Mod
+	rm -f FlatDriveConfig.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod DBFText.Mod DBFExportIO.Mod DBFExportCSV.Mod DBFExportJSON.Mod DBFImportCSV.Mod DBFImportJSON.Mod LZ77.Mod
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log
 	rm -f results/*.log

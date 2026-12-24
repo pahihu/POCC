@@ -1,7 +1,7 @@
 MODULE FlatDrive;
-  IMPORT SDCard, SYSTEM;
+  IMPORT SDCard, Config := FlatDriveConfig, SYSTEM;
   CONST
-    SectorSize* = SDCard.SectorSize; MaxCache* = 4;
+    SectorSize* = SDCard.SectorSize; MaxCache* = Config.MaxCache;
     OK* = 0; NotMounted* = 1; NotFound* = 2; Exists* = 3;
     BadName* = 4; Busy* = 5; NoSpace* = 6; BadArgument* = 7;
     EndOfFile* = 8; Corrupt* = 9; Closed* = 10; TooLarge* = 11;
@@ -197,6 +197,7 @@ MODULE FlatDrive;
     END
   END Unmount;
 BEGIN
+  ASSERT(MaxCache >= 1);
   ASSERT(SYSTEM.SIZE(INTEGER) = 4);
   ASSERT(SYSTEM.SIZE(SDCard.Sector) = SectorSize);
   res := OK; mounted := FALSE; headerDirty := FALSE; users := 0;

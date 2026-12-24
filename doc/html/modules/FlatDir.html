@@ -24,39 +24,39 @@
 <dt id="0-MaxName"><a href="#0-MaxName">MaxName</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxName* = NameSize - 1;</code></pre></dd>
 <dt id="0-MaxFileSize"><a href="#0-MaxFileSize">MaxFileSize</a><span class="line">Line 3</span></dt><dd><pre><code>CONST MaxFileSize* = 7FFFFFFFH;</code></pre></dd>
 <dt id="0-Name"><a href="#0-Name">Name</a><span class="line">Line 11</span></dt><dd><pre><code>TYPE Name* = ARRAY NameSize OF CHAR;</code></pre></dd>
-<dt id="0-Checkpoint"><a href="#0-Checkpoint">Checkpoint</a><span class="line">Line 12</span></dt><dd><pre><code>TYPE Checkpoint* = PROCEDURE;</code></pre></dd>
-<dt id="0-File"><a href="#0-File">File</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE File* = RECORD
+<dt id="0-Checkpoint"><a href="#0-Checkpoint">Checkpoint</a><span class="line">Line 16</span></dt><dd><pre><code>TYPE Checkpoint* = PROCEDURE;</code></pre></dd>
+<dt id="0-File"><a href="#0-File">File</a><span class="line">Line 17</span></dt><dd><pre><code>TYPE File* = RECORD
       name*: Name;
       size*, modified*, head*, pos*: INTEGER;
       sector*, slot*: INTEGER;
       root, rootIndex, leaf, leafIndex: INTEGER;
       open*: BOOLEAN
     END;</code></pre></dd>
-<dt id="0-NameOK"><a href="#0-NameOK">NameOK</a><span class="line">Line 55</span></dt><dd><pre><code>PROCEDURE NameOK*(name: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
-<dt id="0-FindExact"><a href="#0-FindExact">FindExact</a><span class="line">Line 65</span></dt><dd><pre><code>PROCEDURE FindExact*(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;</code></pre></dd>
-<dt id="0-EmptySlot"><a href="#0-EmptySlot">EmptySlot</a><span class="line">Line 89</span></dt><dd><pre><code>PROCEDURE EmptySlot*(VAR sector, slot: INTEGER): BOOLEAN;</code></pre></dd>
-<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 115</span></dt><dd><pre><code>PROCEDURE Init*(VAR f: File);</code></pre></dd>
-<dt id="0-Valid"><a href="#0-Valid">Valid</a><span class="line">Line 130</span></dt><dd><pre><code>PROCEDURE Valid*(VAR f: File): BOOLEAN;</code></pre></dd>
-<dt id="0-CloseReader"><a href="#0-CloseReader">CloseReader</a><span class="line">Line 139</span></dt><dd><pre><code>PROCEDURE CloseReader*(VAR f: File);</code></pre></dd>
-<dt id="0-Create"><a href="#0-Create">Create</a><span class="line">Line 147</span></dt><dd><pre><code>PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-OpenStaged"><a href="#0-OpenStaged">OpenStaged</a><span class="line">Line 165</span></dt><dd><pre><code>PROCEDURE OpenStaged*(VAR f: File; name: Name);</code></pre></dd>
-<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 212</span></dt><dd><pre><code>PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-OpenExact"><a href="#0-OpenExact">OpenExact</a><span class="line">Line 216</span></dt><dd><pre><code>PROCEDURE OpenExact*(VAR f: File; name: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-Update"><a href="#0-Update">Update</a><span class="line">Line 220</span></dt><dd><pre><code>PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);</code></pre></dd>
-<dt id="0-Remove"><a href="#0-Remove">Remove</a><span class="line">Line 240</span></dt><dd><pre><code>PROCEDURE Remove*(VAR e: File);</code></pre></dd>
-<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 248</span></dt><dd><pre><code>PROCEDURE Close*(VAR f: File);</code></pre></dd>
-<dt id="0-Seek"><a href="#0-Seek">Seek</a><span class="line">Line 345</span></dt><dd><pre><code>PROCEDURE Seek*(VAR f: File; position: INTEGER);</code></pre></dd>
-<dt id="0-ReadAt"><a href="#0-ReadAt">ReadAt</a><span class="line">Line 359</span></dt><dd><pre><code>PROCEDURE ReadAt*(VAR f: File; position: INTEGER; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 382</span></dt><dd><pre><code>PROCEDURE Read*(VAR f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Write"><a href="#0-Write">Write</a><span class="line">Line 389</span></dt><dd><pre><code>PROCEDURE Write*(VAR f: File; data: ARRAY OF BYTE; count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-FreeChain"><a href="#0-FreeChain">FreeChain</a><span class="line">Line 419</span></dt><dd><pre><code>PROCEDURE FreeChain*(root: INTEGER; checkpoint: Checkpoint);</code></pre></dd>
-<dt id="0-EntryHead"><a href="#0-EntryHead">EntryHead</a><span class="line">Line 450</span></dt><dd><pre><code>PROCEDURE EntryHead*(sector, slot: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-BindName"><a href="#0-BindName">BindName</a><span class="line">Line 454</span></dt><dd><pre><code>PROCEDURE BindName*(VAR f: File; name: Name; sector, slot: INTEGER);</code></pre></dd>
-<dt id="0-Delete"><a href="#0-Delete">Delete</a><span class="line">Line 489</span></dt><dd><pre><code>PROCEDURE Delete*(name: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-DeleteExact"><a href="#0-DeleteExact">DeleteExact</a><span class="line">Line 493</span></dt><dd><pre><code>PROCEDURE DeleteExact*(name: ARRAY OF CHAR; checkpoint: Checkpoint);</code></pre></dd>
-<dt id="0-SameFile"><a href="#0-SameFile">SameFile</a><span class="line">Line 499</span></dt><dd><pre><code>PROCEDURE SameFile*(a, b: File): BOOLEAN;</code></pre></dd>
-<dt id="0-Truncate"><a href="#0-Truncate">Truncate</a><span class="line">Line 505</span></dt><dd><pre><code>PROCEDURE Truncate*(VAR f: File);</code></pre></dd>
-<dt id="0-Publish"><a href="#0-Publish">Publish</a><span class="line">Line 517</span></dt><dd><pre><code>PROCEDURE Publish*(VAR f: File; name: Name): BOOLEAN;</code></pre></dd>
+<dt id="0-NameOK"><a href="#0-NameOK">NameOK</a><span class="line">Line 77</span></dt><dd><pre><code>PROCEDURE NameOK*(name: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-FindExact"><a href="#0-FindExact">FindExact</a><span class="line">Line 87</span></dt><dd><pre><code>PROCEDURE FindExact*(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-EmptySlot"><a href="#0-EmptySlot">EmptySlot</a><span class="line">Line 111</span></dt><dd><pre><code>PROCEDURE EmptySlot*(VAR sector, slot: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 137</span></dt><dd><pre><code>PROCEDURE Init*(VAR f: File);</code></pre></dd>
+<dt id="0-Valid"><a href="#0-Valid">Valid</a><span class="line">Line 149</span></dt><dd><pre><code>PROCEDURE Valid*(VAR f: File): BOOLEAN;</code></pre></dd>
+<dt id="0-CloseReader"><a href="#0-CloseReader">CloseReader</a><span class="line">Line 158</span></dt><dd><pre><code>PROCEDURE CloseReader*(VAR f: File);</code></pre></dd>
+<dt id="0-Create"><a href="#0-Create">Create</a><span class="line">Line 166</span></dt><dd><pre><code>PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-OpenStaged"><a href="#0-OpenStaged">OpenStaged</a><span class="line">Line 182</span></dt><dd><pre><code>PROCEDURE OpenStaged*(VAR f: File; name: Name);</code></pre></dd>
+<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 229</span></dt><dd><pre><code>PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-OpenExact"><a href="#0-OpenExact">OpenExact</a><span class="line">Line 233</span></dt><dd><pre><code>PROCEDURE OpenExact*(VAR f: File; name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-Update"><a href="#0-Update">Update</a><span class="line">Line 237</span></dt><dd><pre><code>PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);</code></pre></dd>
+<dt id="0-Remove"><a href="#0-Remove">Remove</a><span class="line">Line 253</span></dt><dd><pre><code>PROCEDURE Remove*(VAR e: File);</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 261</span></dt><dd><pre><code>PROCEDURE Close*(VAR f: File);</code></pre></dd>
+<dt id="0-Seek"><a href="#0-Seek">Seek</a><span class="line">Line 358</span></dt><dd><pre><code>PROCEDURE Seek*(VAR f: File; position: INTEGER);</code></pre></dd>
+<dt id="0-ReadAt"><a href="#0-ReadAt">ReadAt</a><span class="line">Line 372</span></dt><dd><pre><code>PROCEDURE ReadAt*(VAR f: File; position: INTEGER; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 395</span></dt><dd><pre><code>PROCEDURE Read*(VAR f: File; VAR data: ARRAY OF BYTE; count: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Write"><a href="#0-Write">Write</a><span class="line">Line 402</span></dt><dd><pre><code>PROCEDURE Write*(VAR f: File; data: ARRAY OF BYTE; count: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-FreeChain"><a href="#0-FreeChain">FreeChain</a><span class="line">Line 432</span></dt><dd><pre><code>PROCEDURE FreeChain*(root: INTEGER; checkpoint: Checkpoint);</code></pre></dd>
+<dt id="0-EntryHead"><a href="#0-EntryHead">EntryHead</a><span class="line">Line 463</span></dt><dd><pre><code>PROCEDURE EntryHead*(sector, slot: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-BindName"><a href="#0-BindName">BindName</a><span class="line">Line 467</span></dt><dd><pre><code>PROCEDURE BindName*(VAR f: File; name: Name; sector, slot: INTEGER);</code></pre></dd>
+<dt id="0-Delete"><a href="#0-Delete">Delete</a><span class="line">Line 498</span></dt><dd><pre><code>PROCEDURE Delete*(name: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-DeleteExact"><a href="#0-DeleteExact">DeleteExact</a><span class="line">Line 502</span></dt><dd><pre><code>PROCEDURE DeleteExact*(name: ARRAY OF CHAR; checkpoint: Checkpoint);</code></pre></dd>
+<dt id="0-SameFile"><a href="#0-SameFile">SameFile</a><span class="line">Line 508</span></dt><dd><pre><code>PROCEDURE SameFile*(a, b: File): BOOLEAN;</code></pre></dd>
+<dt id="0-Truncate"><a href="#0-Truncate">Truncate</a><span class="line">Line 514</span></dt><dd><pre><code>PROCEDURE Truncate*(VAR f: File);</code></pre></dd>
+<dt id="0-Publish"><a href="#0-Publish">Publish</a><span class="line">Line 526</span></dt><dd><pre><code>PROCEDURE Publish*(VAR f: File; name: Name): BOOLEAN;</code></pre></dd>
 </dl>
 </section>
 <section><h2 id="source-1">Native host</h2><p><a href="../../../Lib/Host/FlatDir.Mod">Lib/Host/FlatDir.Mod</a></p>

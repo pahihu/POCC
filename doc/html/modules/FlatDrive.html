@@ -18,10 +18,10 @@
 <p>Guide: <a href="../guides/FlatFiles.html">FlatFiles</a></p>
 <p class="context">Source variants: <a href="#source-0">Shared library</a> · <a href="#source-1">Native host</a></p>
 <section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/FlatDrive.Mod">Lib/FlatDrive.Mod</a></p>
-<p>Imports: <a href="SDCard.html">SDCard</a>, <code>SYSTEM</code></p>
+<p>Imports: <a href="SDCard.html">SDCard</a>, <a href="FlatDriveConfig.html">FlatDriveConfig</a>, <code>SYSTEM</code></p>
 <dl class="exports">
 <dt id="0-SectorSize"><a href="#0-SectorSize">SectorSize</a><span class="line">Line 4</span></dt><dd><pre><code>CONST SectorSize* = SDCard.SectorSize;</code></pre></dd>
-<dt id="0-MaxCache"><a href="#0-MaxCache">MaxCache</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxCache* = 4;</code></pre></dd>
+<dt id="0-MaxCache"><a href="#0-MaxCache">MaxCache</a><span class="line">Line 4</span></dt><dd><pre><code>CONST MaxCache* = Config.MaxCache;</code></pre></dd>
 <dt id="0-OK"><a href="#0-OK">OK</a><span class="line">Line 5</span></dt><dd><pre><code>CONST OK* = 0;</code></pre></dd>
 <dt id="0-NotMounted"><a href="#0-NotMounted">NotMounted</a><span class="line">Line 5</span></dt><dd><pre><code>CONST NotMounted* = 1;</code></pre></dd>
 <dt id="0-NotFound"><a href="#0-NotFound">NotFound</a><span class="line">Line 5</span></dt><dd><pre><code>CONST NotFound* = 2;</code></pre></dd>

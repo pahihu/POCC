@@ -4,11 +4,15 @@ MODULE FlatDir;
     RootMagic = 31584449H; LeafMagic = 3146414CH;
     RootPointers = (D.SectorSize - 12) DIV 4;
     LeafPointers = (D.SectorSize - 8) DIV 4;
+    (*Flat v3 disk layout. The compiler's RECORD layout is independent of it.*)
     Next = 4; Previous = 8; RootLinks = 12; LeafLinks = 8;
-    EntrySize = 32; Entries = (D.SectorSize - 8) DIV EntrySize;
-    EntryLength = 20; EntryModified = 24; EntryRoot = 28;
+    EntrySize = NameSize + 12; Entries = (D.SectorSize - 8) DIV EntrySize;
   TYPE
     Name* = ARRAY NameSize OF CHAR;
+    DirectoryEntry = RECORD
+      name: Name;
+      size, modified, head: INTEGER
+    END;
     Checkpoint* = PROCEDURE;
     File* = RECORD
       name*: Name;
@@ -24,14 +28,32 @@ MODULE FlatDir;
     RETURN 8 + slot * EntrySize
   END EntryOffset;
 
-  PROCEDURE WriteName(sector, off: INTEGER; name: ARRAY OF CHAR);
-    VAR raw: ARRAY NameSize OF BYTE;
-      i: INTEGER;
+  PROCEDURE ReadEntry(sector, slot: INTEGER; VAR entry: DirectoryEntry);
+    VAR raw: ARRAY EntrySize OF BYTE; i: INTEGER;
+  BEGIN
+    D.ReadBytes(sector, EntryOffset(slot), raw, 0, EntrySize);
+    FOR i := 0 TO NameSize - 1 DO entry.name[i] := CHR(raw[i]) END;
+    entry.size := D.Get32(raw, NameSize);
+    entry.modified := D.Get32(raw, NameSize + 4);
+    entry.head := D.Get32(raw, NameSize + 8)
+  END ReadEntry;
+
+  PROCEDURE WriteEntry(sector, slot: INTEGER; name: ARRAY OF CHAR; size, modified, head: INTEGER);
+    VAR raw: ARRAY EntrySize OF BYTE; i: INTEGER;
   BEGIN
     i := 0; CLEAR(raw);
     WHILE (i < MaxName) & (name[i] # 0X) DO raw[i] := ORD(name[i]); INC(i) END;
-    D.WriteBytes(sector, off, raw, 0, NameSize)
-  END WriteName;
+    D.Put32(raw, NameSize, size); D.Put32(raw, NameSize + 4, modified);
+    D.Put32(raw, NameSize + 8, head);
+    D.WriteBytes(sector, EntryOffset(slot), raw, 0, EntrySize)
+  END WriteEntry;
+
+  PROCEDURE WriteMetadata(sector, slot, size, modified, head: INTEGER);
+    VAR raw: ARRAY 12 OF BYTE;
+  BEGIN
+    D.Put32(raw, 0, size); D.Put32(raw, 4, modified); D.Put32(raw, 8, head);
+    D.WriteBytes(sector, EntryOffset(slot) + NameSize, raw, 0, LEN(raw))
+  END WriteMetadata;
 
   PROCEDURE CheckRoot(sector: INTEGER): BOOLEAN;
     VAR good: BOOLEAN;
@@ -117,12 +139,9 @@ MODULE FlatDir;
   BEGIN CLEAR(f); f.sector := -1; f.slot := -1 END Init;
 
   PROCEDURE LoadFile(VAR f: File; sector, slot: INTEGER);
-    VAR off, i: INTEGER; raw: ARRAY NameSize OF BYTE;
-  BEGIN off := EntryOffset(slot); D.ReadBytes(sector, off, raw, 0, NameSize);
-    FOR i := 0 TO NameSize - 1 DO f.name[i] := CHR(raw[i]) END;
-    f.size := D.Word(sector, off + EntryLength);
-    f.modified := D.Word(sector, off + EntryModified);
-    f.head := D.Word(sector, off + EntryRoot);
+    VAR entry: DirectoryEntry;
+  BEGIN ReadEntry(sector, slot, entry);
+    f.name := entry.name; f.size := entry.size; f.modified := entry.modified; f.head := entry.head;
     f.pos := 0; f.sector := sector; f.slot := slot;
     ResetIndex(f); f.open := TRUE; D.Retain
   END LoadFile;
@@ -145,7 +164,7 @@ MODULE FlatDir;
   END Ready;
 
   PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR);
-    VAR sector, slot, off: INTEGER;
+    VAR sector, slot: INTEGER;
   BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF f.open THEN D.SetResult(D.Busy)
@@ -154,9 +173,7 @@ MODULE FlatDir;
     ELSIF D.res = D.NotFound THEN
       D.SetResult(D.OK);
       IF EmptySlot(sector, slot) THEN
-        off := EntryOffset(slot); D.WriteBytes(sector, off, empty, 0, EntrySize);
-        WriteName(sector, off, name);
-        D.SetWord(sector, off + EntryModified, WatchDog.Seconds);
+        WriteEntry(sector, slot, name, 0, WatchDog.Seconds, 0);
         LoadFile(f, sector, slot)
       END
     END
@@ -219,17 +236,13 @@ MODULE FlatDir;
 
   PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);
     (*Preserve an existing short-write error while committing its metadata.*)
-    VAR off: INTEGER;
   BEGIN
     IF Valid(e) THEN
       IF (size < 0) OR (head < 0) OR ((size > 0) & (head = 0)) THEN D.SetResult(D.BadArgument)
       ELSIF (head # 0) & ((head < 2) OR ~D.Valid(head)) THEN D.SetResult(D.BadArgument)
       ELSE
         IF e.sector >= 0 THEN
-          off := EntryOffset(e.slot);
-          D.SetWord(e.sector, off + EntryLength, size);
-          D.SetWord(e.sector, off + EntryModified, modified);
-          D.SetWord(e.sector, off + EntryRoot, head)
+          WriteMetadata(e.sector, e.slot, size, modified, head)
         END;
         IF e.head # head THEN ResetIndex(e) END;
         e.size := size; e.modified := modified; e.head := head
@@ -252,7 +265,7 @@ MODULE FlatDir;
   PROCEDURE DataSector(VAR f: File; number: INTEGER; grow: BOOLEAN): INTEGER;
     VAR root, index, target, page, previous, leaf, previousLeaf, slot, data: INTEGER;
   BEGIN
-    (*Cache sector numbers, never addresses into the four-sector cache.*)
+    (*Cache sector numbers so this state survives eviction.*)
     target := number DIV LeafPointers DIV RootPointers;
     root := f.root; index := f.rootIndex; data := 0;
     IF root = 0 THEN root := f.head; index := 0 END;
@@ -448,21 +461,17 @@ MODULE FlatDir;
   END FreeChain;
 
   PROCEDURE EntryHead*(sector, slot: INTEGER): INTEGER;
-  BEGIN RETURN D.Word(sector, EntryOffset(slot) + EntryRoot)
+  BEGIN RETURN D.Word(sector, EntryOffset(slot) + NameSize + 8)
   END EntryHead;
 
   PROCEDURE BindName*(VAR f: File; name: Name; sector, slot: INTEGER);
     (*The wrapper has resolved the target slot and flushed staged data.*)
-    VAR off: INTEGER;
   BEGIN
     IF (f.sector >= 0) & ((f.sector # sector) OR (f.slot # slot)) THEN
       D.WriteBytes(f.sector, EntryOffset(f.slot), empty, 0, EntrySize)
     END;
     f.name := name; f.sector := sector; f.slot := slot;
-    off := EntryOffset(slot); WriteName(sector, off, name);
-    D.SetWord(sector, off + EntryLength, f.size);
-    D.SetWord(sector, off + EntryModified, f.modified);
-    D.SetWord(sector, off + EntryRoot, f.head)
+    WriteEntry(sector, slot, name, f.size, f.modified, f.head)
   END BindName;
 
   PROCEDURE DeleteName(name: ARRAY OF CHAR; usePrefix: BOOLEAN; checkpoint: Checkpoint);

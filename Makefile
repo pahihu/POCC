@@ -5,10 +5,11 @@ ORX ?= ORX
 ORTOOL0 ?= ORTool0
 PYTHON ?= python3
 RISC5_ORPRED ?= $(CURDIR)/orp.red
+FLATDRIVE_CONFIG ?= FlatDriveConfig.Mod
 vpath %.Mod Lib/RISC5 Lib
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod Calendar.Mod DateTime.Mod \
-          SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod Strings.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
+          SPI.Mod RTC.Mod SDCard.Mod $(FLATDRIVE_CONFIG) FlatDrive.Mod FlatDir.Mod Riders.Mod Strings.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
           MathConst.Mod Math.Mod UTF8.Mod Base64Alphabet.Mod Base64.Mod JSONParser.Mod JSON.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
@@ -134,8 +135,8 @@ run: ComsTime.bin
 	$(ORTOOL0) Execute ComsTime.bin/i
 
 # Production SPI/SDCard driver; unit orp/tests keep their own driver inside orp/tests/.
-filesystem: compile.stamp SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBF.Mod
-	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
+filesystem: compile.stamp SDCard.Mod $(FLATDRIVE_CONFIG) FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBF.Mod
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile SDCard.Mod/as $(FLATDRIVE_CONFIG)/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as > filesystem-compile.log
 	cat filesystem-compile.log
 	! grep -E 'FAILED|error|not found' filesystem-compile.log
 	test -s FlatFiles.rsc

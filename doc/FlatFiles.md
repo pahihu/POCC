@@ -35,7 +35,15 @@ continues to build the benchmark.
 `make test-sdcard` builds and tests the production SDCard stack with ORTool0 `/s`.
 See [orp/tests/sdcard/README.md](../orp/tests/sdcard/README.md) for coverage and results.
 
-FlatDrive uses exactly four statically allocated 1024-byte sector buffers.
+FlatDrive uses four statically allocated 1024-byte sector buffers by
+default. To select a different size, export `MaxCache*` (at least one)
+from a configuration module and change the import in `FlatDrive.Mod`,
+for example `Config := SmallFlatDriveConfig`. Compile that module before
+FlatDrive in manual ORP builds. For RISC5 builds, pass
+`FLATDRIVE_CONFIG=SmallFlatDriveConfig.Mod` to `make` and place the source
+on the normal module search path. ORPC follows the import automatically.
+Rebuild FlatDrive and its importers after changing the setting. The native
+Host filesystem uses ordinary files and has no sector cache.
 FlatDir.File is a caller-owned RECORD; FlatDir and FlatFiles do not allocate
 file records or maintain lists, pools, leases or pointers to open files.
 Only a volume user count is retained so Format/Unmount reject active files.
@@ -73,7 +81,7 @@ END
 `FlatDrive.Format(totalSectors)` initializes an empty mounted volume and
 overwrites any existing filesystem metadata. It takes the capacity explicitly
 because SDCard supplies no capacity query. Use the actual card's logical
-sector count, at least 3. The cache always contains four sectors. Do not call
+sector count, at least 3. Do not call
 Format on a card whose contents you want to retain. Formatting is explicit; a failed Mount
 never formats the card.
 
@@ -212,33 +220,18 @@ until another cache fetch. Callers validate sector numbers and buffer bounds;
 Retain/Release must be balanced. Applications normally use the volume and
 file APIs instead of manipulating raw allocated sectors.
 
-## Native metadata records
+## Directory metadata
 
-FlatDrive owns the sector-sized VolumeHeader and a separate static array of
-SDCard.Sector buffers; FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
-are padded to exactly SDCard.SectorSize; an entry is exactly 32 bytes.
-Initialization checks their sizes and requires 32-bit INTEGERs.
+FlatDir decodes the name, size, modification time and root sector of a
+directory slot into a `DirectoryEntry` record. It reads and writes the
+32-byte entry through FlatDrive using explicit little-endian encoding.
+Lookup reads only names, and file growth writes only the metadata
+following the name. Root and leaf pages use individual little-endian
+words, so a seek does not copy a whole index page.
 
-FlatDrive passes SDCard.Sector buffers directly to SDCard.GetSector/PutSector.
-VolumeHeader is a typed view over the selected buffer. FlatDir overlays the cached storage with its
-typed directory, root and leaf RECORDs and accesses named fields; it never issues physical
-I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
-sector contents between layers. There are no additional sector buffers for directory
-views. The RISC5 32-bit little-endian layout is version 3 with compact directory entries and doubly linked root pages.
-
-FlatDir binds a DirectoryEntryPtr from
-`SYSTEM.ADR(p.entries[slot])` before repeated access to an entry. This keeps
-ORP's slot index check while avoiding recalculation for every name character
-or metadata field. Scan loops increment slot and rebind the pointer for each
-entry; they do not advance the pointer through the entries array. Update uses
-the same checked expression with the File's stored slot. Single whole-entry
-removal still uses direct indexed assignment.
-
-All views are used only until the next possible cache fetch, preserving
-cache-view correctness even when the next fetch evicts the current view.
-Directory entries are initialized/deleted with RECORD assignment. RootPage and LeafPage provide named fields and checked arrays for all index
-access. Only free-list words retain the FlatDrive word API. Application FlatDir.Read/Write still use open BYTE
-buffers.
+FlatDrive owns the cache and physical I/O. Directory and index operations
+use sector numbers and slot indices. The version 3 disk layout is
+independent of compiler record padding and type tags.
 
 ## Sector layout (version 3)
 
@@ -263,7 +256,7 @@ DataSector starts at that root and follows next/previous links to the target;
 within the cached leaf it reuses the leaf sector directly. Both directions
 check reciprocal root links. Init, Open and a changed head in Update reset
 the cached indices. No heap allocation or persistent cache-buffer pointers
-are used. Views are reacquired after every operation that may fetch a sector.
+are used.
 
 One root page covers 65,804,288 data bytes. The maximum file uses 33 root pages
 and 8,257 leaf pages. Root and leaf pointers are appended as the file grows;
@@ -285,17 +278,17 @@ empty index pages owned by the file; Delete releases these too.
 ## Cache, persistence and limits
 
 The cache uses a linear hit lookup and round-robin eviction, with dirty
-write-back. Housekeeping is a static four-entry array of
+write-back. Housekeeping is a static `MaxCache`-entry array of
 `RECORD sector: INTEGER; dirty: BOOLEAN; idx: INTEGER END`. Sector contents
 occupy a separate `ARRAY MaxCache OF SDCard.Sector`; idx selects the buffer
 owned by each metadata entry. Configure initializes idx to the entry number.
-Every cache data access, typed view and SD transfer uses this indirection.
-There is no SectorBuffer wrapper. On RISC5 the 4096 bytes of sector data plus
+Every cache data access and SD transfer uses this indirection.
+There is no SectorBuffer wrapper. With the RISC5 default, 4096 bytes of sector data plus
 48 bytes of housekeeping occupy 4144 bytes, excluding compiler type descriptors,
 with no cache heap use.
 INTEGER byte writers store the low byte directly and rotate right by eight bits
 for the next byte, preserving all 32 bits, including negative values.
-Format(sectors) and Mount() reset all four entries. They no longer take a cache
+Format(sectors) and Mount() reset all cache entries. They no longer take a cache
 size argument. File handle metadata remains separate from the sector cache. No
 sector-sized local buffers are used by FlatFiles itself.
 
@@ -323,7 +316,7 @@ FlatFilesTest runs against orp/tests/SDCard.Mod. It covers:
   reads, unchanged output on typed EOF, sector-boundary reads/writes,
   overwrite, append, timestamps and reopening after unmount/remount.
 * Growth beyond two directory pages and reuse of a deleted entry.
-* Fixed four-sector cache reuse and repeated format/remount cycles.
+* Default four-sector cache reuse and repeated format/remount cycles.
 * FlatDriveTest separately checks the four-entry eviction boundary, dirty
   write-back, exported state and zero heap allocation across format/mount/sync.
 * Disk-full partial writes, failure during either index-level allocation, and
