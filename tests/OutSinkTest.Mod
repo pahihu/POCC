@@ -22,6 +22,17 @@ BEGIN
   text[39] := 0X;
   ASSERT(text = "[x  |  y|  123|-2147483648|FF|FFFFFFFF]");
   text[39] := 0DX;
+  count := 0;
+  Out.Field("x", 4, Out.Center); Out.Char("|");
+  Out.Field("yz", 6, Out.Center); Out.Char("|");
+  Out.Field("long", 2, Out.Center); Out.Char("|");
+  Out.Int(Machine.MostNeg, 14); Out.Char("|");
+  Out.IntB(Machine.MostNeg, 14, 10); Out.Char("|");
+  Out.Int(-12, 5); Out.Char("|"); Out.IntB(-12, 5, 10);
+  ASSERT(text = " x  |  yz  |long|   -2147483648|   -2147483648|  -12|  -12");
+  count := 0; Out.Field("xy", Out.DefaultWidth, Out.Center);
+  ASSERT((count = 80) & (text[38] = " ") & (text[39] = "x") &
+         (text[40] = "y") & (text[41] = " ") & (text[79] = " "));
   Out.Init(Other); Out.Char("Z"); ASSERT(second); ASSERT(text[count-1] = "Z");
   Out.Init(UART.PutCh); Out.String("OutSinkTest PASS"); Out.Ln; Main.Abort
 END OutSinkTest.

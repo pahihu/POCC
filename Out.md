@@ -11,6 +11,12 @@ PROCEDURE Init*(put: Writer);
 Call Init with a non-NIL callback before using Out. Init may be called again to
 select another sink. It changes only the writer, preserving formatting behavior.
 
+`Out.Field(text, width, align)` pads to a minimum width using `Out.Left`,
+`Out.Right`, or `Out.Center`. Centered fields put an odd extra space on the
+right. Use `Out.DefaultWidth` (80 columns) for a full-width field. A width
+of zero writes the value without padding, as does `Out.String(text)`.
+Integer output pads on the left of the entire number, including its sign.
+
 | Initialization | Character writer | Use |
 | --- | --- | --- |
 | `Out.Init(RS232.PutCh)` | Buffered coroutine-aware UART | COberon tasks |

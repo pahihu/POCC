@@ -1,10 +1,11 @@
 MODULE Out; (*Phu 11.9.26*)
-  (*no REALS, strings left-aligned, INTEGERs righ-aligned*)
+  (*String writes without padding. Integer output is right-aligned.*)
   IMPORT Machine;
 
   CONST
     crlf = $0D0A00$;
-    Left* = 0; Right* = 1;
+    Left* = 0; Right* = 1; Center* = 2;
+    DefaultWidth* = 80;
     MaxLen = 22;
 
   TYPE Writer* = PROCEDURE(ch: CHAR);
@@ -30,7 +31,7 @@ MODULE Out; (*Phu 11.9.26*)
   PROCEDURE PutString(s: ARRAY OF CHAR; print: BOOLEAN): INTEGER;
     VAR i: INTEGER;
   BEGIN i := 0;
-    WHILE s[i] # 0X DO
+    WHILE (i < LEN(s)) & (s[i] # 0X) DO
       IF print THEN Char(s[i]) END ;
       INC(i)
     END ;
@@ -38,21 +39,24 @@ MODULE Out; (*Phu 11.9.26*)
   END PutString;
 
   PROCEDURE Field*(s: ARRAY OF CHAR; width: INTEGER; align: INTEGER);
-    VAR i: INTEGER;
+    VAR i, padWidth: INTEGER;
   BEGIN
     IF align = Left THEN
       i := PutString(s, TRUE);
       Pad(i, width)
     ELSE
       i := PutString(s, FALSE);
-      Pad(i, width);
-      i := PutString(s, TRUE)
+      padWidth := width;
+      IF (align = Center) & (width > i) THEN padWidth := i + (width-i) DIV 2 END;
+      Pad(i, padWidth);
+      i := PutString(s, TRUE);
+      IF align = Center THEN Pad(padWidth, width) END
     END
   END Field;
 
   PROCEDURE String*(s: ARRAY OF CHAR);
   (* Writes all of the characters in s up to the terminating 0X *)
-  BEGIN Field(s, 0, 0)
+  BEGIN Field(s, 0, Left)
   END String;
 
   PROCEDURE Ln*();
@@ -81,13 +85,15 @@ MODULE Out; (*Phu 11.9.26*)
     RETURN i
   END IntToBased;
 
-  PROCEDURE MostNegInt(VAR s: ARRAY OF CHAR; VAR len: INTEGER);
+  PROCEDURE MostNegInt(width: INTEGER);
+    VAR s: ARRAY MaxLen OF CHAR; len: INTEGER;
   BEGIN
     IF Machine.WordSize = 4 THEN
       s := "-2147483648"; len := 11
     ELSE
       s := "-9223372036854775808"; len := 20
-    END
+    END;
+    Pad(len, width); Field(s, 0, Left)
   END MostNegInt;
 
   PROCEDURE IntB*(n, width, base: INTEGER);
@@ -95,25 +101,14 @@ MODULE Out; (*Phu 11.9.26*)
         i: INTEGER;
   BEGIN ASSERT((1 < base) & (base < 37), 10);
     IF (base = 10) & (n = Machine.MostNeg) THEN
-      MostNegInt(s, i); Field(s, width, 0)
+      MostNegInt(width)
     ELSE
       i := IntToBased(s, n, base); RevField(s, i, width)
     END
   END IntB;
 
   PROCEDURE Int*(n, width: INTEGER);
-    VAR s: ARRAY MaxLen OF CHAR;
-        i: INTEGER;
-  BEGIN (*IntB(n, width, 10)*)
-    IF n = Machine.MostNeg THEN
-      MostNegInt(s, n);
-      FOR i := 0 TO n - 1 DO Char(s[i]) END
-    ELSE
-      i := 0;
-      IF n < 0 THEN Char("-"); n := -n END ;
-      REPEAT s[i] := CHR(n MOD 10 + ORD("0")); n := n DIV 10; INC(i) UNTIL n = 0 ;
-      RevField(s, i, width)
-    END
+  BEGIN IntB(n, width, 10)
   END Int;
 
   PROCEDURE* IntToHex(VAR s: ARRAY OF CHAR; n: INTEGER);
