@@ -1,6 +1,6 @@
 MODULE SSHDevice;
   (*Standalone entry point. Provision ssh.users on a mounted FlatDrive first.*)
-  IMPORT Main, MainDebug, O := COberon, Out, FlatDrive, TCPNet, C := SSHCrypto,
+  IMPORT Main, MainDebug, O := COberon, FlatDrive, TCPNet, C := SSHCrypto,
          SSHServer, SSHUART, SSHPasswd;
   CONST Port = 2222;
     (*Empty SSID uses the modem's existing Wi-Fi association.*)
@@ -19,7 +19,6 @@ MODULE SSHDevice;
       IF status # TCPNet.OK THEN Main.Abort END
     END;
     status := TCPNet.Listen(Port, 5000); IF status # TCPNet.OK THEN Main.Abort END;
-    Out.Init(SSHServer.Put);
     REPEAT
       status := TCPNet.Accept(0, connection);
       IF status = TCPNet.OK THEN

@@ -526,6 +526,12 @@ MODULE TCPNet;
     RETURN result
   END Send;
 
+  PROCEDURE HasInput*(c: Connection): BOOLEAN;
+    VAR p: Link;
+  BEGIN p := Find(c)
+    RETURN (p = NIL) OR (p.count > 0) OR ~p.connected OR (p.error # OK)
+  END HasInput;
+
   PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER;
       VAR count: INTEGER): INTEGER;
     VAR deadline, result, size: INTEGER;

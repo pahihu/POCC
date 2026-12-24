@@ -1,5 +1,5 @@
 MODULE SSHServer;
-  IMPORT TCPNet, O := COberon, Timers, C := SSHCrypto, A := AESCTR, Shell;
+  IMPORT TCPNet, O := COberon, Timers, C := SSHCrypto, A := AESCTR, F := FlatDir, D := FlatDrive;
   CONST
     Version = "SSH-2.0-ComsTime";
     HostAlgorithm = "ssh-ed25519";
@@ -8,7 +8,9 @@ MODULE SSHServer;
     MACAlgorithm = "hmac-sha2-256-etm@openssh.com";
     StrictClient = "kex-strict-c-v00@openssh.com";
     KexList = "curve25519-sha256,kex-strict-s-v00@openssh.com";
-    PacketLimit = 8192; Window = 4096; MaxOutput = 1024;
+    PacketLimit = 8192; Window = 1024; MaxOutput = 512;
+    Inactive = 0; UploadLine = 1; UploadBody = 2;
+    DownloadStart = 3; DownloadAck = 4; DownloadBody = 5; DownloadFinal = 6;
     HandshakeTimeout = 120000; IdleTimeout = 300000; IOTimeout = 30000;
     Ready* = 0; NetworkError* = 1; ProtocolError* = 2; HostError* = 3;
     AuthError* = 4;
@@ -27,7 +29,7 @@ MODULE SSHServer;
     rx: ARRAY PacketLimit OF BYTE;
     tx: ARRAY 640 OF BYTE;
     chunk: ARRAY 256 OF BYTE;
-    receiveRing: ARRAY 2048 OF BYTE;
+    receiveRing: ARRAY 3072 OF BYTE;
     output: ARRAY MaxOutput OF BYTE;
     hostBlob: ARRAY 51 OF BYTE;
     signature: ARRAY 64 OF BYTE;
@@ -38,13 +40,14 @@ MODULE SSHServer;
     session, seed, qClient, qServer, shared, exchange, key, iv, tag, supplied: C.Bytes32;
     user: ARRAY 65 OF CHAR;
     password: ARRAY 129 OF CHAR;
-    commandLine: ARRAY 80 OF CHAR;
+    fileName: F.Name;
+    file: F.File;
     random: Random; sign: Sign; auth: Auth;
     c: TCPNet.Connection;
-    running, strict, capture, truncated, channel, interactive, done, finish, closeSent: BOOLEAN;
+    running, strict, channel, done, finish, closeSent, upload, created, committed: BOOLEAN;
     result*, pos, limit, outPos, head, tail, deadline, versionLen: INTEGER;
-    remote, credit, maxChunk, cmdLen, outSize, outSent: INTEGER;
-    afterCR, longLine: BOOLEAN;
+    remote, credit, maxChunk, outSize, outSent: INTEGER;
+    state, headerLen, remaining, exitStatus: INTEGER;
 
   PROCEDURE Fail(code: INTEGER);
   BEGIN IF result = Ready THEN result := code END
@@ -112,6 +115,16 @@ MODULE SSHServer;
   BEGIN outPos := 5; B(kind)
   END Start;
 
+  PROCEDURE Crypt(VAR direction: Direction; VAR data: ARRAY OF BYTE; start, n: INTEGER);
+    VAR step: INTEGER;
+  BEGIN
+    WHILE n > 0 DO
+      step := n; IF step > 64 THEN step := 64 END;
+      A.Apply(direction.aes, data, start, step);
+      INC(start, step); DEC(n, step); O.Pause
+    END
+  END Crypt;
+
   PROCEDURE Emit;
     VAR pad, n, align, i: INTEGER;
   BEGIN
@@ -123,7 +136,7 @@ MODULE SSHServer;
         tx[4] := pad; FOR i := 0 TO pad-1 DO B(seed[i]); seed[i] := 0 END;
         n := outPos-4; WordAt(tx, 0, n);
         IF dest.encrypted THEN
-          A.Apply(dest.aes, tx, 4, n);
+          Crypt(dest, tx, 4, n);
           C.BeginMAC(hash, dest.mac, dest.sequence, n);
           C.Span(hash, tx, 4, n); C.FinishMAC(hash, dest.mac, tag);
           FOR i := 0 TO 31 DO B(tag[i]) END
@@ -200,11 +213,7 @@ MODULE SSHServer;
             C.FinishMAC(hash, input.mac, tag);
             FOR i := 0 TO 31 DO supplied[i] := rx[n+i] END;
             IF C.EqualTag(tag, supplied) THEN
-              i := 0;
-              WHILE i < n DO
-                step := n-i; IF step > 64 THEN step := 64 END;
-                A.Apply(input.aes, rx, i, step); INC(i, step); O.Pause
-              END
+              Crypt(input, rx, 0, n)
             ELSE Fail(ProtocolError)
             END
           END
@@ -332,7 +341,7 @@ MODULE SSHServer;
     FOR i := 0 TO 31 DO shared[i] := 0; key[i] := 0; iv[i] := 0 END
   END Kex;
 
-  PROCEDURE Message(wait: INTEGER): INTEGER;
+  PROCEDURE Message(wait: INTEGER; channelMode: BOOLEAN): INTEGER;
     VAR kind, expire, left: INTEGER;
   BEGIN
     expire := Timers.Time()+wait;
@@ -343,7 +352,8 @@ MODULE SSHServer;
       IF kind = 20 THEN Kex(FALSE)
       ELSIF (kind = 1) & (result = Ready) THEN done := TRUE
       END
-    UNTIL done OR (result # Ready) OR ((kind # 20) & (kind # 2) & (kind # 4));
+    (*After rekey, a download can resume without another client packet. *)
+    UNTIL done OR (result # Ready) OR channelMode OR ((kind # 20) & (kind # 2) & (kind # 4));
     RETURN kind
   END Message;
 
@@ -365,7 +375,7 @@ MODULE SSHServer;
     VAR r, u, m, p: Range;
       kind, change, attempt, expire, left, i: INTEGER; accepted: BOOLEAN;
   BEGIN
-    kind := Message(IOTimeout);
+    kind := Message(IOTimeout, FALSE);
     IF ~done & (result = Ready) THEN
       Field(r); End;
       IF (kind # 5) OR ~Is(r, "ssh-userauth") THEN Fail(ProtocolError)
@@ -377,7 +387,7 @@ MODULE SSHServer;
       left := expire-Timers.Time();
       IF left <= 0 THEN Fail(AuthError)
       ELSE
-        kind := Message(left);
+        kind := Message(left, FALSE);
         IF ~done & (result = Ready) THEN
           IF kind # 50 THEN Fail(ProtocolError)
           ELSE
@@ -405,43 +415,15 @@ MODULE SSHServer;
     END
   END Authenticate;
 
-  PROCEDURE Put*(ch: CHAR);
-  BEGIN
-    IF capture THEN
-      IF outSize < LEN(output) THEN output[outSize] := ORD(ch); INC(outSize)
-      ELSE truncated := TRUE
-      END
-    END
-  END Put;
-
-  PROCEDURE Output(text: ARRAY OF CHAR);
-    VAR i: INTEGER;
-  BEGIN
-    i := 0;
-    WHILE text[i] # 0X DO Put(text[i]); INC(i) END
-  END Output;
-
-  PROCEDURE MarkTruncated(text: ARRAY OF CHAR);
-    VAR i, n: INTEGER;
-  BEGIN
-    n := 0; WHILE text[n] # 0X DO INC(n) END;
-    IF outSent <= outSize-n THEN
-      FOR i := 0 TO n-1 DO output[outSize-n+i] := ORD(text[i]) END
-    END
-  END MarkTruncated;
-
   PROCEDURE Flush;
     VAR n, i: INTEGER;
   BEGIN
-    IF truncated THEN
-      MarkTruncated($0D0A5B6F7574707574207472756E63617465645D0D0A00$); truncated := FALSE
-    END;
     WHILE (outSent < outSize) & (credit > 0) & (result = Ready) DO
       n := outSize-outSent;
       IF n > credit THEN n := credit END;
       IF n > maxChunk THEN n := maxChunk END;
       Start(94); W(remote); W(n);
-      FOR i := 0 TO n-1 DO B(output[outSent+i]); output[outSent+i] := 0 END;
+      FOR i := 0 TO n-1 DO B(output[outSent+i]) END;
       Emit; DEC(credit, n); INC(outSent, n)
     END;
     IF outSent = outSize THEN outSent := 0; outSize := 0 END
@@ -454,72 +436,177 @@ MODULE SSHServer;
     END
   END Credit;
 
-  PROCEDURE Confirm(want, success: BOOLEAN);
-  BEGIN
-    IF want THEN
-      IF success THEN Start(99) ELSE Start(100) END;
-      W(remote); Emit
-    END
-  END Confirm;
+  PROCEDURE SendByte(value: BYTE);
+  BEGIN output[0] := value; outSent := 0; outSize := 1
+  END SendByte;
 
-  PROCEDURE RunCommand;
+  PROCEDURE TransferError;
+    VAR text: ARRAY 20 OF CHAR; i: INTEGER;
   BEGIN
-    commandLine[cmdLen] := 0X;
-    IF commandLine = "exit" THEN finish := TRUE
-    ELSIF cmdLen > 0 THEN Shell.ExecuteLine(commandLine)
+    text := "SCP transfer failed"; SendByte(2); i := 0;
+    WHILE text[i] # 0X DO output[i+1] := ORD(text[i]); INC(i) END;
+    output[i+1] := 10; outSize := i+2; finish := TRUE; exitStatus := 1
+  END TransferError;
+
+  PROCEDURE FileName(arg: Range): BOOLEAN;
+    VAR i: INTEGER; b: BYTE; valid: BOOLEAN;
+  BEGIN
+    valid := (arg.size > 0) & (arg.size <= F.MaxName); i := 0;
+    WHILE valid & (i < arg.size) DO
+      b := rx[arg.start+i];
+      valid := (b >= 65) & (b <= 90) OR (b >= 97) & (b <= 122) OR
+               (b >= 48) & (b <= 57) OR (b = 95) OR (i > 0) & ((b = 45) OR (b = 46));
+      fileName[i] := CHR(b); INC(i)
     END;
-    cmdLen := 0; longLine := FALSE
-  END RunCommand;
+    fileName[i] := 0X
+    RETURN valid & (fileName # "ssh.users")
+  END FileName;
 
-  PROCEDURE InputData(r: Range);
-    VAR i, b: INTEGER;
+  PROCEDURE UploadHeader;
+    VAR i, d: INTEGER; valid: BOOLEAN;
+  BEGIN
+    valid := (headerLen >= 9) & (output[0] = 67) & (output[5] = 32);
+    FOR i := 1 TO 4 DO valid := valid & (output[i] >= 48) & (output[i] <= 55) END;
+    remaining := 0; i := 6;
+    WHILE valid & (i < headerLen) & (output[i] # 32) DO
+      d := output[i]-48;
+      valid := (d >= 0) & (d <= 9) & (remaining <= (F.MaxFileSize-d) DIV 10);
+      IF valid THEN remaining := remaining*10+d END;
+      INC(i)
+    END;
+    valid := valid & (i > 6) & (i+1 < headerLen);
+    INC(i);
+    WHILE valid & (i < headerLen) DO
+      valid := (output[i] >= 32) & (output[i] < 127) & (output[i] # 47) & (output[i] # 92);
+      INC(i)
+    END;
+    IF valid THEN
+      F.Create(file, fileName); created := file.open;
+      IF D.res = D.OK THEN state := UploadBody; SendByte(0)
+      ELSE TransferError
+      END
+    ELSE TransferError
+    END
+  END UploadHeader;
+
+  PROCEDURE ReceiveUpload(r: Range);
+    VAR i, n, j: INTEGER;
   BEGIN
     i := 0;
-    WHILE (i < r.size) & ~finish & (result = Ready) DO
-      b := rx[r.start+i]; INC(i);
-      IF (b = 10) & afterCR THEN afterCR := FALSE
-      ELSIF (b = 10) OR (b = 13) THEN
-        afterCR := b = 13; Output($0D0A00$);
-        IF longLine THEN Output($4C696E6520746F6F206C6F6E670D0A00$); cmdLen := 0; longLine := FALSE
-        ELSE RunCommand
+    IF state = UploadLine THEN
+      WHILE (i < r.size) & ~finish & (state = UploadLine) DO
+        IF rx[r.start+i] = 10 THEN
+          IF i+1 = r.size THEN UploadHeader ELSE TransferError END
+        ELSIF headerLen = LEN(output) THEN TransferError
+        ELSE output[headerLen] := rx[r.start+i]; INC(headerLen)
         END;
-        IF ~finish THEN Output("> ") END
-      ELSE
-        afterCR := FALSE;
-        IF (b = 8) OR (b = 127) THEN
-          IF (cmdLen > 0) & ~longLine THEN DEC(cmdLen); Output($08200800$) END
-        ELSIF (b = 9) OR (b >= 32) & (b < 127) THEN
-          IF cmdLen < LEN(commandLine)-1 THEN commandLine[cmdLen] := CHR(b); INC(cmdLen); Put(CHR(b))
-          ELSE longLine := TRUE
-          END
-        ELSIF b = 4 THEN finish := TRUE
+        INC(i)
+      END
+    ELSE
+      WHILE (i < r.size) & (remaining > 0) & ~finish DO
+        n := r.size-i; IF n > remaining THEN n := remaining END;
+        IF n > LEN(output) THEN n := LEN(output) END;
+        FOR j := 0 TO n-1 DO output[j] := rx[r.start+i+j] END;
+        IF (F.Write(file, output, n) = n) & (D.res = D.OK) THEN
+          DEC(remaining, n); INC(i, n)
+        ELSE TransferError
         END
+      END;
+      IF (i < r.size) & ~finish THEN
+        IF (i+1 = r.size) & (rx[r.start+i] = 0) THEN
+          F.Close(file);
+          IF D.res = D.OK THEN committed := TRUE; SendByte(0); finish := TRUE
+          ELSE TransferError
+          END
+        ELSE TransferError
+        END
+      END
+    END
+  END ReceiveUpload;
+
+  PROCEDURE DownloadHeader;
+    VAR prefix: ARRAY 7 OF CHAR; digits: ARRAY 10 OF BYTE; n, i: INTEGER;
+  BEGIN
+    n := file.size; i := 0;
+    REPEAT digits[i] := n MOD 10 + 48; INC(i); n := n DIV 10 UNTIL n = 0;
+    prefix := "C0644 ";
+    FOR n := 0 TO 5 DO output[n] := ORD(prefix[n]) END; outSize := 6;
+    REPEAT DEC(i); output[outSize] := digits[i]; INC(outSize) UNTIL i = 0;
+    output[outSize] := 32; INC(outSize); i := 0;
+    WHILE fileName[i] # 0X DO output[outSize] := ORD(fileName[i]); INC(outSize); INC(i) END;
+    output[outSize] := 10; INC(outSize)
+  END DownloadHeader;
+
+  PROCEDURE Pump;
+    VAR n: INTEGER;
+  BEGIN
+    Flush;
+    (*Give pending transport messages priority during a download, including rekey. *)
+    WHILE (state = DownloadBody) & (outSize = 0) & (credit > 0) & ~finish & (result = Ready) &
+          (head = tail) & ~TCPNet.HasInput(c) DO
+      n := file.size-file.pos;
+      IF n = 0 THEN SendByte(0); state := DownloadFinal
+      ELSE
+        IF n > LEN(output) THEN n := LEN(output) END;
+        IF (F.Read(file, output, n) = n) & (D.res = D.OK) THEN outSize := n
+        ELSE
+          (*A header has already promised a byte count. End the stream on a read error.*)
+          exitStatus := 1; finish := TRUE
+        END
+      END;
+      Flush
+    END
+  END Pump;
+
+  PROCEDURE InputData(r: Range);
+  BEGIN
+    IF (state = Inactive) OR (r.size > Window) THEN Fail(ProtocolError)
+    ELSIF (r.size > 0) & ~finish THEN
+      IF outSize # 0 THEN Fail(ProtocolError)
+      ELSIF upload THEN ReceiveUpload(r)
+      ELSIF (r.size # 1) OR (rx[r.start] # 0) THEN TransferError
+      ELSIF state = DownloadStart THEN DownloadHeader; state := DownloadAck
+      ELSIF state = DownloadAck THEN state := DownloadBody
+      ELSIF state = DownloadFinal THEN finish := TRUE
+      ELSE TransferError
       END
     END
   END InputData;
 
   PROCEDURE RequestChannel;
-    VAR r, arg: Range; want, accepted, exec: BOOLEAN; i, unused: INTEGER;
+    VAR r, arg, prefix: Range; want, accepted: BOOLEAN; operation: BYTE;
   BEGIN
-    Field(r); want := Take() = 1; accepted := FALSE; exec := FALSE;
-    IF Is(r, "shell") THEN
-      End;
-      IF ~capture & (result = Ready) THEN
-        capture := TRUE; interactive := TRUE; accepted := TRUE; Output("> ")
-      END
-    ELSIF Is(r, "exec") THEN
+    Field(r); want := Take() = 1; accepted := FALSE;
+    IF (state = Inactive) & ~finish & Is(r, "exec") THEN
       Field(arg); End;
-      IF ~capture & (result = Ready) & CopyText(arg, commandLine) THEN
-        capture := TRUE; accepted := TRUE; exec := TRUE; cmdLen := arg.size
+      IF (result = Ready) & (arg.size > 7) THEN
+        prefix.start := arg.start; prefix.size := 4;
+        IF Is(prefix, "scp ") THEN
+          INC(arg.start, 4); DEC(arg.size, 4);
+          prefix.start := arg.start; prefix.size := 3;
+          IF Is(prefix, "-v ") THEN INC(arg.start, 3); DEC(arg.size, 3) END;
+          IF arg.size > 3 THEN
+            prefix.start := arg.start;
+            IF Is(prefix, "-t ") OR Is(prefix, "-f ") THEN
+              operation := rx[arg.start+1];
+              INC(arg.start, 3); DEC(arg.size, 3); accepted := FileName(arg)
+            END
+          END
+        END
       END
-    ELSIF Is(r, "pty-req") THEN
-      Field(arg);
-      FOR i := 0 TO 3 DO unused := U() END;
-      Field(arg); End;
-      accepted := ~capture & (result = Ready)
     END;
-    Confirm(want, accepted);
-    IF exec THEN RunCommand; finish := TRUE END
+    IF want THEN
+      IF accepted THEN Start(99) ELSE Start(100) END;
+      W(remote); Emit
+    END;
+    IF accepted & (result = Ready) THEN
+      upload := operation = 116;
+      IF upload THEN state := UploadLine; SendByte(0)
+      ELSE
+        state := DownloadStart; F.Open(file, fileName);
+        IF D.res # D.OK THEN TransferError END
+      END
+    END
   END RequestChannel;
 
   PROCEDURE OpenChannel;
@@ -539,14 +626,14 @@ MODULE SSHServer;
     VAR kind, v, wait: INTEGER; r: Range;
   BEGIN
     WHILE ~done & (result = Ready) DO
-      Flush;
+      Pump;
       IF finish & (outSent = outSize) & ~closeSent THEN
-        Start(98); W(remote); T("exit-status"); B(0); W(0); Emit;
+        Start(98); W(remote); T("exit-status"); B(0); W(exitStatus); Emit;
         Start(96); W(remote); Emit;
         Start(97); W(remote); Emit; closeSent := TRUE
       ELSE
         IF closeSent THEN wait := 5000 ELSE wait := IdleTimeout END;
-        kind := Message(wait);
+        kind := Message(wait, TRUE);
         IF closeSent & (result = NetworkError) THEN result := Ready; done := TRUE END;
         IF ~done & (result = Ready) THEN
           IF kind = 80 THEN
@@ -559,20 +646,19 @@ MODULE SSHServer;
               CASE kind OF
                 93: v := U(); End; Credit(v) |
                 94: Field(r); End;
-                    IF (r.size > Window) OR ~interactive THEN Fail(ProtocolError)
-                    ELSIF result = Ready THEN
+                    IF result = Ready THEN
                       InputData(r);
-                      IF r.size > 0 THEN Start(93); W(remote); W(r.size); Emit END
+                      IF ~finish & (r.size > 0) THEN Start(93); W(remote); W(r.size); Emit END
                     END |
                 95: Fail(ProtocolError) |
-                96: End; IF interactive THEN finish := TRUE END |
+                96: End; IF ~finish THEN exitStatus := 1; finish := TRUE END |
                 97: End;
                     IF ~closeSent THEN Start(97); W(remote); Emit END;
                     done := TRUE |
                 98: RequestChannel
               END
             END
-          ELSE
+          ELSIF (kind # 20) & (kind # 2) & (kind # 4) THEN
             Start(3); W(input.sequence-1); Emit
           END
         END
@@ -597,16 +683,17 @@ MODULE SSHServer;
       ELSE
         running := TRUE; c := connection; random := entropy; sign := signer; auth := passwordOK;
         input.sequence := 0; input.encrypted := FALSE; dest.sequence := 0; dest.encrypted := FALSE;
-        strict := FALSE; done := FALSE; finish := FALSE; closeSent := FALSE; channel := FALSE; capture := FALSE;
-        interactive := FALSE; afterCR := FALSE; longLine := FALSE; truncated := FALSE;
-        outSent := 0; outSize := 0; cmdLen := 0; head := 0; tail := 0; credit := 0;
+        strict := FALSE; done := FALSE; finish := FALSE; closeSent := FALSE; channel := FALSE;
+        state := Inactive; created := FALSE; committed := FALSE; F.Init(file);
+        outSent := 0; outSize := 0; headerLen := 0; exitStatus := 0; head := 0; tail := 0; credit := 0;
         IF TCPNet.AttachReceiveBuffer(c, receiveRing) # TCPNet.OK THEN Fail(NetworkError)
         ELSE SetHost(public); Identify(Version)
         END;
         IF result = Ready THEN Kex(TRUE) END;
         IF result = Ready THEN Authenticate END;
         IF result = Ready THEN Channels END;
-        capture := FALSE;
+        IF file.open THEN F.Close(file) END;
+        IF created & ~committed & ~file.open THEN F.Delete(fileName); D.Sync END;
         FOR i := 0 TO 31 DO
           input.mac[i] := 0; dest.mac[i] := 0; seed[i] := 0; session[i] := 0;
           shared[i] := 0; exchange[i] := 0; key[i] := 0; iv[i] := 0
@@ -616,10 +703,9 @@ MODULE SSHServer;
         FOR i := 0 TO LEN(chunk)-1 DO chunk[i] := 0 END;
         FOR i := 0 TO LEN(output)-1 DO output[i] := 0 END;
         FOR i := 0 TO LEN(tx)-1 DO tx[i] := 0 END;
-        FOR i := 0 TO LEN(commandLine)-1 DO commandLine[i] := 0X END;
         running := FALSE
       END
     END
   END Serve;
-BEGIN running := FALSE; capture := FALSE
+BEGIN running := FALSE
 END SSHServer.

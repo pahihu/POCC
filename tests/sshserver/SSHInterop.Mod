@@ -9,7 +9,7 @@ MODULE SSHInterop;
   PROCEDURE Provision(text: ARRAY OF CHAR);
     VAR f: FlatDir.File; i, n: INTEGER;
   BEGIN
-    SDDrive.Init; FlatDrive.Format(32); ASSERT(FlatDrive.mounted); ASSERT(FlatDrive.res = FlatDrive.OK);
+    FlatDrive.Format(64); ASSERT(FlatDrive.mounted); ASSERT(FlatDrive.res = FlatDrive.OK);
     FlatDir.Init(f); FlatDir.Create(f, "ssh.users"); ASSERT(f.open); ASSERT(FlatDrive.res = FlatDrive.OK);
     i := 0; WHILE text[i] # 0X DO credentials[i] := ORD(text[i]); INC(i) END;
     n := FlatDir.Write(f, credentials, i); ASSERT(n = i);
@@ -22,10 +22,10 @@ MODULE SSHInterop;
   PROCEDURE Run;
     VAR c: TCPNet.Connection; status: INTEGER;
   BEGIN
-    WatchDog.Disable; Provision($626F623A6F746865720D0A616C6963653A7365637265743A7061737300$);
+    WatchDog.Disable; SDDrive.Init; FlatDrive.Mount;
+    IF ~FlatDrive.mounted THEN Provision($626F623A6F746865720D0A616C6963653A7365637265743A7061737300$) END;
     ASSERT(SSHUART.HostKey(public)); ASSERT(TCPNet.Init(5000) = TCPNet.OK);
     ASSERT(TCPNet.Open("localhost", port, 10000, c) = TCPNet.OK);
-    Out.Init(SSHServer.Put);
     SSHServer.Serve(c, public, SSHUART.Random, SSHUART.Sign, SSHPasswd.Match);
     Out.Init(UART.PutCh);
     Out.String("SSH result "); Out.Int(SSHServer.result, 0); Out.Ln;

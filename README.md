@@ -318,7 +318,7 @@ package clients. SDDrive and its definition/test adapter now use VAR buffers.
 See SDCard.md and tests/sdcard/README.md for protocol behavior and simulator setup.
 
 
-## TCP listener and SSH console
+## TCP listener and SCP server
 
 `TCPNet.Listen` and `TCPNet.Accept` provide one inbound TCP connection
 at a time. See [TCPNet.md](TCPNet.md) for listener lifecycle and timeout
@@ -326,6 +326,6 @@ semantics. [SSHCrypto.md](SSHCrypto.md) covers the Curve25519 exchange,
 HMAC-SHA-256 packet MAC, footprint, and simulator tests. 
 
 
-Build the SSH console with `make ssh-server`. It authenticates passwords
-from `ssh.users` on FlatDrive and accepts an interactive or single-command
-Shell session. See [SSHServer.md](SSHServer.md) for provisioning and tests.
+Build the SCP endpoint with `make ssh-server`. It authenticates passwords
+from `ssh.users` on FlatDrive and transfers one file per connection using
+legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tests.

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Drive the RISC5 server with OpenSSH and a real OpenSSL host key."""
+"""Exercise only the RISC5 legacy SCP endpoint with OpenSSH."""
 import base64
 import os
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -73,13 +74,11 @@ def provider_loop(sim, provider, logs, errors):
         errors.append(exc)
 
 
-def run(image, simulator, directory, password, command, expected):
-    rekey = "-tt" in command
+def run(image, simulator, directory, label, command, *, password="secret:pass", failure=None, rekey=False):
     with bind() as guest_listener, bind() as ssh_listener, tempfile.TemporaryDirectory(dir=directory) as workdir:
         work = Path(workdir)
         shutil.copyfile(image, work / "SSHInterop.bin")
-        with (work / "risk.img").open("wb") as image_file:
-            image_file.truncate(384 * 1024 * 1024)
+        os.link(directory / "risk.img", work / "risk.img")
         askpass = work / "askpass"
         askpass.write_text('#!/bin/sh\nprintf "%s\\n" "$TEST_PASSWORD"\n')
         askpass.chmod(0o700)
@@ -101,13 +100,14 @@ def run(image, simulator, directory, password, command, expected):
             try:
                 guest, _ = connect_guest(guest_listener, sim)
                 with guest, subprocess.Popen(
-                    ["ssh", *(["-v"] if rekey or os.environ.get("SSH_VERBOSE") else []), "-F", "/dev/null", "-p", str(port),
+                    ["scp", "-O", "-F", "/dev/null", "-P", str(port),
+                     *(["-o", "RekeyLimit=32K", "-o", "LogLevel=DEBUG"] if rekey else []),
                      "-o", f"UserKnownHostsFile={known}", "-o", "StrictHostKeyChecking=yes",
                      "-o", "PreferredAuthentications=password", "-o", "NumberOfPasswordPrompts=1",
                      *command],
                     env={**os.environ, "DISPLAY": "ssh-test", "SSH_ASKPASS_REQUIRE": "force",
                          "SSH_ASKPASS": str(askpass), "TEST_PASSWORD": password},
-                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                    start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE
                 ) as client:
                     incoming, _ = ssh_listener.accept()
                     with incoming:
@@ -115,32 +115,32 @@ def run(image, simulator, directory, password, command, expected):
                                    for pair in ((guest, incoming), (incoming, guest))]
                         for stream in streams:
                             stream.start()
-                        output, error = client.communicate(
-                            b"ShowModules\nexit\n" if rekey else b"", timeout=150)
-                        if os.environ.get("SSH_VERBOSE") or (expected and client.returncode != 0):
+                        try:
+                            output, error = client.communicate(timeout=240)
+                        except subprocess.TimeoutExpired as exc:
+                            os.killpg(client.pid, signal.SIGKILL)
+                            _, error = client.communicate()
+                            raise RuntimeError(label, error, bytes(logs)) from exc
+                        if os.environ.get("SSH_VERBOSE"):
                             print(output.decode(errors="replace"), error.decode(errors="replace"), flush=True)
-                        assert client.returncode == (0 if expected else 255), (output, error, logs, errors)
-                        if expected:
-                            assert b"SSHInterop" in output and b"SSHServer" in output, output
+                        if failure is None:
+                            assert client.returncode == 0, (label, output, error, logs, errors)
                             if rekey:
                                 assert error.count(b"SSH2_MSG_NEWKEYS received") >= 2, error
                         else:
-                            assert b"Permission denied" in error and b"SSHServer" not in output, (output, error)
+                            assert client.returncode != 0 and failure in error, (label, output, error)
                 sim.wait(timeout=10)
             finally:
                 if sim.poll() is None:
                     sim.kill()
                 crypto.join(timeout=3)
-                (directory / ("sim-" + ("ok" if expected else "denied") + ".log")).write_bytes(logs)
-                print(logs.decode(errors="replace"), flush=True)
+                (directory / f"sim-{label}.log").write_bytes(logs)
+                if os.environ.get("SSH_VERBOSE"):
+                    print(logs.decode(errors="replace"), flush=True)
         assert not errors and b"TRAP" not in logs, (errors, logs)
-        assert b"SSH result 0" in logs or not expected, logs
-        if rekey:
-            print("OpenSSH interactive shell and rekey PASS")
-        elif expected:
-            print("OpenSSH password login and exec PASS")
-        else:
-            print("OpenSSH wrong password rejected PASS")
+        if failure is None:
+            assert b"SSH result 0" in logs, logs
+        print(f"SCP {label} PASS", flush=True)
 
 
 def main():
@@ -151,12 +151,28 @@ def main():
         directory = Path(temp)
         subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(directory / "hostkey.pem")],
                        check=True, timeout=10)
-        run(Path(image).resolve(), simulator, directory, "secret:pass",
-            ["alice@127.0.0.1", "ShowModules"], True)
-        run(Path(image).resolve(), simulator, directory, "wrong",
-            ["alice@127.0.0.1", "ShowModules"], False)
-        run(Path(image).resolve(), simulator, directory, "secret:pass",
-            ["-tt", "-o", "RekeyLimit=1K", "alice@127.0.0.1"], True)
+        with (directory / "risk.img").open("wb") as image_file:
+            image_file.truncate(384 * 1024 * 1024)
+        image = Path(image).resolve()
+        source = directory / "source.bin"
+        # Cross the configured rekey threshold during a single file transfer.
+        source.write_bytes(bytes(range(256)) * 136 + b"\x00\xff")
+        target = directory / "received.bin"
+        remote = "alice@127.0.0.1:"
+        run(image, simulator, directory, "upload-rekey", [str(source), remote + "payload.bin"], rekey=True)
+        run(image, simulator, directory, "overwrite-rejected", [str(source), remote + "payload.bin"],
+            failure=b"SCP transfer failed")
+        run(image, simulator, directory, "download-rekey", [remote + "payload.bin", str(target)], rekey=True)
+        assert target.read_bytes() == source.read_bytes(), "SCP binary round trip corrupted the file"
+        run(image, simulator, directory, "wrong-password", [remote + "payload.bin", str(target)],
+            password="wrong", failure=b"Permission denied")
+        run(image, simulator, directory, "credentials-protected", [remote + "ssh.users", str(target)],
+            failure=b"exec request failed")
+        source.write_bytes(b"")
+        run(image, simulator, directory, "empty-upload", [str(source), remote + "empty.bin"])
+        run(image, simulator, directory, "empty-download", [remote + "empty.bin", str(target)])
+        assert target.read_bytes() == b""
+
     print("SSHInterop PASS")
 
 
