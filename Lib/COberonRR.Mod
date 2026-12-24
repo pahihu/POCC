@@ -93,13 +93,13 @@ MODULE COberonRR;
 
   PROCEDURE After*(t: INTEGER);
   BEGIN
-    ASSERT(t > Timers.Time());
+    ASSERT(t >= Timers.Time());
     WaitUntil(t)
   END After;
 
   PROCEDURE Delay*(delay: INTEGER);
   BEGIN
-    ASSERT(delay > 0);
+    ASSERT(delay >= 0);
     WaitUntil(Timers.Time() + delay)
   END Delay;
 
