@@ -487,8 +487,12 @@ transfers one file per connection using legacy SCP
 provisioning and tests.</p>
 <p>Build the interactive SSH client with <code>make ssh-client</code>.
 It opens a VT100 shell over TCPNet using a pinned Ed25519 host key and
-password authentication. See <a href="SSHClient.html">SSHClient.md</a>
-for the serial companion and integration API.</p>
+password authentication. Build the SCP client with
+<code>make scp-client</code> for large-memory RISC5 or
+<code>make cortexm CORTEXM_APP=SCPClientDevice</code> for Cortex-M0. It
+uploads and downloads single files between a Flat card and a remote SSH
+server. See <a href="SSHClient.html">SSHClient.md</a> for the serial
+companion and module APIs.</p>
 <h3 id="http-daemon">HTTP daemon</h3>
 <p><code>make http-server</code> builds <code>HTTPDevice.bin</code>. The
 HTTP/1.0 endpoint supports registered path prefixes, linked Oberon

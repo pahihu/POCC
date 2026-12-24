@@ -20,12 +20,13 @@
 <dl class="exports">
 <dt id="0-Config"><a href="#0-Config">Config</a><span class="line">Line 37</span></dt><dd><pre><code>PROCEDURE Config*(VAR host, user, password: ARRAY OF CHAR; VAR port: INTEGER;
                     VAR public: C.Bytes32): BOOLEAN;</code></pre></dd>
-<dt id="0-Random"><a href="#0-Random">Random</a><span class="line">Line 49</span></dt><dd><pre><code>PROCEDURE Random*(VAR data: C.Bytes32): BOOLEAN;</code></pre></dd>
-<dt id="0-Verify"><a href="#0-Verify">Verify</a><span class="line">Line 59</span></dt><dd><pre><code>PROCEDURE Verify*(public, digest: C.Bytes32; signature: ARRAY OF BYTE): BOOLEAN;</code></pre></dd>
-<dt id="0-Available"><a href="#0-Available">Available</a><span class="line">Line 73</span></dt><dd><pre><code>PROCEDURE Available*(): BOOLEAN;</code></pre></dd>
-<dt id="0-GetCh"><a href="#0-GetCh">GetCh</a><span class="line">Line 85</span></dt><dd><pre><code>PROCEDURE GetCh*(): CHAR;</code></pre></dd>
-<dt id="0-PutCh"><a href="#0-PutCh">PutCh</a><span class="line">Line 91</span></dt><dd><pre><code>PROCEDURE PutCh*(ch: CHAR);</code></pre></dd>
-<dt id="0-Finish"><a href="#0-Finish">Finish</a><span class="line">Line 97</span></dt><dd><pre><code>PROCEDURE Finish*(status: INTEGER);</code></pre></dd>
+<dt id="0-CopyConfig"><a href="#0-CopyConfig">CopyConfig</a><span class="line">Line 49</span></dt><dd><pre><code>PROCEDURE CopyConfig*(VAR upload: BOOLEAN; VAR local, remote: ARRAY OF CHAR): BOOLEAN;</code></pre></dd>
+<dt id="0-Random"><a href="#0-Random">Random</a><span class="line">Line 61</span></dt><dd><pre><code>PROCEDURE Random*(VAR data: C.Bytes32): BOOLEAN;</code></pre></dd>
+<dt id="0-Verify"><a href="#0-Verify">Verify</a><span class="line">Line 71</span></dt><dd><pre><code>PROCEDURE Verify*(public, digest: C.Bytes32; signature: ARRAY OF BYTE): BOOLEAN;</code></pre></dd>
+<dt id="0-Available"><a href="#0-Available">Available</a><span class="line">Line 85</span></dt><dd><pre><code>PROCEDURE Available*(): BOOLEAN;</code></pre></dd>
+<dt id="0-GetCh"><a href="#0-GetCh">GetCh</a><span class="line">Line 97</span></dt><dd><pre><code>PROCEDURE GetCh*(): CHAR;</code></pre></dd>
+<dt id="0-PutCh"><a href="#0-PutCh">PutCh</a><span class="line">Line 103</span></dt><dd><pre><code>PROCEDURE PutCh*(ch: CHAR);</code></pre></dd>
+<dt id="0-Finish"><a href="#0-Finish">Finish</a><span class="line">Line 109</span></dt><dd><pre><code>PROCEDURE Finish*(status: INTEGER);</code></pre></dd>
 </dl>
 </section></main>
 </body>

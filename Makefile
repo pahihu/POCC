@@ -244,6 +244,32 @@ ssh-client: network ssh-crypto VT100.rsc SSHClient.Mod SSHClientUART.Mod SSHClie
 test-ssh-client: ssh-client
 	$(PYTHON) orp/tests/sshclient/interop.py "$(ORTOOL0)" SSHClientDevice.bin
 
+.PHONY: scp-client test-scp-client
+scp-client: filesystem ssh-client Lib/SSHClientSCP.Mod SCPClientDevice.Mod
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile SSHClientSCP.Mod/as SCPClientDevice.Mod/as > scp-client-compile.log
+	cat scp-client-compile.log
+	! grep -E 'FAILED|error|not found' scp-client-compile.log
+	rm -f SCPClientDevice.bin
+	ORPRED="$(RISC5_ORPRED)" $(ORL) Link SCPClientDevice/i > scp-client-link.log
+	cat scp-client-link.log
+	! grep 'Link error' scp-client-link.log
+	test -s SCPClientDevice.bin
+	test "$$(wc -c < SCPClientDevice.bin)" -le $$((128 * 1024))
+
+SCP_CLIENT_TARGET ?= risc5
+ifeq ($(SCP_CLIENT_TARGET),cortexm)
+test-scp-client:
+	$(MAKE) cortexm CORTEXM_APP=SCPClientDevice
+	$(PYTHON) orp/tests/sshclient/scp.py cortexm - build/cortexm/SCPClientDevice/SCPClientDevice.bin
+else ifeq ($(SCP_CLIENT_TARGET),host)
+test-scp-client:
+	$(MAKE) host HOST_APP=SCPClientDevice
+	$(PYTHON) orp/tests/sshclient/scp.py host - build/host/SCPClientDevice/SCPClientDevice$(HOST_EXEEXT)
+else
+test-scp-client: scp-client
+	$(PYTHON) orp/tests/sshclient/scp.py risc5 "$(ORTOOL0)" SCPClientDevice.bin
+endif
+
 http-server: HTTPDevice.bin
 
 http-core: network HTTP.Mod

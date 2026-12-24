@@ -3,7 +3,7 @@ MODULE WatchDog;
   CONST Timeout* = 100; TimeSlice* = 2;
   TYPE Handler* = PROCEDURE;
   VAR SliceLeft*, Milliseconds*, Seconds*: INTEGER;
-      last, remaining: INTEGER; armed: BOOLEAN; reset: Handler;
+      last, remaining, interval: INTEGER; armed: BOOLEAN; reset: Handler;
 
   PROCEDURE Poll*;
     VAR now, elapsed, total: INTEGER;
@@ -18,8 +18,11 @@ MODULE WatchDog;
       END
     END
   END Poll;
+  PROCEDURE SetTimeout*(milliseconds: INTEGER);
+  BEGIN ASSERT(milliseconds > 0); interval := milliseconds
+  END SetTimeout;
   PROCEDURE Reset*;
-  BEGIN Poll; remaining := Timeout; armed := TRUE
+  BEGIN Poll; remaining := interval; armed := TRUE
   END Reset;
   PROCEDURE Disable*;
   BEGIN armed := FALSE
@@ -33,5 +36,5 @@ MODULE WatchDog;
   PROCEDURE SetHandler*(handler: Handler);
   BEGIN reset := handler
   END SetHandler;
-BEGIN last := Timers.Time()
+BEGIN last := Timers.Time(); interval := Timeout
 END WatchDog.

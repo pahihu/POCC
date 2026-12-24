@@ -46,6 +46,18 @@ MODULE SSHClientUART;
     RETURN ~failed
   END Config;
 
+  PROCEDURE CopyConfig*(VAR upload: BOOLEAN; VAR local, remote: ARRAY OF CHAR): BOOLEAN;
+    VAR op: INTEGER;
+  BEGIN
+    IF ~failed THEN
+      Request("S"); op := Byte();
+      IF (op # 1) & (op # 2) THEN failed := TRUE
+      ELSE upload := op = 1; String(local); String(remote)
+      END
+    END
+    RETURN ~failed
+  END CopyConfig;
+
   PROCEDURE Random*(VAR data: C.Bytes32): BOOLEAN;
     VAR i: INTEGER;
   BEGIN

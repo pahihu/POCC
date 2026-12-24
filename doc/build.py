@@ -44,7 +44,7 @@ MODULE_GUIDES = {
     "TCPUART": "TCPNet", "TFTPTransfer": "TFTP", "AESCTR": "SSHCrypto",
     "Points": "RayTest", "RayUtils": "RayTest", "Surfaces": "RayTest",
     "Spheres": "RayTest", "Tracer": "RayTest",
-    "Calendar": "DateTime",
+    "Calendar": "DateTime", "SSHClientSCP": "SSHClient", "SCPClientDevice": "SSHClient",
 }
 
 

@@ -8,7 +8,7 @@ MODULE SSHClient;
     MACAlgorithm = "hmac-sha2-256-etm@openssh.com";
     StrictServer = "kex-strict-s-v00@openssh.com";
     KexList = "curve25519-sha256,kex-strict-c-v00@openssh.com";
-    PacketLimit = 16384; Window = 4096; LocalChunk = 128;
+    PacketLimit = 16384; Window = 4096; LocalChunk = 128; ExecWindow = 1024; ExecChunk = 512;
     IOTimeout = 30000; KexTimeout = 120000;
     KeyBytes = 64*1024*1024; KeyTime = 3600000;
     OK* = 0; NetworkError* = 1; ProtocolError* = 2; HostError* = 3;
@@ -24,11 +24,23 @@ MODULE SSHClient;
       encrypted: BOOLEAN
     END;
     Range = RECORD start, size: INTEGER END;
+    Login* = RECORD
+      host: ARRAY 201 OF CHAR;
+      user: ARRAY 65 OF CHAR;
+      password: ARRAY 129 OF CHAR;
+      port: INTEGER;
+      hostKey: C.Bytes32
+    END;
+    Stream* = RECORD
+      data: ARRAY ExecWindow OF BYTE;
+      first, count: INTEGER
+    END;
+    Transfer* = PROCEDURE(VAR stream: Stream): INTEGER;
   VAR
     rx: ARRAY PacketLimit-4 OF BYTE;
     tx: ARRAY 640 OF BYTE;
     chunk: ARRAY 256 OF BYTE;
-    receiveRing: ARRAY PacketLimit+4096 OF BYTE;
+    receiveRing: ARRAY PacketLimit+1024 OF BYTE;
     versionIn: ARRAY 255 OF BYTE;
     signature: ARRAY 64 OF BYTE;
     input, dest: Direction;
@@ -38,9 +50,9 @@ MODULE SSHClient;
     pinned, public: C.Bytes32;
     random: Random; verify: Verify;
     c: TCPNet.Connection;
-    running, channel, closed, peerEOF: BOOLEAN;
+    running, connected, channel, closed, peerEOF: BOOLEAN;
     result, pos, limit, outPos, head, tail, deadline, versionLen: INTEGER;
-    exitStatus*, remote, credit, maxChunk, allowance, traffic, keyStart: INTEGER;
+    exitStatus*, remote, credit, maxChunk, allowance, window, traffic, keyStart: INTEGER;
 
   PROCEDURE Fail(code: INTEGER);
   BEGIN IF result = Ready THEN result := code END
@@ -454,20 +466,26 @@ MODULE SSHClient;
     END
   END Ack;
 
-  PROCEDURE OpenShell;
+  PROCEDURE OpenChannel(windowSize, sendChunk: INTEGER);
     VAR kind, n: INTEGER;
   BEGIN
-    Start(90); T("session"); W(0); W(Window); W(Window); Emit;
+    window := windowSize;
+    Start(90); T("session"); W(0); W(window); W(window); Emit;
     kind := Next();
     IF kind = 91 THEN
       Recipient; remote := U(); n := U(); Increase(n); maxChunk := U(); End;
       IF maxChunk = 0 THEN Fail(ProtocolError)
-      ELSIF (maxChunk < 0) OR (maxChunk > LocalChunk) THEN maxChunk := LocalChunk
+      ELSIF (maxChunk < 0) OR (maxChunk > sendChunk) THEN maxChunk := sendChunk
       END;
-      channel := result = OK; allowance := Window
+      channel := result = OK; allowance := window
     ELSIF kind = 92 THEN Fail(SessionError)
     ELSE Fail(ProtocolError)
-    END;
+    END
+  END OpenChannel;
+
+  PROCEDURE OpenShell;
+  BEGIN
+    OpenChannel(Window, LocalChunk);
     IF result = OK THEN
       Request("pty-req"); T("vt100"); W(VT100.Columns); W(VT100.Rows); W(0); W(0);
       W(1); B(0); Emit; Ack
@@ -475,20 +493,36 @@ MODULE SSHClient;
     IF result = OK THEN Request("shell"); Emit; Ack END
   END OpenShell;
 
+  PROCEDURE Data(kind: INTEGER; VAR r: Range): INTEGER;
+    VAR value: INTEGER;
+  BEGIN
+    Recipient;
+    value := 0; IF kind = 95 THEN value := U() END;
+    Field(r); End;
+    IF peerEOF OR (r.size > allowance) THEN Fail(ProtocolError) END;
+    IF result = OK THEN DEC(allowance, r.size) END
+    RETURN value
+  END Data;
+
+  PROCEDURE Grant(buffered: INTEGER);
+    VAR n: INTEGER;
+  BEGIN
+    IF (result = OK) & ~peerEOF & ~closed & (allowance <= window DIV 2) THEN
+      n := window-allowance-buffered;
+      IF n > 0 THEN Start(93); W(remote); W(n); Emit; INC(allowance, n) END
+    END
+  END Grant;
+
   PROCEDURE Incoming(kind: INTEGER);
     VAR r, name: Range; i, value, flags: INTEGER;
   BEGIN
     IF (kind = 94) OR (kind = 95) THEN
-      Recipient;
-      value := 1; IF kind = 95 THEN value := U() END;
-      Field(r); End;
-      IF peerEOF OR (r.size > allowance) THEN Fail(ProtocolError) END;
+      value := Data(kind, r);
       IF result = OK THEN
-        DEC(allowance, r.size);
-        IF value = 1 THEN FOR i := 0 TO r.size-1 DO Out.Char(CHR(rx[r.start+i])) END END;
-        IF allowance <= Window DIV 2 THEN
-          Start(93); W(remote); W(Window-allowance); Emit; allowance := Window
-        END
+        IF (kind = 94) OR (value = 1) THEN
+          FOR i := 0 TO r.size-1 DO Out.Char(CHR(rx[r.start+i])) END
+        END;
+        Grant(0)
       END
     ELSIF kind = 96 THEN Recipient; End; peerEOF := TRUE
     ELSIF kind = 97 THEN
@@ -553,10 +587,98 @@ MODULE SSHClient;
     RETURN (n > 0) & (n <= maximum) & (n < LEN(text))
   END LengthOK;
 
-  PROCEDURE Run*(host: ARRAY OF CHAR; port: INTEGER; user, password: ARRAY OF CHAR;
-                 hostKey: C.Bytes32; entropy: Random; verifier: Verify): INTEGER;
-    VAR i, status, outcome: INTEGER;
+  PROCEDURE CopyText(source: ARRAY OF CHAR; VAR target: ARRAY OF CHAR);
+    VAR i: INTEGER;
   BEGIN
+    i := 0;
+    WHILE source[i] # 0X DO target[i] := source[i]; INC(i) END;
+    target[i] := 0X
+  END CopyText;
+
+  PROCEDURE ClearLogin*(VAR login: Login);
+  BEGIN CLEAR(login)
+  END ClearLogin;
+
+  PROCEDURE SetLogin*(VAR login: Login; host: ARRAY OF CHAR; port: INTEGER;
+                     user, password: ARRAY OF CHAR; hostKey: C.Bytes32): BOOLEAN;
+    VAR valid: BOOLEAN;
+  BEGIN
+    ClearLogin(login);
+    valid := LengthOK(host, 200) & LengthOK(user, 64) & LengthOK(password, 128) &
+             (port > 0) & (port <= 65535);
+    IF valid THEN
+      CopyText(host, login.host); CopyText(user, login.user); CopyText(password, login.password);
+      login.port := port; login.hostKey := hostKey
+    END
+    RETURN valid
+  END SetLogin;
+
+  PROCEDURE ExecPacket(VAR stream: Stream);
+    VAR kind, i, at, ignored: INTEGER; r: Range;
+  BEGIN
+    kind := Next();
+    IF result = OK THEN
+      IF (kind = 94) OR (kind = 95) THEN
+        ignored := Data(kind, r);
+        IF (result = OK) & (kind = 94) THEN
+          IF r.size > ExecWindow-stream.count THEN Fail(ProtocolError)
+          ELSE
+            at := (stream.first+stream.count) MOD ExecWindow;
+            FOR i := 0 TO r.size-1 DO
+              stream.data[at] := rx[r.start+i]; at := (at+1) MOD ExecWindow
+            END;
+            INC(stream.count, r.size)
+          END
+        END;
+        Grant(stream.count)
+      ELSE Incoming(kind)
+      END;
+      IF (traffic >= KeyBytes) OR (Timers.Time()-keyStart >= KeyTime) THEN Fail(KeyExpired) END
+    END
+  END ExecPacket;
+
+  PROCEDURE Read*(VAR stream: Stream; VAR data: ARRAY OF BYTE; n: INTEGER): INTEGER;
+    VAR done: INTEGER;
+  BEGIN
+    done := 0;
+    IF (n < 0) OR (n > LEN(data)) THEN Fail(Invalid) END;
+    WHILE (done < n) & (result = OK) & ((stream.count > 0) OR ~peerEOF & ~closed) DO
+      IF stream.count = 0 THEN ExecPacket(stream)
+      ELSE
+        WHILE (done < n) & (stream.count > 0) DO
+          data[done] := stream.data[stream.first]; INC(done);
+          stream.first := (stream.first+1) MOD ExecWindow; DEC(stream.count)
+        END;
+        Grant(stream.count)
+      END
+    END
+    RETURN done
+  END Read;
+
+  PROCEDURE Write*(VAR stream: Stream; data: ARRAY OF BYTE; n: INTEGER): BOOLEAN;
+    VAR at, count, i: INTEGER;
+  BEGIN
+    at := 0;
+    IF (n < 0) OR (n > LEN(data)) THEN Fail(Invalid) END;
+    WHILE (at < n) & (result = OK) & ~closed DO
+      IF (credit = 0) OR (head # tail) OR TCPNet.HasInput(c) THEN ExecPacket(stream) END;
+      IF (result = OK) & ~closed & (credit > 0) THEN
+        count := n-at;
+        IF count > maxChunk THEN count := maxChunk END;
+        IF count > credit THEN count := credit END;
+        Start(94); W(remote); W(count);
+        FOR i := at TO at+count-1 DO B(data[i]) END;
+        Emit; DEC(credit, count); INC(at, count)
+      END
+    END
+    RETURN (result = OK) & ~closed & (at = n)
+  END Write;
+
+  PROCEDURE Connect(host: ARRAY OF CHAR; port: INTEGER; user, password: ARRAY OF CHAR;
+                    hostKey: C.Bytes32; entropy: Random; verifier: Verify): INTEGER;
+    VAR outcome: INTEGER;
+  BEGIN
+    outcome := OK;
     IF running THEN outcome := Busy
     ELSIF (O.CurTask = NIL) OR (entropy = NIL) OR (verifier = NIL) OR
           ~LengthOK(host, 200) OR ~LengthOK(user, 64) OR ~LengthOK(password, 128) OR
@@ -566,22 +688,65 @@ MODULE SSHClient;
       input.sequence := 0; dest.sequence := 0; input.encrypted := FALSE; dest.encrypted := FALSE;
       head := 0; tail := 0; traffic := 0; credit := 0; exitStatus := -1;
       channel := FALSE; closed := FALSE; peerEOF := FALSE;
-      status := TCPNet.Open(host, port, IOTimeout, c);
-      IF status # TCPNet.OK THEN Fail(NetworkError)
+      connected := TCPNet.Open(host, port, IOTimeout, c) = TCPNet.OK;
+      IF ~connected THEN Fail(NetworkError)
+      ELSIF TCPNet.AttachReceiveBuffer(c, receiveRing) # TCPNet.OK THEN Fail(NetworkError)
       ELSE
-        IF TCPNet.AttachReceiveBuffer(c, receiveRing) # TCPNet.OK THEN Fail(NetworkError)
-        ELSE Identify
-        END;
+        Identify;
         IF result = OK THEN Kex(TRUE) END;
-        IF result = OK THEN Authenticate(user, password) END;
-        IF result = OK THEN OpenShell END;
-        IF result = OK THEN Terminal END;
-        status := TCPNet.Close(c, IOTimeout);
-        IF (status # TCPNet.OK) & (status # TCPNet.Invalid) THEN Fail(NetworkError) END
-      END;
-      A.Clear(input.aes); A.Clear(dest.aes);
-      FOR i := 0 TO 31 DO input.mac[i] := 0; dest.mac[i] := 0; session[i] := 0; seed[i] := 0 END;
-      outcome := result; running := FALSE
+        IF result = OK THEN Authenticate(user, password) END
+      END
+    END
+    RETURN outcome
+  END Connect;
+
+  PROCEDURE Disconnect(): INTEGER;
+    VAR i, status: INTEGER;
+  BEGIN
+    IF connected THEN
+      status := TCPNet.Close(c, IOTimeout);
+      IF (status # TCPNet.OK) & (status # TCPNet.Invalid) THEN Fail(NetworkError) END
+    END;
+    A.Clear(input.aes); A.Clear(dest.aes);
+    FOR i := 0 TO 31 DO input.mac[i] := 0; dest.mac[i] := 0; session[i] := 0; seed[i] := 0 END;
+    random := NIL; verify := NIL; running := FALSE
+    RETURN result
+  END Disconnect;
+
+  PROCEDURE Exec*(login: Login; entropy: Random; verifier: Verify;
+                  command: ARRAY OF CHAR; transfer: Transfer; VAR stream: Stream): INTEGER;
+    VAR outcome: INTEGER;
+  BEGIN
+    IF ~LengthOK(command, 500) OR (transfer = NIL) THEN outcome := Invalid
+    ELSE
+      outcome := Connect(login.host, login.port, login.user, login.password, login.hostKey,
+                         entropy, verifier);
+      IF outcome = OK THEN
+        stream.first := 0; stream.count := 0;
+        IF result = OK THEN OpenChannel(ExecWindow, ExecChunk) END;
+        IF result = OK THEN Request("exec"); T(command); Emit; Ack END;
+        IF result = OK THEN
+          Fail(transfer(stream));
+          IF (result = OK) & ~closed THEN Start(96); W(remote); Emit END;
+          WHILE (result = OK) & ~closed & (stream.count = 0) DO ExecPacket(stream) END;
+          IF stream.count # 0 THEN Fail(ProtocolError) END;
+          IF exitStatus # 0 THEN Fail(SessionError) END
+        END;
+        outcome := Disconnect()
+      END
+    END
+    RETURN outcome
+  END Exec;
+
+  PROCEDURE Run*(host: ARRAY OF CHAR; port: INTEGER; user, password: ARRAY OF CHAR;
+                 hostKey: C.Bytes32; entropy: Random; verifier: Verify): INTEGER;
+    VAR outcome: INTEGER;
+  BEGIN
+    outcome := Connect(host, port, user, password, hostKey, entropy, verifier);
+    IF outcome = OK THEN
+      IF result = OK THEN OpenShell END;
+      IF result = OK THEN Terminal END;
+      outcome := Disconnect()
     END
     RETURN outcome
   END Run;

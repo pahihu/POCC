@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Use a POSIX terminal with the SSHClientDevice serial image."""
+"""Use the POCC serial companion for an SSH terminal or a single SCP copy."""
 
 import argparse
 import base64
@@ -24,10 +24,12 @@ RESULTS = {
     2: "unsupported SSH profile or invalid protocol data",
     3: "host authentication or entropy provider failed",
     4: "password authentication failed",
-    5: "server rejected the PTY or shell",
+    5: "server rejected the channel request or the remote command failed",
     6: "SSH client is busy",
     7: "invalid client configuration",
     8: "connection reached the per-key time or traffic limit",
+    9: "SCP transfer failed or the peer sent an invalid SCP record",
+    10: "local Flat filesystem operation failed",
 }
 
 
@@ -45,16 +47,21 @@ def read_public_key(path):
     return blob[len(HOST_BLOB_PREFIX):]
 
 
-def config_packet(host, port, user, password, public):
-    def field(value, maximum):
-        if not 0 < len(value) <= maximum or b"\0" in value:
-            raise ValueError(f"expected 1 to {maximum} bytes without NUL")
-        return bytes((len(value),)) + value
+def field(value, maximum):
+    if not 0 < len(value) <= maximum or b"\0" in value:
+        raise ValueError(f"expected 1 to {maximum} bytes without NUL")
+    return bytes((len(value),)) + value
 
+
+def config_packet(host, port, user, password, public):
     if not 0 < port <= 65535 or len(public) != 32:
         raise ValueError("invalid port or Ed25519 key")
     return (field(host.encode("ascii"), 200) + port.to_bytes(2, "big")
             + field(user.encode(), 64) + field(password.encode(), 128) + public)
+
+
+def copy_packet(upload, local, remote):
+    return bytes((1 if upload else 2,)) + field(local.encode(), 19) + field(remote.encode(), 120)
 
 
 def verify_signature(public, digest, signature):
@@ -78,7 +85,7 @@ def verify_signature(public, digest, signature):
     return True
 
 
-def serve(source, sink, terminal_in, terminal_out, config, verify=verify_signature):
+def serve(source, sink, terminal_in, terminal_out, config, verify=verify_signature, copy=None):
     """Relay terminal bytes and answer board-paced provider requests."""
     while True:
         ch = read_exact(source, 1)
@@ -93,6 +100,9 @@ def serve(source, sink, terminal_in, terminal_out, config, verify=verify_signatu
         elif cmd == b"C":
             respond(source, sink, b"\0" + config)
             config = b""
+        elif cmd == b"S":
+            respond(source, sink, copy if copy is not None else b"\0")
+            copy = None
         elif cmd == b"R":
             respond(source, sink, b"\0" + os.urandom(32))
         elif cmd == b"V":
@@ -121,22 +131,34 @@ def main():
     parser.add_argument("--host-key", required=True, help="trusted server Ed25519 .pub file")
     parser.add_argument("--port", type=int, default=22)
     parser.add_argument("--baud", type=int, default=115200)
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--put", nargs=2, metavar=("LOCAL", "REMOTE"), help="upload from the board's Flat card")
+    operation.add_argument("--get", nargs=2, metavar=("REMOTE", "LOCAL"), help="download to the board's Flat card")
     args = parser.parse_args()
     terminal = sys.stdin.fileno()
     if not os.isatty(terminal) or not sys.stdout.isatty():
         parser.error("run from a POSIX terminal")
     try:
+        copy = None
+        if args.put:
+            local, remote = args.put
+            copy = copy_packet(True, local, remote)
+        elif args.get:
+            remote, local = args.get
+            copy = copy_packet(False, local, remote)
         public = read_public_key(args.host_key)
         config = config_packet(args.host, args.port, args.user, getpass.getpass(), public)
         settings = termios.tcgetattr(terminal)
         with os.fdopen(serial_fd(args.device, args.baud), "rb+", buffering=0) as serial:
             try:
-                tty.setraw(terminal)
-                status = serve(serial, serial, terminal, sys.stdout.buffer, config)
+                if copy is None:
+                    tty.setraw(terminal)
+                status = serve(serial, serial, terminal, sys.stdout.buffer, config, copy=copy)
             finally:
-                termios.tcsetattr(terminal, termios.TCSADRAIN, settings)
-                sys.stdout.buffer.write(b"\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l")
-                sys.stdout.buffer.flush()
+                if copy is None:
+                    termios.tcsetattr(terminal, termios.TCSADRAIN, settings)
+                    sys.stdout.buffer.write(b"\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l")
+                    sys.stdout.buffer.flush()
     except (OSError, ValueError, EOFError, subprocess.SubprocessError) as error:
         print(f"SSH client: {error}", file=sys.stderr)
         return 1

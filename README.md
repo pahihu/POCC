@@ -436,8 +436,10 @@ legacy SCP (`scp -O`). See [SSHServer.md](doc/SSHServer.md) for provisioning and
 
 Build the interactive SSH client with `make ssh-client`. It opens a VT100
 shell over TCPNet using a pinned Ed25519 host key and password
-authentication. See [SSHClient.md](doc/SSHClient.md) for the serial companion
-and integration API.
+authentication. Build the SCP client with `make scp-client` for large-memory
+RISC5 or `make cortexm CORTEXM_APP=SCPClientDevice` for Cortex-M0. It uploads
+and downloads single files between a Flat card and a remote SSH server.
+See [SSHClient.md](doc/SSHClient.md) for the serial companion and module APIs.
 
 ### HTTP daemon
 

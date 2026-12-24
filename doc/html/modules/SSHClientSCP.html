@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSHClientSCP · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><h1>SSHClientSCP</h1>
+<p>Guide: <a href="../guides/SSHClient.html">SSH and SCP clients</a></p>
+<section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SSHClientSCP.Mod">Lib/SSHClientSCP.Mod</a></p>
+<p>Imports: <a href="SSHClient.html">SSHClient</a>, <a href="FlatDrive.html">FlatDrive</a>, <a href="FlatDir.html">FlatDir</a></p>
+<dl class="exports">
+<dt id="0-RemotePathMax"><a href="#0-RemotePathMax">RemotePathMax</a><span class="line">Line 4</span></dt><dd><pre><code>CONST RemotePathMax* = 120;</code></pre></dd>
+<dt id="0-TransferError"><a href="#0-TransferError">TransferError</a><span class="line">Line 5</span></dt><dd><pre><code>CONST TransferError* = 9;</code></pre></dd>
+<dt id="0-FileError"><a href="#0-FileError">FileError</a><span class="line">Line 5</span></dt><dd><pre><code>CONST FileError* = 10;</code></pre></dd>
+<dt id="0-Copy"><a href="#0-Copy">Copy</a><span class="line">Line 164</span></dt><dd><pre><code>PROCEDURE Copy*(login: SSH.Login; entropy: SSH.Random; verifier: SSH.Verify;
+                  upload: BOOLEAN; local: F.Name; remote: ARRAY OF CHAR): INTEGER;</code></pre></dd>
+</dl>
+</section></main>
+</body>
+</html>

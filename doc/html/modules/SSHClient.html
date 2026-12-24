@@ -15,7 +15,7 @@
     <a href="../index.html#modules">Modules</a>
   </nav></header>
   <main id="content"><h1>SSHClient</h1>
-<p>Guide: <a href="../guides/SSHClient.html">SSH client on RISC5</a></p>
+<p>Guide: <a href="../guides/SSHClient.html">SSH and SCP clients</a></p>
 <section><h2 id="source-0">Shared library</h2><p><a href="../../../Lib/SSHClient.Mod">Lib/SSHClient.Mod</a></p>
 <p>Imports: <a href="TCPNet.html">TCPNet</a>, <a href="COberon.html">COberon</a>, <a href="Timers.html">Timers</a>, <a href="SSHCrypto.html">SSHCrypto</a>, <a href="AESCTR.html">AESCTR</a>, <a href="Input.html">Input</a>, <a href="Out.html">Out</a>, <a href="VT100.html">VT100</a></p>
 <dl class="exports">
@@ -30,8 +30,27 @@
 <dt id="0-KeyExpired"><a href="#0-KeyExpired">KeyExpired</a><span class="line">Line 15</span></dt><dd><pre><code>CONST KeyExpired* = 8;</code></pre></dd>
 <dt id="0-Random"><a href="#0-Random">Random</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Random* = PROCEDURE(VAR bytes: C.Bytes32): BOOLEAN;</code></pre></dd>
 <dt id="0-Verify"><a href="#0-Verify">Verify</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE Verify* = PROCEDURE(public, digest: C.Bytes32; signature: ARRAY OF BYTE): BOOLEAN;</code></pre></dd>
-<dt id="0-exitStatus"><a href="#0-exitStatus">exitStatus</a><span class="line">Line 43</span></dt><dd><pre><code>VAR exitStatus*: INTEGER;</code></pre></dd>
-<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 556</span></dt><dd><pre><code>PROCEDURE Run*(host: ARRAY OF CHAR; port: INTEGER; user, password: ARRAY OF CHAR;
+<dt id="0-Login"><a href="#0-Login">Login</a><span class="line">Line 27</span></dt><dd><pre><code>TYPE Login* = RECORD
+      host: ARRAY 201 OF CHAR;
+      user: ARRAY 65 OF CHAR;
+      password: ARRAY 129 OF CHAR;
+      port: INTEGER;
+      hostKey: C.Bytes32
+    END;</code></pre></dd>
+<dt id="0-Stream"><a href="#0-Stream">Stream</a><span class="line">Line 34</span></dt><dd><pre><code>TYPE Stream* = RECORD
+      data: ARRAY ExecWindow OF BYTE;
+      first, count: INTEGER
+    END;</code></pre></dd>
+<dt id="0-Transfer"><a href="#0-Transfer">Transfer</a><span class="line">Line 38</span></dt><dd><pre><code>TYPE Transfer* = PROCEDURE(VAR stream: Stream): INTEGER;</code></pre></dd>
+<dt id="0-exitStatus"><a href="#0-exitStatus">exitStatus</a><span class="line">Line 55</span></dt><dd><pre><code>VAR exitStatus*: INTEGER;</code></pre></dd>
+<dt id="0-ClearLogin"><a href="#0-ClearLogin">ClearLogin</a><span class="line">Line 598</span></dt><dd><pre><code>PROCEDURE ClearLogin*(VAR login: Login);</code></pre></dd>
+<dt id="0-SetLogin"><a href="#0-SetLogin">SetLogin</a><span class="line">Line 602</span></dt><dd><pre><code>PROCEDURE SetLogin*(VAR login: Login; host: ARRAY OF CHAR; port: INTEGER;
+                     user, password: ARRAY OF CHAR; hostKey: C.Bytes32): BOOLEAN;</code></pre></dd>
+<dt id="0-Read"><a href="#0-Read">Read</a><span class="line">Line 640</span></dt><dd><pre><code>PROCEDURE Read*(VAR stream: Stream; VAR data: ARRAY OF BYTE; n: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Write"><a href="#0-Write">Write</a><span class="line">Line 658</span></dt><dd><pre><code>PROCEDURE Write*(VAR stream: Stream; data: ARRAY OF BYTE; n: INTEGER): BOOLEAN;</code></pre></dd>
+<dt id="0-Exec"><a href="#0-Exec">Exec</a><span class="line">Line 716</span></dt><dd><pre><code>PROCEDURE Exec*(login: Login; entropy: Random; verifier: Verify;
+                  command: ARRAY OF CHAR; transfer: Transfer; VAR stream: Stream): INTEGER;</code></pre></dd>
+<dt id="0-Run"><a href="#0-Run">Run</a><span class="line">Line 741</span></dt><dd><pre><code>PROCEDURE Run*(host: ARRAY OF CHAR; port: INTEGER; user, password: ARRAY OF CHAR;
                  hostKey: C.Bytes32; entropy: Random; verifier: Verify): INTEGER;</code></pre></dd>
 </dl>
 </section></main>

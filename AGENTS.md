@@ -234,6 +234,8 @@ documented in `host/README.md`.
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
 | `make ssh-client` | Build SSHClientDevice.bin and enforce its 108 KiB image limit. |
 | `make test-ssh-client` | Check SSH terminal traffic, rekey, host-key mismatch and failed authentication. |
+| `make scp-client` | Build SCPClientDevice.bin for large-memory RISC5. |
+| `make test-scp-client` | Check legacy SCP in both directions on RISC5, Cortex-M0, or native Host. |
 | `make test-ssh-server` | Run OpenSSH SCP interop against the RISC5 endpoint. |
 | `make test-http-server` | Build HTTPDevice.bin and run HTTP and DBF web form tests. |
 | `make test-websocket-server` | Build WebSocketDevice.bin and exercise the HTTP upgrade and frame handling. |
@@ -647,6 +649,13 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # SCP
 
+- SSHClientSCP uses the SSHClient exec channel without a PTY. Quote the entire
+  remote pathname where shell quoting is needed and protect leading dashes.
+  Use the supplied local Flat filename and validate the peer's filename.
+  Publish the staged download only after the SCP exchange and successful exit.
+- SCPClientDevice uses the same trusted serial companion as SSHClientDevice.
+  Keep its RISC5 image within the 128 KiB large-memory static region. Test the
+  transfer with `make test-scp-client` and the terminal with `make test-ssh-client`.
 - SSHServer accepts only SCP upload and download exec requests. Use explicit
   flat filenames and a fixed transfer buffer. Exclude ssh.users, reject
   overwrites, and clean up incomplete uploads after the session.
