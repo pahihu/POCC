@@ -384,4 +384,4 @@ test-poshell: poshell
 
 .PHONY: test-seditor
 test-seditor: dynamic-shell prom.mem
-	ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/seditor/check.py
+	ORP="$(ORP)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/seditor/check.py

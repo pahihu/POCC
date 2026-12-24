@@ -25,6 +25,31 @@ binary load. DynamicConsole makes a small descriptor heap within that layout.
 For 8 MiB simulation use `/islu`. The 112 KiB layout is tight after the editor
 loads, so load SEditor first when also using other optional modules.
 
+## Configuring file capacity
+
+The default supports a 4 KiB file using 12 KiB of built-in workspace.
+Call `SEditor.Init(VAR workspace: ARRAY OF CHAR): BOOLEAN` before opening a
+file to use a caller-owned array. The editor divides it into three equal
+regions for text, undo, and yank. The file capacity is
+`LEN(workspace) DIV 3` bytes. The editor borrows the array until the next
+successful `Init` or `SEditor.UseDefault`. Keep the array alive and reserve it
+exclusively for the editor. `Init` returns FALSE if the workspace is too small
+for one byte per region or the editor is in use. Switch back to the built-in
+workspace with `SEditor.UseDefault` after quitting the editor.
+
+For example, compile this module using the same `SEditor.smb`, put
+`EditorBuffers.rsc` on the Flat volume, and run `Load EditorBuffers` before
+`Edit notes.txt` on an 8 MiB system.
+
+```oberon
+MODULE EditorBuffers;
+  IMPORT SEditor;
+  VAR workspace: ARRAY 3 * 8192 OF CHAR;
+BEGIN
+  ASSERT(SEditor.Init(workspace))
+END EditorBuffers.
+```
+
 ## Keys
 
 Start in command mode. Press `i` to insert text, then press Escape to return to
@@ -54,8 +79,7 @@ A numeric prefix applies to motions and operators. A ranged write accepts
 count. A write to another file prompts before replacing it and leaves the
 current filename in effect.
 
-Buffers are bounded at 4,096 bytes per file. The editor accepts printable
-ASCII, tabs, and CR, LF, or CRLF line endings. It preserves existing line
+The editor accepts printable ASCII, tabs, and CR, LF, or CRLF line endings. It preserves existing line
 endings and uses the first observed ending for new lines, defaulting to LF.
 Searches are literal. The repeat history holds up to 256 keystrokes, and
 `*` applies up to 50 edits per invocation.

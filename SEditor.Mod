@@ -2,17 +2,22 @@ MODULE SEditor;
   IMPORT VT := VT100, Shell, Out, Main, COberon, Files, Dir := FlatDir, Drive := FlatDrive, SYSTEM;
 
   CONST
-    Capacity = 4096; Height = VT.Rows - 1; Width = VT.Columns;
+    DefaultCapacity* = 4096; MaxCapacity = 800000H; Height = VT.Rows - 1; Width = VT.Columns;
     LF = 0AX; CR = 0DX; Tab = 09X;
-    NoDamage = Capacity + 2;
+    NoDamage = MaxCapacity + 2;
 
-  TYPE Buffer = ARRAY Capacity OF BYTE;
+  TYPE
+    (*Address view only. All access stays within the configured capacity.*)
+    Buffer = POINTER TO RECORD bytes: ARRAY MaxCapacity OF BYTE END;
     State = RECORD
       len, pos, version: INTEGER
     END;
 
   VAR
+    defaultWorkspace: ARRAY 3 * DefaultCapacity OF CHAR;
     buffers: ARRAY 2 OF Buffer;
+    capacity: INTEGER;
+    session: BOOLEAN;
     states: ARRAY 2 OF State;
     active, serial, saved: INTEGER;
     undo, changed, editing, quit, afterCR, redrawTail, info: BOOLEAN;
@@ -30,6 +35,28 @@ MODULE SEditor;
     keyCount, repeatCount, replay: INTEGER;
     replaying: BOOLEAN;
 
+  PROCEDURE Bind(address, len: INTEGER);
+  BEGIN
+    buffers[0] := SYSTEM.VAL(Buffer, address);
+    buffers[1] := SYSTEM.VAL(Buffer, address + len);
+    yank := SYSTEM.VAL(Buffer, address + 2*len);
+    capacity := len
+  END Bind;
+
+  PROCEDURE Init*(VAR workspace: ARRAY OF CHAR): BOOLEAN;
+    VAR len: INTEGER; ok: BOOLEAN;
+  BEGIN
+    len := LEN(workspace) DIV 3;
+    ok := ~session & (len > 0) & (len <= MaxCapacity);
+    IF ok THEN Bind(SYSTEM.ADR(workspace), len) END
+    RETURN ok
+  END Init;
+
+  PROCEDURE UseDefault*;
+  BEGIN
+    IF ~session THEN Bind(SYSTEM.ADR(defaultWorkspace), DefaultCapacity) END
+  END UseDefault;
+
   PROCEDURE Min(a, b: INTEGER): INTEGER;
   BEGIN IF b < a THEN a := b END
     RETURN a
@@ -41,7 +68,7 @@ MODULE SEditor;
   END Max;
 
   PROCEDURE At(p: INTEGER): CHAR;
-  BEGIN RETURN CHR(buffers[active, p])
+  BEGIN RETURN CHR(buffers[active].bytes[p])
   END At;
 
   PROCEDURE Break(ch: CHAR): BOOLEAN;
@@ -52,6 +79,17 @@ MODULE SEditor;
   BEGIN
     IF (p MOD 256 = 0) & (COberon.CurTask # NIL) THEN COberon.Pause END
   END Checkpoint;
+
+  PROCEDURE Copy(dst, src: Buffer; d, s, count: INTEGER);
+    VAR i: INTEGER;
+  BEGIN
+    ASSERT((count >= 0) & (d >= 0) & (s >= 0) & (d+count <= capacity) & (s+count <= capacity));
+    IF (dst = src) & (d > s) THEN
+      FOR i := count-1 TO 0 BY -1 DO dst.bytes[d+i] := src.bytes[s+i]; Checkpoint(i) END
+    ELSE
+      FOR i := 0 TO count-1 DO dst.bytes[d+i] := src.bytes[s+i]; Checkpoint(i) END
+    END
+  END Copy;
 
   PROCEDURE LineStart(p: INTEGER): INTEGER;
   BEGIN
@@ -70,7 +108,8 @@ MODULE SEditor;
     p := LineEnd(p);
     IF p < states[active].len THEN
       INC(p);
-      IF (At(p-1) = CR) & (p < states[active].len) & (At(p) = LF) THEN INC(p) END
+      IF (At(p-1) = CR) & (p < states[active].len) & (At(p) = LF) THEN INC(p) END;
+      Checkpoint(p DIV 2)
     END
     RETURN p
   END NextLine;
@@ -80,7 +119,7 @@ MODULE SEditor;
     IF p > 0 THEN
       DEC(p);
       IF (At(p) = LF) & (p > 0) & (At(p-1) = CR) THEN DEC(p) END;
-      p := LineStart(p)
+      p := LineStart(p); Checkpoint(p DIV 2)
     END
     RETURN p
   END PrevLine;
@@ -123,7 +162,7 @@ MODULE SEditor;
   BEGIN
     IF ~changed THEN
       other := 1 - active;
-      SYSTEM.COPY(SYSTEM.ADR(buffers[active]), SYSTEM.ADR(buffers[other]), Capacity DIV 4);
+      Copy(buffers[other], buffers[active], 0, 0, states[active].len);
       states[other] := states[active];
       INC(serial); states[active].version := serial; undo := TRUE; changed := TRUE
     END;
@@ -132,21 +171,13 @@ MODULE SEditor;
 
   PROCEDURE Splice(first, last, count: INTEGER);
     (*Open count bytes where [first, last) was. The caller fills the hole.*)
-    VAR i, shift: INTEGER;
+    VAR shift: INTEGER;
   BEGIN
     IF (first # last) OR (count # 0) THEN
       BeginChange(first);
       IF last > LineEnd(first) THEN redrawTail := TRUE END;
       shift := count - (last - first);
-      IF shift > 0 THEN
-        FOR i := states[active].len-1 TO last BY -1 DO
-          buffers[active, i+shift] := buffers[active, i]; Checkpoint(i)
-        END
-      ELSIF shift < 0 THEN
-        FOR i := last TO states[active].len-1 DO
-          buffers[active, i+shift] := buffers[active, i]; Checkpoint(i)
-        END
-      END;
+      IF shift # 0 THEN Copy(buffers[active], buffers[active], last+shift, last, states[active].len-last) END;
       INC(states[active].len, shift);
       IF mark >= first THEN
         IF mark < last THEN mark := first ELSE INC(mark, shift) END
@@ -158,14 +189,14 @@ MODULE SEditor;
 
   PROCEDURE PutBreak(p: INTEGER);
   BEGIN
-    buffers[active, p] := eol[0];
-    IF eolSize = 2 THEN buffers[active, p+1] := eol[1] END
+    buffers[active].bytes[p] := eol[0];
+    IF eolSize = 2 THEN buffers[active].bytes[p+1] := eol[1] END
   END PutBreak;
 
   PROCEDURE InsertBreak(p: INTEGER): BOOLEAN;
     VAR ok: BOOLEAN;
   BEGIN
-    ok := states[active].len <= Capacity - eolSize;
+    ok := states[active].len <= capacity - eolSize;
     IF ok THEN Splice(p, p, eolSize); PutBreak(p); redrawTail := TRUE ELSE message := "Buffer full"; VT.Bell END
     RETURN ok
   END InsertBreak;
@@ -319,13 +350,13 @@ MODULE SEditor;
       END
     ELSE
       len := Files.Length(f);
-      IF len > Capacity THEN message := "File exceeds 4096 bytes"
+      IF len > capacity THEN message := "File exceeds editor capacity"
       ELSE
-        undo := FALSE; Files.Set(r, f, 0); Files.ReadBytes(r, buffers[slot], len);
+        undo := FALSE; Files.Set(r, f, 0); Files.ReadBytes(r, buffers[slot].bytes, len);
         ok := r.res = 0; i := 0;
         WHILE ok & (i < len) DO
-          ok := ((buffers[slot, i] = 9) OR (buffers[slot, i] = 10) OR (buffers[slot, i] = 13)) OR
-                ((buffers[slot, i] >= 32) & (buffers[slot, i] <= 126));
+          ok := ((buffers[slot].bytes[i] = 9) OR (buffers[slot].bytes[i] = 10) OR (buffers[slot].bytes[i] = 13)) OR
+                ((buffers[slot].bytes[i] >= 32) & (buffers[slot].bytes[i] <= 126));
           INC(i)
         END;
         IF r.res # 0 THEN message := "Read failed"
@@ -383,11 +414,11 @@ MODULE SEditor;
       f := Files.New(name);
       IF f # NIL THEN
         Files.Set(r, f, 0);
-        IF entire THEN Files.WriteBytes(r, buffers[active], last)
+        IF entire THEN Files.WriteBytes(r, buffers[active].bytes, last)
         ELSE
           WHILE (first < last) & (r.res = 0) & (Drive.res = Drive.OK) DO
             count := Min(last-first, LEN(block));
-            FOR i := 0 TO count-1 DO block[i] := buffers[active, first+i] END;
+            FOR i := 0 TO count-1 DO block[i] := buffers[active].bytes[first+i] END;
             Files.WriteBytes(r, block, count); INC(first, count)
           END
         END;
@@ -426,8 +457,8 @@ MODULE SEditor;
       ELSIF (key = 13) OR (key = 10) THEN
         IF InsertBreak(p) THEN INC(states[active].pos, eolSize) END
       ELSIF (key = 9) OR ((key >= 32) & (key <= 126)) THEN
-        IF states[active].len < Capacity THEN
-          Splice(p, p, 1); buffers[active, p] := key; INC(states[active].pos)
+        IF states[active].len < capacity THEN
+          Splice(p, p, 1); buffers[active].bytes[p] := key; INC(states[active].pos)
         ELSE message := "Buffer full"; VT.Bell
         END
       ELSIF key = VT.Left THEN states[active].pos := Max(LineStart(p), p-1)
@@ -452,7 +483,7 @@ MODULE SEditor;
     VAR n: INTEGER;
   BEGIN
     n := states[active].len;
-    WHILE count > 0 DO
+    WHILE (count > 0) & ((dir > 0) & (p < n) OR (dir < 0) & (p > 0)) DO
       IF dir > 0 THEN
         WHILE (p < n) & ~White(At(p)) DO INC(p); Checkpoint(p) END;
         WHILE (p < n) & White(At(p)) DO INC(p); Checkpoint(p) END
@@ -608,7 +639,7 @@ MODULE SEditor;
       IF whole THEN first := LineStart(first); last := NextLine(last) END;
       IF (first < last) OR (op = ORD("c")) THEN
         yankSize := last-first; yankLine := whole;
-        FOR i := 0 TO yankSize-1 DO yank[i] := buffers[active, first+i] END;
+        Copy(yank, buffers[active], 0, first, yankSize);
         IF op # ORD("y") THEN
           IF (op = ORD("c")) & whole & (last > first) THEN
             (*Keep the last selected line's terminator, if present.*)
@@ -629,7 +660,7 @@ MODULE SEditor;
   END Operate;
 
   PROCEDURE Paste(after: BOOLEAN);
-    VAR p, n, prefix, suffix, i: INTEGER;
+    VAR p, n, prefix, suffix: INTEGER;
   BEGIN
     IF yankSize > 0 THEN
       p := states[active].pos; n := states[active].len; prefix := 0; suffix := 0;
@@ -639,13 +670,13 @@ MODULE SEditor;
           IF (p = n) & (n > 0) & ~Break(At(n-1)) THEN prefix := eolSize END
         ELSE p := LineStart(p)
         END;
-        IF (p < n) & ~Break(CHR(yank[yankSize-1])) THEN suffix := eolSize END
+        IF (p < n) & ~Break(CHR(yank.bytes[yankSize-1])) THEN suffix := eolSize END
       ELSIF after THEN p := Min(p+1, LineEnd(p))
       END;
-      IF n + prefix + yankSize + suffix <= Capacity THEN
+      IF n + prefix + yankSize + suffix <= capacity THEN
         Splice(p, p, prefix+yankSize+suffix); redrawTail := TRUE;
         IF prefix > 0 THEN PutBreak(p); INC(p, prefix) END;
-        FOR i := 0 TO yankSize-1 DO buffers[active, p+i] := yank[i] END;
+        Copy(buffers[active], yank, p, 0, yankSize);
         IF suffix > 0 THEN PutBreak(p+yankSize) END;
         states[active].pos := NormalPosition(p)
       ELSE message := "Buffer full"; VT.Bell
@@ -654,7 +685,7 @@ MODULE SEditor;
   END Paste;
 
   PROCEDURE ReadInto(name: Dir.Name; above: BOOLEAN);
-    VAR len, p, n, prefix, suffix, i, other: INTEGER;
+    VAR len, p, n, prefix, suffix, other: INTEGER;
   BEGIN
     IF ReadFile(name, len, FALSE) & (len > 0) THEN
       p := states[active].pos; n := states[active].len; other := 1-active;
@@ -664,11 +695,11 @@ MODULE SEditor;
         p := NextLine(p);
         IF (p = n) & (n > 0) & ~Break(At(n-1)) THEN prefix := eolSize END
       END;
-      IF (p < n) & ~Break(CHR(buffers[other, len-1])) THEN suffix := eolSize END;
-      IF n + prefix + len + suffix <= Capacity THEN
-        FOR i := len-1 TO 0 BY -1 DO buffers[other, p+prefix+i] := buffers[other, i] END;
-        FOR i := 0 TO p-1 DO buffers[other, i] := buffers[active, i] END;
-        FOR i := p TO n-1 DO buffers[other, i+prefix+len+suffix] := buffers[active, i] END;
+      IF (p < n) & ~Break(CHR(buffers[other].bytes[len-1])) THEN suffix := eolSize END;
+      IF n + prefix + len + suffix <= capacity THEN
+        Copy(buffers[other], buffers[other], p+prefix, 0, len);
+        Copy(buffers[other], buffers[active], 0, 0, p);
+        Copy(buffers[other], buffers[active], p+prefix+len+suffix, p, n-p);
         active := other; INC(serial); states[active].version := serial;
         states[active].len := n+prefix+len+suffix;
         IF prefix > 0 THEN PutBreak(p); INC(p, prefix) END;
@@ -686,7 +717,7 @@ MODULE SEditor;
   BEGIN
     count := 0;
     WHILE (text[p] >= "0") & (text[p] <= "9") DO
-      count := Min(Capacity, count*10 + ORD(text[p]) - ORD("0")); INC(p)
+      count := Min(capacity, count*10 + ORD(text[p]) - ORD("0")); INC(p)
     END;
     key := text[p];
     ok := (key = "g") OR (key = "j") OR (key = "k") OR (key = "-") OR
@@ -736,7 +767,7 @@ MODULE SEditor;
   END Colon;
 
   PROCEDURE Reflow(width: INTEGER);
-    VAR n, first, limit, p, q, dest, col, spaces, i, other: INTEGER; ok: BOOLEAN;
+    VAR n, first, limit, p, q, dest, col, spaces, other: INTEGER; ok: BOOLEAN;
   BEGIN
     IF mark < 0 THEN message := "Set a mark with m"
     ELSE
@@ -753,25 +784,24 @@ MODULE SEditor;
           IF col > 0 THEN
             IF col+1+q-p <= width THEN spaces := 1 ELSE spaces := eolSize; col := -1 END
           END;
-          ok := dest+spaces+q-p+n-limit <= Capacity;
+          ok := dest+spaces+q-p+n-limit <= capacity;
           IF ok THEN
             IF col < 0 THEN
-              buffers[other, dest] := eol[0];
-              IF eolSize = 2 THEN buffers[other, dest+1] := eol[1] END;
+              buffers[other].bytes[dest] := eol[0];
+              IF eolSize = 2 THEN buffers[other].bytes[dest+1] := eol[1] END;
               col := 0
             ELSIF spaces = 1 THEN
-              buffers[other, dest] := ORD(" "); INC(col)
+              buffers[other].bytes[dest] := ORD(" "); INC(col)
             END;
             INC(dest, spaces); INC(col, q-p);
-            WHILE p < q DO
-              buffers[other, dest] := buffers[active, p]; INC(dest); INC(p); Checkpoint(p)
-            END
+            Copy(buffers[other], buffers[active], dest, p, q-p);
+            INC(dest, q-p); p := q
           END
         END
       END;
       IF ok THEN
-        FOR i := 0 TO first-1 DO buffers[other, i] := buffers[active, i] END;
-        FOR i := limit TO n-1 DO buffers[other, dest+i-limit] := buffers[active, i] END;
+        Copy(buffers[other], buffers[active], 0, 0, first);
+        Copy(buffers[other], buffers[active], dest, limit, n-limit);
         active := other; INC(serial); states[active].version := serial;
         states[active].len := dest+n-limit; states[active].pos := NormalPosition(first);
         undo := TRUE; mark := -1; previous := -1; Redraw
@@ -786,8 +816,8 @@ MODULE SEditor;
     p := LineEnd(states[active].pos); q := NextLine(p);
     IF q < states[active].len THEN
       end := LineEnd(q);
-      WHILE (q < end) & White(At(q)) DO INC(q) END;
-      Splice(p, q, 1); buffers[active, p] := ORD(" ")
+      WHILE (q < end) & White(At(q)) DO INC(q); Checkpoint(q) END;
+      Splice(p, q, 1); buffers[active].bytes[p] := ORD(" ")
     ELSE VT.Bell
     END
   END Join;
@@ -798,7 +828,7 @@ MODULE SEditor;
     count := 0;
     WHILE (key >= ORD("0")) & (key <= ORD("9")) &
           ((key # ORD("0")) OR (count > 0)) DO
-      count := Min(Capacity, count*10 + key - ORD("0")); key := Key()
+      count := Min(capacity, count*10 + key - ORD("0")); key := Key()
     END
     RETURN count
   END Number;
@@ -821,7 +851,11 @@ MODULE SEditor;
       END
     ELSIF (key = ORD("d")) OR (key = ORD("c")) OR (key = ORD("y")) THEN
       op := key; key := Key(); n := Number(key);
-      IF key # VT.Escape THEN Operate(op, key, Min(Capacity, Max(1, count)*Max(1, n))) END
+      IF key # VT.Escape THEN
+        count := Max(1, count); n := Max(1, n);
+        IF count > capacity DIV n THEN count := capacity ELSE count := count*n END;
+        Operate(op, key, count)
+      END
     ELSIF (key = ORD("D")) OR (key = ORD("C")) THEN
       op := ORD("d"); IF key = ORD("C") THEN op := ORD("c") END;
       Operate(op, ORD("$"), Max(1, count))
@@ -832,7 +866,7 @@ MODULE SEditor;
       key := Key(); end := Min(LineEnd(p), p+Max(1, count));
       IF ((key = 9) OR ((key >= 32) & (key <= 126))) & (end > p) THEN
         BeginChange(p);
-        FOR i := p TO end-1 DO buffers[active, i] := key END
+        FOR i := p TO end-1 DO buffers[active].bytes[i] := key; Checkpoint(i) END
       END
     ELSIF (key = ORD("J")) THEN Join
     ELSIF (key = ORD("p")) OR (key = ORD("P")) THEN Paste(key = ORD("p"))
@@ -919,10 +953,11 @@ MODULE SEditor;
   PROCEDURE Edit*;
     VAR name: Dir.Name; i, key: INTEGER;
   BEGIN
-    IF ~Shell.GetArgument(name) OR ~Dir.NameOK(name) THEN
+    IF session THEN Out.String("Editor busy"); Out.Ln
+    ELSIF ~Shell.GetArgument(name) OR ~Dir.NameOK(name) THEN
       Out.String("Usage: Edit <filename>"); Out.Ln
     ELSE
-      message := "";
+      session := TRUE; message := "";
       IF Open(name) THEN
         quit := FALSE; editing := FALSE; info := FALSE; afterCR := FALSE; yankSize := 0;
         replaying := FALSE; pattern := ""; searchDir := 1; findDir := 0;
@@ -946,9 +981,10 @@ MODULE SEditor;
         UNTIL quit;
         VT.Reverse(FALSE); VT.Wrap(TRUE); VT.Clear; Out.Ln
       ELSE Out.String(message); Out.Ln
-      END
+      END;
+      session := FALSE
     END
   END Edit;
 
-BEGIN active := 0; serial := 0
+BEGIN active := 0; serial := 0; session := FALSE; UseDefault
 END SEditor.

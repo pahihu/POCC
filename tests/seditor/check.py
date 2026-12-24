@@ -10,6 +10,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM = os.environ.get("ORTOOL0", "ORTool0")
+ORP = os.environ.get("ORP", "ORP")
 FLAT = [sys.executable, str(ROOT / "flatsystem.py")]
 CLEAR = b"\x1b[2J"
 STATUS = b"  ? status"
@@ -128,7 +129,7 @@ def exercise(console):
     console.command(b":wq\r", CLEAR)
     console.expect(PROMPT)
 
-    console.command(b"Edit large.txt\r", b"File exceeds 4096 bytes")
+    console.command(b"Edit large.txt\r", b"File exceeds editor capacity")
     console.expect(PROMPT)
     console.command(b"Edit binary.txt\r", b"File is not ASCII text")
     console.expect(PROMPT)
@@ -188,5 +189,63 @@ def verify_image(boot):
         print(f"SEditor {path}, VT100 input, edits and Flat SD persistence PASS")
 
 
-verify_image(boot=False)
-verify_image(boot=True)
+def verify_workspace():
+    with tempfile.TemporaryDirectory(prefix="comstime-editor-workspace-") as tmp:
+        work = Path(tmp)
+        for name in ("DynamicConsole.bin", "SEditor.rsc", "VT100.rsc", "SEditor.smb"):
+            shutil.copy(ROOT / name, work)
+        (work / "SEWorkspace.Mod").write_text("""MODULE SEWorkspace;
+  IMPORT SEditor;
+  VAR workspace: ARRAY 18005 OF CHAR;
+  PROCEDURE Check*;
+  BEGIN ASSERT(workspace[18003] = "A"); ASSERT(workspace[18004] = "B")
+  END Check;
+BEGIN
+  workspace[18003] := "A"; workspace[18004] := "B";
+  ASSERT(SEditor.Init(workspace))
+END SEWorkspace.
+""")
+        output = subprocess.check_output([ORP, "Compile", "SEWorkspace.Mod/as"], cwd=work, timeout=15)
+        assert b"FAILED" not in output and (work / "SEWorkspace.rsc").is_file(), output
+        flat(work, "mkfs", "--sectors", "128")
+        for name in ("SEditor.rsc", "VT100.rsc", "SEWorkspace.rsc"):
+            flat(work, "put", name)
+        original = b"x\n" * 2499 + b"tail\n"
+        path = work / "large.txt"
+        path.write_bytes(original)
+        flat(work, "put", path.name)
+        path.unlink()
+        command = [SIM, "Execute", "DynamicConsole.bin/islu"]
+        with subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT) as process, selectors.DefaultSelector() as sel:
+            console = Console(process, sel)
+            try:
+                console.expect(b"> ")
+                loaded = console.command(b"Load SEWorkspace\r", PROMPT)
+                assert b"SEWorkspace\r\n> " in loaded, loaded
+                console.command(b"Edit large.txt\r", STATUS)
+                console.command(b"y2500g", b"Yanked")
+                console.command(b"p", b"Buffer full")
+                console.command(b"d2500g", STATUS)
+                console.command(b"u", b"\x1b[Kx")
+                console.command(b"g", b"tail")
+                console.command(b"A", INSERT)
+                console.command(b"!", b"tail!")
+                console.command(b"\x1b", STATUS)
+                console.command(b":wq\r", CLEAR)
+                console.expect(PROMPT)
+                console.command(b"SEWorkspace.Check\r", PROMPT)
+                console.command(b"SEditor.UseDefault\r", PROMPT)
+                console.command(b"Edit large.txt\r", b"File exceeds editor capacity")
+                console.expect(PROMPT)
+            finally:
+                process.kill()
+        flat(work, "get", path.name, path.name)
+        assert path.read_bytes() == original[:-1] + b"!\n"
+        print("SEditor caller-owned 6001-byte capacity, undo, yank and default reset PASS")
+
+
+if __name__ == "__main__":
+    verify_image(boot=False)
+    verify_image(boot=True)
+    verify_workspace()
