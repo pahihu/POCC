@@ -638,12 +638,14 @@ test-orpc-stack:
 	$(PYTHON) -B cortexm/tests/stack_check.py "$(STACK_TARGET)"
 
 HOST_APP ?= ComsTime
-HOST_OUTPUT ?= $(CURDIR)/build/host/$(basename $(notdir $(HOST_APP)))
-HOST_EXEEXT ?= $(if $(filter Windows_NT,$(OS)),.exe)
+HOST_TARGET ?= native
+HOST_PLATFORM = $(if $(filter armv5te,$(HOST_TARGET)),host-armv5te,host)
+HOST_OUTPUT ?= $(CURDIR)/build/$(HOST_PLATFORM)/$(basename $(notdir $(HOST_APP)))
+HOST_EXEEXT ?= $(if $(filter native,$(HOST_TARGET)),$(if $(filter Windows_NT,$(OS)),.exe))
 
 .PHONY: host host-run host-test test-memshare-channel
 host:
-	./host/build.sh "$(HOST_APP)" "$(HOST_OUTPUT)"
+	HOST_TARGET="$(HOST_TARGET)" ./host/build.sh "$(HOST_APP)" "$(HOST_OUTPUT)"
 
 host-run: host
 	"$(HOST_OUTPUT)/$(basename $(notdir $(HOST_APP)))$(HOST_EXEEXT)" $(HOST_RUN_ARGS)

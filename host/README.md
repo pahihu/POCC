@@ -29,6 +29,27 @@ source. `orpc.host.red` shows the directory order for manual builds.
 The script adds the native adapter objects. ORPC generates the static shell
 command tables for applications that import `ModuleInfo`.
 
+## ARMv5TE Linux
+
+Apply the ARMv5TE patch on top of the pinned compiler and the
+[stack-check and check-options patches](../cortexm/README.md#orpc-stack-checks),
+then rebuild ORPC:
+
+```sh
+git apply /path/to/POCC/host/orpc-armv5te.patch
+make -C ORPC -f Makefile.ocg
+```
+
+`ORPC Compile Main.Mod/bv5` generates C for the 32-bit Linux host ABI
+and a Makefile that defaults to `arm-linux-gnueabi-gcc`. It applies
+`-march=armv5te -marm -mfloat-abi=soft` to C compilation and linking.
+Use `CC` or `CROSS_COMPILE` to select a compatible soft-float GCC toolchain
+with a sysroot for the destination Linux system.
+
+Build POCC host applications with `make host HOST_TARGET=armv5te`.
+The binaries go under `build/host-armv5te/<module>/`. Run them on ARM
+Linux or with a user-mode emulator and its matching sysroot.
+
 ## Files
 
 `FlatDrive.Mount` opens the directory named by `FLATDIR`, or the current

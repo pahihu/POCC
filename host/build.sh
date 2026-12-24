@@ -13,23 +13,31 @@ case "$app" in
     *) source_dir=$pkg;;
 esac
 test -f "$source_dir/$name.Mod"
-output=${2:-"$pkg/build/host/$name"}
+target=${HOST_TARGET:-native}
+case "$target" in
+    native) options=albs; platform=host;;
+    armv5te) options=albsv5; platform=host-armv5te;;
+    *) printf 'Unknown HOST_TARGET: %s\n' "$target" >&2; exit 1;;
+esac
+output=${2:-"$pkg/build/$platform/$name"}
 mkdir -p "$output"
 cd "$output"
 # ORPC checks the importing module's directory first. Stage one selected
 # source per module so a shared module also resolves the host variants.
-python3 - "$pkg" "$source_dir" <<'PYTHON'
+python3 - "$pkg" "$source_dir" "$target" <<'PYTHON'
 from pathlib import Path
 from shutil import copyfile
 from struct import calcsize
 import sys
 
-pkg, application = map(Path, sys.argv[1:])
+pkg, application = map(Path, sys.argv[1:3])
+target = sys.argv[3]
 selected = {}
 for directory in (pkg / "Lib", pkg / "Lib/Host", pkg, application):
     selected.update((p.name, p) for p in directory.glob("*.Mod"))
-if calcsize("P") == 4 and selected.get("MathConst.Mod") == pkg / "Lib/Host/MathConst.Mod":
-    selected["MathConst.Mod"] = pkg / "Lib/MathConst.Mod"
+if target == "armv5te" or calcsize("P") == 4:
+    if selected.get("MathConst.Mod") == pkg / "Lib/Host/MathConst.Mod":
+        selected["MathConst.Mod"] = pkg / "Lib/MathConst.Mod"
 view = Path("sources")
 view.mkdir(exist_ok=True)
 for old in view.glob("*.Mod"):
@@ -43,7 +51,7 @@ PYTHON
 export ORPRED="$PWD/port.red"
 printf '*.Mod = sources\n*.c, *.h, *.csmb, *.pos = .\n' > "$ORPRED"
 rm -f "$name.mk"
-if ! "$compiler" Compile "$name.Mod/albs" > translate.log; then
+if ! "$compiler" Compile "$name.Mod/$options" > translate.log; then
     cat translate.log
     exit 1
 fi
@@ -58,8 +66,8 @@ done
 if ! cmp -s "$pkg/host/native_sockets.h" native_sockets.h; then cp "$pkg/host/native_sockets.h" .; fi
 libs="-lm -pthread"
 extension=
-case $(uname -s) in
-    MINGW*|MSYS*|CYGWIN*) libs="-lm -lws2_32"; extension=.exe;;
+case $target:$(uname -s) in
+    native:MINGW*|native:MSYS*|native:CYGWIN*) libs="-lm -lws2_32"; extension=.exe;;
 esac
 make -f "$name.mk" EXTRA_OBJS="$objects" EXEEXT="$extension" LDLIBS="$libs" \
     CPPFLAGS="-D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -D_XOPEN_SOURCE=700 ${CPPFLAGS:-}" \

@@ -194,6 +194,10 @@ documented in `host/README.md`.
   patch. Uppercase ORPC options in the source suffix set defaults per
   input and its import graph. `A`, `C`, `P`, `T`, and `X` disable checks,
   `K` and `V` enable checks, and `C` controls only `P`, `T`, and `X`.
+- Apply `host/orpc-armv5te.patch` after the check-options patch for
+  `/v5`. Keep ARMv5TE on the 32-bit Linux host ABI and use the soft-float
+  Linux toolchain for C objects and linking. Build POCC applications with
+  `make host HOST_TARGET=armv5te`.
 - Build ORP with `make numcase`. Use upstream commit
   `84094a353a7f1705fa1686d99d8cfe67f84b6e03` or a revision containing its fix.
   It fixes the false-positive type test on record-array-element assignment in
