@@ -36,7 +36,17 @@ def tool(name, default=None):
 
 def host_tests(work):
     image = work / "risk.img"
-    host(work, "mkfs", "--sectors", 128)
+    for size, sectors in (("512m", 512 * 1024), ("1g", 1024 * 1024)):
+        host(work, "mkfs", size, "--force")
+        assert image.stat().st_size == sectors * SECTOR
+        with image.open("rb") as stream:
+            assert struct.unpack_from("<i", stream.read(16), 12) == (sectors,)
+    host(work, "mkfs", "512m", "--sectors", 128, "--force")
+    assert image.stat().st_size == 512 * 1024 * SECTOR
+    assert "not allowed" in host(work, "mkfs", "1g", "--image-sectors", 256, expected=2)
+    assert "whole-number size" in host(work, "mkfs", "1.5g", expected=2)
+    host(work, "mkfs", "--sectors", 128, "--image-sectors", 256, "--force")
+    assert image.stat().st_size == 256 * SECTOR
     empty = work / "empty"
     empty.touch()
     for i in range(32):

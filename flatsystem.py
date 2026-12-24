@@ -9,6 +9,7 @@ import errno
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
+import re
 import stat
 from struct import Struct
 import sys
@@ -420,6 +421,15 @@ def edit_image(path, create=False, force=False):
             os.replace(temp, path)
 
 
+def image_size_sectors(value):
+    match = re.fullmatch(r"([0-9]+)([mg])", value, re.IGNORECASE)
+    if not match:
+        raise argparse.ArgumentTypeError("expected a whole-number size such as 512m or 1g")
+    count, suffix = match.groups()
+    bytes_per_unit = 1024 ** (2 if suffix.lower() == "m" else 3)
+    return int(count) * bytes_per_unit // SECTOR_SIZE
+
+
 def format_image(path, sectors, image_sectors, force):
     if image_sectors is None:
         image_sectors = sectors
@@ -528,9 +538,13 @@ def parser():
         command.add_argument("-f", "--force", action="store_true", help="replace the destination")
 
     mkfs = commands.add_parser("mkfs", help="create an empty Flat image")
-    mkfs.add_argument("--sectors", type=int, default=DEFAULT_SECTORS,
-                      help="number of 1024-byte volume sectors (default: 393216)")
-    mkfs.add_argument("--image-sectors", type=int, help="physical image sectors (default: volume size)")
+    physical_size = mkfs.add_mutually_exclusive_group()
+    physical_size.add_argument("size", nargs="?", type=image_size_sectors,
+                               help="image size in MiB (512m) or GiB (1g)")
+    physical_size.add_argument("--image-sectors", type=int,
+                               help="physical image sectors (default: volume size)")
+    mkfs.add_argument("--sectors", type=int,
+                      help="1024-byte volume sectors (default: SIZE or 393216)")
     mkfs.add_argument("-f", "--force", action="store_true", help="replace an existing image")
     return ap
 
@@ -538,7 +552,11 @@ def parser():
 def run(args):
     path = args.image.resolve()
     if args.action == "mkfs":
-        format_image(path, args.sectors, args.image_sectors, args.force)
+        sectors = args.sectors
+        if sectors is None:
+            sectors = args.size if args.size is not None else DEFAULT_SECTORS
+        image_sectors = args.size if args.size is not None else args.image_sectors
+        format_image(path, sectors, image_sectors, args.force)
         return
 
     if args.action in ("ls", "get"):

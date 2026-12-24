@@ -14,6 +14,7 @@ image, place `-i IMAGE` before the command.
 | `python3 flatsystem.py cp public.dbf backup.dbf` | Copy a file inside the image. |
 | `python3 flatsystem.py mv backup.dbf archived.dbf` | Rename a file inside the image. |
 | `python3 flatsystem.py -i new.img mkfs` | Create an empty 384 MiB image. |
+| `python3 flatsystem.py -i new.img mkfs 512m` | Create a 512 MiB image with a Flat volume that fills it. |
 | `python3 flatsystem.py boot ComsTime.bin` | Install or replace the raw SD boot program. |
 
 `put` and `get` copy bytes exactly by default, including plain text files,
@@ -26,7 +27,10 @@ modification time in the Flat directory.
 `put`, `get`, `cp`, and `mv` require `--force` to replace an existing
 destination. `mkfs --force` replaces an entire image. `mkfs --sectors N`
 sets the volume size in 1,024-byte sectors. Add `--image-sectors M` to make
-the backing image larger than the volume.
+the backing image larger than the volume. The optional positional size accepts
+whole numbers with `m` for MiB or `g` for GiB, so `mkfs 1g` creates a
+1,073,741,824-byte image. With a positional size, use `--sectors N` if
+you want a smaller Flat volume within that image.
 
 ## Booting
 
