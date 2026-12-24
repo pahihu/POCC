@@ -1,13 +1,18 @@
 #!/bin/sh
 # Translate and link one top-level Oberon module for Thumbulator.
 set -eu
+cc_flags=
+if [ "${1:-}" = --no-cc ]; then
+    cc_flags="-UOCG_CORTEX_M_CC -DOCG_CORTEX_M_CC=0"
+    shift
+fi
 pkg=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 : "${OCG_RUNTIME_DIR:?Set OCG_RUNTIME_DIR to the patched Oberon07-tools/ORPC directory}"
 OCG_RUNTIME_DIR=$(CDPATH='' cd -- "$OCG_RUNTIME_DIR" && pwd)
 export OCG_RUNTIME_DIR
 compiler=${ORPC:-"$OCG_RUNTIME_DIR/ORPC"}
 case "$compiler" in */*) compiler=$(realpath "$compiler");; esac
-app=${1:?Usage: cortexm/build.sh Module [output-directory]}
+app=${1:?Usage: cortexm/build.sh [--no-cc] Module [output-directory]}
 name=${app##*/}; name=${name%.Mod}
 case "$app" in
     */*) source=$(realpath "$app");;
@@ -49,11 +54,20 @@ if ! cmp -s vectors.mode.new vectors.mode; then
 else
     rm -f vectors.mode.new
 fi
-make -f "$name.mk" LDSCRIPT="$OCG_RUNTIME_DIR/cortexm/memmap.gnu" \
+cppflags="-fno-delete-null-pointer-checks $trap_flags ${CPPFLAGS:-} $cc_flags"
+# Make does not normally rebuild C objects when only CPPFLAGS change.
+printf '%s\n' "$cppflags" > cppflags.mode.new
+if ! cmp -s cppflags.mode.new cppflags.mode; then
+    mv cppflags.mode.new cppflags.mode
+else
+    rm -f cppflags.mode.new
+fi
+make -f "$name.mk" -f - LDSCRIPT="$OCG_RUNTIME_DIR/cortexm/memmap.gnu" \
     STARTUP_OBJS=vectors.o EXTRA_OBJS="$extras" \
     ASFLAGS="-Wa,--defsym,HAVE_OCG_IRQ_15_Handler=$timers" \
-    CPPFLAGS="-fno-delete-null-pointer-checks $trap_flags ${CPPFLAGS:-}" \
-    "${CORTEXM_MAKE_TARGET:-all}"
+    CPPFLAGS="$cppflags" "${CORTEXM_MAKE_TARGET:-all}" <<'MAKE'
+$(OBJECTS) $(EXTRA_OBJS): cppflags.mode
+MAKE
 if [ "${CORTEXM_MAKE_TARGET:-all}" = all ]; then
     bash "$OCG_RUNTIME_DIR/elf2bin.sh" "$name"
     test -s "$name.bin"

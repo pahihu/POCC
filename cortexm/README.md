@@ -57,6 +57,12 @@ Thumbulator options and defaults to 12 MHz. Set `THUMBULATOR_HZ` to change it.
 Use `cortexm/build.sh path/to/Module.Mod [output-directory]` for a top-level
 module outside the package root.
 
+The runtime enables condition-code emulation by default so `SYSTEM.COND()`
+can read the emulated flags. For an application that does not rely on those
+flags, use `./cortexm/build.sh --no-cc ComsTime` to compile with
+`-DOCG_CORTEX_M_CC=0`. Switching modes rebuilds the C objects even when
+reusing the same output directory.
+
 ORPC writes the shell's static command tables into the main module's generated C.
 Commands come from exported parameterless procedures in the linked modules.
 RISC5 PROM boot, slot updates, and
