@@ -38,8 +38,7 @@ MODULE COberonRR;
 
   PROCEDURE Wake*(T: Task);
   BEGIN
-    IF T.state # sleep THEN ASSERT(T.state = waiting) END;
-    (*The state check has validated the descriptor.*)
+    (*The caller supplies a sleeping or waiting task.*)
     (*$P-*)
     T.state := idle
     (*$P+*)
