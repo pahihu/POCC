@@ -1,5 +1,5 @@
 MODULE TCPUART;
-  CONST size = 8192;
+  CONST size = 8192; TCP* = 1;
   TYPE CommandText = ARRAY 256 OF CHAR;
   VAR ring: ARRAY size OF BYTE;
     head, count, n, payload, link: INTEGER;
@@ -7,6 +7,10 @@ MODULE TCPUART;
     Stall*, Silent*, Error*, BadHeader*: BOOLEAN;
     Commands*, Bytes*: INTEGER;
     Hash*: INTEGER;
+
+  PROCEDURE Claim*(client: INTEGER): BOOLEAN;
+  BEGIN RETURN client = TCP
+  END Claim;
 
   PROCEDURE Feed*(b: BYTE);
   BEGIN ASSERT(count < size); ring[(head + count) MOD size] := b; INC(count) END Feed;

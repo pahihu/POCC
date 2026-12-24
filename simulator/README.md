@@ -25,3 +25,10 @@ Run `ORTool0 Execute MaxMemoryTest.bin` for the default and
 On the board, configure the boot loader to start SP at `1C000H` and publish
 that value at byte offsets 12 and 24 for a heap-free image. Leave space for the
 startup and interrupt frames above the linked image.
+
+## UDP through the ESP-AT UART
+
+Apply `ORTool0-udp.patch` to the Oberon07-tools revision in
+`oberon07-tools-revision.txt` and rebuild `Oberon0/ORTool0`. The patch adds
+nonblocking host IPv4 UDP sockets to the existing ESP-AT emulator. See
+[UDPNet.md](../UDPNet.md) for the build and integration test.

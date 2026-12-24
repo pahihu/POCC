@@ -357,3 +357,9 @@ The [MQTT client](MQTT.md) uses MQTT 3.1.1 over TCPNet. Build its example with
 [Modbus.md](Modbus.md) documents the ASCII/RTU slave, callbacks, and serial
 timing. Build the UART example with `make modbus-slave` and run both wire
 protocol tests with `make test-modbus`.
+
+## UDP over ESP-AT
+
+[UDPNet.md](UDPNet.md) describes the standalone UDP driver, its datagram
+API, and the ORTool0 patch for host UDP sockets. Build with `make udpnet`
+and test with `make test-udpnet` against the rebuilt simulator.

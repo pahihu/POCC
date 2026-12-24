@@ -1,0 +1,325 @@
+diff --git a/Oberon0/Makefile.dep b/Oberon0/Makefile.dep
+index dbe5cf5..a4b3f8f 100644
+--- a/Oberon0/Makefile.dep
++++ b/Oberon0/Makefile.dep
+@@ -1,2 +1,2 @@
+-ORTool0$(EXE): ORTool0.Mod Disasm.Mod RISC.Mod RISCEmu.Mod MemCtrl.Mod WAddress.Mod SDCard.Mod RTC.Mod SPI.Mod SDCard.Mod
++ORTool0$(EXE): ORTool0.Mod Disasm.Mod RISC.Mod RISCEmu.Mod MemCtrl.Mod WAddress.Mod SDCard.Mod RTC.Mod SPI.Mod SDCard.Mod TCPNet.Mod ../lib/TCPSockets.Mod ../lib/TCPSockets.c
+ OSP$(EXE): OSP.Mod OSS.Mod OSG.Mod
+diff --git a/Oberon0/TCPNet.Mod b/Oberon0/TCPNet.Mod
+index fab0cd4..79a4df4 100644
+--- a/Oberon0/TCPNet.Mod
++++ b/Oberon0/TCPNet.Mod
+@@ -8,12 +8,15 @@ MODULE TCPNet;
+     head, count: INTEGER;
+     command: ARRAY 512 OF CHAR;
+     length, pos: INTEGER;
+-    echo, joined, discard: BOOLEAN;
+-    connected: ARRAY Links OF BOOLEAN;
++    echo, joined, discard, ipInfo: BOOLEAN;
++    connected, udp: ARRAY Links OF BOOLEAN;
+     (*C arguments use CType's platform mapping; results stay native LONGINT.*)
+     opening, sending, wanted, collected, sent: Sys.INT32;
+     payload: ARRAY SendSize OF CHAR;
+-    received: ARRAY 512 OF CHAR;
++    received: ARRAY SendSize OF CHAR;
++    peer: ARRAY 6 OF CHAR;
++    sendHost: ARRAY 256 OF CHAR;
++    sendPort: Sys.INT32;
+ 
+   PROCEDURE Put(ch: CHAR);
+   BEGIN
+@@ -103,18 +106,18 @@ MODULE TCPNet;
+     VAR i: INTEGER;
+   BEGIN
+     TCPSockets.CloseAll;
+-    FOR i := 0 TO Links - 1 DO connected[i] := FALSE END;
++    FOR i := 0 TO Links - 1 DO connected[i] := FALSE; udp[i] := FALSE END;
+     opening := -1; sending := -1; wanted := 0; collected := 0; sent := 0
+   END Close;
+ 
+   PROCEDURE Reset*;
+   BEGIN
+     Close; head := 0; count := 0; length := 0; pos := 0;
+-    echo := TRUE; joined := TRUE; discard := FALSE
++    echo := TRUE; joined := TRUE; discard := FALSE; ipInfo := FALSE
+   END Reset;
+ 
+   PROCEDURE Execute;
+-    VAR id, port, n: Sys.INT32; result, i: LONGINT;
++    VAR id, port, n, local, udpMode: Sys.INT32; result, i: LONGINT;
+         host, mode: ARRAY 256 OF CHAR;
+         password: ARRAY 256 OF CHAR;
+         ok: BOOLEAN;
+@@ -126,8 +129,10 @@ MODULE TCPNet;
+       IF command = "ATE0" THEN echo := FALSE
+       ELSIF command = "ATE1" THEN echo := TRUE END;
+       Reply(TRUE)
++    ELSIF (command = "AT+CIPDINFO=0") OR (command = "AT+CIPDINFO=1") THEN
++      ipInfo := command = "AT+CIPDINFO=1"; Reply(TRUE)
+     ELSIF (command = "AT+CWMODE=1") OR (command = "AT+CIPMODE=0") OR
+-          (command = "AT+CIPMUX=1") OR (command = "AT+CIPDINFO=0") OR
++          (command = "AT+CIPMUX=1") OR
+           (command = "AT+CIPRECVMODE=0") THEN Reply(TRUE)
+     ELSIF command = "AT+RST" THEN Reset; Reply(TRUE); Line("ready")
+     ELSIF command = "AT+CWQAP" THEN
+@@ -143,19 +148,34 @@ MODULE TCPNet;
+       pos := 0;
+       IF Match("AT+CIPSTART=") THEN
+         ok := Decimal(id) & Comma() & Quoted(mode) & Comma() &
+-              Quoted(host) & Comma() & Decimal(port) & End();
+-        ok := ok & (id >= 0) & (id < Links) & (mode = "TCP") & (port > 0) & joined;
++              Quoted(host) & Comma() & Decimal(port);
++        ok := ok & (id >= 0) & (id < Links) & (port > 0) & joined;
+         IF ok THEN ok := ~connected[id] END;
+-        IF ok THEN
++        IF ok & (mode = "UDP") THEN
++          local := 0; udpMode := 0;
++          IF ~End() THEN
++            ok := Comma() & Decimal(local);
++            IF ok & ~End() THEN ok := Comma() & Decimal(udpMode) END
++          END;
++          ok := ok & End();
++          IF ok THEN ok := TCPSockets.UDPStart(id, host, port, local, udpMode) = 0 END;
++          IF ok THEN udp[id] := TRUE; connected[id] := TRUE; Event(id, "CONNECT") END;
++          Reply(ok)
++        ELSIF ok & (mode = "TCP") & End() THEN
+           result := TCPSockets.Start(id, host, port);
+-          IF result = 0 THEN opening := id ELSE Reply(FALSE) END
++          IF result = 0 THEN opening := id; udp[id] := FALSE ELSE Reply(FALSE) END
+         ELSE Reply(FALSE) END
+       ELSE
+         pos := 0;
+         IF Match("AT+CIPSEND=") THEN
+-          ok := Decimal(id) & Comma() & Decimal(n) & End();
++          ok := Decimal(id) & Comma() & Decimal(n);
+           ok := ok & (id >= 0) & (id < Links) & (n > 0) & (n <= SendSize);
++          sendHost[0] := 0X; sendPort := 0;
+           IF ok THEN ok := connected[id] END;
++          IF ok & ~End() THEN
++            ok := udp[id] & Comma() & Quoted(sendHost) & (sendHost[0] # 0X) &
++                  Comma() & Decimal(sendPort) & (sendPort > 0) & End()
++          END;
+           IF ok THEN
+             sending := id; wanted := n; collected := 0; sent := 0;
+             Reply(TRUE); Text("> ")
+@@ -178,7 +198,7 @@ MODULE TCPNet;
+   END Execute;
+ 
+   PROCEDURE Cycle*;
+-    VAR id, n, i: Sys.INT32;
++    VAR id, n, i: Sys.INT32; senderPort: LONGINT;
+   BEGIN
+     IF QueueSize - count >= Reserve THEN
+       IF opening >= 0 THEN
+@@ -192,24 +212,52 @@ MODULE TCPNet;
+       END;
+       IF (sending >= 0) & (collected = wanted) THEN
+         IF connected[sending] THEN
+-          n := TCPSockets.Send(sending, payload, sent, wanted - sent);
+-          IF n >= 0 THEN
+-            INC(sent, n);
+-            IF sent = wanted THEN Line("SEND OK"); sending := -1 END
++          IF udp[sending] THEN
++            n := TCPSockets.UDPSend(sending, payload, wanted, sendHost, sendPort);
++            IF n # 0 THEN
++              IF n > 0 THEN Line("SEND OK") ELSE Line("SEND FAIL") END;
++              sending := -1
++            END
+           ELSE
+-            TCPSockets.Close(sending); connected[sending] := FALSE;
+-            Event(sending, "CLOSED"); Line("SEND FAIL"); sending := -1
++            n := TCPSockets.Send(sending, payload, sent, wanted - sent);
++            IF n >= 0 THEN
++              INC(sent, n);
++              IF sent = wanted THEN Line("SEND OK"); sending := -1 END
++            ELSE
++              TCPSockets.Close(sending); connected[sending] := FALSE;
++              Event(sending, "CLOSED"); Line("SEND FAIL"); sending := -1
++            END
+           END
+         ELSE Line("SEND FAIL"); sending := -1 END
+       END
+     END;
+     FOR id := 0 TO Links - 1 DO
+-      IF connected[id] & (QueueSize - count >= Reserve) THEN
+-        n := TCPSockets.Receive(id, received, 512);
+-        IF n > 0 THEN
+-          Put(0DX); Put(0AX); Text("+IPD,"); Number(id); Put(","); Number(n); Put(":");
++      IF connected[id] THEN
++        (*-2 idle, -1 socket failure, 0 a valid empty UDP datagram.*)
++        n := -2;
++        IF udp[id] THEN
++          IF QueueSize - count >= SendSize + 64 THEN
++            n := TCPSockets.UDPReceive(id, received, peer);
++            IF n = 0 THEN n := -2 ELSIF n > 0 THEN DEC(n) END
++          END
++        ELSIF QueueSize - count >= Reserve THEN
++          n := TCPSockets.Receive(id, received, 512);
++          IF n = 0 THEN n := -2 END
++        END;
++        IF n >= 0 THEN
++          Put(0DX); Put(0AX); Text("+IPD,"); Number(id); Put(","); Number(n);
++          IF udp[id] & ipInfo THEN
++            Text(',"');
++            FOR i := 0 TO 3 DO
++              IF i > 0 THEN Put(".") END;
++              Number(ORD(peer[i]))
++            END;
++            senderPort := ORD(peer[4]);
++            Text('",'); Number(senderPort * 256 + ORD(peer[5]))
++          END;
++          Put(":");
+           FOR i := 0 TO n - 1 DO Put(received[i]) END
+-        ELSIF n < 0 THEN
++        ELSIF n = -1 THEN
+           TCPSockets.Close(id); connected[id] := FALSE; Event(id, "CLOSED")
+         END
+       END
+diff --git a/lib/TCPSockets.Mod b/lib/TCPSockets.Mod
+index 02dbd62..e84e368 100644
+--- a/lib/TCPSockets.Mod
++++ b/lib/TCPSockets.Mod
+@@ -8,6 +8,12 @@ MODULE TCPSockets ["C"] EXTERNAL ["TCPSockets.c"];
+   PROCEDURE Send* ["TCPSockets_Send"] (id: C.int; VAR data: ARRAY OF C.char; offset, count: C.int): C.int;
+   (* Receive: positive count, 0 busy, -1 closed/error. *)
+   PROCEDURE Receive* ["TCPSockets_Receive"] (id: C.int; VAR data: ARRAY OF C.char; count: C.int): C.int;
++  PROCEDURE UDPStart* ["TCPSockets_UDPStart"] (id: C.int; host: ARRAY OF C.char;
++                            port, local, mode: C.int): C.int;
++  PROCEDURE UDPSend* ["TCPSockets_UDPSend"] (id: C.int; VAR data: ARRAY OF C.char;
++                       count: C.int; host: ARRAY OF C.char; port: C.int): C.int;
++  (* 0 no packet, -1 error, otherwise datagram size plus one. Peer is IPv4 + network-order port. *)
++  PROCEDURE UDPReceive* ["TCPSockets_UDPReceive"] (id: C.int; VAR data, peer: ARRAY OF C.char): C.int;
+   PROCEDURE Close* ["TCPSockets_Close"] (id: C.int);
+   PROCEDURE CloseAll* ["TCPSockets_CloseAll"];
+ END TCPSockets.
+diff --git a/lib/TCPSockets.c b/lib/TCPSockets.c
+index 4818387..ff6cd0c 100644
+--- a/lib/TCPSockets.c
++++ b/lib/TCPSockets.c
+@@ -1,4 +1,4 @@
+-/* Portable, single-simulator-thread TCP sockets; background DNS only.
++/* Portable, single-simulator-thread TCP and IPv4 UDP sockets; background DNS only.
+    Resolver storage is static and protected by one process-local lock. */
+ #ifndef _POSIX_C_SOURCE
+ #define _POSIX_C_SOURCE 200809L
+@@ -32,6 +32,7 @@ static int nonblocking(socket_t s) { u_long one = 1; return ioctlsocket(s, FIONB
+ #include <sys/socket.h>
+ #include <sys/select.h>
+ #include <netdb.h>
++#include <arpa/inet.h>
+ #include <unistd.h>
+ #include <fcntl.h>
+ #include <errno.h>
+@@ -62,6 +63,7 @@ static int nonblocking(socket_t s) {
+ 
+ #define LINKS 5
+ #define CONNECT_TIMEOUT 10000u
++#define UDP_MAX 1460
+ /* resolver state: 0 idle, 1 running, 2 finished, 3 abandoned.
+    A canceled running resolver retains its slot until getaddrinfo returns. */
+ typedef struct {
+@@ -69,8 +71,10 @@ typedef struct {
+     char host[256], service[8];
+     struct addrinfo *addresses, *next;
+     socket_t socket;
+-    int phase; /* 0 idle/failed, 1 resolving, 2 connecting, 3 connected */
++    int phase; /* 0 idle/failed, 1 resolving, 2 connecting, 3 TCP, 4 UDP */
+     uint32_t started;
++    struct sockaddr_in peer;
++    int udp_mode; /* ESP-AT peer update policy */
+ } Link;
+ static Link links[LINKS];
+ static int initialized, available;
+@@ -268,6 +272,91 @@ int TCPSockets_Receive(int id, unsigned char *data, int count)
+     return n == 0 ? -1 : n;
+ }
+ 
++static int ipv4(struct sockaddr_in *address, const unsigned char *host, int port)
++{
++    memset(address, 0, sizeof *address);
++    address->sin_family = AF_INET;
++    address->sin_port = htons((uint16_t)port);
++    return inet_pton(AF_INET, (const char *)host, &address->sin_addr) == 1;
++}
++
++int TCPSockets_UDPStart(int id, const unsigned char *host, int port, int local, int mode)
++{
++    Link *p;
++    socket_t s;
++    struct sockaddr_in address, peer;
++    int one = 1;
++    if (!available || id < 0 || id >= LINKS || port < 1 || port > 65535 ||
++        local < 0 || local > 65535 || mode < 0 || mode > 2 || !ipv4(&peer, host, port)) return -1;
++    p = &links[id];
++    if (p->phase) return -1;
++    s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
++    if (s == BAD_SOCKET) return -1;
++    memset(&address, 0, sizeof address);
++    address.sin_family = AF_INET;
++    address.sin_port = htons((uint16_t)local);
++    if (nonblocking(s) != 0 ||
++        setsockopt(s, SOL_SOCKET, SO_BROADCAST, (const char *)&one, sizeof one) != 0 ||
++        bind(s, (const struct sockaddr *)&address, sizeof address) != 0) {
++        close_socket(s);
++        return -1;
++    }
++    p->socket = s;
++    p->peer = peer;
++    p->udp_mode = mode;
++    p->phase = 4;
++    return 0;
++}
++
++int TCPSockets_UDPSend(int id, unsigned char *data, int count, const unsigned char *host, int port)
++{
++    struct sockaddr_in peer;
++    int n;
++    if (id < 0 || id >= LINKS || links[id].phase != 4 || count < 1 || count > UDP_MAX) return -1;
++    peer = links[id].peer;
++    if (host[0] && (port < 1 || port > 65535 || !ipv4(&peer, host, port))) return -1;
++    n = (int)sendto(links[id].socket, (const char *)data, count, 0,
++                    (const struct sockaddr *)&peer, sizeof peer);
++    if (n < 0) return busy(socket_error()) ? 0 : -1;
++    return n == count ? 1 : -1;
++}
++
++int TCPSockets_UDPReceive(int id, unsigned char *data, unsigned char *peer)
++{
++    struct sockaddr_in source;
++    unsigned char packet[UDP_MAX + 1];
++    int n, error;
++    Link *p;
++#ifdef _WIN32
++    int length = sizeof source;
++#else
++    socklen_t length = sizeof source;
++#endif
++    if (id < 0 || id >= LINKS || links[id].phase != 4) return -1;
++    p = &links[id];
++    n = (int)recvfrom(p->socket, (char *)packet, sizeof packet, 0,
++                      (struct sockaddr *)&source, &length);
++    if (n < 0) {
++        error = socket_error();
++#ifdef _WIN32
++        if (error == WSAEMSGSIZE || error == WSAECONNRESET) return 0;
++#else
++        if (error == ECONNREFUSED) return 0;
++#endif
++        return busy(error) ? 0 : -1;
++    }
++    if (n > UDP_MAX) return 0;
++    if (p->udp_mode > 0) {
++        if (p->udp_mode == 1 && (source.sin_addr.s_addr != p->peer.sin_addr.s_addr ||
++                                source.sin_port != p->peer.sin_port)) p->udp_mode = 0;
++        p->peer = source;
++    }
++    memcpy(data, packet, (size_t)n);
++    memcpy(peer, &source.sin_addr.s_addr, 4);
++    memcpy(peer + 4, &source.sin_port, 2);
++    return n + 1;
++}
++
+ void _init_TCPSockets(void)
+ {
+     int i;

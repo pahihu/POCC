@@ -83,6 +83,8 @@ explicitly asked to change them.
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
 | `make test-flat-host` | Verify flatsystem.py commands and host/guest I/O across the second FlatDir index root. |
 | `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
+| `make udpnet` | Build the standalone UDPNet module and its ESP-AT UART dependency. |
+| `make test-udpnet` | Test datagram I/O across real host IPv4 sockets using the patched ORTool0. |
 | `make ssh-server` | Build SSHDevice.bin and enforce its 112 KiB image limit. |
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
 | `make test-ssh-server` | Run OpenSSH SCP interop against the RISC5 endpoint. |
@@ -242,6 +244,12 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   succeeds. The SSH server lends a static 3 KiB ring.
 - TCPUART.Read/Write must remain nonblocking and must not yield or parse replies.
   The TX service loop caches its current request on that basis.
+- TCPNet and UDPNet share the ESP-AT UART. Preserve the lifetime ownership
+  check in TCPUART. UDPNet is an optional module with one IPv4 bound port
+  and a two-datagram queue. Preserve per-packet source addresses and ports
+  and pass the intended destination explicitly on each send.
+- Apply `simulator/ORTool0-udp.patch` when rebuilding ORTool0 for UDP tests.
+  See `UDPNet.md` for the API, frame limits, and UART buffering requirements.
 - Preserve quoted argument escaping/length checks, protocol state, request
   deadlines and wake behavior when sharing command-construction helpers.
 

@@ -9,7 +9,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
           Channels.Mod ComsTime.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
-.PHONY: modbus-slave test-modbus
+.PHONY: modbus-slave test-modbus udpnet test-udpnet
 all: ComsTime.bin
 
 prom: prom.mem
@@ -167,6 +167,15 @@ ModbusDevice.bin: Modbus.Mod ModbusDevice.Mod UART.Mod Timers.Mod
 
 test-modbus:
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/modbus/interop.py
+
+udpnet: compile.stamp TCPUART.Mod UDPNet.Mod
+	$(ORP) Compile TCPUART.Mod/as UDPNet.Mod/as > udpnet-compile.log
+	cat udpnet-compile.log
+	! grep -E 'FAILED|error|not found' udpnet-compile.log
+	test -s UDPNet.rsc
+
+test-udpnet: udpnet
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/udpnet/interop.py
 
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"

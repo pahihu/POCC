@@ -1,6 +1,13 @@
 MODULE TCPUART;
   IMPORT SYSTEM;
-  CONST data = -24; status = -20;
+  CONST data = -24; status = -20; TCP* = 1; UDP* = 2;
+  VAR owner: INTEGER;
+
+  PROCEDURE Claim*(client: INTEGER): BOOLEAN;
+  BEGIN
+    IF owner = 0 THEN owner := client END
+    RETURN owner = client
+  END Claim;
 
   PROCEDURE Read*(VAR b: BYTE): BOOLEAN;
     VAR ready: BOOLEAN;
@@ -15,4 +22,6 @@ MODULE TCPUART;
     IF ready THEN SYSTEM.PUT(data, b) END
     RETURN ready
   END Write;
+
+BEGIN owner := 0
 END TCPUART.

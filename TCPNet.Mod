@@ -347,11 +347,13 @@ MODULE TCPNet;
   BEGIN result := Busy;
     IF timeout <= 0 THEN result := Invalid
     ELSIF ~started THEN
-      r := New(init, timeout);
-      IF r # NIL THEN
-        started := TRUE;
-        IF worker = NIL THEN worker := O.NewTask(workerDesc, Service, 1, 0); O.InstallHi(worker, workerStack) END;
-        result := Submit(r); r.task := NIL
+      IF TCPUART.Claim(TCPUART.TCP) THEN
+        r := New(init, timeout);
+        IF r # NIL THEN
+          started := TRUE;
+          IF worker = NIL THEN worker := O.NewTask(workerDesc, Service, 1, 0); O.InstallHi(worker, workerStack) END;
+          result := Submit(r); r.task := NIL
+        END
       END
     ELSIF fault # OK THEN result := fault
     ELSIF ready THEN result := OK
