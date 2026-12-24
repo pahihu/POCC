@@ -164,6 +164,11 @@ SDCard initializes automatically. `make filesystem` builds the production stack.
 formatted writers over `Files.File` or caller-owned character arrays. See
 [Texts.md](Texts.md) for the API and `make test-texts` for the ORTool0 tests.
 
+## LZ77 file compression
+
+Build the optional compressor with `make lz77`. See [LZ77.md](LZ77.md)
+for the file interface and stream format.
+
 ## Channels
 
 ```oberon

@@ -116,6 +116,13 @@ filesystem: compile.stamp SDCard.Mod FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBF
 	test -s DBF.rsc
 
 # Optional index layer; DBF itself does not import or link it.
+.PHONY: lz77
+lz77: compile.stamp LZ77.Mod
+	$(ORP) Compile LZ77.Mod/as > lz77-compile.log
+	cat lz77-compile.log
+	! grep -E 'FAILED|error|not found' lz77-compile.log
+	test -s LZ77.rsc
+
 .PHONY: dbf-export-csv
 dbf-export-csv: filesystem DBFText.Mod DBFExportIO.Mod DBFExportCSV.Mod
 	$(ORP) Compile DBFText.Mod/as DBFExportIO.Mod/as DBFExportCSV.Mod/as > dbf-export-csv-compile.log
