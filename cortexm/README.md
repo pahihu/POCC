@@ -31,16 +31,34 @@ export OCG_RUNTIME_DIR="$tools/ORPC"
 export PATH="/path/to/arm-gnu-toolchain/bin:$PATH"
 ```
 
-The [Thumbulator sign-extension patch](simulator/thumbulator-sxtb.patch)
-adds `SXTB` and `SXTH` to the standalone emulator. Apply it to
-`2197afe59d1e` before building, or use a revision that already implements
-both instructions.
+The [sign-extension patch](simulator/thumbulator-sxtb.patch) adds `SXTB`
+and `SXTH`. The [system-instruction patch](simulator/thumbulator-system-instructions.patch)
+adds `MRS` and `MSR` for the Cortex-M0 special registers. It also routes
+`SVC` through the guest SVCall vector, including immediates `1` and
+`0xCC`. Apply both patches to Thumbulator `2197afe59d1e` and rebuild:
 
 ```sh
-git -C "$thumb" apply "$PWD/cortexm/simulator/thumbulator-sxtb.patch"
+git -C "$thumb" apply "$PWD/cortexm/simulator/thumbulator-sxtb.patch" \
+    "$PWD/cortexm/simulator/thumbulator-system-instructions.patch"
 make -C "$thumb" CC=cc
 ```
 
+Rebuild POCC Cortex-M images built with older ORPC startup code. The
+POCC build replaces the old `SWI 1` startup exit with a write to the
+emulator's halt register. Guest code that reads flags can use `MRS APSR`.
+
+The [assembly fixture](simulator/system-instructions.s) checks special
+registers, SVCall stacking on MSP and PSP, nested exceptions, and
+HardFault escalation when SVCall is masked. Build and run it with:
+
+```sh
+arm-none-eabi-as -o system-instructions.o cortexm/simulator/system-instructions.s
+arm-none-eabi-ld -Ttext=0 -e reset -o system-instructions.elf system-instructions.o
+arm-none-eabi-objcopy -O binary system-instructions.elf system-instructions.bin
+"$THUMBULATOR" system-instructions.bin
+```
+
+The fixture prints `P` on success and `F` on a failed check.
 
 For Oberon07-tools `f328d83ee4a2`, apply the
 [full command-table patch](toolchain/orpc-command-tables.patch) in place of

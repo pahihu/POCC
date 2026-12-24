@@ -44,7 +44,21 @@ fi
 extras="coro.o runtime.o"
 ln -sfn "$OCG_RUNTIME_DIR/cortexm/coro.c" coro.c
 ln -sfn "$OCG_RUNTIME_DIR/cortexm/coro.h" coro.h
-ln -sfn "$OCG_RUNTIME_DIR/cortexm/vectors.s" vectors.s
+# Older ORPC startup files used SWI 1 to stop Thumbulator when main returned.
+# Keep that exit separate from the architectural SVCall vector.
+awk '
+    /^[[:space:]]*(swi|svc)[[:space:]]+1[[:space:]]*$/ {
+        print "    ldr r0, =0xF0000000"
+        print "    str r0, [r0]"
+        next
+    }
+    { print }
+' "$OCG_RUNTIME_DIR/cortexm/vectors.s" > vectors.s.new
+if ! cmp -s vectors.s.new vectors.s; then
+    mv -f vectors.s.new vectors.s
+else
+    rm -f vectors.s.new
+fi
 ln -sfn "$pkg/cortexm/runtime.c" runtime.c
 # Rebuild the startup file if the vector selection differs from a prior run.
 printf '%s\n' "$timers" > vectors.mode.new
