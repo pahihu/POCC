@@ -343,3 +343,6 @@ The [DBF web handler](DBFWeb.md) browses and edits catalog-listed tables at
 The [WebSocket build](WebSocket.md) adds a version 13 echo endpoint at `/ws`.
 Build it with `make websocket-server` and test it with
 `make test-websocket-server`. The guide includes a TLS proxy configuration.
+
+The [MQTT client](MQTT.md) uses MQTT 3.1.1 over TCPNet. Build its example with
+`make mqtt-client` and run the wire tests with `make test-mqtt-client`.

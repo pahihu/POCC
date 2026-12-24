@@ -21,4 +21,17 @@ test:
 	  ! grep 'TRAP' "results/$$name.log"; \
 	done
 clean:
-	rm -f TCPNet.Mod *.smb *.rsc *.pos *.bin *.lst Oberon.Log results/*.log
+	rm -f TCPNet.Mod *.smb *.rsc *.pos *.bin *.lst *.log Oberon.Log results/*.log
+
+PYTHON ?= python3
+.PHONY: test-mqtt
+test-mqtt:
+	cp ../../*.smb ../../*.rsc .
+	$(ORP) Compile MQTTInterop.Mod/as > mqtt-compile.log
+	cat mqtt-compile.log
+	! grep -E 'FAILED|error|not found' mqtt-compile.log
+	rm -f MQTTInterop.bin
+	$(ORL) Link MQTTInterop/i > mqtt-link.log
+	! grep 'Link error' mqtt-link.log
+	test -s MQTTInterop.bin
+	$(PYTHON) mqtt.py "$(ORTOOL0)"
