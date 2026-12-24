@@ -34,7 +34,55 @@ def tool(name, default=None):
     return str(Path(path).resolve())
 
 
+def directory_put_tests(work):
+    image = work / "risk.img"
+    source = work / "tree"
+    nested = source / "nested"
+    nested.mkdir(parents=True)
+    (source / "a.bin").write_bytes(b"\x00\xff")
+    lines = nested / "lines.txt"
+    lines.write_bytes(b"a\r\nb\rc")
+    os.utime(lines, (1700000000, 1700000000))
+    (nested / "empty").touch()
+    (nested / "loop").symlink_to(source, target_is_directory=True)
+    (source / "alias").symlink_to(lines)
+
+    host(work, "mkfs", "--sectors", 32)
+    host(work, "put", "--text", source)
+    assert host(work, "ls").splitlines() == ["a.bin", "empty", "lines.txt"]
+    assert "2023-11-14T22:13:20Z  lines.txt" in host(work, "ls", "-l")
+    host(work, "get", "a.bin", work / "binary")
+    host(work, "get", "lines.txt", work / "text")
+    assert (work / "binary").read_bytes() == b"\x00\xff"
+    assert (work / "text").read_bytes() == b"a\nb\nc"
+
+    (source / "0-new").write_bytes(b"new")
+    before = image.read_bytes()
+    assert "already exists" in host(work, "put", source, expected=1)
+    assert image.read_bytes() == before
+    assert "single host file" in host(work, "put", source, "name", expected=1)
+    duplicate = nested / "a.bin"
+    duplicate.touch()
+    assert "duplicate Flat filename" in host(work, "put", "-f", source, expected=1)
+    assert image.read_bytes() == before
+    duplicate.unlink()
+    host(work, "put", "-f", source)
+    host(work, "get", "lines.txt", work / "text", "-f")
+    assert (work / "text").read_bytes() == lines.read_bytes()
+
+    host(work, "mkfs", "--sectors", 7, "-f")
+    before = image.read_bytes()
+    assert "no space" in host(work, "put", source, expected=1)
+    assert image.read_bytes() == before
+
+    host(work, "mkfs", "--sectors", 64, "-f")
+    host(work, "put", work)
+    assert host(work, "ls").splitlines() == ["0-new", "a.bin", "binary", "empty", "lines.txt", "text"]
+
+
 def host_tests(work):
+    with tempfile.TemporaryDirectory() as temp:
+        directory_put_tests(Path(temp))
     image = work / "risk.img"
     for size, sectors in (("512m", 512 * 1024), ("1g", 1024 * 1024)):
         host(work, "mkfs", size, "--force")

@@ -48,6 +48,12 @@ low task has budget left. Scheduling is cooperative: waking a high task
 does not interrupt the current procedure before its next scheduling
 boundary. The low Idle task services the low timer queue. Continuously
 runnable high tasks can starve low tasks.</p>
+<p>An application can register an idle wait with
+<code>SetIdleWait</code>. The scheduler calls it only when both runnable
+queues are empty, with the number of milliseconds until the earliest
+timer deadline, capped at 10 ms. The wait must return without switching
+coroutines. Pass <code>NIL</code> to clear it. On Host, use
+<code>Timers.MSecDelay</code> to suspend the thread while idle.</p>
 <h2 id="lopri-time-slices">LoPri time slices</h2>
 <p>Each low-priority dispatch starts a fresh two-tick budget through
 <code>WatchDog.StartSlice</code>. <code>WatchDog.SliceLeft</code> is

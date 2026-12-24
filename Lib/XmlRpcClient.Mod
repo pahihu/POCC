@@ -16,6 +16,10 @@ MODULE XmlRpcClient;
     Endpoint* = RECORD
       host: ARRAY 254 OF CHAR; path: ARRAY 513 OF CHAR; port: INTEGER
     END;
+    ReplyInfo* = RECORD
+      httpStatus*, netStatus*, root*, valueCount*, faultCode*, faultString*: INTEGER;
+      received: INTEGER
+    END;
     Reply* = RECORD
       httpStatus*, netStatus*, root*, valueCount*, faultCode*, faultString*: INTEGER;
       values*: XmlRpc.Values;
@@ -100,25 +104,49 @@ MODULE XmlRpcClient;
     IF s[i] # 0X THEN pos := LEN(dest) END
   END Append;
 
-  PROCEDURE StringParam*(s: ARRAY OF CHAR; VAR param: ARRAY OF CHAR): BOOLEAN;
-    (*Write one escaped <param> element. Use distinct input and output arrays.*)
-    VAR i, n, pos: INTEGER; encoded: ARRAY 6 OF CHAR; ok: BOOLEAN;
+  PROCEDURE AppendString(s: ARRAY OF CHAR; VAR param: ARRAY OF CHAR; VAR pos: INTEGER);
+    VAR i: INTEGER; encoded: ARRAY 6 OF CHAR;
   BEGIN
-    n := Length(s, MaxBody); pos := 0; i := 0;
-    ok := (n >= 0) & XmlRpc.ValidUTF8(s, n);
-    IF ok THEN
-      Append(StringHead, param, pos);
-      WHILE (i < n) & (pos < LEN(param)) DO
-        Escape(s[i], encoded); Append(encoded, param, pos); INC(i)
-      END;
-      Append(StringTail, param, pos);
-      ok := (pos < LEN(param)) & (pos <= MaxBody)
-    END;
+    i := 0;
+    WHILE (s[i] # 0X) & (pos < LEN(param)) DO
+      Escape(s[i], encoded); Append(encoded, param, pos); INC(i)
+    END
+  END AppendString;
+
+  PROCEDURE FinishParam(VAR param: ARRAY OF CHAR; pos: INTEGER): BOOLEAN;
+    VAR ok: BOOLEAN;
+  BEGIN
+    ok := (pos >= 0) & (pos < LEN(param)) & (pos <= MaxBody);
     IF LEN(param) > 0 THEN
       IF ok THEN param[pos] := 0X ELSE param[0] := 0X END
     END
     RETURN ok
+  END FinishParam;
+
+  PROCEDURE StringParam*(s: ARRAY OF CHAR; VAR param: ARRAY OF CHAR): BOOLEAN;
+    (*Write one escaped <param> element. Use distinct input and output arrays.*)
+    VAR n, pos: INTEGER;
+  BEGIN
+    n := Length(s, MaxBody); pos := -1;
+    IF (n >= 0) & XmlRpc.ValidUTF8(s, n) THEN
+      pos := 0;
+      Append(StringHead, param, pos); AppendString(s, param, pos); Append(StringTail, param, pos)
+    END
+    RETURN FinishParam(param, pos)
   END StringParam;
+
+  PROCEDURE StringMemberParam*(name, s: ARRAY OF CHAR; VAR param: ARRAY OF CHAR): BOOLEAN;
+    (*Write one struct parameter with one string member. Use distinct arrays.*)
+    VAR nameLen, n, pos: INTEGER;
+  BEGIN
+    nameLen := Length(name, MaxBody); n := Length(s, MaxBody); pos := -1;
+    IF (nameLen > 0) & (n >= 0) & XmlRpc.ValidUTF8(name, nameLen) & XmlRpc.ValidUTF8(s, n) THEN
+      pos := 0; Append("<param><value><struct><member><name>", param, pos);
+      AppendString(name, param, pos); Append("</name><value><string>", param, pos);
+      AppendString(s, param, pos); Append("</string></value></member></struct></value></param>", param, pos)
+    END
+    RETURN FinishParam(param, pos)
+  END StringMemberParam;
 
   PROCEDURE Number(n: INTEGER; VAR s: ARRAY OF CHAR);
     VAR digits: ARRAY 6 OF CHAR; i, j: INTEGER;
@@ -235,13 +263,13 @@ MODULE XmlRpcClient;
     RETURN i
   END HeaderName;
 
-  PROCEDURE BodySize(line: ARRAY OF CHAR; i: INTEGER): INTEGER;
+  PROCEDURE BodySize(line: ARRAY OF CHAR; i, maximum: INTEGER): INTEGER;
     VAR n, start: INTEGER;
   BEGIN
     WHILE (line[i] = " ") OR (line[i] = 09X) DO INC(i) END;
     start := i; n := 0;
     WHILE (line[i] >= "0") & (line[i] <= "9") DO
-      IF n <= MaxBody THEN n := n*10 + ORD(line[i])-ORD("0") END;
+      IF n <= maximum THEN n := n*10 + ORD(line[i])-ORD("0") END;
       INC(i)
     END;
     IF i = start THEN n := -1 END;
@@ -250,14 +278,14 @@ MODULE XmlRpcClient;
     RETURN n
   END BodySize;
 
-  PROCEDURE ReceiveBody(VAR io: Stream; VAR reply: Reply; VAR received: INTEGER): INTEGER;
+  PROCEDURE ReceiveBody(VAR io: Stream; VAR body: ARRAY OF CHAR; VAR httpStatus, received: INTEGER): INTEGER;
     VAR line: ARRAY MaxLine+1 OF CHAR;
       budget, n, index, size, b, result: INTEGER;
   BEGIN
     received := 0; budget := MaxHeaders; size := -1; result := OK;
-    n := ReadLine(io, line, budget); reply.httpStatus := ReadStatus(line, n);
-    IF reply.httpStatus = 0 THEN result := BadHTTP
-    ELSIF reply.httpStatus # 200 THEN result := HTTPError
+    n := ReadLine(io, line, budget); httpStatus := ReadStatus(line, n);
+    IF httpStatus = 0 THEN result := BadHTTP
+    ELSIF httpStatus # 200 THEN result := HTTPError
     END;
     WHILE (result = OK) & (n # 0) DO
       n := ReadLine(io, line, budget);
@@ -267,7 +295,7 @@ MODULE XmlRpcClient;
         IF index < 0 THEN result := BadHTTP
         ELSIF line = "content-length" THEN
           IF size >= 0 THEN result := BadHTTP
-          ELSE size := BodySize(line, index); IF size < 0 THEN result := BadHTTP END
+          ELSE size := BodySize(line, index, LEN(body)-1); IF size < 0 THEN result := BadHTTP END
           END
         ELSIF (line = "transfer-encoding") OR (line = "content-encoding") THEN result := BadHTTP
         END
@@ -275,13 +303,13 @@ MODULE XmlRpcClient;
     END;
     IF result = OK THEN
       IF size < 0 THEN result := BadHTTP
-      ELSIF size > MaxBody THEN result := TooLarge
+      ELSIF size >= LEN(body) THEN result := TooLarge
       ELSE
         WHILE (received < size) & (io.status = TCPNet.OK) DO
           b := Read(io);
-          IF b >= 0 THEN reply.text[received] := CHR(b); INC(received) END
+          IF b >= 0 THEN body[received] := CHR(b); INC(received) END
         END;
-        reply.text[received] := 0X
+        body[received] := 0X
       END
     END;
     IF io.status # TCPNet.OK THEN result := NetworkError END
@@ -301,63 +329,95 @@ MODULE XmlRpcClient;
       XmlRpc.CopyText(reply.text, reply.values[value].nameStart, reply.values[value].nameLength, dest)
   END ReadName;
 
-  PROCEDURE ReadFault(VAR reply: Reply): BOOLEAN;
+  PROCEDURE ReadFault(text: ARRAY OF CHAR; values: ARRAY OF XmlRpc.Value;
+      VAR info: ReplyInfo): BOOLEAN;
     VAR name: ARRAY 12 OF CHAR; child: INTEGER; ok, code: BOOLEAN;
   BEGIN
-    ok := reply.values[reply.root].kind = XmlRpc.Struct;
-    child := reply.values[reply.root].first; code := FALSE;
+    ok := values[info.root].kind = XmlRpc.Struct;
+    child := values[info.root].first; code := FALSE;
     WHILE ok & (child # 0) DO
-      ok := ReadName(reply, child, name);
+      ok := (values[child].nameStart > 0) & XmlRpc.CopyText(text, values[child].nameStart, values[child].nameLength, name);
       IF ok THEN
-        IF (name = "faultCode") & ~code & (reply.values[child].kind = XmlRpc.Int) THEN
-          reply.faultCode := reply.values[child].integer; code := TRUE
-        ELSIF (name = "faultString") & (reply.faultString = 0) & (reply.values[child].kind = XmlRpc.String) THEN
-          reply.faultString := child
+        IF (name = "faultCode") & ~code & (values[child].kind = XmlRpc.Int) THEN
+          info.faultCode := values[child].integer; code := TRUE
+        ELSIF (name = "faultString") & (info.faultString = 0) & (values[child].kind = XmlRpc.String) THEN
+          info.faultString := child
         ELSE ok := FALSE
         END
       END;
-      child := reply.values[child].next
+      child := values[child].next
     END
-    RETURN ok & code & (reply.faultString # 0)
+    RETURN ok & code & (info.faultString # 0)
   END ReadFault;
 
-  PROCEDURE Call*(endpoint: Endpoint; method, params: ARRAY OF CHAR;
-      timeout: INTEGER; VAR reply: Reply): INTEGER;
-    (*params is a terminated sequence of serialized <param> elements, or "".*)
-    VAR io: Stream; methodLen, size, result, received, closed: INTEGER;
-      fault: BOOLEAN;
+  PROCEDURE Exchange(endpoint: Endpoint; method, params: ARRAY OF CHAR; timeout: INTEGER;
+      VAR body: ARRAY OF CHAR; VAR info: ReplyInfo): INTEGER;
+    VAR io: Stream; methodLen, size, result, closed: INTEGER;
   BEGIN
-    reply.httpStatus := 0; reply.netStatus := TCPNet.OK; reply.root := 0; reply.valueCount := 0;
-    reply.faultCode := 0; reply.faultString := 0; reply.text[0] := 0X;
+    CLEAR(info); info.netStatus := TCPNet.OK;
+    IF LEN(body) > 0 THEN body[0] := 0X END;
     methodLen := Length(method, 63);
     size := Length(params, MaxBody); result := Invalid;
-    IF (endpoint.port > 0) & (timeout > 0) & (size >= 0) &
-        MethodOK(method, methodLen) & XmlRpc.ValidUTF8(params, size) THEN
+    IF (LEN(body) > 1) & (LEN(body) <= 65537) & (endpoint.port > 0) & (timeout > 0) &
+        (size >= 0) & MethodOK(method, methodLen) & XmlRpc.ValidUTF8(params, size) THEN
       size := size + methodLen + Length(CallHead, MaxBody) + Length(OpenParams, MaxBody) + Length(CallTail, MaxBody);
       IF size <= MaxBody THEN
         io.start := Timers.Time(); io.timeout := timeout; io.count := 0; io.pos := 0;
         io.status := TCPNet.Open(endpoint.host, endpoint.port, timeout, io.conn); result := NetworkError;
         IF io.status = TCPNet.OK THEN
           SendCall(io, endpoint, method, params, size);
-          IF io.status = TCPNet.OK THEN result := ReceiveBody(io, reply, received) END;
+          IF io.status = TCPNet.OK THEN result := ReceiveBody(io, body, info.httpStatus, info.received) END;
           closed := TCPNet.Close(io.conn, 1000);
           IF (result = OK) & (closed # TCPNet.OK) THEN io.status := closed; result := NetworkError END
         END;
-        reply.netStatus := io.status;
-        IF result = OK THEN
-          IF ~XmlRpc.ParseReply(reply.text, received, reply.values, reply.valueCount, reply.root, fault) THEN
-            result := BadXML
-          ELSIF fault THEN
-            IF ReadFault(reply) THEN result := Fault
-            ELSE
-              reply.root := 0; reply.valueCount := 0; reply.faultCode := 0; reply.faultString := 0;
-              result := BadXML
-            END
-          END
-        END
+        info.netStatus := io.status
       ELSE result := TooLarge
       END
     END
     RETURN result
+  END Exchange;
+
+  PROCEDURE Decode(VAR body: ARRAY OF CHAR;
+      VAR values: ARRAY OF XmlRpc.Value; VAR info: ReplyInfo): INTEGER;
+    VAR fault: BOOLEAN; result: INTEGER;
+  BEGIN
+    result := OK;
+    IF ~XmlRpc.ParseReplyBuffered(body, info.received, values, info.valueCount, info.root, fault) THEN
+      result := BadXML
+    ELSIF fault THEN
+      IF ReadFault(body, values, info) THEN result := Fault
+      ELSE
+        info.root := 0; info.valueCount := 0; info.faultCode := 0; info.faultString := 0;
+        result := BadXML
+      END
+    END
+    RETURN result
+  END Decode;
+
+  PROCEDURE CallBuffered*(endpoint: Endpoint; method: ARRAY OF CHAR; timeout: INTEGER;
+      VAR body: ARRAY OF CHAR; VAR values: ARRAY OF XmlRpc.Value; VAR info: ReplyInfo): INTEGER;
+    (*Call a parameterless method with caller-sized reply buffers. The body
+      reserves one byte for 0X. Index zero in values is reserved.*)
+    VAR status: INTEGER;
+  BEGIN
+    CLEAR(info); status := Invalid;
+    IF LEN(values) > 1 THEN
+      status := Exchange(endpoint, method, "", timeout, body, info);
+      IF status = OK THEN status := Decode(body, values, info) END
+    END
+    RETURN status
+  END CallBuffered;
+
+  PROCEDURE Call*(endpoint: Endpoint; method, params: ARRAY OF CHAR;
+      timeout: INTEGER; VAR reply: Reply): INTEGER;
+    (*params is a terminated sequence of serialized <param> elements, or "".*)
+    VAR info: ReplyInfo; status: INTEGER;
+  BEGIN
+    status := Exchange(endpoint, method, params, timeout, reply.text, info);
+    IF status = OK THEN status := Decode(reply.text, reply.values, info) END;
+    reply.httpStatus := info.httpStatus; reply.netStatus := info.netStatus;
+    reply.root := info.root; reply.valueCount := info.valueCount;
+    reply.faultCode := info.faultCode; reply.faultString := info.faultString
+    RETURN status
   END Call;
 END XmlRpcClient.

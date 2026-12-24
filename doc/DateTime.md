@@ -1,5 +1,9 @@
 # UTC date and time
 
+`Calendar` supplies Gregorian date validation and YYYYMMDD parsing to
+`DateTime` and the XML-RPC parser. The XML-RPC parser links the calendar helpers without
+the clock and timestamp-formatting code.
+
 `DateTime` defaults to Unix time: seconds since 1970-01-01T00:00:00Z.
 `SetEpoch` can select another UTC base datetime. `WatchDog.Seconds` and
 explicit Format inputs are interpreted as seconds relative to that base.

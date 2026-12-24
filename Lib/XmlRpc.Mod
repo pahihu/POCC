@@ -1,5 +1,5 @@
 MODULE XmlRpc;
-  IMPORT UTF8, DateTime, Base64Alphabet;
+  IMPORT UTF8, Calendar, Base64Alphabet;
 
   CONST
     MaxBody* = 2048; MaxValues* = 48; MaxParams* = 16; MaxDepth* = 8;
@@ -58,7 +58,7 @@ MODULE XmlRpc;
     RETURN n
   END StringLength;
 
-  PROCEDURE Match(text: Body; at: INTEGER; s: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Match(text: ARRAY OF CHAR; at: INTEGER; s: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER;
   BEGIN
     i := 0;
@@ -66,30 +66,30 @@ MODULE XmlRpc;
     RETURN s[i] = 0X
   END Match;
 
-  PROCEDURE Take(text: Body; s: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Take(text: ARRAY OF CHAR; s: ARRAY OF CHAR): BOOLEAN;
     VAR ok: BOOLEAN;
   BEGIN
     ok := good & Match(text, pos, s); IF ok THEN INC(pos, StringLength(s)) END
     RETURN ok
   END Take;
 
-  PROCEDURE Space(text: Body);
+  PROCEDURE Space(text: ARRAY OF CHAR);
   BEGIN WHILE (pos < limit) & White(text[pos]) DO INC(pos) END
   END Space;
 
-  PROCEDURE Comment(text: Body);
+  PROCEDURE Comment(text: ARRAY OF CHAR);
   BEGIN
     WHILE (pos < limit) & ~Match(text, pos, "--") DO INC(pos) END;
     good := Take(text, "-->")
   END Comment;
 
-  PROCEDURE Skip(text: Body);
+  PROCEDURE Skip(text: ARRAY OF CHAR);
   BEGIN
     Space(text);
     WHILE Take(text, "<!--") DO Comment(text); Space(text) END
   END Skip;
 
-  PROCEDURE Opening(text: Body; tag: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Opening(text: ARRAY OF CHAR; tag: ARRAY OF CHAR): BOOLEAN;
     VAR stop: INTEGER;
   BEGIN
     stop := pos + 1 + StringLength(tag);
@@ -97,7 +97,7 @@ MODULE XmlRpc;
       ((text[stop] = ">") OR (text[stop] = "/") OR White(text[stop]))
   END Opening;
 
-  PROCEDURE Open(text: Body; tag: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE Open(text: ARRAY OF CHAR; tag: ARRAY OF CHAR): BOOLEAN;
     VAR empty: BOOLEAN;
   BEGIN
     empty := FALSE;
@@ -110,19 +110,19 @@ MODULE XmlRpc;
     RETURN empty
   END Open;
 
-  PROCEDURE Container(text: Body; tag: ARRAY OF CHAR);
+  PROCEDURE Container(text: ARRAY OF CHAR; tag: ARRAY OF CHAR);
     VAR empty: BOOLEAN;
   BEGIN empty := Open(text, tag); IF empty THEN good := FALSE END
   END Container;
 
-  PROCEDURE Close(text: Body; tag: ARRAY OF CHAR);
+  PROCEDURE Close(text: ARRAY OF CHAR; tag: ARRAY OF CHAR);
   BEGIN
     IF Take(text, "</") & Take(text, tag) THEN Space(text); good := Take(text, ">")
     ELSE good := FALSE
     END
   END Close;
 
-  PROCEDURE Entity(text: Body): INTEGER;
+  PROCEDURE Entity(text: ARRAY OF CHAR): INTEGER;
     VAR base, n, code, d: INTEGER; ch: CHAR;
   BEGIN
     code := -1;
@@ -149,7 +149,7 @@ MODULE XmlRpc;
     RETURN code
   END Entity;
 
-  PROCEDURE PutCode(VAR text: Body; code: INTEGER; VAR w: INTEGER);
+  PROCEDURE PutCode(VAR text: ARRAY OF CHAR; code: INTEGER; VAR w: INTEGER);
   BEGIN
     IF code >= 10000H THEN text[w] := CHR(0F0H+code DIV 40000H); INC(w) END;
     IF code >= 800H THEN
@@ -167,7 +167,7 @@ MODULE XmlRpc;
     text[w] := CHR(code); INC(w)
   END PutCode;
 
-  PROCEDURE CopyChar(VAR text: Body; VAR w: INTEGER);
+  PROCEDURE CopyChar(VAR text: ARRAY OF CHAR; VAR w: INTEGER);
     VAR ch: CHAR;
   BEGIN
     ch := text[pos]; INC(pos);
@@ -178,7 +178,7 @@ MODULE XmlRpc;
     text[w] := ch; INC(w)
   END CopyChar;
 
-  PROCEDURE Content(VAR text: Body; VAR start, count: INTEGER);
+  PROCEDURE Content(VAR text: ARRAY OF CHAR; VAR start, count: INTEGER);
     VAR w, code: INTEGER; done: BOOLEAN;
   BEGIN
     start := pos; w := pos; done := FALSE;
@@ -197,14 +197,14 @@ MODULE XmlRpc;
     count := w-start
   END Content;
 
-  PROCEDURE TextElement(VAR text: Body; tag: ARRAY OF CHAR; VAR start, count: INTEGER);
+  PROCEDURE TextElement(VAR text: ARRAY OF CHAR; tag: ARRAY OF CHAR; VAR start, count: INTEGER);
     VAR empty: BOOLEAN;
   BEGIN
     empty := Open(text, tag); start := pos; count := 0;
     IF good & ~empty THEN Content(text, start, count); Close(text, tag) END
   END TextElement;
 
-  PROCEDURE IntegerValue(text: Body; start, stop: INTEGER; VAR value: INTEGER): BOOLEAN;
+  PROCEDURE IntegerValue(text: ARRAY OF CHAR; start, stop: INTEGER; VAR value: INTEGER): BOOLEAN;
     VAR i, d, limit: INTEGER; negative, ok: BOOLEAN;
   BEGIN
     i := start; negative := FALSE;
@@ -224,7 +224,7 @@ MODULE XmlRpc;
     RETURN ok
   END IntegerValue;
 
-  PROCEDURE Decimal(text: Body; start, stop: INTEGER): BOOLEAN;
+  PROCEDURE Decimal(text: ARRAY OF CHAR; start, stop: INTEGER): BOOLEAN;
     VAR i, digits, exponent: INTEGER;
   BEGIN
     i := start; digits := 0;
@@ -244,13 +244,13 @@ MODULE XmlRpc;
     RETURN (i = stop) & (digits > 0)
   END Decimal;
 
-  PROCEDURE DateOK(text: Body; start, n: INTEGER): BOOLEAN;
-    VAR date: DateTime.Date; s: ARRAY 9 OF CHAR; i: INTEGER; ok: BOOLEAN;
+  PROCEDURE DateOK(text: ARRAY OF CHAR; start, n: INTEGER): BOOLEAN;
+    VAR s: ARRAY 9 OF CHAR; i, year, month, day: INTEGER; ok: BOOLEAN;
   BEGIN
     ok := n = 17;
     IF ok THEN
       FOR i := 0 TO 7 DO s[i] := text[start+i] END;
-      s[8] := 0X; ok := DateTime.ParseDate(s, date) & (text[start+8] = "T");
+      s[8] := 0X; ok := Calendar.ParseDate(s, year, month, day) & (text[start+8] = "T");
       FOR i := 9 TO 16 DO
         IF (i = 11) OR (i = 14) THEN ok := ok & (text[start+i] = ":")
         ELSE ok := ok & Digit(text[start+i])
@@ -263,7 +263,7 @@ MODULE XmlRpc;
     RETURN ok
   END DateOK;
 
-  PROCEDURE Base64Text(VAR text: Body; start: INTEGER; VAR count: INTEGER): BOOLEAN;
+  PROCEDURE Base64Text(VAR text: ARRAY OF CHAR; start: INTEGER; VAR count: INTEGER): BOOLEAN;
     VAR i, stop, w, pad: INTEGER; ch: CHAR; ok: BOOLEAN;
   BEGIN
     stop := start+count; i := start; w := i; pad := 0; ok := TRUE;
@@ -283,7 +283,7 @@ MODULE XmlRpc;
     RETURN ok
   END Base64Text;
 
-  PROCEDURE Scalar(VAR text: Body; VAR values: Values; tag: ARRAY OF CHAR; kind, v: INTEGER);
+  PROCEDURE Scalar(VAR text: ARRAY OF CHAR; VAR values: ARRAY OF Value; tag: ARRAY OF CHAR; kind, v: INTEGER);
     VAR start, n, x: INTEGER;
   BEGIN
     TextElement(text, tag, start, n);
@@ -301,12 +301,12 @@ MODULE XmlRpc;
     END
   END Scalar;
 
-  PROCEDURE ReadValue(VAR text: Body; VAR values: Values; depth: INTEGER): INTEGER;
+  PROCEDURE ReadValue(VAR text: ARRAY OF CHAR; VAR values: ARRAY OF Value; depth: INTEGER): INTEGER;
     VAR v, child, tail, start, n, mark, nameStart, nameLength: INTEGER;
       empty, member: BOOLEAN;
   BEGIN
     v := 0;
-    IF good & (depth <= MaxDepth) & (nodes < MaxValues) THEN
+    IF good & (depth <= MaxDepth) & (nodes < LEN(values)-1) & (nodes < 255) THEN
       INC(nodes); v := nodes; CLEAR(values[v]);
       empty := Open(text, ValueTag);
       IF good THEN
@@ -358,7 +358,7 @@ MODULE XmlRpc;
     RETURN v
   END ReadValue;
 
-  PROCEDURE CopyText*(text: Body; start, n: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE CopyText*(text: ARRAY OF CHAR; start, n: INTEGER; VAR dest: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER; ok: BOOLEAN;
   BEGIN
     ok := (start >= 0) & (n >= 0) & (start <= LEN(text)) & (n <= LEN(text)-start) & (n < LEN(dest));
@@ -369,10 +369,10 @@ MODULE XmlRpc;
     RETURN ok
   END CopyText;
 
-  PROCEDURE BeginDocument(text: Body; length: INTEGER);
+  PROCEDURE BeginDocument(text: ARRAY OF CHAR; length: INTEGER);
   BEGIN
     pos := 0; limit := length; nodes := 0;
-    good := (length <= MaxBody) & ValidUTF8(text, length);
+    good := (length < LEN(text)) & ValidUTF8(text, length);
     IF Take(text, $EFBBBF00$) THEN END;
     IF Take(text, "<?xml") THEN
       good := (pos < length) & White(text[pos]);
@@ -405,8 +405,8 @@ MODULE XmlRpc;
     RETURN good & (pos = length)
   END ParseCall;
 
-  PROCEDURE ParseReply*(VAR text: Body; length: INTEGER;
-      VAR values: Values; VAR valueCount, root: INTEGER; VAR fault: BOOLEAN): BOOLEAN;
+  PROCEDURE ParseReplyBuffered*(VAR text: ARRAY OF CHAR; length: INTEGER;
+      VAR values: ARRAY OF Value; VAR valueCount, root: INTEGER; VAR fault: BOOLEAN): BOOLEAN;
     VAR v: INTEGER;
   BEGIN
     root := 0; valueCount := 0; BeginDocument(text, length);
@@ -422,5 +422,11 @@ MODULE XmlRpc;
     Skip(text); Close(text, ResponseTag); Skip(text);
     IF good & (pos = length) THEN root := v; valueCount := nodes END
     RETURN root # 0
+  END ParseReplyBuffered;
+
+  PROCEDURE ParseReply*(VAR text: Body; length: INTEGER;
+      VAR values: Values; VAR valueCount, root: INTEGER; VAR fault: BOOLEAN): BOOLEAN;
+  BEGIN
+    RETURN ParseReplyBuffered(text, length, values, valueCount, root, fault)
   END ParseReply;
 END XmlRpc.

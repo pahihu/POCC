@@ -23,6 +23,12 @@ links without FlatDir, FlatDrive or SDCard. Other application modules
 can independently require those dependencies. Both handlers reuse the core's
 512-byte buffer.
 
+An application that owns the request header format can install a
+`SetHeadReader` callback. For GET, HEAD and POST the callback consumes the
+header block with `HeaderChar` and `EndHeaderLine`, then returns an HTTP
+status. Return 200 to continue dispatch with the input positioned at the
+body. Existing header processing applies when the callback is NIL.
+
 ## Request routing
 
 1. `HTTP.Register(prefix, handler)` registers a parameterless callback. The

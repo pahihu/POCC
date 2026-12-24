@@ -39,7 +39,7 @@ def build(target, work, source):
                          for name, default in (("ORP", "ORP"), ("ORL", "ORL"), ("ORTOOL0", "ORTool0")))
         run(work, orp, "Compile", *(name + ".Mod/as" for name in (
             "Main", "Machine", "UART", "Out", "MainDebug", "Timers", "WatchDog", "Coroutines",
-            "FilePrefix", "COberon", "TCPUART", "TCPNet", "UTF8", "DateTime", "Base64Alphabet",
+            "FilePrefix", "COberon", "TCPUART", "TCPNet", "UTF8", "Calendar", "Base64Alphabet",
             "XmlRpc", "XmlRpcClient", source.stem,
         )))
         run(work, orl, "Link", source.stem + "/i")

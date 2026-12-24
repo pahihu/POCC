@@ -16,6 +16,7 @@ MODULE COberon;
     Resource* = Task;
 
     Procedure* = PROCEDURE;
+    IdleWait* = PROCEDURE(milliseconds: INTEGER);
 
     Handler* = Coroutines.Coroutine;
 
@@ -34,6 +35,7 @@ MODULE COberon;
     IdleTask: Task;
     idleDesc: TaskDesc;
     idleStack: ARRAY StackSize OF BYTE;
+    waitIdle: IdleWait;
     NofTasks*: INTEGER;
     CurTask*: Task;
     Tasker: Coroutines.Coroutine;
@@ -215,10 +217,35 @@ MODULE COberon;
   BEGIN CurTask.adr := adr
   END Submit;
 
+  PROCEDURE SetIdleWait*(wait: IdleWait);
+    (*Optional platform wait, called by Idle with no runnable work.
+      The callback must return without switching coroutines.*)
+  BEGIN waitIdle := wait
+  END SetIdleWait;
+
+  PROCEDURE IdleDelay(): INTEGER;
+    VAR delay, left, now, pri: INTEGER;
+  BEGIN
+    delay := 10; now := Timers.Time();
+    FOR pri := HiPri TO LoPri DO
+      IF WPtr[pri] # NIL THEN
+        left := WPtr[pri].nextTime - now;
+        IF left < delay THEN delay := left END
+      END
+    END
+    RETURN delay
+  END IdleDelay;
+
   PROCEDURE Idle*;
+    VAR delay: INTEGER;
   BEGIN
     REPEAT
       WatchDog.Reset;
+      IF (waitIdle # NIL) & (CurTask = IdleTask) &
+          (FPtr[HiPri] = NIL) & (FPtr[LoPri] = NIL) THEN
+        delay := IdleDelay();
+        IF delay > 0 THEN waitIdle(delay) END
+      END;
       IF WPtr[LoPri] # NIL THEN TimerCheck(LoPri) END;
       Pause
     UNTIL FALSE
@@ -311,7 +338,7 @@ MODULE COberon;
     Coroutines.Restart(Loop)
   END Reset;
 
-BEGIN Tasker := Coroutines.Current(); NofTasks := 0;
+BEGIN Tasker := Coroutines.Current(); NofTasks := 0; waitIdle := NIL;
   FPtr[HiPri] := NIL; BPtr[HiPri] := NIL; WPtr[HiPri] := NIL;
   FPtr[LoPri] := NIL; BPtr[LoPri] := NIL; WPtr[LoPri] := NIL; CurTask := NIL;
   IdleTask := NewTask(idleDesc, Idle, 1000, 999); InstallLo(IdleTask, idleStack);

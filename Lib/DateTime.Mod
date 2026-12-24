@@ -1,16 +1,11 @@
 MODULE DateTime;
-  IMPORT WatchDog;
+  IMPORT WatchDog, Calendar;
 
   CONST ISOSize* = 21; (*20 ISO 8601 characters plus terminating 0X*)
 
   TYPE Date* = RECORD year*, month*, day*: INTEGER END;
 
   VAR epochDay, epochTime: INTEGER;
-
-  PROCEDURE LeapYear(year: INTEGER): BOOLEAN;
-  BEGIN
-    RETURN (year MOD 4 = 0) & ((year MOD 100 # 0) OR (year MOD 400 = 0))
-  END LeapYear;
 
   PROCEDURE FirstDay(year: INTEGER): INTEGER;
     (*Days preceding January 1, with 0001-01-01 as day zero.*)
@@ -19,38 +14,12 @@ MODULE DateTime;
     RETURN y * 365 + y DIV 4 - y DIV 100 + y DIV 400
   END FirstDay;
 
-  PROCEDURE MonthDays(year, month: INTEGER): INTEGER;
-    VAR days: INTEGER;
-  BEGIN
-    days := 31;
-    IF month = 2 THEN
-      days := 28;
-      IF LeapYear(year) THEN days := 29 END
-    ELSIF (month = 4) OR (month = 6) OR (month = 9) OR (month = 11) THEN
-      days := 30
-    END
-    RETURN days
-  END MonthDays;
-
   PROCEDURE ValidDate*(date: Date): BOOLEAN;
-  BEGIN
-    RETURN (date.year >= 1) & (date.year <= 9999) &
-      (date.month >= 1) & (date.month <= 12) &
-      (date.day >= 1) & (date.day <= MonthDays(date.year, date.month))
+  BEGIN RETURN Calendar.ValidDate(date.year, date.month, date.day)
   END ValidDate;
 
   PROCEDURE ParseDate*(text: ARRAY OF CHAR; VAR date: Date): BOOLEAN;
-    (*Exactly eight YYYYMMDD digits; output unchanged on failure.*)
-    VAR d: Date; i, n: INTEGER; good: BOOLEAN;
-  BEGIN good := TRUE; n := 0; i := 0;
-    WHILE good & (i < 8) DO
-      good := (text[i] >= "0") & (text[i] <= "9");
-      IF good THEN n := n * 10 + ORD(text[i]) - ORD("0") END;
-      INC(i)
-    END;
-    d.year := n DIV 10000; d.month := n DIV 100 MOD 100; d.day := n MOD 100;
-    good := good & ValidDate(d); IF good THEN date := d END
-    RETURN good
+  BEGIN RETURN Calendar.ParseDate(text, date.year, date.month, date.day)
   END ParseDate;
 
   PROCEDURE FormatDate*(date: Date; VAR text: ARRAY OF CHAR): BOOLEAN;
@@ -69,12 +38,12 @@ MODULE DateTime;
   BEGIN
     ASSERT((year >= 1) & (year <= 9999));
     ASSERT((month >= 1) & (month <= 12));
-    ASSERT((day >= 1) & (day <= MonthDays(year, month)));
+    ASSERT((day >= 1) & (day <= Calendar.MonthDays(year, month)));
     ASSERT((hour >= 0) & (hour <= 23));
     ASSERT((minute >= 0) & (minute <= 59));
     ASSERT((second >= 0) & (second <= 59));
     days := FirstDay(year) + day - 1;
-    FOR m := 1 TO month - 1 DO days := days + MonthDays(year, m) END;
+    FOR m := 1 TO month - 1 DO days := days + Calendar.MonthDays(year, m) END;
     epochDay := days;
     epochTime := hour * 3600 + minute * 60 + second
   END SetEpoch;
@@ -100,9 +69,9 @@ MODULE DateTime;
       IF days >= FirstDay(mid) THEN lo := mid ELSE hi := mid END
     END;
     year := lo; days := days - FirstDay(year);
-    month := 1; count := MonthDays(year, month);
+    month := 1; count := Calendar.MonthDays(year, month);
     WHILE days >= count DO
-      days := days - count; INC(month); count := MonthDays(year, month)
+      days := days - count; INC(month); count := Calendar.MonthDays(year, month)
     END;
     text[0] := CHR(ORD("0") + year DIV 1000);
     text[1] := CHR(ORD("0") + year DIV 100 MOD 10);

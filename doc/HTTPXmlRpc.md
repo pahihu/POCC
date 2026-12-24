@@ -94,7 +94,7 @@ The server listens on port 80. Configure the optional network credentials
 in `XmlRpcDevice.Mod` for your deployment. On a 112 KiB RISC5 system, boot
 with the initial stack at the RAM limit. With ORTool0, use `/ims` for a
 directly loaded image and an SD image named `risk.img`. The linked example
-uses about 106 KiB, including a 2 KiB server coroutine stack. It reserves
+uses about 105 KiB, including a 2 KiB server coroutine stack. It reserves
 4 KiB separately for the main stack. The remaining space is the dynamic
 module arena. Use large-RAM mode for larger command
 modules or a larger allowlist.

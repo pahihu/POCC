@@ -9,6 +9,7 @@ image, place `-i IMAGE` before the command.
 | --- | --- |
 | `python3 flatsystem.py ls -l 'pub.*'` | List matching names with their byte sizes and UTC modification times. |
 | `python3 flatsystem.py put index.html pub.index.html` | Import a file under an exact Flat name. Omit the name to use the host basename. |
+| `python3 flatsystem.py put web/` | Import all regular files in the directory and its subdirectories using their basenames. |
 | `python3 flatsystem.py get pub.index.html saved.html` | Extract a file to a host path. |
 | `python3 flatsystem.py rm pub.index.html pub.info.txt` | Delete exact names and reclaim their file and index sectors. |
 | `python3 flatsystem.py cp public.dbf backup.dbf` | Copy a file inside the image. |
@@ -23,6 +24,13 @@ and bare CR to LF without changing the encoding. Flat files store raw bytes.
 Flat names are case-sensitive and contain 1–19 Latin-1 bytes. They have no
 directory components or implicit task prefix. Imports record the host file's
 modification time in the Flat directory.
+
+When the source is a directory, omit the optional Flat filename. The import
+skips symbolic links, special files, and the destination image itself.
+Basenames must be unique across the source tree, even with `--force`.
+`--text` and `--force` apply to every file. The whole import is published
+in one edit, so a name conflict, invalid filename, or full volume leaves the
+original image unchanged.
 
 `put`, `get`, `cp`, and `mv` require `--force` to replace an existing
 destination. `mkfs --force` replaces an entire image. `mkfs --sectors N`

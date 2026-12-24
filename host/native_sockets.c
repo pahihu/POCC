@@ -61,6 +61,7 @@ static int nonblocking(socket_t s) {
 
 
 #define LINKS (HOST_TCP_LINKS + 1)
+#define TCP_LISTEN_BACKLOG 8
 #define CONNECT_TIMEOUT 10000u
 #define UDP_MAX 1460
 /* resolver state: 0 idle, 1 running, 2 finished, 3 abandoned.
@@ -135,7 +136,7 @@ void TCPSockets_StopListener(void)
     }
 }
 
-int TCPSockets_Listen(int port)
+int TCPSockets_Listen(int port, int local_only)
 {
     struct sockaddr_in address;
     socket_t s;
@@ -147,11 +148,11 @@ int TCPSockets_Listen(int port)
 #endif
     memset(&address, 0, sizeof address);
     address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_addr.s_addr = htonl(local_only ? INADDR_LOOPBACK : INADDR_ANY);
     address.sin_port = htons((uint16_t)port);
     if (nonblocking(s) != 0 ||
         bind(s, (const struct sockaddr *)&address, sizeof address) != 0 ||
-        listen(s, 1) != 0) {
+        listen(s, TCP_LISTEN_BACKLOG) != 0) {
         close_socket(s);
         return -1;
     }

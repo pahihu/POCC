@@ -6,7 +6,7 @@ MODULE WatchDog;
 
   TYPE Handler* = PROCEDURE;
 
-  VAR WDT: INTEGER;
+  VAR WDT, interval: INTEGER;
       SliceLeft*: INTEGER;
       Milliseconds*, Seconds*: INTEGER;
   		SystemReset: Handler;
@@ -15,8 +15,13 @@ MODULE WatchDog;
   BEGIN WDT := 0
   END Disable;
 
+  PROCEDURE SetTimeout*(milliseconds: INTEGER);
+    (*Use this interval for subsequent watchdog resets.*)
+  BEGIN ASSERT(milliseconds > 0); interval := milliseconds
+  END SetTimeout;
+
   PROCEDURE* Reset*;
-  BEGIN WDT := Timeout
+  BEGIN WDT := interval
   END Reset;
 
   PROCEDURE* StartSlice*;
@@ -55,7 +60,7 @@ MODULE WatchDog;
   BEGIN
   END Poll;
 
-BEGIN WDT := 0; SliceLeft := 0; Milliseconds := 0; Seconds := 0;
+BEGIN WDT := 0; interval := Timeout; SliceLeft := 0; Milliseconds := 0; Seconds := 0;
 	Timers.SetTickHandler(Tick)
 END WatchDog.
 (* vim:set ts=2 sw=2 et: *)

@@ -701,7 +701,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - `Lib/XmlRpc.Mod` parses both `HTTPXmlRpc` requests and `XmlRpcClient`
   replies. It compacts decoded text in place and uses a shared cursor.
   Keep parsing synchronous and free of scheduler transfers. Preserve the
-  limits of 2,048 body bytes, 48 value nodes, and eight levels of nesting.
+  default limits of 2,048 body bytes and 48 value nodes for the server
+  and `XmlRpcClient.Call`. For parameterless getters, `CallBuffered` accepts
+  caller-owned reply arrays and can use up to 255 nodes. Both paths keep
+  the eight-level nesting limit. Index zero is reserved.
 - Preserve the exported server request fields and value indices. Rebuild
   dynamically loaded commands against the current server symbol files.
   Keep command lookup restricted to allowed modules. Resolve linked
@@ -727,7 +730,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   main stack. When changing image size or stack use, recheck that the
   example still loads and runs `RpcEcho` in ORTool0 with 112 KiB, the stack
   at the RAM limit (`/m`), and a Flat SD image (`/s`). The dynamic
-  loading suite runs in large-RAM mode.
+  loading suite runs in large-RAM mode. Keep the parser on `Calendar`
+  so the server image needs only the Gregorian validation routines.
 
 # Modbus
 

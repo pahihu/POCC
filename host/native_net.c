@@ -9,7 +9,7 @@ static bool endpoint(const uint8_t *name, ocg_int length, ocg_int port)
 }
 
 bool host_net_init(void) { return host_sockets_init() != 0; }
-bool host_tcp_listen(ocg_int port) { return TCPSockets_Listen((int)port) == 0; }
+bool host_tcp_listen(ocg_int port, bool local_only) { return TCPSockets_Listen((int)port, local_only) == 0; }
 void host_tcp_stop(void) { TCPSockets_StopListener(); }
 ocg_int host_tcp_accept(void) { return TCPSockets_Accept(); }
 bool host_tcp_available(ocg_int id) { return host_socket_can_connect((int)id) != 0; }

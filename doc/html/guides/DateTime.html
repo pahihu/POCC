@@ -14,7 +14,11 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/DateTime.html">DateTime</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#api">API</a></li><li><a href="#custom-epoch">Custom epoch</a></li><li><a href="#range-and-tests">Range and tests</a></li><li><a href="#calendar-dates">Calendar dates</a></li></ul></details><article><h1 id="utc-date-and-time">UTC date and time</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/Calendar.html">Calendar</a>, <a href="../modules/DateTime.html">DateTime</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#api">API</a></li><li><a href="#custom-epoch">Custom epoch</a></li><li><a href="#range-and-tests">Range and tests</a></li><li><a href="#calendar-dates">Calendar dates</a></li></ul></details><article><h1 id="utc-date-and-time">UTC date and time</h1>
+<p><code>Calendar</code> supplies Gregorian date validation and YYYYMMDD
+parsing to <code>DateTime</code> and the XML-RPC parser. The XML-RPC
+parser links the calendar helpers without the clock and
+timestamp-formatting code.</p>
 <p><code>DateTime</code> defaults to Unix time: seconds since
 1970-01-01T00:00:00Z. <code>SetEpoch</code> can select another UTC base
 datetime. <code>WatchDog.Seconds</code> and explicit Format inputs are

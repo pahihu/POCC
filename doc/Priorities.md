@@ -35,6 +35,12 @@ Scheduling is cooperative: waking a high task does not interrupt the current
 procedure before its next scheduling boundary. The low Idle task services
 the low timer queue. Continuously runnable high tasks can starve low tasks.
 
+An application can register an idle wait with `SetIdleWait`. The scheduler
+calls it only when both runnable queues are empty, with the number of
+milliseconds until the earliest timer deadline, capped at 10 ms. The wait
+must return without switching coroutines. Pass `NIL` to clear it.
+On Host, use `Timers.MSecDelay` to suspend the thread while idle.
+
 ## LoPri time slices
 
 Each low-priority dispatch starts a fresh two-tick budget through

@@ -42,7 +42,8 @@ MODULE TCPNet;
     line: ARRAY 256 OF CHAR;
     commandText: ARRAY 32 OF CHAR;
     txAddress: INTEGER;
-    receiveOwner: Link;
+    receiveOwner, openOwner: Link;
+    openAddress, openSize: INTEGER;
     receiveAddress, receiveSize, listenerAddress, listenerSize: INTEGER;
 
   PROCEDURE Notify(task: O.Task);
@@ -124,6 +125,7 @@ MODULE TCPNet;
   PROCEDURE Reserve(c: Link);
   BEGIN
     IF c = receiveOwner THEN receiveOwner := NIL END;
+    IF c = openOwner THEN openOwner := NIL END;
     c.handle := 0; c.reserved := TRUE; c.connected := FALSE; c.writing := FALSE;
     c.reader := NIL; c.head := 0; c.count := 0; c.error := OK
   END Reserve;
@@ -156,6 +158,15 @@ MODULE TCPNet;
     END;
     Notify(acceptor)
   END Inbound;
+
+  PROCEDURE CopyRing(c: Link; address: INTEGER);
+    VAR i: INTEGER;
+  BEGIN
+    FOR i := 0 TO c.count-1 DO
+      SYSTEM.PUT(address+i, c.buffer[(c.head+i) MOD BufferSize])
+    END;
+    c.head := 0
+  END CopyRing;
 
   PROCEDURE EndCommand(VAR text: ARRAY OF CHAR): INTEGER;
     VAR n: INTEGER;
@@ -258,7 +269,13 @@ MODULE TCPNet;
             IF r.step = 6 THEN ready := TRUE; Finish(OK)
             ELSE INC(r.step); Prepare END
           ELSIF r.op = open THEN
-            IF r.c.connected THEN Finish(OK) ELSE Finish(Closed) END
+            IF r.c.connected THEN
+              IF (openOwner = NIL) & (openSize > 0) & (r.c.error = OK) THEN
+                CopyRing(r.c, openAddress); openOwner := r.c
+              END;
+              Finish(OK)
+            ELSE Finish(Closed)
+            END
           ELSIF r.op = close THEN
             r.c.connected := FALSE; Notify(r.c.reader); Finish(OK)
           ELSIF r.op = listen THEN
@@ -269,7 +286,7 @@ MODULE TCPNet;
             FOR i := 0 TO MaxLinks - 1 DO
               links[i].reserved := FALSE; links[i].connected := FALSE
             END;
-            Finish(OK)
+            openOwner := NIL; Finish(OK)
           ELSIF r.op = join THEN Finish(OK)
           END
         ELSIF (line = "SEND OK") & (r.op = send) & (phase = sent) THEN
@@ -297,16 +314,24 @@ MODULE TCPNet;
     END
   END Header;
 
+  PROCEDURE Ring(c: Link; VAR address, size: INTEGER);
+  BEGIN
+    IF c = receiveOwner THEN address := receiveAddress; size := receiveSize
+    ELSIF c = openOwner THEN address := openAddress; size := openSize
+    ELSE address := 0; size := BufferSize
+    END
+  END Ring;
+
   PROCEDURE ByteIn(b: BYTE);
-    VAR c: Link; size, index: INTEGER;
+    VAR c: Link; address, size, index: INTEGER;
   BEGIN
     IF remaining > 0 THEN
       c := links[rxID];
       IF c.reserved & (c.error = OK) THEN
-        IF c = receiveOwner THEN size := receiveSize ELSE size := BufferSize END;
+        Ring(c, address, size);
         IF c.count < size THEN
           index := (c.head+c.count) MOD size;
-          IF c = receiveOwner THEN SYSTEM.PUT(receiveAddress+index, b)
+          IF address # 0 THEN SYSTEM.PUT(address+index, b)
           ELSE c.buffer[index] := b END;
           INC(c.count)
         ELSE c.error := Overflow; c.count := 0
@@ -510,6 +535,21 @@ MODULE TCPNet;
     RETURN result
   END Accept;
 
+  PROCEDURE SetOpenBuffer*(VAR storage: ARRAY OF BYTE): INTEGER;
+    (*The first outgoing link borrows this ring separately from the listener.
+      Keep storage live until replacing it with another ring or an empty array.*)
+    VAR result: INTEGER;
+  BEGIN
+    result := Busy;
+    IF openOwner = NIL THEN
+      IF (LEN(storage) = 0) OR (LEN(storage) >= BufferSize) THEN
+        openAddress := SYSTEM.ADR(storage); openSize := LEN(storage); result := OK
+      ELSE result := Invalid
+      END
+    END
+    RETURN result
+  END SetOpenBuffer;
+
   PROCEDURE OpenLink(host: ARRAY OF CHAR; port, timeout: INTEGER; relay: BOOLEAN;
                      VAR c: Connection): INTEGER;
     VAR r: Request; text: ARRAY 256 OF CHAR;
@@ -556,17 +596,17 @@ MODULE TCPNet;
 
   PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;
     (*Single optional larger ring. Caller owns storage until Close or Recover.*)
-    VAR p: Link; i, result: INTEGER;
+    VAR p: Link; result: INTEGER;
   BEGIN p := Find(c); result := Invalid;
     IF (p # NIL) & (LEN(storage) >= BufferSize) THEN
       IF fault # OK THEN result := fault
       ELSIF p.error # OK THEN result := p.error
       ELSIF (p = receiveOwner) & (receiveAddress = SYSTEM.ADR(storage)) &
             (receiveSize = LEN(storage)) & (p.reader = NIL) THEN result := OK
-      ELSIF (receiveOwner # NIL) OR (p.reader # NIL) THEN result := Busy
+      ELSIF (receiveOwner # NIL) OR (p.reader # NIL) OR (p = openOwner) THEN result := Busy
       ELSE
-        FOR i := 0 TO p.count-1 DO storage[i] := p.buffer[(p.head+i) MOD BufferSize] END;
-        p.head := 0; receiveAddress := SYSTEM.ADR(storage); receiveSize := LEN(storage);
+        receiveAddress := SYSTEM.ADR(storage); receiveSize := LEN(storage);
+        CopyRing(p, receiveAddress);
         receiveOwner := p; result := OK
       END
     END
@@ -598,7 +638,10 @@ MODULE TCPNet;
         END
       END
     END;
-    IF (result = OK) & (p = receiveOwner) THEN receiveOwner := NIL END
+    IF result = OK THEN
+      IF p = receiveOwner THEN receiveOwner := NIL END;
+      IF p = openOwner THEN openOwner := NIL END
+    END
     RETURN result
   END Close;
 
@@ -642,7 +685,7 @@ MODULE TCPNet;
 
   PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER;
       VAR count: INTEGER): INTEGER;
-    VAR deadline, result, size: INTEGER;
+    VAR deadline, result, address, size: INTEGER;
       p: Link; b: BYTE;
   BEGIN count := 0; result := Invalid; p := Find(c);
     IF (p # NIL) & (maximum > 0) & (maximum <= LEN(data)) & (timeout >= 0) THEN
@@ -658,9 +701,9 @@ MODULE TCPNet;
           p.reader := NIL;
           IF p.error # OK THEN result := p.error
           ELSIF p.count > 0 THEN
-            IF p = receiveOwner THEN size := receiveSize ELSE size := BufferSize END;
+            Ring(p, address, size);
             WHILE (count < maximum) & (p.count > 0) DO
-              IF p = receiveOwner THEN SYSTEM.GET(receiveAddress+p.head, b); data[count] := b
+              IF address # 0 THEN SYSTEM.GET(address+p.head, b); data[count] := b
               ELSE data[count] := p.buffer[p.head] END;
               p.head := (p.head + 1) MOD size; DEC(p.count); INC(count)
             END;
@@ -691,7 +734,7 @@ MODULE TCPNet;
       FOR i := 0 TO MaxLinks - 1 DO
         links[i].reserved := FALSE
       END;
-      lineLen := 0; remaining := 0; fault := OK; started := FALSE; receiveOwner := NIL; listenerSize := 0;
+      lineLen := 0; remaining := 0; fault := OK; started := FALSE; receiveOwner := NIL; openOwner := NIL; listenerSize := 0;
       result := Init(timeout)
     END
     RETURN result
@@ -712,5 +755,5 @@ BEGIN
   FOR i := 0 TO MaxRequests - 1 DO requests[i].task := NIL END;
   first := NIL; last := NIL; current := NIL; ready := FALSE; started := FALSE;
   fault := OK; generation := 0; worker := NIL; acceptor := NIL;
-  listening := FALSE; configuring := FALSE; lineLen := 0; remaining := 0; receiveOwner := NIL
+  listening := FALSE; configuring := FALSE; lineLen := 0; remaining := 0; receiveOwner := NIL; openOwner := NIL; openSize := 0
 END TCPNet.

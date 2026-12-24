@@ -52,8 +52,10 @@ encodings when ORPC uses 64-bit `INTEGER` and `REAL` in memory.
 ## Sockets and scheduling
 
 `TCPNet` uses native nonblocking sockets with asynchronous DNS for outgoing
-TCP. The IPv4 listener binds all local interfaces and supports one accepted
-connection at a time, with five TCP connection slots in total.
+TCP. The IPv4 listener binds all local interfaces with `Listen` or only
+loopback with `ListenLocal`. It supports one accepted
+connection at a time, with five TCP connection slots in total. The listener
+queues up to eight pending connections for bursts such as browser asset loads.
 `UDPNet` provides one native IPv4 datagram endpoint with sender address and
 port. The two modules can run at the same time. `Join` succeeds after
 initialization for compatibility with applications that configure Wi-Fi.
@@ -68,3 +70,9 @@ Preserve caller-owned task descriptor and stack storage for the task's lifetime.
 A Windows fiber has its own OS-managed stack. Host time is monotonic and the
 watchdog checks its deadline at scheduler checkpoints. The hardware boot and
 flash applications continue to target their respective platforms.
+
+Host applications can call `COberon.SetIdleWait(Timers.MSecDelay)` before
+starting the scheduler. When neither priority has a
+runnable task, the idle coroutine waits until the next timer deadline or
+for up to 10 ms, whichever is sooner. The OS can round the wait to its
+timer resolution.

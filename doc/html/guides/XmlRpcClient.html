@@ -44,8 +44,10 @@ pass a sequence of serialized
 <code>&lt;param&gt;&lt;value&gt;…&lt;/value&gt;&lt;/param&gt;</code>
 elements with a terminating <code>0X</code>. Use
 <code>StringParam</code> to build one string parameter with XML
-escaping. Supply distinct source and destination arrays. Callers
-serialize other parameter types directly.</p>
+escaping. Supply distinct source and destination arrays. Use
+<code>StringMemberParam(name, value, param)</code> to build one struct
+parameter containing a single string member. Both helpers escape XML
+text. Callers serialize other parameter types directly.</p>
 <p><code>Call</code> returns <code>OK</code> for a value or
 <code>Fault</code> for a valid XML-RPC fault. Both expose a decoded tree
 with <code>reply.root</code> as the first value.
@@ -60,6 +62,16 @@ date-time values keep their lexical form. Base64 data can be passed to
 <code>reply.faultCode</code> and pass <code>reply.faultString</code> to
 <code>ReadText</code> to retrieve the message. A subsequent call using
 the same reply record replaces the tree.</p>
+<p>For a parameterless getter that returns more data, use
+<code>CallBuffered(endpoint, method, timeout, body, values, info)</code>.
+Supply a caller-owned character array with space for the terminating
+<code>0X</code> (maximum array length 65,537) and an array of
+<code>XmlRpc.Value</code> with index zero reserved. The parser supports
+up to 255 nodes and eight levels of nesting. <code>info</code> is an
+<code>XmlRpcClient.ReplyInfo</code> record with the same result metadata
+as <code>Reply</code>. Use <code>XmlRpc.CopyText</code> on the decoded
+spans for names and scalar text. The outgoing envelope remains limited
+to 2,048 bytes.</p>
 <table>
 <thead>
 <tr class="header">
@@ -87,7 +99,8 @@ the same reply record replaces the tree.</p>
 </tr>
 <tr class="odd">
 <td><code>TooLarge</code></td>
-<td>Request envelope or declared response body exceeds 2,048 bytes</td>
+<td>Request envelope exceeds 2,048 bytes, or the declared response
+exceeds the selected body capacity</td>
 </tr>
 <tr class="even">
 <td><code>BadXML</code></td>
@@ -101,8 +114,8 @@ HTTP/1.0 and accepts HTTP/1.0 or HTTP/1.1 replies with one
 <code>Content-Length</code> header and an uncompressed body. The header
 limits are 4,096 bytes total and 512 bytes per line. The shared <a
 href="../../../Lib/XmlRpc.Mod">XmlRpc</a> parser accepts UTF-8, XML
-character references, comments, and CDATA. Trees are limited to 48
-values and eight levels of nesting.</p>
+character references, comments, and CDATA. The default reply tree has
+room for 48 values. Both calls support eight levels of nesting.</p>
 <p>Run <code>make test-xmlrpc-client XMLRPC_TARGET=host</code> to test
 against Python's XML-RPC implementation. Use <code>risc5</code> for
 ORTool0 or <code>cortexm</code> for Thumbulator.</p>

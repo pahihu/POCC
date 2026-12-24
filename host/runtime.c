@@ -52,6 +52,17 @@ ocg_int host_utime(void) { return (ocg_int)elapsed_micros(); }
 ocg_int pocc_host_unix_time(void) { return (ocg_int)time(NULL); }
 void pocc_host_exit(ocg_int status) { exit((int)status); }
 
+ocg_int pocc_host_getenv(const uint8_t *name, ocg_int name_length, uint8_t *dest, ocg_int capacity)
+{
+    if (name_length <= 0 || capacity <= 0 || !memchr(name, 0, (size_t)name_length)) return -1;
+    const char *value = getenv((const char *)name);
+    if (!value) return 0;
+    size_t length = strlen(value);
+    if (length == 0 || length >= (size_t)capacity) return -1;
+    memcpy(dest, value, length + 1);
+    return (ocg_int)length;
+}
+
 void pocc_host_sleep(ocg_int milliseconds)
 {
 #ifdef _WIN32

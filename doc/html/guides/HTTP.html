@@ -59,6 +59,12 @@ loading RISC5 XML-RPC modules. With both imports omitted, HTTP links
 without FlatDir, FlatDrive or SDCard. Other application modules can
 independently require those dependencies. Both handlers reuse the core's
 512-byte buffer.</p>
+<p>An application that owns the request header format can install a
+<code>SetHeadReader</code> callback. For GET, HEAD and POST the callback
+consumes the header block with <code>HeaderChar</code> and
+<code>EndHeaderLine</code>, then returns an HTTP status. Return 200 to
+continue dispatch with the input positioned at the body. Existing header
+processing applies when the callback is NIL.</p>
 <h2 id="request-routing">Request routing</h2>
 <ol type="1">
 <li><code>HTTP.Register(prefix, handler)</code> registers a

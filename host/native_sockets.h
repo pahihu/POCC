@@ -6,7 +6,7 @@ int host_socket_can_connect(int id);
 int host_socket_has_input(int id);
 void TCPSockets_Close(int id);
 void TCPSockets_StopListener(void);
-int TCPSockets_Listen(int port);
+int TCPSockets_Listen(int port, int local_only);
 int TCPSockets_Accept(void);
 int TCPSockets_Start(int id, const unsigned char *host, int port);
 int TCPSockets_Poll(int id);

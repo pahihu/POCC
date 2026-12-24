@@ -30,8 +30,9 @@
 <dt id="0-Task"><a href="#0-Task">Task</a><span class="line">Line 14</span></dt><dd><pre><code>TYPE Task* = POINTER TO TaskDesc;</code></pre></dd>
 <dt id="0-Resource"><a href="#0-Resource">Resource</a><span class="line">Line 16</span></dt><dd><pre><code>TYPE Resource* = Task;</code></pre></dd>
 <dt id="0-Procedure"><a href="#0-Procedure">Procedure</a><span class="line">Line 18</span></dt><dd><pre><code>TYPE Procedure* = PROCEDURE;</code></pre></dd>
-<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 20</span></dt><dd><pre><code>TYPE Handler* = Coroutines.Coroutine;</code></pre></dd>
-<dt id="0-TaskDesc"><a href="#0-TaskDesc">TaskDesc</a><span class="line">Line 22</span></dt><dd><pre><code>TYPE TaskDesc* = RECORD
+<dt id="0-IdleWait"><a href="#0-IdleWait">IdleWait</a><span class="line">Line 19</span></dt><dd><pre><code>TYPE IdleWait* = PROCEDURE(milliseconds: INTEGER);</code></pre></dd>
+<dt id="0-Handler"><a href="#0-Handler">Handler</a><span class="line">Line 21</span></dt><dd><pre><code>TYPE Handler* = Coroutines.Coroutine;</code></pre></dd>
+<dt id="0-TaskDesc"><a href="#0-TaskDesc">TaskDesc</a><span class="line">Line 23</span></dt><dd><pre><code>TYPE TaskDesc* = RECORD
       state*, nextTime*, period*, arg*, pri*: INTEGER;
       proc: Procedure;
       adr*: INTEGER;
@@ -39,28 +40,29 @@
       next: Task;
       prefix*: ARRAY 4 OF CHAR  (*up to three characters followed by 0X*)
     END;</code></pre></dd>
-<dt id="0-NofTasks"><a href="#0-NofTasks">NofTasks</a><span class="line">Line 37</span></dt><dd><pre><code>VAR NofTasks*: INTEGER;</code></pre></dd>
-<dt id="0-CurTask"><a href="#0-CurTask">CurTask</a><span class="line">Line 38</span></dt><dd><pre><code>VAR CurTask*: Task;</code></pre></dd>
-<dt id="0-Wake"><a href="#0-Wake">Wake</a><span class="line">Line 95</span></dt><dd><pre><code>PROCEDURE Wake*(T: Task);</code></pre></dd>
-<dt id="0-WakeWithAdr"><a href="#0-WakeWithAdr">WakeWithAdr</a><span class="line">Line 101</span></dt><dd><pre><code>PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);</code></pre></dd>
-<dt id="0-Pause"><a href="#0-Pause">Pause</a><span class="line">Line 140</span></dt><dd><pre><code>PROCEDURE Pause*;</code></pre></dd>
-<dt id="0-Loop"><a href="#0-Loop">Loop</a><span class="line">Line 156</span></dt><dd><pre><code>PROCEDURE Loop*;</code></pre></dd>
-<dt id="0-After"><a href="#0-After">After</a><span class="line">Line 164</span></dt><dd><pre><code>PROCEDURE After*(t: INTEGER);</code></pre></dd>
-<dt id="0-Delay"><a href="#0-Delay">Delay</a><span class="line">Line 170</span></dt><dd><pre><code>PROCEDURE Delay*(delay: INTEGER);</code></pre></dd>
-<dt id="0-Sleep"><a href="#0-Sleep">Sleep</a><span class="line">Line 176</span></dt><dd><pre><code>PROCEDURE Sleep*(T: Task);</code></pre></dd>
-<dt id="0-Get"><a href="#0-Get">Get</a><span class="line">Line 183</span></dt><dd><pre><code>PROCEDURE Get*(VAR R: Resource);</code></pre></dd>
-<dt id="0-Release"><a href="#0-Release">Release</a><span class="line">Line 195</span></dt><dd><pre><code>PROCEDURE Release*(VAR R: Resource);</code></pre></dd>
-<dt id="0-Stop"><a href="#0-Stop">Stop</a><span class="line">Line 200</span></dt><dd><pre><code>PROCEDURE Stop*;</code></pre></dd>
-<dt id="0-Suspend"><a href="#0-Suspend">Suspend</a><span class="line">Line 204</span></dt><dd><pre><code>PROCEDURE Suspend*(adr: INTEGER);</code></pre></dd>
-<dt id="0-Submit"><a href="#0-Submit">Submit</a><span class="line">Line 214</span></dt><dd><pre><code>PROCEDURE Submit*(adr: INTEGER);</code></pre></dd>
-<dt id="0-Idle"><a href="#0-Idle">Idle</a><span class="line">Line 218</span></dt><dd><pre><code>PROCEDURE Idle*;</code></pre></dd>
-<dt id="0-NewTask"><a href="#0-NewTask">NewTask</a><span class="line">Line 227</span></dt><dd><pre><code>PROCEDURE NewTask*(VAR desc: TaskDesc; h: Procedure; period, arg: INTEGER): Task;</code></pre></dd>
-<dt id="0-SetPrefix"><a href="#0-SetPrefix">SetPrefix</a><span class="line">Line 236</span></dt><dd><pre><code>PROCEDURE SetPrefix*(prefix: ARRAY OF CHAR);</code></pre></dd>
-<dt id="0-InstallHi"><a href="#0-InstallHi">InstallHi</a><span class="line">Line 286</span></dt><dd><pre><code>PROCEDURE InstallHi*(T: Task; VAR stack: ARRAY OF BYTE);</code></pre></dd>
-<dt id="0-InstallLo"><a href="#0-InstallLo">InstallLo</a><span class="line">Line 290</span></dt><dd><pre><code>PROCEDURE InstallLo*(T: Task; VAR stack: ARRAY OF BYTE);</code></pre></dd>
-<dt id="0-Install"><a href="#0-Install">Install</a><span class="line">Line 294</span></dt><dd><pre><code>PROCEDURE Install*(T: Task; VAR stack: ARRAY OF BYTE);</code></pre></dd>
-<dt id="0-Remove"><a href="#0-Remove">Remove</a><span class="line">Line 302</span></dt><dd><pre><code>PROCEDURE Remove* (T: Task);</code></pre></dd>
-<dt id="0-Reset"><a href="#0-Reset">Reset</a><span class="line">Line 309</span></dt><dd><pre><code>PROCEDURE Reset*;</code></pre></dd>
+<dt id="0-NofTasks"><a href="#0-NofTasks">NofTasks</a><span class="line">Line 39</span></dt><dd><pre><code>VAR NofTasks*: INTEGER;</code></pre></dd>
+<dt id="0-CurTask"><a href="#0-CurTask">CurTask</a><span class="line">Line 40</span></dt><dd><pre><code>VAR CurTask*: Task;</code></pre></dd>
+<dt id="0-Wake"><a href="#0-Wake">Wake</a><span class="line">Line 97</span></dt><dd><pre><code>PROCEDURE Wake*(T: Task);</code></pre></dd>
+<dt id="0-WakeWithAdr"><a href="#0-WakeWithAdr">WakeWithAdr</a><span class="line">Line 103</span></dt><dd><pre><code>PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);</code></pre></dd>
+<dt id="0-Pause"><a href="#0-Pause">Pause</a><span class="line">Line 142</span></dt><dd><pre><code>PROCEDURE Pause*;</code></pre></dd>
+<dt id="0-Loop"><a href="#0-Loop">Loop</a><span class="line">Line 158</span></dt><dd><pre><code>PROCEDURE Loop*;</code></pre></dd>
+<dt id="0-After"><a href="#0-After">After</a><span class="line">Line 166</span></dt><dd><pre><code>PROCEDURE After*(t: INTEGER);</code></pre></dd>
+<dt id="0-Delay"><a href="#0-Delay">Delay</a><span class="line">Line 172</span></dt><dd><pre><code>PROCEDURE Delay*(delay: INTEGER);</code></pre></dd>
+<dt id="0-Sleep"><a href="#0-Sleep">Sleep</a><span class="line">Line 178</span></dt><dd><pre><code>PROCEDURE Sleep*(T: Task);</code></pre></dd>
+<dt id="0-Get"><a href="#0-Get">Get</a><span class="line">Line 185</span></dt><dd><pre><code>PROCEDURE Get*(VAR R: Resource);</code></pre></dd>
+<dt id="0-Release"><a href="#0-Release">Release</a><span class="line">Line 197</span></dt><dd><pre><code>PROCEDURE Release*(VAR R: Resource);</code></pre></dd>
+<dt id="0-Stop"><a href="#0-Stop">Stop</a><span class="line">Line 202</span></dt><dd><pre><code>PROCEDURE Stop*;</code></pre></dd>
+<dt id="0-Suspend"><a href="#0-Suspend">Suspend</a><span class="line">Line 206</span></dt><dd><pre><code>PROCEDURE Suspend*(adr: INTEGER);</code></pre></dd>
+<dt id="0-Submit"><a href="#0-Submit">Submit</a><span class="line">Line 216</span></dt><dd><pre><code>PROCEDURE Submit*(adr: INTEGER);</code></pre></dd>
+<dt id="0-SetIdleWait"><a href="#0-SetIdleWait">SetIdleWait</a><span class="line">Line 220</span></dt><dd><pre><code>PROCEDURE SetIdleWait*(wait: IdleWait);</code></pre></dd>
+<dt id="0-Idle"><a href="#0-Idle">Idle</a><span class="line">Line 239</span></dt><dd><pre><code>PROCEDURE Idle*;</code></pre></dd>
+<dt id="0-NewTask"><a href="#0-NewTask">NewTask</a><span class="line">Line 254</span></dt><dd><pre><code>PROCEDURE NewTask*(VAR desc: TaskDesc; h: Procedure; period, arg: INTEGER): Task;</code></pre></dd>
+<dt id="0-SetPrefix"><a href="#0-SetPrefix">SetPrefix</a><span class="line">Line 263</span></dt><dd><pre><code>PROCEDURE SetPrefix*(prefix: ARRAY OF CHAR);</code></pre></dd>
+<dt id="0-InstallHi"><a href="#0-InstallHi">InstallHi</a><span class="line">Line 313</span></dt><dd><pre><code>PROCEDURE InstallHi*(T: Task; VAR stack: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-InstallLo"><a href="#0-InstallLo">InstallLo</a><span class="line">Line 317</span></dt><dd><pre><code>PROCEDURE InstallLo*(T: Task; VAR stack: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-Install"><a href="#0-Install">Install</a><span class="line">Line 321</span></dt><dd><pre><code>PROCEDURE Install*(T: Task; VAR stack: ARRAY OF BYTE);</code></pre></dd>
+<dt id="0-Remove"><a href="#0-Remove">Remove</a><span class="line">Line 329</span></dt><dd><pre><code>PROCEDURE Remove* (T: Task);</code></pre></dd>
+<dt id="0-Reset"><a href="#0-Reset">Reset</a><span class="line">Line 336</span></dt><dd><pre><code>PROCEDURE Reset*;</code></pre></dd>
 </dl>
 </section></main>
 </body>

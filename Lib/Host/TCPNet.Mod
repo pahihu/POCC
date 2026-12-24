@@ -14,7 +14,7 @@ MODULE TCPNet;
     generation: INTEGER; ready, listening, accepting: BOOLEAN;
 
   PROCEDURE NativeInit ["host_net_init"](): BOOLEAN;
-  PROCEDURE NativeListen ["host_tcp_listen"](port: INTEGER): BOOLEAN;
+  PROCEDURE NativeListen ["host_tcp_listen"](port: INTEGER; localOnly: BOOLEAN): BOOLEAN;
   PROCEDURE NativeStop ["host_tcp_stop"];
   PROCEDURE NativeAccept ["host_tcp_accept"](): INTEGER;
   PROCEDURE NativeAvailable ["host_tcp_available"](id: INTEGER): BOOLEAN;
@@ -58,7 +58,7 @@ MODULE TCPNet;
     RETURN result
   END Join;
 
-  PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;
+  PROCEDURE ListenOn(port, timeout: INTEGER; localOnly: BOOLEAN): INTEGER;
     VAR i, result: INTEGER;
   BEGIN result := OK;
     IF (port < 0) OR (port > 65535) OR (timeout <= 0) THEN result := Invalid
@@ -72,11 +72,19 @@ MODULE TCPNet;
         END
       END
     ELSIF listening THEN result := Busy
-    ELSIF NativeListen(port) THEN listening := TRUE
+    ELSIF NativeListen(port, localOnly) THEN listening := TRUE
     ELSE result := ATError
     END
     RETURN result
+  END ListenOn;
+
+  PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;
+  BEGIN RETURN ListenOn(port, timeout, FALSE)
   END Listen;
+
+  PROCEDURE ListenLocal*(port, timeout: INTEGER): INTEGER;
+  BEGIN RETURN ListenOn(port, timeout, TRUE)
+  END ListenLocal;
 
   PROCEDURE ListenBuffered*(port, timeout: INTEGER; VAR storage: ARRAY OF BYTE): INTEGER;
     VAR result: INTEGER;

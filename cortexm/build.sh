@@ -27,7 +27,10 @@ export ORPRED="$PWD/port.red"
 printf '*.Mod = %s; %s; %s/Lib/CortexM; %s/Lib\n*.c, *.h, *.csmb, *.pos = .\n' \
        "$(dirname "$source")" "$pkg" "$pkg" "$pkg" > "$ORPRED"
 rm -f "$name.mk"
-"$compiler" Compile "$name.Mod/albsm0" > translate.log
+if ! "$compiler" Compile "$name.Mod/albsm0" > translate.log; then
+    cat translate.log
+    exit 1
+fi
 cat translate.log
 if grep -Eq 'FAILED|^  build:|^  line [0-9]+:[0-9]+ [^w]' translate.log; then
     exit 1

@@ -38,18 +38,19 @@
 <dt id="0-Connection"><a href="#0-Connection">Connection</a><span class="line">Line 8</span></dt><dd><pre><code>TYPE Connection* = INTEGER;</code></pre></dd>
 <dt id="0-Init"><a href="#0-Init">Init</a><span class="line">Line 44</span></dt><dd><pre><code>PROCEDURE Init*(timeout: INTEGER): INTEGER;</code></pre></dd>
 <dt id="0-Join"><a href="#0-Join">Join</a><span class="line">Line 54</span></dt><dd><pre><code>PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Listen"><a href="#0-Listen">Listen</a><span class="line">Line 61</span></dt><dd><pre><code>PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-ListenBuffered"><a href="#0-ListenBuffered">ListenBuffered</a><span class="line">Line 81</span></dt><dd><pre><code>PROCEDURE ListenBuffered*(port, timeout: INTEGER; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
-<dt id="0-Accept"><a href="#0-Accept">Accept</a><span class="line">Line 88</span></dt><dd><pre><code>PROCEDURE Accept*(timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
-<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 105</span></dt><dd><pre><code>PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
-<dt id="0-OpenRelay"><a href="#0-OpenRelay">OpenRelay</a><span class="line">Line 135</span></dt><dd><pre><code>PROCEDURE OpenRelay*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
-<dt id="0-AttachReceiveBuffer"><a href="#0-AttachReceiveBuffer">AttachReceiveBuffer</a><span class="line">Line 146</span></dt><dd><pre><code>PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
-<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 153</span></dt><dd><pre><code>PROCEDURE Close*(c: Connection; timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 161</span></dt><dd><pre><code>PROCEDURE Send*(c: Connection; VAR data: ARRAY OF BYTE; length, timeout: INTEGER; VAR count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-HasInput"><a href="#0-HasInput">HasInput</a><span class="line">Line 182</span></dt><dd><pre><code>PROCEDURE HasInput*(c: Connection): BOOLEAN;</code></pre></dd>
-<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 188</span></dt><dd><pre><code>PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER; VAR count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Recover"><a href="#0-Recover">Recover</a><span class="line">Line 208</span></dt><dd><pre><code>PROCEDURE Recover*(timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="0-Status"><a href="#0-Status">Status</a><span class="line">Line 220</span></dt><dd><pre><code>PROCEDURE Status*(): INTEGER;</code></pre></dd>
+<dt id="0-Listen"><a href="#0-Listen">Listen</a><span class="line">Line 81</span></dt><dd><pre><code>PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ListenLocal"><a href="#0-ListenLocal">ListenLocal</a><span class="line">Line 85</span></dt><dd><pre><code>PROCEDURE ListenLocal*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-ListenBuffered"><a href="#0-ListenBuffered">ListenBuffered</a><span class="line">Line 89</span></dt><dd><pre><code>PROCEDURE ListenBuffered*(port, timeout: INTEGER; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-Accept"><a href="#0-Accept">Accept</a><span class="line">Line 96</span></dt><dd><pre><code>PROCEDURE Accept*(timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
+<dt id="0-Open"><a href="#0-Open">Open</a><span class="line">Line 113</span></dt><dd><pre><code>PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
+<dt id="0-OpenRelay"><a href="#0-OpenRelay">OpenRelay</a><span class="line">Line 143</span></dt><dd><pre><code>PROCEDURE OpenRelay*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
+<dt id="0-AttachReceiveBuffer"><a href="#0-AttachReceiveBuffer">AttachReceiveBuffer</a><span class="line">Line 154</span></dt><dd><pre><code>PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="0-Close"><a href="#0-Close">Close</a><span class="line">Line 161</span></dt><dd><pre><code>PROCEDURE Close*(c: Connection; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Send"><a href="#0-Send">Send</a><span class="line">Line 169</span></dt><dd><pre><code>PROCEDURE Send*(c: Connection; VAR data: ARRAY OF BYTE; length, timeout: INTEGER; VAR count: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-HasInput"><a href="#0-HasInput">HasInput</a><span class="line">Line 190</span></dt><dd><pre><code>PROCEDURE HasInput*(c: Connection): BOOLEAN;</code></pre></dd>
+<dt id="0-Receive"><a href="#0-Receive">Receive</a><span class="line">Line 196</span></dt><dd><pre><code>PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER; VAR count: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Recover"><a href="#0-Recover">Recover</a><span class="line">Line 216</span></dt><dd><pre><code>PROCEDURE Recover*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="0-Status"><a href="#0-Status">Status</a><span class="line">Line 228</span></dt><dd><pre><code>PROCEDURE Status*(): INTEGER;</code></pre></dd>
 </dl>
 </section>
 <section><h2 id="source-1">Shared library</h2><p><a href="../../../Lib/TCPNet.Mod">Lib/TCPNet.Mod</a></p>
@@ -71,22 +72,23 @@
 <dt id="1-MaxRequests"><a href="#1-MaxRequests">MaxRequests</a><span class="line">Line 9</span></dt><dd><pre><code>CONST MaxRequests* = 8;</code></pre></dd>
 <dt id="1-SendSize"><a href="#1-SendSize">SendSize</a><span class="line">Line 9</span></dt><dd><pre><code>CONST SendSize* = 1460;</code></pre></dd>
 <dt id="1-Connection"><a href="#1-Connection">Connection</a><span class="line">Line 13</span></dt><dd><pre><code>TYPE Connection* = INTEGER;</code></pre></dd>
-<dt id="1-Init"><a href="#1-Init">Init</a><span class="line">Line 402</span></dt><dd><pre><code>PROCEDURE Init*(timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-Join"><a href="#1-Join">Join</a><span class="line">Line 422</span></dt><dd><pre><code>PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-Listen"><a href="#1-Listen">Listen</a><span class="line">Line 473</span></dt><dd><pre><code>PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-ListenBuffered"><a href="#1-ListenBuffered">ListenBuffered</a><span class="line">Line 477</span></dt><dd><pre><code>PROCEDURE ListenBuffered*(port, timeout: INTEGER; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
-<dt id="1-Accept"><a href="#1-Accept">Accept</a><span class="line">Line 488</span></dt><dd><pre><code>PROCEDURE Accept*(timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
-<dt id="1-Open"><a href="#1-Open">Open</a><span class="line">Line 548</span></dt><dd><pre><code>PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
-<dt id="1-OpenRelay"><a href="#1-OpenRelay">OpenRelay</a><span class="line">Line 552</span></dt><dd><pre><code>PROCEDURE OpenRelay*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
-<dt id="1-AttachReceiveBuffer"><a href="#1-AttachReceiveBuffer">AttachReceiveBuffer</a><span class="line">Line 557</span></dt><dd><pre><code>PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
-<dt id="1-Close"><a href="#1-Close">Close</a><span class="line">Line 576</span></dt><dd><pre><code>PROCEDURE Close*(c: Connection; timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-Send"><a href="#1-Send">Send</a><span class="line">Line 605</span></dt><dd><pre><code>PROCEDURE Send*(c: Connection; VAR data: ARRAY OF BYTE; length, timeout: INTEGER;
+<dt id="1-Init"><a href="#1-Init">Init</a><span class="line">Line 427</span></dt><dd><pre><code>PROCEDURE Init*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Join"><a href="#1-Join">Join</a><span class="line">Line 447</span></dt><dd><pre><code>PROCEDURE Join*(ssid, password: ARRAY OF CHAR; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Listen"><a href="#1-Listen">Listen</a><span class="line">Line 498</span></dt><dd><pre><code>PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-ListenBuffered"><a href="#1-ListenBuffered">ListenBuffered</a><span class="line">Line 502</span></dt><dd><pre><code>PROCEDURE ListenBuffered*(port, timeout: INTEGER; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="1-Accept"><a href="#1-Accept">Accept</a><span class="line">Line 513</span></dt><dd><pre><code>PROCEDURE Accept*(timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
+<dt id="1-SetOpenBuffer"><a href="#1-SetOpenBuffer">SetOpenBuffer</a><span class="line">Line 538</span></dt><dd><pre><code>PROCEDURE SetOpenBuffer*(VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="1-Open"><a href="#1-Open">Open</a><span class="line">Line 588</span></dt><dd><pre><code>PROCEDURE Open*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
+<dt id="1-OpenRelay"><a href="#1-OpenRelay">OpenRelay</a><span class="line">Line 592</span></dt><dd><pre><code>PROCEDURE OpenRelay*(host: ARRAY OF CHAR; port, timeout: INTEGER; VAR c: Connection): INTEGER;</code></pre></dd>
+<dt id="1-AttachReceiveBuffer"><a href="#1-AttachReceiveBuffer">AttachReceiveBuffer</a><span class="line">Line 597</span></dt><dd><pre><code>PROCEDURE AttachReceiveBuffer*(c: Connection; VAR storage: ARRAY OF BYTE): INTEGER;</code></pre></dd>
+<dt id="1-Close"><a href="#1-Close">Close</a><span class="line">Line 616</span></dt><dd><pre><code>PROCEDURE Close*(c: Connection; timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Send"><a href="#1-Send">Send</a><span class="line">Line 648</span></dt><dd><pre><code>PROCEDURE Send*(c: Connection; VAR data: ARRAY OF BYTE; length, timeout: INTEGER;
       VAR count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-HasInput"><a href="#1-HasInput">HasInput</a><span class="line">Line 637</span></dt><dd><pre><code>PROCEDURE HasInput*(c: Connection): BOOLEAN;</code></pre></dd>
-<dt id="1-Receive"><a href="#1-Receive">Receive</a><span class="line">Line 643</span></dt><dd><pre><code>PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER;
+<dt id="1-HasInput"><a href="#1-HasInput">HasInput</a><span class="line">Line 680</span></dt><dd><pre><code>PROCEDURE HasInput*(c: Connection): BOOLEAN;</code></pre></dd>
+<dt id="1-Receive"><a href="#1-Receive">Receive</a><span class="line">Line 686</span></dt><dd><pre><code>PROCEDURE Receive*(c: Connection; VAR data: ARRAY OF BYTE; maximum, timeout: INTEGER;
       VAR count: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-Recover"><a href="#1-Recover">Recover</a><span class="line">Line 676</span></dt><dd><pre><code>PROCEDURE Recover*(timeout: INTEGER): INTEGER;</code></pre></dd>
-<dt id="1-Status"><a href="#1-Status">Status</a><span class="line">Line 700</span></dt><dd><pre><code>PROCEDURE Status*(): INTEGER;</code></pre></dd>
+<dt id="1-Recover"><a href="#1-Recover">Recover</a><span class="line">Line 719</span></dt><dd><pre><code>PROCEDURE Recover*(timeout: INTEGER): INTEGER;</code></pre></dd>
+<dt id="1-Status"><a href="#1-Status">Status</a><span class="line">Line 743</span></dt><dd><pre><code>PROCEDURE Status*(): INTEGER;</code></pre></dd>
 </dl>
 </section></main>
 </body>

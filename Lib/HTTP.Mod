@@ -17,13 +17,14 @@ MODULE HTTP;
     Upgrade* = PROCEDURE(): BOOLEAN;
     FileHandler* = PROCEDURE(VAR buffer: ARRAY OF BYTE);
     PostRoute* = PROCEDURE(): BOOLEAN;
+    HeadReader* = PROCEDURE(): INTEGER;
     PostHandler* = PROCEDURE(handler: Handler; VAR buffer: ARRAY OF BYTE);
     Route = RECORD prefix: ARRAY MaxPrefix + 1 OF CHAR; handler: Handler END;
 
   VAR request*: Request;
     files: FileHandler;
     post: PostHandler; postRoute: PostRoute; commands: BOOLEAN;
-    upgrade: Upgrade;
+    upgrade: Upgrade; headReader: HeadReader;
     routes: ARRAY MaxRoutes OF Route;
     routeCount: INTEGER;
     active, responded, writing: BOOLEAN;
@@ -68,6 +69,10 @@ MODULE HTTP;
   PROCEDURE SetUpgrade*(handler: Upgrade);
   BEGIN upgrade := handler
   END SetUpgrade;
+
+  PROCEDURE SetHeadReader*(reader: HeadReader);
+  BEGIN headReader := reader
+  END SetHeadReader;
 
   PROCEDURE SetReadTimeout*(timeout: INTEGER);
   BEGIN deadline := Timers.Time() + timeout
@@ -273,6 +278,10 @@ MODULE HTTP;
             (Next() # CR) OR (Next() # LF) THEN status := 400
         ELSIF (upgrade # NIL) & (version = "HTTP/1.1") & (method = "GET") & upgrade() THEN
           status := 0
+        ELSIF headReader # NIL THEN
+          IF (method = "GET") OR request.head OR request.post THEN status := headReader()
+          ELSE status := 501
+          END
         ELSIF ~(request.post & ((post # NIL) OR (postRoute # NIL))) THEN
           status := ReadHeaders();
           IF (status = 200) & (method # "GET") & ~request.head THEN status := 501 END
@@ -334,8 +343,12 @@ MODULE HTTP;
     ELSE Text("503 Service Unavailable")
     END;
     Line; Text("Content-Type: "); Text(mime);
-    IF mime = "text/xml" THEN Text("; charset=UTF-8") ELSE Text("; charset=US-ASCII") END;
+    IF (mime = "text/xml") OR (mime = "application/json") OR (mime = "text/javascript") OR
+        (mime = "text/css") THEN Text("; charset=UTF-8")
+    ELSIF mime # "text/html; charset=UTF-8" THEN Text("; charset=US-ASCII")
+    END;
     Line;
+    IF mime = "application/json" THEN Text("Cache-Control: no-store"); Line END;
     IF length >= 0 THEN Text("Content-Length: "); Length(length); Line END;
     IF location[0] # 0X THEN Text("Location: "); Text(location); Line END;
     Text("Connection: close"); Line; Line
@@ -502,5 +515,5 @@ MODULE HTTP;
 
 BEGIN
   files := NIL; post := NIL; upgrade := NIL; routeCount := 0;
-  postRoute := NIL; commands := TRUE; active := FALSE; owner := NIL
+  postRoute := NIL; headReader := NIL; commands := TRUE; active := FALSE; owner := NIL
 END HTTP.

@@ -215,6 +215,13 @@ accept timeouts, wake-up, data arriving before Accept, firmware ID reuse, stop
 and restart, and a modem reset while Accept is waiting.
 The real UART timing and ESP hardware have not been exercised in this environment.
 
+On ESP-AT targets, `SetOpenBuffer(storage)` loans a ring to the next
+successfully opened outgoing link. Keep the array alive until it is
+replaced or cleared with an empty array. The ring becomes available for
+reuse after the link closes and works alongside the listener's own ring.
+Other applications and links can continue using the default receive
+buffers.
+
 `ListenBuffered(port, timeout, storage)` starts a listener and lends it a
 caller-owned receive ring of at least `BufferSize` bytes. The ring is bound
 when the modem reports CONNECT, before Accept returns, so an early request can

@@ -364,6 +364,42 @@ def different_files(image, host):
         raise FlatError("host path and SD image refer to the same file")
 
 
+def put_sources(image_path, host, name):
+    if not host.is_dir():
+        return [(flat_name(host.name if name is None else name), host)]
+    if name is not None:
+        raise FlatError("a Flat filename can only be supplied for a single host file")
+
+    def raise_walk_error(error):
+        raise error
+
+    sources = {}
+    for root, dirs, files in os.walk(host.resolve(), onerror=raise_walk_error):
+        dirs.sort()
+        for filename in sorted(files):
+            source = Path(root) / filename
+            if source == image_path or not stat.S_ISREG(source.lstat().st_mode):
+                continue
+            flat = flat_name(filename)
+            if flat in sources:
+                raise FlatError(f"duplicate Flat filename {filename!r}: {sources[flat]} and {source}")
+            sources[flat] = source
+    return list(sources.items())
+
+
+def import_file(image, image_path, name, host, text, force):
+    different_files(image_path, host)
+    regular_file(host)
+    with host.open("rb") as source:
+        modified = int(os.fstat(source.fileno()).st_mtime)
+        if not -MAX_INT - 1 <= modified <= MAX_INT:
+            raise FlatError(f"host modification time is outside the signed 32-bit timestamp range: {host}")
+        chunks = binary_chunks(source)
+        if text:
+            chunks = text_chunks(chunks)
+        image.put(name, sector_chunks(chunks), modified, force)
+
+
 @contextmanager
 def image_lock(path):
     lock = path.with_name(path.name + ".flatsystem.lock")
@@ -511,9 +547,9 @@ def parser():
     ls.add_argument("pattern", nargs="?", default="*")
     ls.add_argument("-l", "--long", action="store_true", help="show size and UTC modification time")
 
-    put = commands.add_parser("put", help="copy a host file into the image")
-    put.add_argument("host", type=Path)
-    put.add_argument("name", nargs="?", help="Flat filename (default: host basename)")
+    put = commands.add_parser("put", help="copy a host file or directory tree into the image")
+    put.add_argument("host", type=Path, help="source file or directory")
+    put.add_argument("name", nargs="?", help="Flat filename for a single file (default: host basename)")
 
     boot = commands.add_parser("boot", help="install a linked .bin immediately after the Flat volume")
     boot.add_argument("host", type=Path, help="ORL-linked .bin (up to 112 KiB)")
@@ -570,6 +606,8 @@ def run(args):
                 extract(image, image.find(flat_name(args.name)), args.host, args.text, args.force)
         return
 
+    # Enumerate before the image lock and staging file appear in the source tree.
+    sources = put_sources(path, args.host, args.name) if args.action == "put" else ()
     with edit_image(path) as stream:
         image = FlatImage(stream)
         if args.action == "boot":
@@ -580,17 +618,8 @@ def run(args):
             for name in args.names:
                 image.remove(flat_name(name))
         elif args.action == "put":
-            different_files(path, args.host)
-            name = flat_name(args.host.name if args.name is None else args.name)
-            regular_file(args.host)
-            with args.host.open("rb") as source:
-                modified = int(os.fstat(source.fileno()).st_mtime)
-                if not -MAX_INT - 1 <= modified <= MAX_INT:
-                    raise FlatError("host modification time is outside the signed 32-bit timestamp range")
-                chunks = binary_chunks(source)
-                if args.text:
-                    chunks = text_chunks(chunks)
-                image.put(name, sector_chunks(chunks), modified, args.force)
+            for name, source in sources:
+                import_file(image, path, name, source, args.text, args.force)
         else:
             source, destination = flat_name(args.source), flat_name(args.destination)
             if args.action == "mv":

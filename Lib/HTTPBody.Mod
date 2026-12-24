@@ -6,7 +6,7 @@ MODULE HTTPBody;
   BEGIN RETURN (ch = " ") OR (ch = 09X)
   END White;
 
-  PROCEDURE ReadContentLength(VAR ch: CHAR; VAR left: INTEGER; limit: INTEGER; VAR contentLength: INTEGER): INTEGER;
+  PROCEDURE ReadContentLength*(VAR ch: CHAR; VAR left: INTEGER; limit: INTEGER; VAR contentLength: INTEGER): INTEGER;
     VAR length, digit, quotient, remainder, status: INTEGER; digits: BOOLEAN;
   BEGIN
     WHILE White(ch) DO ch := HTTP.HeaderChar(left) END;

@@ -39,30 +39,35 @@ times.</td>
 host basename.</td>
 </tr>
 <tr class="odd">
+<td><code>python3 flatsystem.py put web/</code></td>
+<td>Import all regular files in the directory and its subdirectories
+using their basenames.</td>
+</tr>
+<tr class="even">
 <td><code>python3 flatsystem.py get pub.index.html saved.html</code></td>
 <td>Extract a file to a host path.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>python3 flatsystem.py rm pub.index.html pub.info.txt</code></td>
 <td>Delete exact names and reclaim their file and index sectors.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>python3 flatsystem.py cp public.dbf backup.dbf</code></td>
 <td>Copy a file inside the image.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>python3 flatsystem.py mv backup.dbf archived.dbf</code></td>
 <td>Rename a file inside the image.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>python3 flatsystem.py -i new.img mkfs</code></td>
 <td>Create an empty 384 MiB image.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>python3 flatsystem.py -i new.img mkfs 512m</code></td>
 <td>Create a 512 MiB image with a Flat volume that fills it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>python3 flatsystem.py boot ComsTime.bin</code></td>
 <td>Install or replace the raw SD boot program.</td>
 </tr>
@@ -75,6 +80,13 @@ LF without changing the encoding. Flat files store raw bytes. Flat names
 are case-sensitive and contain 1–19 Latin-1 bytes. They have no
 directory components or implicit task prefix. Imports record the host
 file's modification time in the Flat directory.</p>
+<p>When the source is a directory, omit the optional Flat filename. The
+import skips symbolic links, special files, and the destination image
+itself. Basenames must be unique across the source tree, even with
+<code>--force</code>. <code>--text</code> and <code>--force</code> apply
+to every file. The whole import is published in one edit, so a name
+conflict, invalid filename, or full volume leaves the original image
+unchanged.</p>
 <p><code>put</code>, <code>get</code>, <code>cp</code>, and
 <code>mv</code> require <code>--force</code> to replace an existing
 destination. <code>mkfs --force</code> replaces an entire image.
