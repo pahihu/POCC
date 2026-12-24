@@ -1,6 +1,6 @@
-# NTP client over ESP-AT
+# SNTP client over ESP-AT
 
-NTPClient is an optional, heap-free SNTP client for ComsTime. It sends one
+SNTPClient is an optional, heap-free SNTP client for ComsTime. It sends one
 NTPv4 unicast request and accepts a matching version 3 or 4 server reply.
 Use a trusted IPv4 time server. The exchange is unauthenticated, and the
 clock is set at whole-second precision using the server transmit timestamp.
@@ -8,21 +8,21 @@ The client performs no delay correction, polling, or automatic retries.
 
 ## Build and run
 
-Set `Host` in `NTPDevice.Mod` to the server's dotted-decimal IPv4 address.
+Set `Host` in `SNTPDevice.Mod` to the server's dotted-decimal IPv4 address.
 The default remote port is 123. Set `LocalPort` to a free client UDP port.
 Set `SSID` and `WiFiPassword` if the ESP8266 needs to join Wi-Fi at startup.
 The example binds the UDP endpoint, synchronizes the clock once, and prints
 UTC on the console UART.
 
 ```sh
-make ntp-device
-ORTool0 Execute NTPDevice.bin/i
-make test-ntp
+make sntp-device
+ORTool0 Execute SNTPDevice.bin/i
+make test-sntp
 ```
 
 The recorded Oberon07-tools revision includes ORTool0 UDP support. For a
 local simulator test, use `127.0.0.1` and the UDP port of a host NTP server
-or run `make test-ntp`, which starts a loopback responder on a free port.
+or run `make test-sntp`, which starts a loopback responder on a free port.
 
 ## API
 

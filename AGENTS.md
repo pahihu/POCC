@@ -123,7 +123,7 @@ explicitly asked to change them.
 | `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
 | `make udpnet` | Build the standalone UDPNet module and its ESP-AT UART dependency. |
 | `make test-udpnet` | Test datagram I/O across real host IPv4 sockets using ORTool0. |
-| `make test-ntp` | Build the NTP example and test reply matching, rollover, timeout and UTC sync over ORTool0 UDP. |
+| `make test-sntp` | Build the SNTP example and test reply matching, rollover, timeout and UTC sync over ORTool0 UDP. |
 | `make ssh-server` | Build SSHDevice.bin and enforce its 112 KiB image limit. |
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
 | `make ssh-client` | Build SSHClientDevice.bin and enforce its 108 KiB image limit. |
@@ -384,9 +384,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   and pass the intended destination explicitly on each send.
 - The tested upstream ORTool0 includes UDP and the TCP listener. For the
   legacy patches and their base revision, see `simulator/README.md`.
-- NTPClient uses the caller's bound UDPNet endpoint exclusively during a
+- SNTPClient uses the caller's bound UDPNet endpoint exclusively during a
   query. `Query` reports whole Unix seconds and `Sync` sets the DateTime
-  epoch and WatchDog.Seconds. See `NTPClient.md` before syncing an application
+  epoch and WatchDog.Seconds. See `SNTPClient.md` before syncing an application
   that stores timestamps as offsets from a custom epoch.
 - Preserve quoted argument escaping/length checks, protocol state, request
   deadlines and wake behavior when sharing command-construction helpers.

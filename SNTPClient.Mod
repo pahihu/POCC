@@ -1,4 +1,4 @@
-MODULE NTPClient;
+MODULE SNTPClient;
   IMPORT SYSTEM, O := COberon, Timers, UDPNet, DateTime, WatchDog;
 
   CONST
@@ -115,4 +115,4 @@ MODULE NTPClient;
   END Sync;
 
 BEGIN busy := FALSE; sequence := 0; networkResult := UDPNet.OK
-END NTPClient.
+END SNTPClient.

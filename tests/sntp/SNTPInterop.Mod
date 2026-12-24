@@ -1,5 +1,5 @@
-MODULE NTPInterop;
-  IMPORT Main, MainDebug, O := COberon, Out, UART, UDPNet, C := NTPClient,
+MODULE SNTPInterop;
+  IMPORT Main, MainDebug, O := COberon, Out, UART, UDPNet, C := SNTPClient,
     DateTime, WatchDog;
 
   CONST LocalPort = 30123; Port = 30124; Host = "127.0.0.1"; Timeout = 2000;
@@ -32,10 +32,10 @@ MODULE NTPInterop;
     ASSERT(r = C.OK);
     DateTime.Now(stamp); ASSERT(stamp = "2036-02-07T06:28:17Z");
     r := UDPNet.Close(Timeout); ASSERT(r = UDPNet.OK);
-    Out.String("NTP PASS"); Out.Ln;
+    Out.String("SNTP PASS"); Out.Ln;
     REPEAT O.Stop UNTIL FALSE
   END Run;
 
 BEGIN
   Out.Init(UART.PutCh); O.InstallLo(O.NewTask(task, Run, 0, 0), stack); O.Loop
-END NTPInterop.
+END SNTPInterop.

@@ -290,27 +290,27 @@ udpnet: compile.stamp TCPUART.Mod UDPNet.Mod
 test-udpnet: udpnet
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/udpnet/interop.py
 
-.PHONY: ntp-client ntp-device test-ntp
+.PHONY: sntp-client sntp-device test-sntp
 
-ntp-client: udpnet NTPClient.Mod
-	$(ORP) Compile NTPClient.Mod/as > ntp-compile.log
-	cat ntp-compile.log
-	! grep -E 'FAILED|error|not found' ntp-compile.log
-	test -s NTPClient.rsc
+sntp-client: udpnet SNTPClient.Mod
+	$(ORP) Compile SNTPClient.Mod/as > sntp-compile.log
+	cat sntp-compile.log
+	! grep -E 'FAILED|error|not found' sntp-compile.log
+	test -s SNTPClient.rsc
 
-ntp-device: NTPDevice.bin
+sntp-device: SNTPDevice.bin
 
-NTPDevice.bin: ntp-client NTPDevice.Mod
-	$(ORP) Compile NTPDevice.Mod/as > ntp-device-compile.log
-	cat ntp-device-compile.log
-	! grep -E 'FAILED|error|not found' ntp-device-compile.log
-	$(ORL) Link NTPDevice/i > ntp-device-link.log
-	cat ntp-device-link.log
-	! grep -E 'Link error' ntp-device-link.log
+SNTPDevice.bin: sntp-client SNTPDevice.Mod
+	$(ORP) Compile SNTPDevice.Mod/as > sntp-device-compile.log
+	cat sntp-device-compile.log
+	! grep -E 'FAILED|error|not found' sntp-device-compile.log
+	$(ORL) Link SNTPDevice/i > sntp-device-link.log
+	cat sntp-device-link.log
+	! grep -E 'Link error' sntp-device-link.log
 	test -s $@
 
-test-ntp: ntp-device
-	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/ntp/interop.py
+test-sntp: sntp-device
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/sntp/SNTPInterop.py
 
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise NTP over ORTool0's ESP-AT UART and real loopback UDP sockets."""
+"""Exercise SNTP over ORTool0's ESP-AT UART and real loopback UDP sockets."""
 
 from contextlib import closing
 from pathlib import Path
@@ -26,7 +26,7 @@ def reply(request, seconds, flags=0x24, stratum=2):
 
 def exercise(work, server, other, local_port):
     target = ("127.0.0.1", local_port)
-    proc = subprocess.Popen([tool("ORTOOL0", "ORTool0"), "Execute", "NTPInterop.bin/i"],
+    proc = subprocess.Popen([tool("ORTOOL0", "ORTool0"), "Execute", "SNTPInterop.bin/i"],
                             cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT)
     tokens = set()
@@ -62,7 +62,7 @@ def exercise(work, server, other, local_port):
         server.sendto(kod, target)
         request()  # Deliberately let this request time out.
         server.sendto(reply(request(), 2085978497), target)
-        wait_output(proc, b"NTP PASS\r\n")
+        wait_output(proc, b"SNTP PASS\r\n")
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -78,14 +78,14 @@ def main():
         for pattern in ("*.smb", "*.rsc"):
             for source in PACKAGE.glob(pattern):
                 shutil.copyfile(source, work / source.name)
-        source = Path(__file__).with_name("NTPInterop.Mod").read_text()
+        source = Path(__file__).with_name("SNTPInterop.Mod").read_text()
         source = source.replace("LocalPort = 30123", f"LocalPort = {local_port}")
         source = source.replace("Port = 30124", f"Port = {server.getsockname()[1]}")
-        (work / "NTPInterop.Mod").write_text(source)
-        build(work, "ORP", "Compile", "NTPInterop.Mod/as")
-        build(work, "ORL", "Link", "NTPInterop/i")
+        (work / "SNTPInterop.Mod").write_text(source)
+        build(work, "ORP", "Compile", "SNTPInterop.Mod/as")
+        build(work, "ORL", "Link", "SNTPInterop/i")
         exercise(work, server, other, local_port)
-    print("NTP client ORTool0 UDP interoperability PASS")
+    print("SNTP client ORTool0 UDP interoperability PASS")
 
 
 if __name__ == "__main__":
