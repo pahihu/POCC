@@ -108,10 +108,21 @@ index e84e368..9f3829d 100644
    PROCEDURE CloseAll* ["TCPSockets_CloseAll"];
  END TCPSockets.
 diff --git a/lib/TCPSockets.c b/lib/TCPSockets.c
-index ff6cd0c..e8aeaad 100644
+index ff6cd0c..1dfeaec 100644
 --- a/lib/TCPSockets.c
 +++ b/lib/TCPSockets.c
-@@ -74,10 +74,12 @@ typedef struct {
+@@ -61,6 +61,10 @@ static int nonblocking(socket_t s) {
+ }
+ #endif
+ 
++#ifndef INADDR_LOOPBACK
++#define INADDR_LOOPBACK (0x7f000001u)
++#endif
++
+ #define LINKS 5
+ #define CONNECT_TIMEOUT 10000u
+ #define UDP_MAX 1460
+@@ -74,10 +78,12 @@ typedef struct {
      int phase; /* 0 idle/failed, 1 resolving, 2 connecting, 3 TCP, 4 UDP */
      uint32_t started;
      struct sockaddr_in peer;
@@ -124,7 +135,7 @@ index ff6cd0c..e8aeaad 100644
  
  static void resolve(Link *p)
  {
-@@ -113,6 +115,7 @@ void TCPSockets_Close(int id)
+@@ -113,6 +119,7 @@ void TCPSockets_Close(int id)
      if (p->socket != BAD_SOCKET) close_socket(p->socket);
      p->socket = BAD_SOCKET;
      p->phase = 0;
@@ -132,7 +143,7 @@ index ff6cd0c..e8aeaad 100644
      LOCK();
      if (p->resolver_state == 1) p->resolver_state = 3;
      else if (p->resolver_state != 3) {
-@@ -123,9 +126,66 @@ void TCPSockets_Close(int id)
+@@ -123,9 +130,66 @@ void TCPSockets_Close(int id)
      UNLOCK();
  }
  
