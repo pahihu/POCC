@@ -1,7 +1,7 @@
 # FlatFiles
 
 A small flat file system over the supplied SDDrive interface. It has one
-directory, case-sensitive names of 1..31 CHAR bytes, and seekable File handles.
+directory, case-sensitive names of 1..19 CHAR bytes, and seekable File handles.
 Each file stores a byte size and the last successful write's WatchDog.Seconds
 value. Creation also takes a timestamp; reading and closing do not change it.
 The maximum file size is 2,147,483,647 bytes (the signed 32-bit, approximately
@@ -149,7 +149,7 @@ another call overwrites it. Pointer-returning calls return NIL on failure;
 BOOLEAN calls return FALSE. Codes: OK, NotMounted, NotFound, Exists, BadName,
 Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
 A NUL terminates a name. Other control characters, slash and backslash are
-rejected; a 31-byte array without a terminator is also accepted.
+rejected; a 19-byte array without a terminator is also accepted.
 
 ## Directory-layer API
 
@@ -189,7 +189,7 @@ file APIs instead of manipulating raw allocated sectors.
 
 FlatDrive owns the sector-sized VolumeHeader and a separate static array of
 SDDrive.Sector buffers; FlatDir owns DirectoryPage and DirectoryEntry. The header and directory page
-are padded to exactly SDDrive.SectorSize; an entry is exactly 64 bytes.
+are padded to exactly SDDrive.SectorSize; an entry is exactly 32 bytes.
 Initialization checks their sizes and requires 32-bit INTEGERs.
 
 FlatDrive passes SDDrive.Sector buffers directly to SDDrive.GetSector/PutSector.
@@ -197,7 +197,7 @@ VolumeHeader is a typed view over the selected buffer. FlatDir overlays the cach
 typed directory RECORD and accesses named fields; it never issues physical
 I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
 sector contents between layers. There are no additional sector buffers for directory
-views. The RISC5 32-bit little-endian layout remains version-1 compatible.
+views. The RISC5 32-bit little-endian layout remains version 2 with compact directory entries.
 
 All views are used only until the next possible cache fetch, preserving
 cache-view correctness even when the next fetch evicts the current view.
@@ -205,7 +205,7 @@ Directory entries are initialized/deleted with RECORD assignment. Index/free-lis
 retain their existing encodings. Application FlatDir.Read/Write still use open BYTE
 buffers.
 
-## Sector layout (version 1)
+## Sector layout (version 2)
 
 Every integer below is a 4-byte little-endian word. Sector address zero is a
 null link except for the superblock itself; directory sector 1 is reserved.
@@ -213,9 +213,9 @@ The current driver has 1024-byte sectors. File data sectors have no header.
 
 | Sector | Offsets in bytes |
 |---|---|
-| Superblock, sector 0 | 0: OFS1 magic (3153464FH), 4: version 1, 8: sector size, 12: capacity, 16: free-list head, 20: next unused sector, 24: directory head (1). |
-| Directory page | 0: DIR1 magic (31524944H), 4: next directory page, 8 onward: 15 entries of 64 bytes. |
-| Directory entry | 0: name[32], 32: byte size, 36: modification seconds, 40: first root index page; remaining bytes reserved. Name[0]=0 marks a reusable slot. |
+| Superblock, sector 0 | 0: OFS1 magic (3153464FH), 4: version 2, 8: sector size, 12: capacity, 16: free-list head, 20: next unused sector, 24: directory head (1). |
+| Directory page | 0: DIR2 magic (32524944H), 4: next directory page, 8 onward: 31 entries of 32 bytes; 24 trailing bytes reserved. |
+| Directory entry | 0: name[20], 20: byte size, 24: modification seconds, 28: first root index page; no entry padding. Name[0]=0 marks a reusable slot. |
 | Root index page | 0: IDX1 magic (31584449H), 4: next root page, 8 onward: 254 leaf-page addresses. |
 | Leaf index page | 0: LAF1 magic (3146414CH), 4: next leaf page, 8 onward: 254 data-sector addresses. Leaf links continue across root boundaries. |
 | Free sector | 0: next free sector. The rest is unspecified until allocation clears it. |
@@ -267,7 +267,7 @@ filesystem repair tool.
 
 FlatFilesTest runs against tests/SDDrive.Mod. It covers:
 
-* Invalid names and volume capacity, 31-byte names, case sensitivity,
+* Invalid names and volume capacity, 19-byte names, case sensitivity,
   duplicate creation, exclusive opens, independent simultaneous handles and
   deletion/unmount while open.
 * All basic typed values, endian representation, an opaque record, short EOF
@@ -293,7 +293,7 @@ records, reads a freshly created volume directly with SDDrive.GetSector,
 checks the fields, changes a name and timestamp, writes those records back
 with PutSector, and verifies that FlatFiles sees the changes after remount.
 The existing synthetic images still test compatibility with the byte-defined
-version-1 layout.
+version-2 layout.
 
 FlatDirTest additionally uses directory and volume functionality without
 importing FlatFiles: entry leases, busy protection at the drive layer,
@@ -317,4 +317,20 @@ FlatDrive.Put32(VAR data, off, value) stores its four bytes using ROR.
 File handles and directory leases share one pool, including the cursor pos,
 so metadata is no longer mirrored in a second descriptor. FlatDir.Close now
 provides the same sync-before-release guarantee as the former FlatFiles.Close.
-The on-disk format and public error codes are unchanged.
+The file-layer refactor preserves public error codes and file-data encodings.
+The compact directory change below uses a new filesystem version.
+
+## Compact directory format (version 2)
+
+FlatDir.Name is ARRAY 20 OF CHAR: up to 19 name characters followed by NUL.
+The entry is exactly 32 bytes: 20 name bytes and three 32-bit words (size,
+modified and head). A 1024-byte directory page holds 31 entries after its
+8-byte header, with 24 reserved bytes at the end. The in-memory name and
+pooled handles use the same smaller Name type. DBF basenames are limited to
+15 characters to leave room for the four-character suffix and terminator.
+
+The superblock version is now 2 and directory-page magic is DIR2. Mount
+rejects version-1 volumes before interpreting their 64-byte entries. Existing
+volumes must be recreated or migrated with the previous version; there is no
+in-place conversion. File data, root/leaf index pages and DBF/DBT/IDX contents
+retain their previous encodings.

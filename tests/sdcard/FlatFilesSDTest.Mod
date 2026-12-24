@@ -23,9 +23,9 @@ BEGIN
   ASSERT(D.Format(64));
   f := Raw.Create(""); ASSERT((f = NIL) & (D.res = D.BadName));
   f := Raw.Create("a/b"); ASSERT((f = NIL) & (D.res = D.BadName));
-  f := Raw.Create("12345678901234567890123456789012");
+  f := Raw.Create("12345678901234567890");
   ASSERT((f = NIL) & (D.res = D.BadName));
-  f := Raw.Create("1234567890123456789012345678901"); ASSERT(f # NIL); Raw.Close(f);
+  f := Raw.Create("1234567890123456789"); ASSERT(f # NIL); Raw.Close(f);
 
   WatchDog.SetSeconds(123); f := Raw.Create("types");
   ASSERT((f # NIL) & (f.size = 0) & (f.pos = 0) & (f.modified = 123));

@@ -116,3 +116,14 @@ expanded FlatDirTest and FlatDirSDTest directly exercise create/open/close,
 read/write/seek, busy-open/delete rejection, and complete deletion without a
 FlatFiles import. The focused final SD link map confirms FlatFiles is absent.
 TCPNet was unchanged and was not rerun for this refactor.
+
+## Compact 32-byte directory entries
+
+Name is now 20 bytes (19 characters plus NUL). Native directory-entry records
+are exactly 32 bytes, with 31 entries per 1024-byte page. Raw record tests and
+synthetic/host-generated fixtures use the new size, metadata offsets and DIR2
+magic. Format version 2 rejects old version-1 headers; both unit and SD native
+record tests verify that rejection. DBF filename limits are derived from Name;
+DBFTest checks a 15-character basename with DBF/DBT sidecars and rejects 16.
+The host image checker verifies two directory pages for the 41-file fixture.
+File data and DBF/DBT/IDX encodings are unchanged.

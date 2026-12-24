@@ -1,10 +1,10 @@
- 17.11.26 11:26:09
-load FlatDirTest.bin
+ 17.11.26 11:42:04
+load DateTimeRangeInvalidTest.bin
 
-LEDs=OO.OOOOO
+LEDs=OO...OOO
 
-#clks=496934
-  #instr=270010
-  #memrd=79228
-  #memwr=35411
-  #stack=1196
+#clks=52129
+  #instr=40610
+  #memrd=1020
+  #memwr=471
+  #stack=196

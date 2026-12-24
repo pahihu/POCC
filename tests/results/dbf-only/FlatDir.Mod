@@ -1,11 +1,11 @@
 MODULE FlatDir;
   IMPORT D := FlatDrive, WatchDog, SYSTEM;
-  CONST MaxName* = 31; MaxFileSize* = 7FFFFFFFH;
+  CONST NameSize* = 20; MaxName* = NameSize - 1; MaxFileSize* = 7FFFFFFFH;
     RootMagic = 31584449H; LeafMagic = 3146414CH;
     Pointers = (D.SectorSize - 8) DIV 4;
-    EntrySize = 64; Entries = (D.SectorSize - 8) DIV EntrySize;
+    EntrySize = 32; Entries = (D.SectorSize - 8) DIV EntrySize;
   TYPE
-    Name* = ARRAY 32 OF CHAR;
+    Name* = ARRAY NameSize OF CHAR;
     Entry* = POINTER TO EntryDesc;
     EntryDesc* = RECORD
       name*: Name;
@@ -17,8 +17,7 @@ MODULE FlatDir;
     File* = Entry; FileDesc* = EntryDesc;
     DirectoryEntry = RECORD
       name: Name;
-      size, modified, head: INTEGER;
-      reserved: ARRAY 20 OF BYTE
+      size, modified, head: INTEGER
     END;
     DirectoryPage = RECORD
       magic, next: INTEGER;
@@ -51,11 +50,11 @@ MODULE FlatDir;
         p := Page(at); slot := 0;
         WHILE (slot < Entries) & ~found DO
           i := 0; same := TRUE;
-          WHILE (i < 32) & same DO
+          WHILE (i < NameSize) & same DO
             IF i < LEN(name) THEN same := p.entries[slot].name[i] = name[i]
             ELSE same := p.entries[slot].name[i] = 0X
             END;
-            IF same & (p.entries[slot].name[i] = 0X) THEN i := 32 ELSE INC(i) END
+            IF same & (p.entries[slot].name[i] = 0X) THEN i := NameSize ELSE INC(i) END
           END;
           IF same THEN found := TRUE; sector := at ELSE INC(slot) END
         END;
@@ -104,7 +103,7 @@ MODULE FlatDir;
   BEGIN
     IF spare = NIL THEN NEW(e) ELSE e := spare; spare := e.next END;
     p := Page(sector);
-    FOR i := 0 TO 31 DO e.name[i] := p.entries[slot].name[i] END;
+    FOR i := 0 TO NameSize - 1 DO e.name[i] := p.entries[slot].name[i] END;
     e.size := p.entries[slot].size; e.modified := p.entries[slot].modified;
     e.head := p.entries[slot].head; e.pos := 0; e.sector := sector; e.slot := slot;
     e.active := TRUE; e.next := opened; opened := e; D.Retain

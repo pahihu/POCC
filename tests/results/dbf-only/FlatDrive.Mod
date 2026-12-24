@@ -5,7 +5,7 @@ MODULE FlatDrive;
     OK* = 0; NotMounted* = 1; NotFound* = 2; Exists* = 3;
     BadName* = 4; Busy* = 5; NoSpace* = 6; BadArgument* = 7;
     EndOfFile* = 8; Corrupt* = 9; Closed* = 10; TooLarge* = 11;
-    DirectoryMagic* = 31524944H; SuperMagic = 3153464FH;
+    FormatVersion* = 2; DirectoryMagic* = 32524944H; SuperMagic = 3153464FH;
   TYPE
     VolumeHeader = RECORD
       magic, version, sectorSize, capacity, freeHead, nextUnused, directory: INTEGER;
@@ -158,7 +158,7 @@ MODULE FlatDrive;
     ELSE
       IF headerDirty THEN
         i := Fetch(0); v := VolumeView(i);
-        v.magic := SuperMagic; v.version := 1; v.sectorSize := SectorSize;
+        v.magic := SuperMagic; v.version := FormatVersion; v.sectorSize := SectorSize;
         v.capacity := capacity; v.freeHead := freeHead;
         v.nextUnused := nextUnused; v.directory := directory;
         cache[i].dirty := TRUE; headerDirty := FALSE
@@ -189,7 +189,7 @@ MODULE FlatDrive;
     IF mounted OR (users # 0) THEN res := Busy
     ELSE
       Configure; c := Fetch(0); v := VolumeView(c);
-      IF (v.magic # SuperMagic) OR (v.version # 1) OR (v.sectorSize # SectorSize) THEN res := Corrupt
+      IF (v.magic # SuperMagic) OR (v.version # FormatVersion) OR (v.sectorSize # SectorSize) THEN res := Corrupt
       ELSE
         capacity := v.capacity; freeHead := v.freeHead;
         nextUnused := v.nextUnused; directory := v.directory;

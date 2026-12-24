@@ -47,7 +47,7 @@ Do not copy an active Table or reinitialize it while open.
 Call `Init(t)` once before first use; Oberon module variables are not assumed
 to start zeroed. `Create(t, base, definition)` creates `base.DBF` and, when
 needed, `base.DBT`. `Open(t, base)` reads the schema from disk. Pass a basename
-without an extension, at most 27 bytes. The flat filesystem is case-sensitive;
+without an extension, at most 15 bytes. The flat filesystem is case-sensitive;
 this API uses uppercase `.DBF` and `.DBT` suffixes. Rename externally supplied
 files accordingly. Existing files are never overwritten by Create.
 

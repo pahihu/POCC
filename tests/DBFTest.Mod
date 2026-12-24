@@ -107,6 +107,10 @@ BEGIN
   ASSERT(~DBF.Create(t, "occupied", def)); ASSERT(DBF.res = DBF.IOError);
   file := Raw.Open("occupied.DBT"); ASSERT(file # NIL); ASSERT(F.ReadInt(file, value)); ASSERT(value = 123); Raw.Close(file);
   file := Raw.Open("occupied.DBF"); ASSERT(file = NIL); ASSERT(D.res = D.NotFound);
+  (*The 20-byte Name leaves 15 basename characters plus .DBF/.DBT and NUL.*)
+  ASSERT(~DBF.Create(t, "1234567890123456", def)); ASSERT(DBF.res = DBF.BadArgument);
+  ASSERT(DBF.Create(t, "123456789012345", def)); ASSERT(DBF.Close(t));
+  ASSERT(Raw.Delete("123456789012345.DBF")); ASSERT(Raw.Delete("123456789012345.DBT"));
   (*No-memo schema, duplicate names, invalid lengths and repeated opens.*)
   Field(5, "NOTE", "C", 10, 0); ASSERT(DBF.Create(t, "plain", def)); ASSERT(DBF.Close(t));
   ASSERT(DBF.Open(t, "plain")); ASSERT(~DBF.Open(t, "people")); ASSERT(DBF.res = DBF.BadArgument);

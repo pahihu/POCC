@@ -69,22 +69,22 @@ def check_raw():
 def check_persistent():
     with IMAGE.open('rb') as stream:
         header = struct.unpack_from('<7i', sector(stream, 0))
-        assert header[:5] == (0x3153464F, 1, 1024, 8192, 0)
+        assert header[:5] == (0x3153464F, 2, 1024, 8192, 0)
         assert header[6] == 1
         entries, at, visited = {}, 1, set()
         while at:
             assert at not in visited
             visited.add(at)
             page = sector(stream, at)
-            assert word(page, 0) == 0x31524944
-            for slot in range(15):
-                entry = page[8 + slot * 64: 8 + (slot + 1) * 64]
-                name = entry[:32].split(b'\0')[0].decode('ascii')
+            assert word(page, 0) == 0x32524944
+            for slot in range(31):
+                entry = page[8 + slot * 32: 8 + (slot + 1) * 32]
+                name = entry[:20].split(b'\0')[0].decode('ascii')
                 if name:
                     assert name not in entries
-                    entries[name] = struct.unpack_from('<3i', entry, 32)
+                    entries[name] = struct.unpack_from('<3i', entry, 20)
             at = word(page, 4)
-        assert len(visited) == 3 and len(entries) == 41
+        assert len(visited) == 2 and len(entries) == 41
         size, modified, rootno = entries['persistent']
         assert size == 260 * 1024 + 17 and modified >= 123456
         root = sector(stream, rootno)
@@ -103,7 +103,7 @@ def check_persistent():
         expected.extend(range(200, 217))
         expected[1023:1027] = struct.pack('<i', -1234567)
         assert actual[:size] == expected
-    print('Host filesystem layout/content PASS (41 files, 3 directory pages, 2 leaves)', flush=True)
+    print('Host filesystem layout/content PASS (41 files, 2 directory pages, 2 leaves)', flush=True)
 
 
 def make_large():
@@ -119,12 +119,12 @@ def make_large():
         stream.seek(number * SECTOR)
         stream.write(page)
     with IMAGE.open('r+b') as stream:
-        put(stream, 0, {0: 0x3153464F, 4: 1, 8: SECTOR, 12: 81920,
+        put(stream, 0, {0: 0x3153464F, 4: 2, 8: SECTOR, 12: 81920,
                         16: 0, 20: image_end, 24: 1})
         page = bytearray(SECTOR)
-        struct.pack_into('<2i', page, 0, 0x31524944, 0)
+        struct.pack_into('<2i', page, 0, 0x32524944, 0)
         page[8:14] = b'large\0'
-        struct.pack_into('<3i', page, 40, data_count * SECTOR, 123, 2)
+        struct.pack_into('<3i', page, 28, data_count * SECTOR, 123, 2)
         stream.seek(SECTOR)
         stream.write(page)
         put(stream, 2, {0: 0x31584449, **{8 + 4 * i: 3 + i for i in range(leaves)}})
@@ -140,7 +140,7 @@ def make_large():
 def check_large():
     with IMAGE.open('rb') as stream:
         directory = sector(stream, 1)
-        assert word(directory, 40) == 64516 * SECTOR + 3
+        assert word(directory, 28) == 64516 * SECTOR + 3
         root = sector(stream, 2)
         next_root = word(root, 4)
         assert next_root > 2
@@ -161,11 +161,11 @@ def check_index():
     with IMAGE.open('rb') as stream:
         directory = sector(stream, 1)
         entries = {}
-        for slot in range(15):
-            entry = directory[8+slot*64:8+(slot+1)*64]
-            name = entry[:32].split(b'\0')[0].decode('ascii')
+        for slot in range(31):
+            entry = directory[8+slot*32:8+(slot+1)*32]
+            name = entry[:20].split(b'\0')[0].decode('ascii')
             if name:
-                entries[name] = struct.unpack_from('<3i', entry, 32)
+                entries[name] = struct.unpack_from('<3i', entry, 20)
         size, _, rootno = entries['sdindex.IDX']
         root = sector(stream, rootno)
         leaf = sector(stream, word(root, 8))

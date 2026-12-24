@@ -1,11 +1,11 @@
- 17.11.26 11:25:00
+ 17.11.26 11:42:04
 load DBFOptionalIndexTest.bin
 DBFOptionalIndexTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=2492311
-  #instr=1211030
-  #memrd=371249
-  #memwr=146304
+#clks=2489271
+  #instr=1210970
+  #memrd=371801
+  #memwr=146216
   #stack=5920

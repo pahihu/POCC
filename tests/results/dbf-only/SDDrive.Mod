@@ -35,13 +35,13 @@ MODULE SDDrive;
     VAR i, page, item: INTEGER;
   BEGIN
     IF number = 0 THEN
-      Word(s, 0, 3153464FH); Word(s, 4, 1); Word(s, 8, SectorSize);
+      Word(s, 0, 3153464FH); Word(s, 4, 2); Word(s, 8, SectorSize);
       Word(s, 12, capacity); Word(s, 20, imageEnd); Word(s, 24, 1)
     ELSIF number = 1 THEN
-      Word(s, 0, 31524944H);
+      Word(s, 0, 32524944H);
       s[8] := ORD("l"); s[9] := ORD("a"); s[10] := ORD("r");
       s[11] := ORD("g"); s[12] := ORD("e");
-      Word(s, 40, imageSize); Word(s, 44, 123); Word(s, 48, 2)
+      Word(s, 28, imageSize); Word(s, 32, 123); Word(s, 36, 2)
     ELSIF (number >= 2) & (number < leafStart) THEN
       page := number - 2; Word(s, 0, 31584449H);
       IF page + 1 < roots THEN Word(s, 4, number + 1) END;
