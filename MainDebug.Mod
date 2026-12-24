@@ -20,6 +20,7 @@ MODULE MainDebug; (*Phu 11.9.26*)
     ELSIF trapno =  6 THEN Out.String("DIV by zero")
     ELSIF trapno =  7 THEN Out.String("assertion failed")
     ELSIF trapno =  9 THEN Out.String("overflow")
+    ELSIF trapno = 10 THEN Out.String("stack overflow")
     ELSIF trapno = 15 THEN Out.String("DISPOSE() not supported")
     END
   END ReportError;

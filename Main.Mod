@@ -79,6 +79,7 @@ BEGIN
   SYSTEM.GET(12, MemLim);
   SYSTEM.GET(24, stackOrg);
   stackSize := 8000H; memoryBusy := 0;
+  SYSTEM.PUT( 8, stackOrg - stackSize); (*stack bottom*)
 
   SetAllocFree(NIL, NIL);
   ReportError := EmptyReportError
