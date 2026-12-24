@@ -10,12 +10,12 @@ convention. The first UART and its console driver are unchanged.
 All TCPNet connection descriptors, receive buffers and request records are
 statically allocated in the code/data region. TCPNet contains no `NEW` calls.
 Defaults are five connection slots, 512 receive bytes per slot, and eight
-command request slots. The linker reports 5,448 bytes of static module data (the compiler reports
-5,504 bytes including its module overhead) and
-12,744 bytes of code with numeric-case ORP at Oberon07-tools 00ffda58.
-The listener and optional receive ring add 2,832 instruction bytes and 16 bytes
-of static data to the baseline in TCPNet-size.md. They reuse the request pool. Symbol/type
-metadata and the small TCPUART driver are additional linker overhead.
+296-byte command request slots. A NIL task pointer marks a free request slot.
+The caller releases the slot after consuming its completion or rejecting the
+request before submission. The listener and optional receive ring reuse this
+pool. The linker reports 5,416 bytes of static module data and 12,848 bytes
+of code with numeric-case ORP at Oberon07-tools 00ffda58. Historical size
+measurements are in TCPNet-size.md.
 
 The only startup heap use is the scheduler's ordinary `NewTask`/`InstallHi`
 allocation of one task and its coroutine stack. The scheduler retains ownership

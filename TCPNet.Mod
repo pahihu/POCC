@@ -20,9 +20,8 @@ MODULE TCPNet;
     END;
     Request = POINTER TO RequestDesc;
     RequestDesc = RECORD
-      used: BOOLEAN;
       next: Request;
-      task: O.Task;
+      task: O.Task;  (*NIL marks a free slot; only the caller releases it.*)
       c: Link;
       op, deadline, result, adr, length, count, step: INTEGER;
       text: ARRAY 256 OF CHAR
@@ -304,9 +303,9 @@ MODULE TCPNet;
     VAR r: Request;
       i: INTEGER;
   BEGIN i := 0; r := NIL;
-    WHILE (i < MaxRequests) & requests[i].used DO INC(i) END;
-    IF i < MaxRequests THEN
-      r := SYSTEM.VAL(Request, SYSTEM.ADR(requests[i])); r.used := TRUE;
+    WHILE (i < MaxRequests) & (requests[i].task # NIL) DO INC(i) END;
+    IF (i < MaxRequests) & (O.CurTask # NIL) THEN
+      r := SYSTEM.VAL(Request, SYSTEM.ADR(requests[i]));
       r.op := op; r.task := O.CurTask;
       r.deadline := Timers.Time() + timeout; r.result := NotReady;
       r.c := NIL; r.next := NIL; r.step := 0; r.count := 0
@@ -342,7 +341,7 @@ MODULE TCPNet;
       IF r # NIL THEN
         started := TRUE;
         IF worker = NIL THEN worker := O.NewTask(Service, 1, 0); O.InstallHi(worker) END;
-        result := Submit(r); r.used := FALSE
+        result := Submit(r); r.task := NIL
       END
     ELSIF fault # OK THEN result := fault
     ELSIF ready THEN result := OK
@@ -365,7 +364,7 @@ MODULE TCPNet;
           Add(r.text, ",");
           IF Quote(r.text, password) THEN result := Submit(r) ELSE result := Invalid END
         ELSE result := Invalid END;
-        r.used := FALSE
+        r.task := NIL
       END
     END
     RETURN result
@@ -389,7 +388,7 @@ MODULE TCPNet;
           IF port = 0 THEN r.text := "AT+CIPSERVER=0,1"
           ELSE r.length := port; r.text := "AT+CIPSERVERMAXCONN=1" END;
           configuring := TRUE; result := Submit(r);
-          r.used := FALSE; configuring := FALSE
+          r.task := NIL; configuring := FALSE
         END
       END
     END
@@ -446,7 +445,7 @@ MODULE TCPNet;
             IF result = OK THEN c := p.handle
             ELSIF fault = OK THEN p.reserved := FALSE END
           ELSE result := Invalid END;
-          r.used := FALSE
+          r.task := NIL
         END
       END
     END
@@ -485,7 +484,7 @@ MODULE TCPNet;
         ELSE
           p.writing := TRUE; r.c := p;
           r.text := "AT+CIPCLOSE="; Number(r.text, p.id);
-          result := Submit(r); r.used := FALSE; p.writing := FALSE;
+          result := Submit(r); r.task := NIL; p.writing := FALSE;
           (*The peer can close while the modem is processing CIPCLOSE.*)
           IF (result = ATError) & ~p.connected & (fault = OK) THEN result := OK END;
           IF result = OK THEN p.reserved := FALSE END
@@ -517,7 +516,7 @@ MODULE TCPNet;
             r.deadline := deadline; r.c := p;
             r.adr := SYSTEM.ADR(data) + count; r.length := chunk;
             r.text := "AT+CIPSEND="; Number(r.text, p.id); Add(r.text, ","); Number(r.text, chunk);
-            result := Submit(r); INC(count, r.count); r.used := FALSE
+            result := Submit(r); INC(count, r.count); r.task := NIL
           END
         END;
         p.writing := FALSE
@@ -571,7 +570,9 @@ MODULE TCPNet;
     VAR result, i: INTEGER;
       idle: BOOLEAN; p: Link;
   BEGIN result := Busy; idle := TRUE;
-    FOR i := 0 TO MaxRequests - 1 DO IF requests[i].used THEN idle := FALSE END END;
+    FOR i := 0 TO MaxRequests - 1 DO
+      IF requests[i].task # NIL THEN idle := FALSE END
+    END;
     FOR i := 0 TO MaxLinks - 1 DO
       p := links[i];
       IF (p.reader # NIL) OR p.writing THEN idle := FALSE END
@@ -599,7 +600,8 @@ BEGIN
     links[i] := SYSTEM.VAL(Link, SYSTEM.ADR(linkStore[i]));
     links[i].id := i; links[i].reserved := FALSE; links[i].reader := NIL; links[i].writing := FALSE
   END;
-  FOR i := 0 TO MaxRequests - 1 DO requests[i].used := FALSE END; first := NIL; last := NIL; current := NIL; ready := FALSE; started := FALSE;
+  FOR i := 0 TO MaxRequests - 1 DO requests[i].task := NIL END;
+  first := NIL; last := NIL; current := NIL; ready := FALSE; started := FALSE;
   fault := OK; generation := 0; worker := NIL; acceptor := NIL;
   listening := FALSE; configuring := FALSE; lineLen := 0; remaining := 0; receiveOwner := NIL
 END TCPNet.

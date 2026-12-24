@@ -31,8 +31,10 @@ MODULE TCPNetTest;
     ASSERT(TCPNet.Send(0, data, 0, 100, n) = TCPNet.Invalid); ASSERT(n = 0);
     ASSERT(TCPNet.Receive(7FFFFFFFH, small, 1, 0, n) = TCPNet.Invalid); ASSERT(n = 0);
     FOR i := 0 TO 254 DO long[i] := "x" END; long[255] := 0X;
-    ASSERT(TCPNet.Open(long, 65535, 100, c) = TCPNet.Invalid);
-    ASSERT(TCPNet.Join("ssid", long, 100) = TCPNet.Invalid);
+    FOR i := 1 TO TCPNet.MaxRequests DO
+      ASSERT(TCPNet.Open(long, 65535, 100, c) = TCPNet.Invalid);
+      ASSERT(TCPNet.Join("ssid", long, 100) = TCPNet.Invalid)
+    END;
     ASSERT(TCPUART.Commands = 7);
     ASSERT(TCPNet.Join("test", "pass", 200) = TCPNet.OK);
     ASSERT(TCPUART.LastCommand = $41542B43574A41503D2274657374222C22706173732200$); (*AT+CWJAP="test","pass"*)
