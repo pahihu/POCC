@@ -23,9 +23,12 @@ the module while following imports.
 All installed tasks share a circular list. Each `Pause` selects the next
 eligible task in installation order and wraps at the end of the list.
 `Sleep`, `Stop`, and `Suspend` park tasks in place. `Wake` and
-`WakeWithAdr` make them eligible at their existing position. Removing a
-task unlinks it. Reinstalling appends it with its saved coroutine context.
-Keep the caller-owned descriptor and stack live if a task may be reinstalled.
+`WakeWithAdr` make them eligible at their existing position. `Remove`
+unlinks the task. If a running task removes itself, `Remove` immediately
+switches to the next eligible task in the ring. Reinstalling appends
+the removed task with its saved coroutine context. A task that removed
+itself resumes inside `Remove` when it next runs. Keep the caller-owned
+descriptor and stack live if a task may be reinstalled.
 
 `InstallHi` and `InstallLo` both behave like `Install`. Installed tasks
 report `LoPri` for compatibility with callers that inspect `Task.pri`.

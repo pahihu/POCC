@@ -27,7 +27,7 @@ MODULE COberonRR;
     END;
 
   VAR
-    tail, cursor: Task; (*tail.next is Idle; cursor precedes the next scan.*)
+    tail: Task; (*tail.next is Idle.*)
     IdleTask: Task;
     idleDesc: TaskDesc;
     idleStack: ARRAY StackSize OF BYTE;
@@ -51,13 +51,12 @@ MODULE COberonRR;
     T.adr := adr; T.state := idle
   END WakeWithAdr;
 
-  PROCEDURE* NextTask(): Task;
-    VAR to: Task; state: INTEGER;
+  PROCEDURE* NextTask(to: Task): Task;
+    VAR state: INTEGER;
   BEGIN
     (*Idle is always installed and runnable. Timed waiters run their checks.*)
-    to := cursor;
     REPEAT to := to.next; state := to.state UNTIL state # sleep;
-    cursor := to; CurTask := to;
+    CurTask := to;
     IF state = idle THEN to.state := active END
     RETURN to
   END NextTask;
@@ -67,7 +66,7 @@ MODULE COberonRR;
   BEGIN
     from := CurTask; ASSERT(from # NIL); WatchDog.Poll;
     IF from.state = active THEN from.state := idle END;
-    to := NextTask();
+    to := NextTask(from);
     (*$P-*)
     IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
     (*$P+*)
@@ -77,8 +76,9 @@ MODULE COberonRR;
     VAR to: Task;
   BEGIN
     (*Start with Idle, which arms the watchdog before application code runs.*)
-    IF CurTask = NIL THEN cursor := tail END;
-    to := NextTask();
+    to := CurTask;
+    IF to = NIL THEN to := tail END;
+    to := NextTask(to);
     Coroutines.FastTransfer(Tasker, to.handle)
   END Loop;
 
@@ -127,7 +127,7 @@ MODULE COberonRR;
     (*$P-*)
     from.adr := adr; from.state := sleep;
     WatchDog.Poll;
-    to := NextTask();
+    to := NextTask(from);
     Coroutines.FastTransfer(from.handle, to.handle)
     (*$P+*)
   END Suspend;
@@ -228,7 +228,8 @@ MODULE COberonRR;
   END InstallLo;
 
   PROCEDURE Remove*(T: Task);
-    VAR previous: Task;
+    (*Self-removal yields immediately and resumes here after reinstallation.*)
+    VAR previous, to: Task;
   BEGIN
     ASSERT(T # IdleTask);
     IF T.state # off THEN
@@ -237,20 +238,26 @@ MODULE COberonRR;
       ASSERT(previous.next = T);
       previous.next := T.next;
       IF tail = T THEN tail := previous END;
-      IF cursor = T THEN cursor := previous END;
-      T.next := NIL; T.state := off; DEC(NofTasks)
+      T.next := NIL; T.state := off; DEC(NofTasks);
+      IF T = CurTask THEN
+        WatchDog.Poll;
+        to := NextTask(previous);
+        Coroutines.FastTransfer(T.handle, to.handle)
+      END
     END
   END Remove;
 
   PROCEDURE RestartLoop;
+    VAR interrupted: Task;
   BEGIN
-    (*An interrupted coroutine has no saved continuation at this point.*)
-    IF CurTask = IdleTask THEN
+    (*The interrupted coroutine has no continuation to save.*)
+    interrupted := CurTask; CurTask := NIL;
+    IF interrupted = IdleTask THEN
       Coroutines.New(Idle, idleStack, IdleTask.handle); IdleTask.state := idle
-    ELSIF CurTask # NIL THEN
-      Remove(CurTask); CurTask.handle := 0
+    ELSIF interrupted # NIL THEN
+      Remove(interrupted); interrupted.handle := 0
     END;
-    CurTask := NIL; Loop
+    Loop
   END RestartLoop;
 
   PROCEDURE Reset*;
@@ -262,7 +269,7 @@ BEGIN
   IdleTask := NewTask(idleDesc, Idle, 1000, 999);
   Coroutines.New(Idle, idleStack, IdleTask.handle);
   IdleTask.state := idle; IdleTask.next := IdleTask;
-  tail := IdleTask; cursor := IdleTask; NofTasks := 1;
+  tail := IdleTask; NofTasks := 1;
   FilePrefix.SetSource(ReadPrefix);
   WatchDog.SetHandler(Reset)
 END COberonRR.

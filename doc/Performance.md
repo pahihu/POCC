@@ -138,6 +138,21 @@ enabled and cache disabled. The mean iteration time drops by 1.18%.
 A separate 10,000-iteration run using one-integer arrays measured
 121.800 µs per iteration in v188 and 121.300 µs in v189.
 
+## Round-robin self-removal in v191
+
+`COberonRR.Remove` switches away immediately when the running task
+removes itself. The selector starts from the removed task's predecessor
+for that switch. Normal yields start from `CurTask` and no longer update
+a separate scan pointer.
+
+| ComsTimeRR at 12 MHz in ORTool0 | v189 | v191 |
+|---|---:|---:|
+| Mean time per iteration | 77.260 µs | 74.330 µs |
+| Linked binary | 20,776 bytes | 20,788 bytes |
+
+Both runs use the pinned toolchain, interrupts enabled and cache disabled.
+Each run times ten batches of 20,000 iterations.
+
 ## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.

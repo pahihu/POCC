@@ -95,7 +95,8 @@ documented in `host/README.md`.
 
 - `COberonRR` provides the same exports as `COberon`. Use one scheduler
   throughout an application's import graph. Keep the idle task in the
-  circular list and preserve a valid scan cursor after self-removal.
+  circular list. Self-removal switches immediately, scanning from the
+  removed task's predecessor. The call returns if the task is reinstalled.
 - Skip parked tasks. Run timed waiters on their turns so they can check
   their own deadlines. Keep watchdog servicing in Idle and use no slice
   budget in this scheduler.

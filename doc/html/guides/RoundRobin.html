@@ -36,8 +36,11 @@ selects the next eligible task in installation order and wraps at the
 end of the list. <code>Sleep</code>, <code>Stop</code>, and
 <code>Suspend</code> park tasks in place. <code>Wake</code> and
 <code>WakeWithAdr</code> make them eligible at their existing position.
-Removing a task unlinks it. Reinstalling appends it with its saved
-coroutine context. Keep the caller-owned descriptor and stack live if a
+<code>Remove</code> unlinks the task. If a running task removes itself,
+<code>Remove</code> immediately switches to the next eligible task in
+the ring. Reinstalling appends the removed task with its saved coroutine
+context. A task that removed itself resumes inside <code>Remove</code>
+when it next runs. Keep the caller-owned descriptor and stack live if a
 task may be reinstalled.</p>
 <p><code>InstallHi</code> and <code>InstallLo</code> both behave like
 <code>Install</code>. Installed tasks report <code>LoPri</code> for
