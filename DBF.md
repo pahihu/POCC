@@ -131,6 +131,41 @@ last record after a successful export. On failure, the result contains the
 DBF read status or an exporter error such as `IOError`. The output may
 contain a partial export. Use a fresh empty file when retrying.
 
+## CSV import
+
+Build with `make dbf-import-csv`.
+
+```oberon
+PROCEDURE Import*(VAR t: DBF.Table; VAR csv: FlatFiles.File);
+```
+
+Open the existing destination table and the CSV source. Set the source
+position to the start of the CSV header, then call
+`DBFImportCSV.Import(t, csv)`. Both handles stay open. A successful import
+leaves the CSV position at end of file. On an error after reading starts,
+the importer seeks back to the parsing position before any read-ahead.
+If the seek itself fails, the handle keeps its last physical position.
+
+The header must name every destination field exactly once. Matching is
+case-insensitive and the header controls column order. An optional UTF-8
+BOM is accepted before the header. The importer accepts CRLF, LF and CR
+record endings, quoted commas and line breaks, doubled quotes, and a final
+record without a line ending. Empty cells produce blank DBF values. Numeric,
+date and logical values use the same text formats as CSV export.
+
+The call appends stored rows as active records. Save any pending edits in
+the table buffer before importing. The importer stops at the first error.
+Earlier records remain appended. It checks a complete row before writing
+its memo blocks, then saves it through `DBF.WriteRecord`.
+
+Check `DBFImportCSV.res` for `DBFImportCSV.OK`. A header mismatch gives
+`BadArgument`, malformed CSV gives `Corrupt`, and a field exceeding
+`MaxField` bytes gives `BufferSmall`. The fixed field buffer holds up to
+4,095 decoded bytes, including for memos. Values must also fit their
+destination field. The module uses one shared buffer and returns `Busy`
+for a concurrent import. Use `DBF.Sync` or close the table after import
+to flush storage.
+
 ## JSON export
 
 Build the optional exporter with `make dbf-export-json`. Open the DBF

@@ -130,6 +130,13 @@ dbf-export-json: filesystem DBFText.Mod DBFExportIO.Mod DBFExportJSON.Mod
 	! grep -E 'FAILED|error|not found' dbf-export-json-compile.log
 	test -s DBFExportJSON.rsc
 
+.PHONY: dbf-import-csv
+dbf-import-csv: filesystem DBFText.Mod DBFImportCSV.Mod
+	$(ORP) Compile DBFText.Mod/as DBFImportCSV.Mod/as > dbf-import-csv-compile.log
+	cat dbf-import-csv-compile.log
+	! grep -E 'FAILED|error|not found' dbf-import-csv-compile.log
+	test -s DBFImportCSV.rsc
+
 dbf-index: filesystem DBFIndex.Mod
 	$(ORP) Compile DBFIndex.Mod/as > dbf-index-compile.log
 	cat dbf-index-compile.log
