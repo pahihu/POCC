@@ -2,7 +2,7 @@ ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
-PASS_TESTS = SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
+PASS_TESTS = OutSinkTest SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
              PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest FlatDirIndexTest DBFTest DBFInteropTest DBFIndexTest DBFIndexFullTest DBFHooksTest DBFOptionalIndexTest DBFIndexIsolationTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest
@@ -32,6 +32,8 @@ test:
 	  $(ORTOOL0) Execute "$$name.bin/i" > "results/$$name.log"; \
 	  grep 'TRAP #7' "results/$$name.log"; \
 	done
+
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" python3 check_rs232.py
 
 	python3 check_dbf_memory.py
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" python3 check_dbf_optional.py

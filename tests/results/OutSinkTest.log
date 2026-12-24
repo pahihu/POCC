@@ -1,0 +1,11 @@
+ 17.11.26 21:12:03
+load OutSinkTest.bin
+OutSinkTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=23525
+  #instr=17741
+  #memrd=1593
+  #memwr=626
+  #stack=88

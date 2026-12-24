@@ -1,7 +1,7 @@
 MODULE WatchDogTimeTest;
-  IMPORT Main, MainDebug, Out, WatchDog, Timers;
+  IMPORT Main, MainDebug, Out, WatchDog, Timers, UART;
   VAR seconds, millis, start, elapsed, ticks: INTEGER;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   (*Timekeeping remains enabled when watchdog resets are disabled.*)
   WatchDog.Disable;
   Main.DisableINT;

@@ -1,5 +1,5 @@
 MODULE TCPNetQueueTest;
-  IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART;
+  IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR done: INTEGER;
 
   PROCEDURE Join;
@@ -22,5 +22,5 @@ MODULE TCPNetQueueTest;
     TCPUART.Reset; ASSERT(TCPNet.Recover(100) = TCPNet.OK);
     Out.String("TCPNetQueueTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN done := 0; O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
+BEGIN Out.Init(UART.PutCh); done := 0; O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
 END TCPNetQueueTest.

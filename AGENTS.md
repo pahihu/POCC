@@ -156,3 +156,19 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   32-bit little-endian INTEGERs; compiler alignment supplies reserved padding.
 - Retain runtime checks in these high-level modules. PROCEDURE* implicitly
   disables checks in the current compiler; do not use it solely to shrink code.
+
+# Output and console UART
+
+- COut has been removed. Use portable Out and configure it with
+  Out.Init(RS232.PutCh) for task output or Out.Init(UART.PutCh) for blocking
+  output. Out imports only Machine; do not add device/scheduler dependencies.
+- RS232.PutCh/GetCh/Flush require a current COberon task. Do not add a
+  pre-Loop output fallback. Configure before Loop, then output from tasks.
+- RS232 queue mutations must not yield. Dequeue only when a byte is accepted
+  by the UART; never retain an in-flight byte across a coroutine suspension.
+- HiPri UART waits must permit LoPri progress. Keep the static buffers and
+  single LoPri transmitter; RX is serviced by Available/GetCh.
+- Flush RS232 explicitly when queued output must drain before termination.
+  Out formatting routines have no device-specific flush policy.
+- make test includes callback capture and interactive UART RX/TX regressions.
+  See Out.md for the v47 review, behavior and validation results.

@@ -1,5 +1,5 @@
 MODULE DBFHooksTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, DBF;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, DBF, UART;
   VAR a, b: DBF.Table; def: ARRAY 1 OF DBF.Field;
     before, after, selected, closing, failBefore, failAfter, failClose: INTEGER;
 
@@ -21,7 +21,7 @@ MODULE DBFHooksTest;
     RETURN failClose
   END Closing;
 
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; SDDrive.Reset(64); D.Format(64); ASSERT(D.res = D.OK);
   before := 0; after := 0; selected := 0; closing := 0;
   failBefore := DBF.OK; failAfter := DBF.OK; failClose := DBF.OK;

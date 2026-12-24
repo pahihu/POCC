@@ -1,5 +1,5 @@
 MODULE SequenceTest;
-  IMPORT Main, MainDebug, Oberon := COberon, Out := COut, Timers, Channels;
+  IMPORT Main, MainDebug, Oberon := COberon, Out, Timers, Channels, UART, RS232;
 
   VAR
     chanA, chanB, chanC, chanD: Channels.Channel;
@@ -37,7 +37,9 @@ MODULE SequenceTest;
     CONST runs = 2; repeat = 2000;
     VAR start, stop, sum: INTEGER;
       x, i, j: INTEGER;
-  BEGIN sum := 0;
+  BEGIN
+    Out.String("NofTasks="); Out.Int(Oberon.NofTasks, 0); Out.Ln;
+    sum := 0;
     FOR j := 1 TO runs DO
       start := Timers.Time();
       FOR i := 1 TO repeat DO
@@ -58,7 +60,7 @@ MODULE SequenceTest;
     Out.Ln;
     Out.String("SequenceTest PASS"); Out.Ln;
     Oberon.After(1000 + Timers.Time());
-    Main.Abort
+    RS232.Flush; Main.Abort
   END Consume;
 
   PROCEDURE ComsTime;
@@ -83,8 +85,7 @@ MODULE SequenceTest;
     Oberon.Install(Oberon.NewTask(Consume, 0, 99))
   END ComsTime;
 
-BEGIN ComsTime;
-  Out.Ln; Out.String("NofTasks="); Out.Int(Oberon.NofTasks, 0);
+BEGIN Out.Init(RS232.PutCh); ComsTime;
   Oberon.Loop
 END SequenceTest.
 (* vim:set ts=2 sw=2 et: *)

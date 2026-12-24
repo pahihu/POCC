@@ -12,6 +12,11 @@ MODULE UART; (*Phu 30.10.26*)
     SYSTEM.PUT(data, b)
   END Send;
 
+  PROCEDURE PutCh*(ch: CHAR);
+    (*Blocking character sink for Out.Init.*)
+  BEGIN Send(ORD(ch))
+  END PutCh;
+
   PROCEDURE Receive*(): BYTE;
     VAR b: BYTE;
   BEGIN REPEAT UNTIL SYSTEM.BIT(stat, rdyRx);

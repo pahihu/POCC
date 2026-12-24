@@ -1,8 +1,8 @@
 MODULE FlatDirSDTest;
-  IMPORT Main, MainDebug, Out, WatchDog, SDDrive, D := FlatDrive, R := FlatDir;
+  IMPORT Main, MainDebug, Out, WatchDog, SDDrive, D := FlatDrive, R := FlatDir, UART;
   VAR e, other: R.File; a, b, c, i: INTEGER;
     f, g: R.File; data, actual: ARRAY 8 OF BYTE;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   R.Init(e); R.Init(f);
   (*Open initializes a fresh record even when the volume is not mounted.*)
   R.Open(other, "missing"); ASSERT(D.res # D.OK); ASSERT(D.res = D.NotMounted);

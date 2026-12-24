@@ -1,7 +1,7 @@
 MODULE SDRootBoundaryTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, SDDrive, D := FlatDrive, Raw := FlatDir, F := FlatFiles;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, SDDrive, D := FlatDrive, Raw := FlatDir, F := FlatFiles, UART;
   VAR f: F.File; boundary, n: INTEGER; patch: ARRAY 3 OF BYTE; actual: ARRAY 4 OF BYTE;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
   WatchDog.Disable; SDCard.Init(); SDCard.SetVerify(TRUE);
   patch[0] := 77; patch[1] := 78; patch[2] := 79;

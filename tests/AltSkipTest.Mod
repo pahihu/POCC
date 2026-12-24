@@ -1,5 +1,5 @@
 MODULE AltSkipTest;
-  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels, UART;
   VAR inputs: ARRAY 3 OF Channels.Channel;
     single: ARRAY 1 OF Channels.Channel;
     selected: Channels.Channel;
@@ -91,7 +91,7 @@ MODULE AltSkipTest;
     TestSupport.Yield; ASSERT(completed = 5);
     Out.String("AltSkipTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]); Channels.Init(inputs[2]);
   Channels.Init(single[0]); progress := 0; completed := 0;
   senderA := O.NewTask(SendA, 0, 0); O.Install(senderA);

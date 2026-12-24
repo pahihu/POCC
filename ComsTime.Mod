@@ -1,5 +1,5 @@
 MODULE ComsTime;
-  IMPORT Main, MainDebug, Oberon := COberon, Out := COut, Timers, Channels;
+  IMPORT Main, MainDebug, Oberon := COberon, Out, Timers, Channels, RS232;
 
   VAR
     chanA, chanB, chanC, chanD: Channels.Channel;
@@ -37,7 +37,9 @@ MODULE ComsTime;
     CONST runs = 10; repeat = 20000;
     VAR start, stop, sum: INTEGER;
       x, i, j: INTEGER;
-  BEGIN sum := 0;
+  BEGIN
+    Out.String("NofTasks="); Out.Int(Oberon.NofTasks, 0); Out.Ln;
+    sum := 0;
     FOR j := 1 TO runs DO
       start := Timers.Time();
       FOR i := 1 TO repeat DO
@@ -57,7 +59,7 @@ MODULE ComsTime;
     Out.String("us");
     Out.Ln;
     Oberon.After(1000 + Timers.Time());
-    Main.Abort
+    RS232.Flush; Main.Abort
   END Consume;
 
   PROCEDURE ComsTime;
@@ -82,8 +84,7 @@ MODULE ComsTime;
     Oberon.Install(Oberon.NewTask(Consume, 0, 99))
   END ComsTime;
 
-BEGIN ComsTime;
-  Out.Ln; Out.String("NofTasks="); Out.Int(Oberon.NofTasks, 0);
+BEGIN Out.Init(RS232.PutCh); ComsTime;
   Oberon.Loop
 END ComsTime.
 (* vim:set ts=2 sw=2 et: *)

@@ -1,5 +1,5 @@
 MODULE SchedulerTest;
-  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers, UART;
   VAR a, b, c, timerA, timerB, timerC: O.Task;
     trace, order, deadline: INTEGER;
 
@@ -60,7 +60,7 @@ MODULE SchedulerTest;
     Out.String("SchedulerTest PASS"); Out.Ln;
     Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   trace := 0; order := 0;
   a := O.NewTask(A, 0, 0); b := O.NewTask(B, 0, 0); c := O.NewTask(C, 0, 0);
   timerA := O.NewTask(TA, 0, 0); timerB := O.NewTask(TB, 0, 0); timerC := O.NewTask(TC, 0, 0);

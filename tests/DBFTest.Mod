@@ -1,6 +1,6 @@
 MODULE DBFTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    Raw := FlatDir, F := FlatFiles, DateTime, DBF;
+    Raw := FlatDir, F := FlatFiles, DateTime, DBF, UART;
   VAR t: DBF.Table; def: ARRAY 6 OF DBF.Field;
     date, actualDate: DateTime.Date;
     text: ARRAY 1025 OF CHAR; memo: ARRAY 1025 OF CHAR;
@@ -22,7 +22,7 @@ MODULE DBFTest;
     Out.Ln; Out.String("END FILE"); Out.Ln; Raw.Close(f)
   END Dump;
 
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(file);
   WatchDog.Disable; SDDrive.Reset(256); D.Format(256); ASSERT(D.res = D.OK);
   DateTime.SetEpoch(2026, 11, 16, 0, 0, 0); WatchDog.SetSeconds(0);

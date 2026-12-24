@@ -1,8 +1,10 @@
 MODULE MainDebug; (*Phu 11.9.26*)
-  IMPORT Main, Out;
+  IMPORT Main, UART, Out;
 
   PROCEDURE ReportError(trapno, adr, pos: INTEGER);
   BEGIN
+    (*Fatal diagnostics must not depend on scheduling another coroutine.*)
+    Out.Init(UART.PutCh);
     Out.Ln;
     Out.String("TRAP #"); Out.Int(trapno, 0);
     Out.String(" at ");   Out.Hex(adr, 8);
@@ -22,6 +24,6 @@ MODULE MainDebug; (*Phu 11.9.26*)
     END
   END ReportError;
 
-BEGIN Main.SetErrorProc(ReportError)
+BEGIN Out.Init(UART.PutCh); Main.SetErrorProc(ReportError)
 END MainDebug.
 (* vim:set ts=2 sw=2 et: *)

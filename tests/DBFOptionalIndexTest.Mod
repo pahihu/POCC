@@ -1,6 +1,6 @@
 MODULE DBFOptionalIndexTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex;
+    Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex, UART;
   VAR a: DBF.Table; def: ARRAY 1 OF DBF.Field; f: F.File;
     flag: BYTE; text: ARRAY 20 OF CHAR;
   PROCEDURE Key(VAR t: DBF.Table; VAR key: ARRAY OF CHAR);
@@ -21,7 +21,7 @@ MODULE DBFOptionalIndexTest;
   END UpperKey;
 
 
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
   WatchDog.Disable; SDDrive.Reset(64); D.Format(64); ASSERT(D.res = D.OK);
   DBF.Init(a);

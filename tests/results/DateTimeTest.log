@@ -1,11 +1,11 @@
- 17.11.26 20:53:40
+ 17.11.26 21:12:10
 load DateTimeTest.bin
 DateTimeTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=423058
-  #instr=149568
-  #memrd=43841
-  #memwr=18140
+#clks=423140
+  #instr=149577
+  #memrd=43927
+  #memwr=18184
   #stack=132

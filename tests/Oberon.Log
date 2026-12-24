@@ -1,10 +1,10 @@
- 17.11.26 20:53:53
-load DateTimeRangeInvalidTest.bin
+ 17.11.26 21:12:23
+load RS232Test.bin
 
-LEDs=OO...OOO
+LEDs=OO.OOOOO
 
-#clks=52129
-  #instr=40610
-  #memrd=1020
-  #memwr=471
-  #stack=196
+#clks=1112355
+  #instr=717179
+  #memrd=267615
+  #memwr=65495
+  #stack=92

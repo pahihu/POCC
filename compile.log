@@ -1,23 +1,26 @@
- 17.11.26 15:11:11
+ 17.11.26 21:10:31
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Main
   pos 1654 warning: not writable
   pos 1717 warning: not writable   143    24 64920A3E
-  compiling Machine     5     0 71B664E6
-  compiling UART    37     0 56443262
-  compiling Out   375    40 8DB3D057
-  compiling MainDebug   120     0 E3CCC6F8
-  compiling Timers    33     0 C03A8047
-  compiling Storage   129    12 9803A3AC
+  compiling Machine     5     0 71B664ED
+  compiling UART
+  new symbol file    45     0 CFF47DDC
+  compiling Timers    37     0 C03A804B
+  compiling Storage   129    12 9803A7AC
   compiling Coroutines
   pos 533 warning: not writable
   pos 860 warning: not writable    51     8 39B8DAF3
-  compiling WatchDog   114    20 5314F9CE
+  compiling WatchDog   114    20 531501CE
+  compiling COberon
+  new symbol file  1176    96 82B513F3
+  compiling RS232   276   208 71650317
+  compiling Out
+  new symbol file   389    44 C0A1AE7F
+  compiling MainDebug   126     0 E3CCC6F8
   compiling DateTime
   pos 1648 warning: cannot assign entire extensible record   653    28 C8B8E90B
-  compiling COberon  1170    96 82B4F8F3
-  compiling RS232   251   208 24D9FEE4
-  compiling COut   332    40 B3D05FC7
-  compiling Channels   285     0 DE7F866B
-  compiling ComsTime   185    16 D8DAD897
+  compiling Channels
+  new symbol file   285     0 DE7FA186
+  compiling ComsTime   189    16 D8DAD997

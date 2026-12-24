@@ -1,5 +1,5 @@
 MODULE ComsTime;
-  IMPORT Main, MainDebug, Oberon := COberon, Out := COut, Timers, Channels;
+  IMPORT Main, MainDebug, Oberon := COberon, Out, Timers, Channels;
 
   VAR
     chanA, chanB, chanC, chanD: Channels.Channel;

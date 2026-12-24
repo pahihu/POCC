@@ -1,5 +1,5 @@
 MODULE DateTimeTest;
-  IMPORT Main, MainDebug, Out, DateTime, WatchDog;
+  IMPORT Main, MainDebug, Out, DateTime, WatchDog, UART;
   VAR text: ARRAY DateTime.ISOSize + 1 OF CHAR; date: DateTime.Date;
 
   PROCEDURE Check(unix: INTEGER; expected: ARRAY OF CHAR);
@@ -8,7 +8,7 @@ MODULE DateTimeTest;
     DateTime.Format(unix, actual);
     ASSERT(actual = expected); ASSERT(actual[20] = 0X)
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable;
   (*A short terminated string must stop parsing at 0X without a LEN guard.*)
   date.year := 2000; date.month := 1; date.day := 2;

@@ -1,6 +1,6 @@
 MODULE DBFIndexIsolationTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    DBF, IX := DBFIndex;
+    DBF, IX := DBFIndex, UART;
   VAR a: DBF.Table; def: ARRAY 1 OF DBF.Field;
   PROCEDURE Key(VAR t: DBF.Table; VAR key: ARRAY OF CHAR);
   BEGIN DBF.ReadString(t, 0, key) END Key;
@@ -10,7 +10,7 @@ MODULE DBFIndexIsolationTest;
     DBF.Blank(b); ASSERT(DBF.res = DBF.OK); DBF.WriteString(b, 0, "Other"); ASSERT(DBF.res = DBF.OK); DBF.WriteRecord(b); ASSERT(DBF.res = DBF.OK);
     DBF.Close(b); ASSERT(DBF.res = DBF.OK)
   END Other;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; SDDrive.Reset(64); D.Format(64); ASSERT(D.res = D.OK);
   def[0].name := "NAME"; def[0].type := "C"; def[0].length := 12; def[0].precision := 0;
   DBF.Init(a); DBF.Create(a, "indexed", def); ASSERT(DBF.res = DBF.OK);

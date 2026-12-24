@@ -1,7 +1,7 @@
 MODULE FlatDriveTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, UART;
   VAR allocated, reads, i, sector: INTEGER;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; SDDrive.Reset(32); allocated := Storage.allocated;
   ASSERT(D.MaxCache = 4);
   ASSERT(~D.mounted & (D.capacity = 0) & (D.directory = 0));

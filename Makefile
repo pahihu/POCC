@@ -2,9 +2,9 @@
 ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
-SOURCES = Main.Mod Machine.Mod UART.Mod Out.Mod MainDebug.Mod Timers.Mod \
-          Storage.Mod Coroutines.Mod WatchDog.Mod DateTime.Mod COberon.Mod RS232.Mod \
-          COut.Mod Channels.Mod ComsTime.Mod
+SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod \
+          WatchDog.Mod COberon.Mod RS232.Mod Out.Mod MainDebug.Mod DateTime.Mod \
+          Channels.Mod ComsTime.Mod
 
 .PHONY: all filesystem dbf-index run test test-sdcard network test-tcpnet clean
 all: ComsTime.bin

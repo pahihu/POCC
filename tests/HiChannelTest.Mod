@@ -1,5 +1,5 @@
 MODULE HiChannelTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Channels, Timers;
+  IMPORT Main, MainDebug, Out, O := COberon, Channels, Timers, UART;
   VAR direct, crossIn, crossOut: Channels.Channel;
     inputs: ARRAY 2 OF Channels.Channel;
     a, b, receiver, lowSender, highSender, lowReceiver: O.Task;
@@ -83,7 +83,7 @@ MODULE HiChannelTest;
     ASSERT((crossIn = NIL) & (crossOut = NIL));
     Out.String("HiChannelTest PASS"); Out.Ln; Main.Abort
   END Receive;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Channels.Init(direct); Channels.Init(crossIn); Channels.Init(crossOut);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]);
   progress := 0; waits := 0; aDone := 0; bDone := 0;

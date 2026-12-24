@@ -1,5 +1,5 @@
 MODULE AltReceiveTest;
-  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels, UART;
   VAR inputs: ARRAY 3 OF Channels.Channel;
     selected: Channels.Channel;
     senderA, senderB, senderC, checker: O.Task;
@@ -76,7 +76,7 @@ MODULE AltReceiveTest;
     ASSERT((inputs[0] = NIL) & (inputs[1] = NIL) & (inputs[2] = NIL));
     Out.String("AltReceiveTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]); Channels.Init(inputs[2]);
   progress := 0; observe := FALSE; sawSuspended := FALSE;
   senderA := O.NewTask(SendA, 0, 0); O.Install(senderA);

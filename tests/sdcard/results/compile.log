@@ -1,26 +1,23 @@
- 17.11.26 20:53:08
+ 17.11.26 21:11:12
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDCardIOTest
-  pos 485 warning: formal parameter is BYTE array
-  pos 570 warning: formal parameter is BYTE array
-  pos 835 warning: formal parameter is BYTE array
-  pos 884 warning: formal parameter is BYTE array
-  new symbol file   182  2076 25000F19
-  compiling FlatFilesSDTest
-  new symbol file  1962  9432 2E869C65
+  pos 513 warning: formal parameter is BYTE array
+  pos 598 warning: formal parameter is BYTE array
+  pos 863 warning: formal parameter is BYTE array
+  pos 912 warning: formal parameter is BYTE array   185  2076 25000F19
+  compiling FlatFilesSDTest  1965  9432 2E869C65
   compiling FlatFilesRecordSDTest
-  pos 1090 warning: formal parameter is BYTE array
-  pos 1123 warning: formal parameter is BYTE array
-  pos 1696 warning: formal parameter is BYTE array
-  pos 1811 warning: formal parameter is BYTE array
-  pos 2085 warning: formal parameter is BYTE array
-  pos 2118 warning: formal parameter is BYTE array   254  2176 03FDEF26
-  compiling FlatDirSDTest   614   288 3B3A2A42
-  compiling SDPersistWriteTest   208  1104 A880E920
-  compiling SDPersistReadTest   336  1112 AD855F11
-  compiling SDRootBoundaryTest   158    80 A64E151C
-  compiling DBFIndexSDWriteTest
-  new symbol file   174  7992 88DCD2D4
-  compiling DBFIndexSDReadTest   164  7968 8D52C3D9
-  compiling SDCardAutoInitTest    83  2052 AB230115
+  pos 1118 warning: formal parameter is BYTE array
+  pos 1151 warning: formal parameter is BYTE array
+  pos 1724 warning: formal parameter is BYTE array
+  pos 1839 warning: formal parameter is BYTE array
+  pos 2113 warning: formal parameter is BYTE array
+  pos 2146 warning: formal parameter is BYTE array   257  2176 03FDEF26
+  compiling FlatDirSDTest   617   288 3B3A2A42
+  compiling SDPersistWriteTest   211  1104 A880E920
+  compiling SDPersistReadTest   339  1112 AD855F11
+  compiling SDRootBoundaryTest   161    80 A64E151C
+  compiling DBFIndexSDWriteTest   177  7992 88DCD2D4
+  compiling DBFIndexSDReadTest   167  7968 8D52C3D9
+  compiling SDCardAutoInitTest    86  2052 AB230115

@@ -1,10 +1,10 @@
 MODULE SDCardIOTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, SYSTEM;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, SYSTEM, UART;
   TYPE NativeSector = RECORD
     words: ARRAY 256 OF INTEGER
   END;
   VAR expected, actual: NativeSector; i, sector: INTEGER;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; SDCard.Init(); SDCard.SetVerify(TRUE);
   ASSERT(SYSTEM.SIZE(NativeSector) = SDCard.SectorSize);
   FOR sector := 0 TO 2 DO

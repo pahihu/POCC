@@ -1,5 +1,5 @@
 MODULE PriorityTest;
-  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Storage;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Storage, UART;
   VAR h1, h2, child, explicitLo, inheritedLo, responder, burst, removed: O.Task;
     trace, step, runs: INTEGER;
     armed: BOOLEAN;
@@ -78,7 +78,7 @@ MODULE PriorityTest;
     count := O.NofTasks; O.Remove(removed); ASSERT(O.NofTasks = count - 1);
     Out.String("PriorityTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   trace := 0; step := 0; runs := 0; armed := FALSE;
   h1 := O.NewTask(H1, 0, 0); h2 := O.NewTask(H2, 0, 0);
   child := O.NewTask(Child, 0, 0); explicitLo := O.NewTask(ExplicitLo, 0, 0);

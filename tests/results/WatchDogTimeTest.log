@@ -1,11 +1,11 @@
- 17.11.26 20:53:37
+ 17.11.26 21:12:06
 load WatchDogTimeTest.bin
 WatchDogTimeTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=24443488
-  #instr=17326198
-  #memrd=6071493
-  #memwr=10349
-  #stack=92
+#clks=24443552
+  #instr=17564116
+  #memrd=5912963
+  #memwr=10401
+  #stack=100

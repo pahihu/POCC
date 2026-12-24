@@ -1,5 +1,5 @@
 MODULE AltTimeoutTest;
-  IMPORT TestSupport, Main, MainDebug, Out, Timers, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, Timers, O := COberon, Channels, UART;
   VAR inputs: ARRAY 2 OF Channels.Channel;
     sender, senderB, checker, anchorA, anchorB: O.Task;
     selected: Channels.Channel;
@@ -101,7 +101,7 @@ MODULE AltTimeoutTest;
     t := Timers.Time(); O.Delay(25); ASSERT(Timers.Time() - t >= 25);
     Out.String("AltTimeoutTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Channels.Init(inputs[0]); Channels.Init(inputs[1]);
   mode := 0; delay := 0; data := 0; firedA := 0; firedB := 0;
   sawWaiting := FALSE; sawExpiredReady := FALSE;

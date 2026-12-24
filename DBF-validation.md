@@ -1,3 +1,9 @@
+# Latest runtime update — v47, 2026-11-17
+
+Out.md documents callback-based output, RS232 scheduler fixes, COut removal,
+and current validation. All DBF/filesystem, scheduler, SD-card and networking
+suites were rerun successfully. DBF/DBFIndex production sources remain at v46.
+
 # Latest: code-size reduction — 2026-11-17
 
 See DBF-size.md for the same-toolchain baseline, exact instruction and loaded

@@ -1,10 +1,10 @@
- 17.11.26 20:53:53
+ 17.11.26 21:12:24
 load DBFHooksTest.bin
 
 LEDs=OO.OOOOO
 
-#clks=478651
-  #instr=266458
-  #memrd=80535
-  #memwr=38137
+#clks=478738
+  #instr=266471
+  #memrd=80621
+  #memwr=38181
   #stack=1896

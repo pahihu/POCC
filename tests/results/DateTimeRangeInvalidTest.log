@@ -1,11 +1,11 @@
- 17.11.26 20:53:53
+ 17.11.26 21:12:23
 load DateTimeRangeInvalidTest.bin
 
-TRAP #7 at 00001988 pos 3340:  assertion failed
+TRAP #7 at 00001A04 pos 3340:  assertion failed
 LEDs=OO...OOO
 
-#clks=52129
-  #instr=40610
-  #memrd=1020
-  #memwr=471
-  #stack=196
+#clks=52196
+  #instr=40529
+  #memrd=1226
+  #memwr=575
+  #stack=204

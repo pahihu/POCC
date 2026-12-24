@@ -1,12 +1,6 @@
- 17.11.26 20:53:08
+ 17.11.26 21:11:32
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling DBFIndex
-  pos 2433 warning: not a scalar
-  pos 2725 warning: not a scalar
-  pos 2924 warning: not a scalar
-  pos 3537 warning: not a scalar
-  pos 4650 warning: not a scalar
-  pos 4760 warning: not a scalar
-  pos 4892 warning: not a scalar
-  pos 5497 warning: not a scalar
-  pos 11485 warning: not a scalar  1853    64 B57B8882
+  compiling TCPUART    46     0 2770B57E
+  compiling TCPNet
+  new symbol file  2628  5488 B6D41A46
+  compiling TCPNetExample   119   532 6D68951F

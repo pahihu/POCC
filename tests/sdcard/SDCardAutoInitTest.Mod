@@ -1,7 +1,7 @@
 MODULE SDCardAutoInitTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, UART;
   VAR src, dst: SDCard.Sector; i: INTEGER;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   (*Deliberately no SDCard.Init: initialization must have run at module load.*)
   WatchDog.Disable; SDCard.SetVerify(TRUE);
   ASSERT(SDCard.SectorLength = 1024); ASSERT(SDCard.SectorSize = SDCard.SectorLength);

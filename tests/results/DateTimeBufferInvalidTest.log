@@ -1,11 +1,11 @@
- 17.11.26 20:53:52
+ 17.11.26 21:12:23
 load DateTimeBufferInvalidTest.bin
 
-TRAP #7 at 000018EC pos 2994:  assertion failed
+TRAP #7 at 00001968 pos 2994:  assertion failed
 LEDs=OO...OOO
 
-#clks=51049
-  #instr=40021
-  #memrd=847
-  #memwr=377
-  #stack=196
+#clks=51111
+  #instr=39936
+  #memrd=1053
+  #memwr=481
+  #stack=204

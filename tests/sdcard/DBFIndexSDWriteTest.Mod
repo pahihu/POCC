@@ -1,9 +1,9 @@
 MODULE DBFIndexSDWriteTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, DBF, IX := DBFIndex;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, DBF, IX := DBFIndex, UART;
   VAR t: DBF.Table; def: ARRAY 1 OF DBF.Field; i: INTEGER;
   PROCEDURE Key(VAR table: DBF.Table; VAR key: ARRAY OF CHAR);
   BEGIN DBF.ReadString(table, 0, key) END Key;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; SDDrive.Init; D.Format(64); ASSERT(D.res = D.OK);
   DBF.Init(t); def[0].name := "NAME"; def[0].type := "C";
   def[0].length := 100; def[0].precision := 0;

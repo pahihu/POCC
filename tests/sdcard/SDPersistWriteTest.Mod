@@ -1,7 +1,7 @@
 MODULE SDPersistWriteTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive, Raw := FlatDir, F := FlatFiles;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDCard, D := FlatDrive, Raw := FlatDir, F := FlatFiles, UART;
   VAR f: F.File; data: ARRAY 1024 OF BYTE; name: ARRAY 4 OF CHAR; i, j, n: INTEGER;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
   WatchDog.Disable; SDCard.Init(); SDCard.SetVerify(TRUE);
   D.Format(8192); ASSERT(D.res = D.OK); WatchDog.SetSeconds(123456);

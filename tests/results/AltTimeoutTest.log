@@ -1,11 +1,11 @@
- 17.11.26 20:53:40
+ 17.11.26 21:12:10
 load AltTimeoutTest.bin
 AltTimeoutTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=3357390
-  #instr=2194881
-  #memrd=1056103
-  #memwr=106637
+#clks=3357457
+  #instr=2196134
+  #memrd=1055148
+  #memwr=106633
   #stack=96

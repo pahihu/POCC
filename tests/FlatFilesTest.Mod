@@ -1,5 +1,5 @@
 MODULE FlatFilesTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM, UART;
   TYPE Packet = RECORD id: INTEGER; flag: BOOLEAN; ch: CHAR END;
   VAR f, g: F.File;
     data, actual: ARRAY 4096 OF BYTE;
@@ -15,7 +15,7 @@ MODULE FlatFilesTest;
     name[2] := CHR(ORD("0") + value MOD 10); name[3] := 0X
   END Name;
 
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(f); Raw.Init(g);
   WatchDog.Disable; SDDrive.Reset(64);
   ASSERT(~F.ReadByte(f, b)); ASSERT(F.res = D.res); ASSERT(F.res = D.NotMounted);

@@ -1,5 +1,5 @@
 MODULE TCPNetFaultTest;
-  IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART;
+  IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR c: TCPNet.Connection;
     buffer: ARRAY 8 OF BYTE;
     receiver: O.Task;
@@ -38,6 +38,6 @@ MODULE TCPNetFaultTest;
     ASSERT(TCPNet.Status() = TCPNet.Disconnected);
     Out.String("TCPNetFaultTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN done := FALSE; receiver := O.NewTask(Read, 0, 0);
+BEGIN Out.Init(UART.PutCh); done := FALSE; receiver := O.NewTask(Read, 0, 0);
   O.InstallLo(O.NewTask(Check, 0, 0)); O.Loop
 END TCPNetFaultTest.

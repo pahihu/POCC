@@ -1,5 +1,5 @@
 MODULE FlatFilesRecordSDTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, Raw := FlatDir, F := FlatFiles, D := FlatDrive, SYSTEM, UART;
   TYPE
     Header = RECORD
       magic, version, sectorSize, capacity, freeHead, nextUnused, directory: INTEGER;
@@ -15,7 +15,7 @@ MODULE FlatFilesRecordSDTest;
       reserved: ARRAY 24 OF BYTE
     END;
   VAR header: Header; directory: Directory; f: F.File; value: INTEGER;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
   ASSERT(SYSTEM.SIZE(Header) = SDDrive.SectorSize);
   ASSERT(SYSTEM.SIZE(Entry) = 32);

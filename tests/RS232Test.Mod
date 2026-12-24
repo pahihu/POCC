@@ -1,0 +1,47 @@
+MODULE RS232Test;
+  IMPORT Main, MainDebug, O := COberon, Out, RS232, WatchDog;
+  VAR high: O.Task; ticks: INTEGER; done: BOOLEAN;
+
+  PROCEDURE Ticker;
+  BEGIN REPEAT INC(ticks); O.Delay(0) UNTIL FALSE
+  END Ticker;
+
+  PROCEDURE High;
+    VAR i: INTEGER; ch: CHAR;
+  BEGIN
+    (*No RX task is needed; all byte values and ring wrap are exercised.*)
+    FOR i := 0 TO 255 DO ch := RS232.GetCh(); ASSERT(ORD(ch) = i) END;
+    ASSERT(~RS232.Available());
+    Out.String("RS232 HIGH:");
+    FOR i := 1 TO 240 DO Out.Char("H") END;
+    Out.Ln; RS232.Flush; done := TRUE
+  END High;
+
+  PROCEDURE Run;
+    VAR i, before: INTEGER;
+  BEGIN
+    WatchDog.Disable;
+    ASSERT(~RS232.Available());
+    (*The initially empty transmitter has already stopped by this dispatch.*)
+    FOR i := 1 TO 80 DO RS232.PutCh("#") END;
+    ASSERT(RS232.Full()); RS232.ResetTx; ASSERT(~RS232.Full());
+    Out.String("RS232 LOW:");
+    before := ticks;
+    FOR i := 1 TO 240 DO Out.Char("L") END;
+    Out.Ln; RS232.Flush; ASSERT(ticks > before);
+    (*Queue/wake/flush again after the worker has returned to sleep.*)
+    O.Delay(3); Out.String("RS232 WAKE"); Out.Ln; RS232.Flush;
+    RS232.ResetRx;
+    high := O.NewTask(High, 0, 0); O.InstallHi(high);
+    Out.String("RS232 RX WAIT"); Out.Ln; RS232.Flush;
+    before := ticks;
+    REPEAT O.Delay(1) UNTIL done;
+    ASSERT(ticks > before);
+    Out.String("RS232Test PASS"); Out.Ln; RS232.Flush; Main.Abort
+  END Run;
+BEGIN
+  ticks := 0; done := FALSE;
+  Out.Init(RS232.PutCh);
+  O.InstallLo(O.NewTask(Run, 0, 0));
+  O.InstallLo(O.NewTask(Ticker, 0, 0)); O.Loop
+END RS232Test.

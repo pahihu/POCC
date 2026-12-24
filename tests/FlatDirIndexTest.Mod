@@ -1,5 +1,5 @@
 MODULE FlatDirIndexTest;
-  IMPORT Main, Out, WatchDog, SDDrive, D := FlatDrive, F := FlatDir;
+  IMPORT Main, Out, WatchDog, SDDrive, D := FlatDrive, F := FlatDir, UART;
   CONST RootBytes = 253 * 254 * SDDrive.SectorSize;
   VAR f: F.File; ok: BOOLEAN; i, before, n: INTEGER; b: ARRAY 1 OF BYTE;
 
@@ -7,7 +7,7 @@ MODULE FlatDirIndexTest;
     VAR i, ignored: INTEGER;
   BEGIN FOR i := 1 TO 4 DO ignored := D.Word(i, 0) END END Evict;
 
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; F.Init(f);
   SDDrive.LargeImage(TRUE); D.Mount(); ASSERT(D.res = D.OK); F.Open(f, "large"); ok := D.res = D.OK; ASSERT(ok);
   F.Seek(f, 30 * RootBytes + 11); ASSERT(D.res = D.OK);

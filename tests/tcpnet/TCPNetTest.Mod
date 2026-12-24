@@ -1,5 +1,5 @@
 MODULE TCPNetTest;
-  IMPORT Storage, Main, MainDebug, Out, O := COberon, Timers, TCPNet, TCPUART;
+  IMPORT Storage, Main, MainDebug, Out, O := COberon, Timers, TCPNet, TCPUART, UART;
   VAR a, b: TCPNet.Connection;
     data: ARRAY 3000 OF BYTE;
     small: ARRAY 32 OF BYTE;
@@ -81,7 +81,7 @@ MODULE TCPNetTest;
     ASSERT(ticks > 10);
     Out.String("TCPNetTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   ticks := 0; readDone := FALSE;
   reader := O.NewTask(Read, 0, 0);
   O.InstallHi(O.NewTask(Tick, 1, 0));

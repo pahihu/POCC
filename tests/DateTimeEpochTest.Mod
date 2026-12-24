@@ -1,9 +1,9 @@
 MODULE DateTimeEpochTest;
-  IMPORT Main, MainDebug, Out, WatchDog, DateTime;
+  IMPORT Main, MainDebug, Out, WatchDog, DateTime, UART;
   VAR text: ARRAY DateTime.ISOSize OF CHAR;
   PROCEDURE Check(seconds: INTEGER; expected: ARRAY OF CHAR);
   BEGIN DateTime.Format(seconds, text); ASSERT(text = expected) END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable;
   DateTime.SetEpoch(1960, 1, 1, 0, 0, 0);
   Check(80000000H, "1891-12-12T20:45:52Z");

@@ -1,5 +1,5 @@
 MODULE PriorityTimerTest;
-  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Timers, UART;
   VAR high: ARRAY 3 OF O.Task;
     calls: ARRAY 3 OF INTEGER;
     low, periodic, sleeping, cancelled: O.Task;
@@ -76,7 +76,7 @@ MODULE PriorityTimerTest;
     saved := ticks; O.Delay(20); ASSERT(ticks = saved);
     Out.String("PriorityTimerTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   order := 0; lowRuns := 0; ticks := 0; stoppedRuns := 0; cancelledRuns := 0;
   calls[0] := 0; calls[1] := 0; calls[2] := 0;
   high[0] := O.NewTask(High, 0, 0); high[1] := O.NewTask(High, 0, 1);

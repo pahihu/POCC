@@ -1,20 +1,20 @@
- 17.11.26 20:53:08
+ 17.11.26 21:11:12
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
   linking              data      size     code      size  
   Main               00000150      24   00000168     572
-  Machine            00000454       0   00000454      20
-  UART               000004C4       0   000004C4     148
-  Out                000005C0      40   00000638    1500
-  MainDebug          00000C9C       0   00000D94     480
-  Storage            00000FD8      12   00000FE4     516
-  WatchDog           00001258      20   0000126C     456
-  SDCard             000014DC       4   000014E0    2372
-  SDDrive            00001EA0       0   00001EA0     124
-  FlatDrive          00001F94    4180   00003024    4012
-  FlatDir            000040D0      32   00004154    7120
-  FlatFiles          00005DB8       4   00005DD0    1248
-  FlatFilesSDTest    0000634C    9412   00008968    7848
+  UART               00000454       0   00000454     180
+  Machine            00000574       0   00000574      20
+  Out                000005E4      44   00000660    1556
+  MainDebug          00000CFC       0   00000DF4     504
+  Storage            00001054      12   00001060     516
+  WatchDog           000012D4      20   000012E8     456
+  SDCard             00001558       4   0000155C    2372
+  SDDrive            00001F1C       0   00001F1C     124
+  FlatDrive          00002010    4180   000030A0    4012
+  FlatDir            0000414C      32   000041D0    7120
+  FlatFiles          00005E34       4   00005E4C    1248
+  FlatFilesSDTest    000063C8    9412   000089E4    7860
   initializing modules
-  total code=26416 data=13728 (43132 bytes)
+  total code=26540 data=13732 (43272 bytes)

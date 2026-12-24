@@ -1,17 +1,25 @@
 MODULE Out; (*Phu 11.9.26*)
   (*no REALS, strings left-aligned, INTEGERs righ-aligned*)
-  IMPORT Machine, UART;
+  IMPORT Machine;
 
   CONST
     crlf = $0D0A00$;
     Left* = 0; Right* = 1;
     MaxLen = 22;
 
+  TYPE Writer* = PROCEDURE(ch: CHAR);
+
   VAR
+    write: Writer;
     digits: ARRAY 37 OF CHAR;
 
+  PROCEDURE Init*(put: Writer);
+    (*Choose the character device before the first output operation.*)
+  BEGIN ASSERT(put # NIL); write := put
+  END Init;
+
   PROCEDURE Char*(ch: CHAR);
-  BEGIN UART.Send(ORD(ch))
+  BEGIN write(ch)
   END Char;
 
   PROCEDURE Pad(i, width: INTEGER);

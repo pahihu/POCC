@@ -1,5 +1,5 @@
 MODULE TimeSliceTest;
-  IMPORT Main, MainDebug, Out, O := COberon, WatchDog, Channels;
+  IMPORT Main, MainDebug, Out, O := COberon, WatchDog, Channels, UART;
   VAR a, b, c, high, blocker, timed: O.Task;
     channel: Channels.Channel;
     bRuns, cRuns, highRuns: INTEGER;
@@ -59,7 +59,7 @@ MODULE TimeSliceTest;
     ASSERT(O.CurTask = a);
     Out.String("TimeSliceTest PASS"); Out.Ln; Main.Abort
   END A;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   bRuns := 0; cRuns := 0; highRuns := 0;
   sawDelay := FALSE; sawChannel := FALSE; timerFired := FALSE;
   Channels.Init(channel);

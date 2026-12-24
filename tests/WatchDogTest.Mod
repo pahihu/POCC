@@ -1,9 +1,9 @@
 MODULE WatchDogTest;
-  IMPORT Main, MainDebug, Out, WatchDog, Timers;
+  IMPORT Main, MainDebug, Out, WatchDog, Timers, UART;
   VAR fired, i: INTEGER;
   PROCEDURE Fired;
   BEGIN INC(fired) END Fired;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   fired := 0; WatchDog.SetHandler(Fired);
   WatchDog.Disable; WatchDog.StartSlice;
   ASSERT(WatchDog.SliceLeft = WatchDog.TimeSlice);

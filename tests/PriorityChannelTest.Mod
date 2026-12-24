@@ -1,5 +1,5 @@
 MODULE PriorityChannelTest;
-  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels;
+  IMPORT TestSupport, Main, MainDebug, Out, O := COberon, Channels, UART;
   VAR input: Channels.Channel;
     inputs: ARRAY 1 OF Channels.Channel;
     notifier, sender, consumer: O.Task;
@@ -42,7 +42,7 @@ MODULE PriorityChannelTest;
     TestSupport.Yield; ASSERT(sent);
     Out.String("PriorityChannelTest PASS"); Out.Ln; Main.Abort
   END Check;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Channels.Init(input); Channels.Init(inputs[0]); sent := FALSE; value := 0;
   notifier := O.NewTask(Notify, 0, 0); sender := O.NewTask(Send, 0, 0);
   consumer := O.NewTask(Consume, 0, 0);

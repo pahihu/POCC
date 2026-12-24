@@ -1,9 +1,9 @@
 MODULE DBFIndexSDReadTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, DBF, IX := DBFIndex;
+  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive, DBF, IX := DBFIndex, UART;
   VAR t: DBF.Table; i: INTEGER;
   PROCEDURE Key(VAR table: DBF.Table; VAR key: ARRAY OF CHAR);
   BEGIN DBF.ReadString(table, 0, key) END Key;
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   WatchDog.Disable; SDDrive.Init; D.Mount(); ASSERT(D.res = D.OK);
   DBF.Init(t); DBF.Open(t, "sdindex"); ASSERT(DBF.res = DBF.OK); IX.Open(t, Key); ASSERT(IX.res = IX.OK);
   ASSERT(t.indexCount = 23); IX.SeekKey(t, "Alpha"); ASSERT(IX.res = IX.OK); ASSERT(t.recordNo = 3);

@@ -1,6 +1,6 @@
 MODULE DBFIndexTest;
   IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
-    Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex;
+    Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex, UART;
   VAR t: DBF.Table; def: ARRAY 1 OF DBF.Field;
     key: IX.Key; text: ARRAY 110 OF CHAR; f: F.File;
     i, n: INTEGER; invalid: BOOLEAN;
@@ -20,7 +20,7 @@ MODULE DBFIndexTest;
   BEGIN ASSERT(t.recordNo = number); DBF.ReadString(t, 0, text); ASSERT(DBF.res = DBF.OK); ASSERT(text = value)
   END Is;
 
-BEGIN
+BEGIN Out.Init(UART.PutCh);
   Raw.Init(f);
   WatchDog.Disable; SDDrive.Reset(512); D.Format(512); ASSERT(D.res = D.OK); invalid := FALSE;
   def[0].name := "KEY"; def[0].type := "C"; def[0].length := 100; def[0].precision := 0;
