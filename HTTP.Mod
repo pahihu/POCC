@@ -17,12 +17,14 @@ MODULE HTTP;
       bodyFile*: Dir.Name
     END;
     Handler* = PROCEDURE;
+    Upgrade* = PROCEDURE(): BOOLEAN;
     FileFilter* = PROCEDURE(name: ARRAY OF CHAR): BOOLEAN;
     Route = RECORD prefix: ARRAY MaxPrefix + 1 OF CHAR; handler: Handler END;
 
   VAR request*: Request;
     filePrefix*: FilePrefix.Name;
     fileFilter: FileFilter;
+    upgrade: Upgrade;
     routes: ARRAY MaxRoutes OF Route;
     bodyLimit*: INTEGER;
     routeCount, bodySerial: INTEGER;
@@ -65,6 +67,14 @@ MODULE HTTP;
   BEGIN fileFilter := filter
   END SetFileFilter;
 
+  PROCEDURE SetUpgrade*(handler: Upgrade);
+  BEGIN upgrade := handler
+  END SetUpgrade;
+
+  PROCEDURE SetReadTimeout*(timeout: INTEGER);
+  BEGIN deadline := Timers.Time() + timeout
+  END SetReadTimeout;
+
   PROCEDURE SetBodyLimit*(limit: INTEGER);
   BEGIN
     IF limit >= 0 THEN bodyLimit := limit END
@@ -83,12 +93,20 @@ MODULE HTTP;
     RETURN (left > 0) & (inputPos < inputEnd)
   END InputReady;
 
-  PROCEDURE Next(): CHAR;
-    VAR ch: CHAR;
+  PROCEDURE ReadByte*(): INTEGER;
+    VAR b: INTEGER;
   BEGIN
-    ch := EOF;
-    IF InputReady() THEN ch := CHR(input[inputPos]); INC(inputPos) END
-    RETURN ch
+    b := -1;
+    IF InputReady() THEN b := input[inputPos]; INC(inputPos) END
+    RETURN b
+  END ReadByte;
+
+  PROCEDURE Next(): CHAR;
+    VAR b: INTEGER;
+  BEGIN
+    b := ReadByte();
+    IF b < 0 THEN b := 0 END
+    RETURN CHR(b)
   END Next;
 
   PROCEDURE Hex(ch: CHAR): INTEGER;
@@ -303,6 +321,8 @@ MODULE HTTP;
         (*Accept the same fixed-length request format from HTTP/1.1 clients.*)
         IF ((version # "HTTP/1.0") & (version # "HTTP/1.1")) OR
             (Next() # CR) OR (Next() # LF) THEN status := 400
+        ELSIF (upgrade # NIL) & (version = "HTTP/1.1") & (method = "GET") & upgrade() THEN
+          status := 0
         ELSE
           status := ReadHeaders();
           IF (status = 200) & (method # "GET") & ~request.head & ~request.post THEN status := 501 END
@@ -413,6 +433,25 @@ MODULE HTTP;
       END
     END
   END Redirect;
+
+  PROCEDURE StartRaw*(header: ARRAY OF CHAR): BOOLEAN;
+    VAR ok: BOOLEAN;
+  BEGIN
+    ok := active & ~responded & (O.CurTask = owner);
+    IF ok THEN responded := TRUE; Text(header); Flush; ok := writing END
+    RETURN ok
+  END StartRaw;
+
+  PROCEDURE SendRaw*(VAR data: ARRAY OF BYTE; length: INTEGER): BOOLEAN;
+    VAR count: INTEGER; ok: BOOLEAN;
+  BEGIN
+    ok := active & responded & writing & (O.CurTask = owner);
+    IF ok THEN
+      writing := TCPNet.Send(conn, data, length, Timeout, count) = TCPNet.OK;
+      ok := writing
+    END
+    RETURN ok
+  END SendRaw;
 
   PROCEDURE FileName(VAR name: Dir.Name): BOOLEAN;
     VAR i, j: INTEGER;
@@ -617,7 +656,7 @@ MODULE HTTP;
       deadline := Timers.Time() + Timeout;
       IF TCPNet.AttachReceiveBuffer(conn, receiveRing) = TCPNet.OK THEN
         status := ReadRequest();
-        IF status = 200 THEN Dispatch ELSE Error(status) END;
+        IF status = 200 THEN Dispatch ELSIF status = 0 THEN Flush ELSE Error(status) END;
         IF request.post THEN DisposeBody; request.bodyFile[0] := 0X END
       END;
       owner := NIL; active := FALSE
@@ -642,6 +681,6 @@ MODULE HTTP;
   END Run;
 
 BEGIN
-  filePrefix := "pub"; fileFilter := NIL; bodyLimit := DefaultBodyLimit; routeCount := 0; bodySerial := 0;
+  filePrefix := "pub"; fileFilter := NIL; upgrade := NIL; bodyLimit := DefaultBodyLimit; routeCount := 0; bodySerial := 0;
   active := FALSE; owner := NIL; tempName[0] := 0X; Dir.Init(file); Dir.Init(postFile)
 END HTTP.

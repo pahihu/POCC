@@ -32,3 +32,15 @@ test-dbf:
 	test -s DBFWebInterop.bin
 	test "$$(wc -c < DBFWebInterop.bin)" -le $$((112 * 1024))
 	$(PYTHON) dbf_web.py "$(ORTOOL0)"
+
+.PHONY: test-websocket
+test-websocket:
+	cp ../../*.smb ../../*.rsc .
+	$(ORP) Compile WebSocketInterop.Mod/as > websocket-compile.log
+	cat websocket-compile.log
+	! grep -E 'FAILED|error|not found' websocket-compile.log
+	rm -f WebSocketInterop.bin
+	$(ORL) Link WebSocketInterop/i > websocket-link.log
+	! grep 'Link error' websocket-link.log
+	test -s WebSocketInterop.bin
+	$(PYTHON) websocket.py "$(ORTOOL0)"

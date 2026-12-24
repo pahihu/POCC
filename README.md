@@ -339,3 +339,7 @@ a configurable 12 KiB default limit. See [HTTP.md](HTTP.md) for routing and test
 
 The [DBF web handler](DBFWeb.md) browses and edits catalog-listed tables at
 `/dbf/`, using the exact FlatDir catalog filename `pub.tables.dbf`.
+
+The [WebSocket build](WebSocket.md) adds a version 13 echo endpoint at `/ws`.
+Build it with `make websocket-server` and test it with
+`make test-websocket-server`. The guide includes a TLS proxy configuration.

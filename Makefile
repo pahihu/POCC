@@ -6,7 +6,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod Shell.Mod MainDebug.Mod DateTime.Mod \
           Channels.Mod ComsTime.Mod
 
-.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-server test-http-server clean
+.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-server test-http-server websocket-server test-websocket-server clean
 all: ComsTime.bin
 
 shell: ShellConsole.bin
@@ -100,6 +100,21 @@ HTTPDevice.bin: filesystem network HTTP.Mod DBFText.Mod DBFWeb.Mod HTTPDevice.Mo
 test-http-server: http-server
 	$(MAKE) -C tests/http test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 	$(MAKE) -C tests/http test-dbf ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
+
+websocket-server: WebSocketDevice.bin
+
+WebSocketDevice.bin: filesystem network HTTP.Mod WebSocket.Mod WebSocketDevice.Mod
+	$(ORP) Compile HTTP.Mod/as WebSocket.Mod/as WebSocketDevice.Mod/as > websocket-compile.log
+	cat websocket-compile.log
+	! grep -E 'FAILED|error|not found' websocket-compile.log
+	rm -f $@
+	$(ORL) Link WebSocketDevice/i > websocket-link.log
+	! grep 'Link error' websocket-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -le $$((112 * 1024))
+
+test-websocket-server: websocket-server
+	$(MAKE) -C tests/http test-websocket ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
