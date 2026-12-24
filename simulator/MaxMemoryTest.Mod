@@ -1,9 +1,12 @@
 MODULE MaxMemoryTest;
-  IMPORT Main, MainDebug, Out, UART, SYSTEM;
+  IMPORT Main, MainDebug, Out, Storage, UART, SYSTEM;
   CONST StackRegister = 14; Switches = -60;
-    SmallRAM = 1C000H; LargeRAM = 800000H; HeapSize = 4000H;
+    SmallRAM = 1C000H; LargeRAM = 800000H;
+    SmallHeap = 16 * 1024; LargeHeap = 8000 * 1024;
     LowWord = 1B000H; HighWord = 7FB000H;
+  TYPE HeapBlock = POINTER TO RECORD bytes: ARRAY 128 * 1024 OF BYTE END;
   VAR sp, stackTop, memoryTop, expected, value: INTEGER;
+    block: HeapBlock;
 BEGIN
   Out.Init(UART.PutCh);
   expected := SmallRAM;
@@ -13,8 +16,16 @@ BEGIN
   ASSERT(Main.stackOrg = stackTop);
   sp := SYSTEM.REG(StackRegister);
   ASSERT((sp <= stackTop) & (sp >= stackTop - 256));
+  ASSERT((Storage.heapOrg = stackTop) & (Storage.heapLim = memoryTop));
   IF SYSTEM.BIT(Switches, 0) THEN ASSERT(stackTop = memoryTop)
-  ELSE ASSERT(stackTop = memoryTop - HeapSize)
+  ELSIF memoryTop = LargeRAM THEN
+    ASSERT(memoryTop - stackTop = LargeHeap);
+    NEW(block);
+    block.bytes[0] := 17;
+    block.bytes[LEN(block.bytes) - 1] := 23;
+    ASSERT((block.bytes[0] = 17) & (block.bytes[LEN(block.bytes) - 1] = 23));
+    ASSERT(Storage.heapOrg > stackTop + SmallHeap)
+  ELSE ASSERT(memoryTop - stackTop = SmallHeap)
   END;
   IF memoryTop = LargeRAM THEN
     (*These addresses have the same cache index but different tags.*)

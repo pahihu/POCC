@@ -9,21 +9,25 @@ patches before the large-RAM patch.
 ```sh
 git apply /path/to/simulator/ORTool0-large-ram.patch
 make -B -C Oberon0 ORTool0
-ORTool0 Execute ComsTime.bin/ilm
+ORTool0 Execute ComsTime.bin/il
 ORTool0 Execute prom.mem/ls
 ```
 
 The default is 112 KiB. Add `l` to the filename's flags for 8 MiB of RAM.
-For a directly loaded `.bin`, the simulator writes the selected RAM
-limit in bytes at offset 12. It reserves 16 KiB for heap above the initial
-SP unless `m` is present. The initial SP is also written at offset 24.
+For a directly loaded `.bin`, ORTool0 writes the RAM limit at byte offset
+12 and the initial SP at byte offset 24. The heap starts at the initial SP
+and grows upward. The stack grows downward. Both `n` and `m` select no heap.
 
-| Flags for a linked binary | RAM limit | Initial SP |
-| --- | ---: | ---: |
-| Default | `1C000H` | `18000H` |
-| `m` | `1C000H` | `1C000H` |
-| `l` | `800000H` | `7FC000H` |
-| `lm` | `800000H` | `800000H` |
+| Flags for a linked binary | RAM limit | Initial SP | Heap |
+| --- | ---: | ---: | ---: |
+| Default | `1C000H` | `18000H` | 16 KiB |
+| `n` or `m` | `1C000H` | `1C000H` | 0 |
+| `l` | `800000H` | `30000H` | 8,000 KiB |
+| `ln` or `lm` | `800000H` | `800000H` | 0 |
+
+With `l` and heap enabled, ORTool0 reserves the first 128 KiB for the
+statically linked image and the next 64 KiB for the stack. The rest of
+RAM is heap. The loader checks that the image fits the static region.
 
 When running `prom.mem`, the PROM probes the last word of the 8 MiB
 window. In the 112 KiB BRAM build that address maps to the unpopulated
@@ -35,15 +39,15 @@ SP to the same limit before jumping to address zero. BootChain passes
 that RAM limit to each chained image. The serial and SD boot image limit
 is still 112 KiB, and the paired SD slot layout is unchanged.
 
-To verify the two header values, actual SP and upper RAM access, compile
+To verify the boot header, initial SP, heap allocation and upper RAM access, compile
 `simulator/MaxMemoryTest.Mod/as` with the package's module symbols, then
 link it with `ORL Link MaxMemoryTest/i`.
 
 ```sh
 ORTool0 Execute MaxMemoryTest.bin
-ORTool0 Execute MaxMemoryTest.bin/mw 1
+ORTool0 Execute MaxMemoryTest.bin/nw 1
 ORTool0 Execute MaxMemoryTest.bin/lw 2
-ORTool0 Execute MaxMemoryTest.bin/lcmw 3
+ORTool0 Execute MaxMemoryTest.bin/lcnw 3
 ```
 
 Switch bit 0 expects the stack at the RAM limit. Switch bit 1 expects

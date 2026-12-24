@@ -113,8 +113,9 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 # Memory and filesystem conventions
 
 - GateMateA1 RISC5 builds use 112 KiB of BRAM or 8 MiB of PSRAM. The PROM
-  hands the detected limit to Main. ORTool0 selects 8 MiB with `l` and uses
-  all RAM for stack in directly loaded binaries with `m`. See simulator/README.md.
+  hands the detected limit to Main. For ORTool0 direct bin loads, `l` selects
+  8 MiB with a 128 KiB static region, a 64 KiB stack and an 8,000 KiB heap.
+  `n` and `m` both select no heap. See simulator/README.md.
   Keep filesystem caches, file handles and network state in fixed or caller-owned storage.
 - COberon.NewTask takes a caller-owned TaskDesc and returns a Task pointer.
   Pass a dedicated, word-aligned byte array to Install, InstallHi or InstallLo.

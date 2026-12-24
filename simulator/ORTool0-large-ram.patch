@@ -79,37 +79,82 @@ index f46df5d..aad41c7 100644
  END MemCtrl.
  (* vim:set ts=2 sw=2 et: *)
 diff --git a/Oberon0/ORTool0.Mod b/Oberon0/ORTool0.Mod
-index 2f00422..9d58311 100644
+index 2f00422..2e4cb4d 100644
 --- a/Oberon0/ORTool0.Mod
 +++ b/Oberon0/ORTool0.Mod
-@@ -249,7 +249,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -5,7 +5,9 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+     MaxModules = 8;
+     MaxExports = 64;
+     MaxImports = 16;
+-    MaxHeap = 16 * 1024 DIV 4; (*words*)
++    (*Direct linked binary layout, in bytes.*)
++    SmallHeap = 16 * 1024;
++    StaticLimit = 128 * 1024; LargeStack = 64 * 1024;
+     MemAdr = 12; StackAdr = 24; MT = 12; SP = 14; LNK = 15;
+     LF = 0AX;
  
-   PROCEDURE StackTop(): LONGINT;
+@@ -39,7 +41,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+     nexports: LONGINT;
+     printOut: BOOLEAN;
+     errno: INTEGER;
+-    useSD, maxMemory: BOOLEAN;
++    useSD, noHeap: BOOLEAN;
+     StartAdr: LONGINT;
+ 
+   PROCEDURE Read(VAR R: Files.Rider; VAR n: INTEGER);
+@@ -247,9 +249,13 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+   END LoadMem;
+ 
+ 
+-  PROCEDURE StackTop(): LONGINT;
++  PROCEDURE StackTop(linked: BOOLEAN): LONGINT;
    BEGIN
 -    IF maxMemory THEN RETURN 4 * MemCtrl.MaxMem ELSE RETURN 4 * (MemCtrl.MaxMem - MaxHeap) END
-+    IF maxMemory THEN RETURN 4 * MemCtrl.ramWords ELSE RETURN 4 * (MemCtrl.ramWords - MaxHeap) END
++    IF noHeap THEN RETURN 4 * MemCtrl.ramWords
++    ELSIF linked & (MemCtrl.ramWords = MemCtrl.MaxMem) THEN
++      RETURN StaticLimit + LargeStack
++    ELSE RETURN 4 * MemCtrl.ramWords - SmallHeap
++    END
    END StackTop;
  
    PROCEDURE LoadBin(F: Files.File; verbose: BOOLEAN);
-@@ -260,7 +260,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -259,12 +265,16 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+       R: Files.Rider;
    BEGIN
      IF verbose THEN Ln; String("LoadBin...") END;
-     len := Sys.Short(Files.Length(F)); len := len DIV 4;
+-    len := Sys.Short(Files.Length(F)); len := len DIV 4;
 -    IF len > MemCtrl.MaxMem THEN Err(" binary too large ")
-+    IF len > MemCtrl.ramWords THEN Err(" binary too large ")
++    base := wcode;
++    IF Files.Length(F) > 4 * (MemCtrl.ramWords - base.ToWords()) THEN
++      Err(" binary too large ")
++    ELSIF ~noHeap & (MemCtrl.ramWords = MemCtrl.MaxMem) &
++        (Files.Length(F) > StaticLimit - 4 * base.ToWords()) THEN
++      Err(" binary exceeds the 128 KiB static-image limit ")
      ELSE
++      len := Sys.Short(Files.Length(F)) DIV 4;
        Files.Set(R, F, 0);
        IF verbose THEN Ln; PrInt("len=", len, 1) END;
-@@ -272,7 +272,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+-      base := wcode;
+       FOR i := 0 TO len - 1 DO
+         Files.ReadInt(R, data);
+         IF verbose THEN
+@@ -272,12 +282,12 @@ MODULE ORTool0;  (*NW 18.2.2013*)
          END;
          MemCtrl.M[wcode.ToWords()] := data; wcode.Next
        END;
 -      MemCtrl.M[MemAdr DIV 4] := MemCtrl.MaxMem * 4;
+-      MemCtrl.M[StackAdr DIV 4] := StackTop();
 +      MemCtrl.M[MemAdr DIV 4] := MemCtrl.ramWords * 4;
-       MemCtrl.M[StackAdr DIV 4] := StackTop();
++      MemCtrl.M[StackAdr DIV 4] := StackTop(TRUE)
      END;
      IF verbose THEN Ln; String("done") END
-@@ -321,7 +321,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+   END LoadBin;
+-  
++
+   PROCEDURE LoadObj(F: Files.File; verbose: BOOLEAN): Module;  (*decode object file*)
+     VAR class, i, n, key, size, fix, adr, data, len: INTEGER;
+       ch: CHAR;
+@@ -321,7 +331,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
      Files.ReadInt(R, n); i := 0;
      WHILE i < n DO
        Files.ReadInt(R, data); Int(base.ToWords() + i, 4); Tab; Hex(data);
@@ -118,23 +163,34 @@ index 2f00422..9d58311 100644
        ELSE Err(" code space full ");
        END;
        Tab; Disasm.Opcode(W, data); Ln; INC(i)
-@@ -427,6 +427,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -427,7 +437,8 @@ MODULE ORTool0;  (*NW 18.2.2013*)
               IF ch = "a" THEN RISC.UseAbsTime
            ELSIF ch = "c" THEN MemCtrl.Enable
            ELSIF ch = "i" THEN RISC.ClockINT(TRUE)
+-          ELSIF ch = "m" THEN maxMemory := TRUE
 +          ELSIF ch = "l" THEN MemCtrl.SetLargeRAM(TRUE)
-           ELSIF ch = "m" THEN maxMemory := TRUE
++          ELSIF (ch = "n") OR (ch = "m") THEN noHeap := TRUE
            ELSIF ch = "p" THEN RISC.DoProfile
            ELSIF ch = "s" THEN useSD := TRUE
-@@ -453,6 +454,7 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+           ELSIF ch = "u" THEN RISC.AllowUndef
+@@ -452,7 +463,8 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+       bin: BOOLEAN;
        ext: ARRAY 32 OF CHAR;
        verbose: BOOLEAN;
-   BEGIN bin := FALSE; verbose := FALSE; maxMemory := FALSE;
+-  BEGIN bin := FALSE; verbose := FALSE; maxMemory := FALSE;
++  BEGIN bin := FALSE; verbose := FALSE; noHeap := FALSE;
 +    MemCtrl.SetLargeRAM(FALSE);
      Texts.OpenScanner(S, Oberon.Par.text, Oberon.Par.pos); Texts.Scan(S);
      WHILE (S.class = Texts.Name) & ~bin DO
        String("load "); String(S.s); F := Files.Old(S.s);
-@@ -487,12 +489,12 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -481,18 +493,18 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+     IF bin THEN
+       wentry.FromWords(StartAdr); (*wcode points to the end of the loaded binary*)
+       RISC.SetReg(MT, 20H);
+-      RISC.SetReg(SP, StackTop());
++      RISC.SetReg(SP, StackTop(StartAdr # MemCtrl.PromStart));
+       RISC.SetReg(LNK, 0)
+     ELSE
        prev := Verbose(TRUE);
        PrInt(" code=", wcode.ToWords(), 4);
        PrInt(" data=", wdata.ToWords(), 4);
@@ -149,21 +205,24 @@ index 2f00422..9d58311 100644
        RISC.SetReg(LNK, 0)
      END;
      IF errno = 0 THEN
-@@ -514,12 +516,13 @@ MODULE ORTool0;  (*NW 18.2.2013*)
+@@ -514,13 +526,15 @@ MODULE ORTool0;  (*NW 18.2.2013*)
  
    PROCEDURE Help*;
    BEGIN
 -    String("usage: ORTool0 DecObj <file.rsc>... | Debug mod.rsc... | Execute mod.rsc|mod.bin|prom.mem[/acimpsuv][/w sw]..."); Ln;
-+    String("usage: ORTool0 DecObj <file.rsc>... | Debug mod.rsc... | Execute mod.rsc|mod.bin|prom.mem[/acilmpsuv][/w sw]..."); Ln;
++    String("usage: ORTool0 DecObj <file.rsc>... | Debug mod.rsc... | Execute mod.rsc|mod.bin|prom.mem[/acilnpsuv][/w sw]..."); Ln;
      String("TCP UART: data=-24, status=-20; ESP-AT over host TCP sockets"); Ln;
      String("options:"); Ln;
      String("  /a    - use absolute time"); Ln;
      String("  /c    - enable cache in memory controller"); Ln;
      String("  /i    - enable clock INT"); Ln;
+-    String("  /m    - use all RAM without reserving a heap"); Ln;
 +    String("  /l    - emulate 8 MiB of RAM (default 112 KiB)"); Ln;
-     String("  /m    - use all RAM without reserving a heap"); Ln;
++    String("         direct .bin layout: 128 KiB static, 64 KiB stack, 8000 KiB heap"); Ln;
++    String("  /n    - no heap reservation for direct .bin loads (/m is an alias)"); Ln;
      String("  /p    - enable profiling (profile.out)"); Ln;
      String("  /s    - enable SD/MMC card (risk.img)"); Ln;
+     String("  /u    - allow uninitialized memory read (0DEADC0DEH)"); Ln;
 diff --git a/Oberon0/RISC.Mod b/Oberon0/RISC.Mod
 index e80df39..9404de9 100644
 --- a/Oberon0/RISC.Mod
