@@ -348,6 +348,20 @@ udpnet: compile.stamp TCPUART.Mod UDPNet.Mod
 test-udpnet: udpnet
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) orp/tests/udpnet/interop.py
 
+.PHONY: udp-channel test-udp-channel
+udp-channel: udpnet UDPChannel.Mod
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile UDPChannel.Mod/ash > udp-channel-compile.log
+	cat udp-channel-compile.log
+	! grep -E 'FAILED|error|not found' udp-channel-compile.log
+	test -s UDPChannel.rsc
+
+UDP_CHANNEL_TARGET ?= risc5
+ifeq ($(UDP_CHANNEL_TARGET),risc5)
+test-udp-channel: udp-channel
+endif
+test-udp-channel:
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/tcp_channel.py "$(UDP_CHANNEL_TARGET)" --udp
+
 .PHONY: sntp-client sntp-device test-sntp
 
 sntp-client: udpnet SNTPClient.Mod

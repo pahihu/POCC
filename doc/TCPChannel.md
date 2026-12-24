@@ -14,11 +14,11 @@ TCPChannel.Init(outgoing, "192.168.1.20", 3);
 TCPChannel.SendInt(outgoing, 42);
 ```
 
-The last argument is the channel ID, from 0 to 7. Both endpoints use the
+The last argument is the channel ID, from 0 to 3. Both endpoints use the
 same ID. The empty host registers an incoming channel and starts the
 `TCPChannelServer` task on TCP port **1978** when the first incoming channel
-is initialized. One listener serves all eight incoming channels. A runtime
-can also initialize up to eight outgoing endpoints.
+is initialized. One listener serves all four incoming channels. A runtime
+can also initialize up to four outgoing endpoints.
 
 Each incoming channel holds one pending message and can have a waiting
 receiver. A single ALT task can wait on several channels, and different
@@ -73,7 +73,7 @@ make test-tcp-channel TCP_CHANNEL_TARGET=host
 ```
 
 Run one integration test at a time because it binds TCP port 1978. The test
-runs a sender and receiver in separate processes. It checks all eight channel
+runs a sender and receiver in separate processes. It checks all four channel
 IDs, concurrent receive and ALT waiters, and traffic on the other channels
 while channel zero has an unread message. It also exercises integer, array,
 and byte-message rendezvous, ALT timeout, and malformed-frame handling.

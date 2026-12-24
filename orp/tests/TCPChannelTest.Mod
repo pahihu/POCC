@@ -53,8 +53,9 @@ MODULE TCPChannelTest;
       FOR i := 0 TO Count-1 DO ASSERT(choices[i] = channels[i]) END;
       FOR i := 1 TO Count-1 DO O.InstallLo(O.NewTask(peers[i], Receive, 0, i), stacks[i]) END;
       Out.String("TCPChannel ready"); Out.Ln;
-      (* Keep channel zero unread while the other seven rendezvous. *)
+      (* Keep channel zero unread while the other three rendezvous. *)
       WHILE done < Count-1 DO O.Delay(1) END;
+      O.Delay(120);
       choices[Count-1] := channels[0];
       FOR i := 0 TO Count-2 DO choices[i] := NIL END;
       REPEAT
@@ -62,21 +63,23 @@ MODULE TCPChannelTest;
       UNTIL selected # NIL;
       ASSERT((selected = channels[0]) & (choices[Count-1] = NIL));
       ASSERT(C.ReceiveInt(selected) = -7FFFFFFFH-1);
+      choices[Count-1] := channels[0];
+      selected := C.AltReceive(choices, 110); ASSERT(selected = NIL);
       INC(done)
     END;
     WHILE done < Count DO O.Delay(1) END;
     IF Sender THEN
       FOR i := 0 TO LEN(data)-1 DO data[i] := -i * 257 END;
-      C.Send(channels[7], data); ASSERT(channels[7].res = TCPNet.OK);
-      wrong[0] := 100; C.Send(channels[7], wrong); ASSERT(channels[7].res = TCPNet.Protocol);
+      C.Send(channels[Count-1], data); ASSERT(channels[Count-1].res = TCPNet.OK);
+      wrong[0] := 100; C.Send(channels[Count-1], wrong); ASSERT(channels[Count-1].res = TCPNet.Protocol);
       msg.length := 2; msg.data[0] := 0; msg.data[1] := 237;
-      C.SendMessage(channels[7], msg); ASSERT(channels[7].res = TCPNet.OK)
+      C.SendMessage(channels[Count-1], msg); ASSERT(channels[Count-1].res = TCPNet.OK)
     ELSE
-      C.Receive(channels[7], data); ASSERT(channels[7].res = TCPNet.OK);
+      C.Receive(channels[Count-1], data); ASSERT(channels[Count-1].res = TCPNet.OK);
       FOR i := 0 TO LEN(data)-1 DO ASSERT(data[i] = -i * 257) END;
-      C.Receive(channels[7], data); ASSERT(channels[7].res = TCPNet.Protocol);
+      C.Receive(channels[Count-1], data); ASSERT(channels[Count-1].res = TCPNet.Protocol);
       FOR i := 0 TO LEN(data)-1 DO ASSERT(data[i] = -i * 257) END;
-      C.ReceiveMessage(channels[7], msg); ASSERT((channels[7].res = TCPNet.OK) & (msg.length = 2));
+      C.ReceiveMessage(channels[Count-1], msg); ASSERT((channels[Count-1].res = TCPNet.OK) & (msg.length = 2));
       ASSERT((msg.data[0] = 0) & (msg.data[1] = 237));
       O.Delay(300)
     END;

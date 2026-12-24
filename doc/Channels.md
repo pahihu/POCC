@@ -1,6 +1,7 @@
 # Record rendezvous
 
-Use [TCPChannel](TCPChannel.md) for rendezvous between two systems over TCPNet.
+Use [TCPChannel](TCPChannel.md) or [UDPChannel](UDPChannel.md) for rendezvous
+between two systems.
 
 ```oberon
 TYPE Message* = RecordInfo.Base;

@@ -2,7 +2,7 @@ MODULE TCPChannel;
   IMPORT SYSTEM, O := COberon, TCPNet, Timers, Machine;
 
   CONST
-    Port* = 1978; MaxChannels* = 8; MaxPayload* = 256; MaxIntegers* = MaxPayload DIV 8;
+    Port* = 1978; MaxChannels* = 4; MaxPayload* = 256; MaxIntegers* = MaxPayload DIV 8;
     HeaderSize = 7; ReplySize = 5; TokenSize = 4; Timeout = 5000; PollDelay = 25;
     PollFrame = 0; IntFrame = 1; ArrayFrame = 2; MessageFrame = 3;
     Magic1 = 54H; Magic2 = 43H; Version = 2;

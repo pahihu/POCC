@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UDPChannel · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/UDPChannel.html">UDPChannel</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#payloads-and-results">Payloads and results</a></li><li><a href="#wire-format">Wire format</a></li><li><a href="#integration-test">Integration test</a></li></ul></details><article><h1 id="udpchannel">UDPChannel</h1>
+<p>UDPChannel provides the <a href="TCPChannel.html">TCPChannel</a>
+send, receive, and ALT interface over UDPNet. Each runtime supports four
+incoming channel IDs (0 through 3) and up to four outgoing endpoints.
+Initialize UDPNet and complete any Wi-Fi join before initializing the
+channels.</p>
+<pre class="oberon"><code>(* Receiver *)
+UDPChannel.Init(incoming, &quot;&quot;, 3);
+n := UDPChannel.ReceiveInt(incoming);
+
+(* Sender *)
+UDPChannel.Init(outgoing, &quot;192.168.1.20&quot;, 3);
+UDPChannel.SendInt(outgoing, 42);</code></pre>
+<p>Use a dotted-decimal IPv4 address for an outgoing endpoint and the
+same channel ID on both ends. UDPChannel binds UDP port 1978 on a
+runtime with incoming channels and port 1979 on a send-only runtime. A
+runtime that sends and receives must register an incoming channel before
+the channel service binds its socket. UDPChannel owns the runtime's
+UDPNet socket.</p>
+<p>Each channel can hold one pending message and one receiver task.
+Direct receives and ALT on disjoint sets of channels can wait
+concurrently. <code>AltSkip</code> returns immediately.
+<code>AltReceive</code> waits for a ready channel or for the timeout in
+milliseconds. Zero waits indefinitely. Either ALT operation returns the
+first ready channel and clears its array entry.</p>
+<h2 id="payloads-and-results">Payloads and results</h2>
+<p><code>SendInt</code> and <code>ReceiveInt</code> transfer one signed
+integer. <code>Send</code> and <code>Receive</code> transfer
+equal-length arrays of up to 32 integers. <code>SendMessage</code> and
+<code>ReceiveMessage</code> transfer up to 256 bytes using
+<code>UDPChannel.Message</code>, with fields <code>length</code> and
+<code>data</code>.</p>
+<p>A send reports <code>UDPNet.OK</code> in the channel's read-only
+<code>res</code> field after the receiver consumes the message. The
+sender retransmits while it waits for that acknowledgment and uses a
+five-second timeout. The receiver suppresses duplicate datagrams from
+the same peer. A timeout leaves delivery uncertain. Use one sending
+endpoint and one receiving task per channel and use low-priority tasks
+for sending.</p>
+<p>A receive with the wrong kind, array length, or integer range reports
+<code>UDPNet.Protocol</code> at both ends. A datagram for an
+unregistered ID reports <code>UDPNet.Invalid</code>. A channel accepts
+one source IP and port during its lifetime. If the sender restarts at
+the same address and port, restart the receiving runtime as well so that
+both start with a fresh message sequence.</p>
+<h2 id="wire-format">Wire format</h2>
+<p>Every datagram starts with bytes 55H and 43H, followed by version 1,
+message kind, channel ID, a two-byte payload length, and a four-byte
+positive message sequence. Multi-byte fields and signed 64-bit integers
+use little-endian encoding. Kinds 1, 2, and 3 carry an integer, an
+array, or an application message respectively. Kind 0 replies with the
+same channel ID and sequence and a one-byte UDPNet result.</p>
+<h2 id="integration-test">Integration test</h2>
+<pre class="sh"><code>make test-udp-channel
+make test-udp-channel UDP_CHANNEL_TARGET=cortexm
+make test-udp-channel UDP_CHANNEL_TARGET=host</code></pre>
+<p>The test runs separate endpoints on loopback. It checks all four IDs,
+concurrent direct and ALT receivers, and retry without duplicate
+delivery.</p>
+</article></main>
+</body>
+</html>
