@@ -3,7 +3,7 @@ MODULE MQTTDevice;
 
   CONST Host = "192.168.1.10"; Port = 1883; ClientID = "risc5demo";
     SSID = ""; WiFiPassword = ""; User = ""; Password = "";
-    Topic = "risc5/demo";
+    Topic = "risc5/demo"; QoS = 0;
 
   VAR descriptor: O.TaskDesc; stack: ARRAY 2048 OF BYTE;
     message: ARRAY 5 OF BYTE;
@@ -29,11 +29,11 @@ MODULE MQTTDevice;
     IF status = TCPNet.OK THEN
       ignored := MQTT.SetHandler(Incoming);
       status := MQTT.Connect(Host, Port, ClientID, User, Password, 30, 5000);
-      IF status = MQTT.OK THEN status := MQTT.Subscribe(Topic, 5000) END;
+      IF status = MQTT.OK THEN status := MQTT.SubscribeQoS(Topic, QoS, 5000) END;
       IF status = MQTT.OK THEN
         message[0] := 104; message[1] := 101; message[2] := 108;
         message[3] := 108; message[4] := 111;
-        status := MQTT.Publish(Topic, message, LEN(message), FALSE, 5000)
+        status := MQTT.PublishQoS(Topic, message, LEN(message), FALSE, QoS, 5000)
       END;
       WHILE MQTT.connected & ((status = MQTT.OK) OR (status = MQTT.Timeout)) DO
         status := MQTT.Poll(1000)

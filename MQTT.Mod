@@ -5,9 +5,11 @@ MODULE MQTT;
     OK* = 0; Invalid* = 1; Busy* = 2; Closed* = 3; Timeout* = 4;
     Transport* = 5; Protocol* = 6; TooLarge* = 7; Refused* = 8; Rejected* = 9;
     MaxTopic* = 127; MaxPayload* = 1024;
-    MaxBody = MaxTopic + MaxPayload + 2; MaxCredential = 127;
+    MaxBody = MaxTopic + MaxPayload + 4; MaxCredential = 127;
     CloseTimeout = 1000; PingTimeout = 5000;
-    ConnAck = 20H; SubAck = 90H; UnsubAck = 0B0H; PingResp = 0D0H;
+    ConnAck = 20H; PubAck = 40H; PubRec = 50H; PubRel = 62H; PubComp = 70H;
+    SubAck = 90H; UnsubAck = 0B0H; PingResp = 0D0H;
+    MaxIncomingQoS2* = 4;
 
   TYPE
     Handler* = PROCEDURE(topic: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER; retained: BOOLEAN);
@@ -18,6 +20,7 @@ MODULE MQTT;
     active, ping: BOOLEAN;
     c: TCPNet.Connection;
     callback: Handler;
+    incoming: ARRAY MaxIncomingQoS2 OF INTEGER;
     interval, lastSend, pingDeadline, id: INTEGER;
     input: ARRAY 128 OF BYTE;
     ring: ARRAY 2048 OF BYTE;
@@ -221,24 +224,70 @@ MODULE MQTT;
     RETURN status
   END Wait;
 
-  PROCEDURE Deliver(flags, size: INTEGER): INTEGER;
-    VAR n, i, length, status: INTEGER;
+  PROCEDURE SendBy(deadline: INTEGER): INTEGER;
+    VAR wait, status: INTEGER;
   BEGIN
-    status := Protocol;
-    IF (flags DIV 16 = 3) & (flags MOD 16 < 2) & (size >= 3) THEN
-      n := rx[0]*256 + rx[1]; length := size-n-2;
+    wait := deadline - Timers.Time(); status := Timeout;
+    IF wait > 0 THEN status := Send(wait) END
+    RETURN status
+  END SendBy;
+
+  PROCEDURE SendId(flags, packetId, deadline: INTEGER): INTEGER;
+  BEGIN
+    Start(flags, 2); Word(packetId)
+    RETURN SendBy(deadline)
+  END SendId;
+
+  PROCEDURE FindIncoming(packetId: INTEGER): INTEGER;
+    VAR i: INTEGER;
+  BEGIN
+    i := 0;
+    WHILE (i < LEN(incoming)) & (incoming[i] # packetId) DO INC(i) END
+    RETURN i
+  END FindIncoming;
+
+  PROCEDURE Deliver(flags, size, deadline: INTEGER): INTEGER;
+    VAR n, i, length, status, qos, offset, packetId, slot: INTEGER; fresh: BOOLEAN;
+  BEGIN
+    status := Protocol; qos := flags DIV 2 MOD 4;
+    IF (flags DIV 16 = 3) & (qos <= 2) & ((qos > 0) OR (flags MOD 16 < 2)) & (size >= 3) THEN
+      n := rx[0]*256 + rx[1]; offset := n + 2;
+      IF qos > 0 THEN INC(offset, 2) END;
+      length := size - offset;
       IF (n > MaxTopic) OR (length > MaxPayload) THEN status := TooLarge
       ELSIF (n > 0) & (length >= 0) THEN
         FOR i := 0 TO n-1 DO topic[i] := CHR(rx[2+i]) END;
         topic[n] := 0X;
-        IF TopicOK(topic, n, FALSE) THEN
-          status := OK;
-          IF callback # NIL THEN
+        packetId := 0;
+        IF qos > 0 THEN packetId := rx[offset-2]*256 + rx[offset-1] END;
+        IF TopicOK(topic, n, FALSE) & ((qos = 0) OR (packetId # 0)) THEN
+          status := OK; fresh := TRUE;
+          IF qos = 2 THEN
+            (*Deliver on first PUBLISH and keep only the ID until PUBREL.*)
+            fresh := FindIncoming(packetId) = LEN(incoming);
+            IF fresh THEN
+              slot := FindIncoming(0);
+              IF slot < LEN(incoming) THEN incoming[slot] := packetId
+              ELSE status := TooLarge
+              END
+            END
+          END;
+          IF (status = OK) & fresh & (callback # NIL) THEN
             (*Move the payload to the front so it can be passed as an open array.*)
-            FOR i := 0 TO length-1 DO rx[i] := rx[n+2+i] END;
+            FOR i := 0 TO length-1 DO rx[i] := rx[offset+i] END;
             callback(topic, rx, length, ODD(flags))
+          END;
+          IF qos = 1 THEN status := SendId(PubAck, packetId, deadline)
+          ELSIF (qos = 2) & (status = OK) THEN status := SendId(PubRec, packetId, deadline)
           END
         END
+      END
+    ELSIF (flags = PubRel) & (size = 2) THEN
+      packetId := rx[0]*256 + rx[1];
+      IF packetId # 0 THEN
+        slot := FindIncoming(packetId);
+        status := SendId(PubComp, packetId, deadline);
+        IF (status = OK) & (slot < LEN(incoming)) THEN incoming[slot] := 0 END
       END
     ELSIF (flags = PingResp) & (size = 0) & ping THEN
       ping := FALSE; status := OK
@@ -256,7 +305,7 @@ MODULE MQTT;
 
   PROCEDURE Connect*(host: ARRAY OF CHAR; port: INTEGER;
       clientId, user, password: ARRAY OF CHAR; keepAlive, timeout: INTEGER): INTEGER;
-    VAR n, u, p, size, flags, status, deadline, wait: INTEGER;
+    VAR n, u, p, size, flags, status, deadline, wait, i: INTEGER;
   BEGIN
     status := Busy;
     IF ~active & ~connected THEN
@@ -267,6 +316,7 @@ MODULE MQTT;
          (n > 0) & (u >= 0) & (p >= 0) & ((p = 0) OR (u > 0)) &
          UTF8(clientId, n) & UTF8(user, u) THEN
         active := TRUE; brokerCode := -1; id := 0; pos := 0; count := 0; header := -1;
+        FOR i := 0 TO LEN(incoming)-1 DO incoming[i] := 0 END;
         netResult := Drop(CloseTimeout);
         IF netResult = TCPNet.OK THEN
           deadline := Timers.Time()+timeout;
@@ -309,64 +359,92 @@ MODULE MQTT;
     RETURN status
   END Connect;
 
-  PROCEDURE Publish*(topicName: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER;
-      retain: BOOLEAN; timeout: INTEGER): INTEGER;
-    VAR n, i, flags, status: INTEGER;
+  PROCEDURE Ack(deadline, expected, ackSize, qos: INTEGER): INTEGER;
+    VAR status, flags, size: INTEGER; done: BOOLEAN;
+  BEGIN
+    status := OK; done := FALSE;
+    WHILE (status = OK) & ~done DO
+      status := Timeout;
+      IF deadline - Timers.Time() > 0 THEN status := Wait(deadline, flags, size) END;
+      IF status = OK THEN
+        IF flags = expected THEN
+          done := TRUE;
+          IF (size # ackSize) OR (rx[0]*256 + rx[1] # id) THEN status := Protocol
+          ELSIF expected = SubAck THEN
+            IF rx[2] = 80H THEN status := Rejected
+            ELSIF rx[2] > qos THEN status := Protocol
+            END
+          END
+        ELSIF (expected = PubComp) & (flags = PubRec) THEN
+          IF (size = 2) & (rx[0]*256 + rx[1] = id) THEN
+            status := SendId(PubRel, id, deadline)
+          ELSE status := Protocol
+          END
+        ELSE status := Deliver(flags, size, deadline)
+        END
+      END
+    END
+    RETURN status
+  END Ack;
+
+  PROCEDURE PublishQoS*(topicName: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER;
+      retain: BOOLEAN; qos, timeout: INTEGER): INTEGER;
+    VAR n, i, flags, size, status, deadline: INTEGER;
   BEGIN
     status := Busy;
     IF ~active THEN
       IF ~connected THEN status := Closed
       ELSE
         status := Invalid; n := Length(topicName, MaxTopic);
-        IF (timeout > 0) & TopicOK(topicName,n,FALSE) & (length >= 0) &
+        IF (timeout > 0) & (qos >= 0) & (qos <= 2) & TopicOK(topicName,n,FALSE) & (length >= 0) &
            (length <= MaxPayload) & (length <= LEN(payload)) THEN
-          active := TRUE; flags := 30H;
+          active := TRUE; deadline := Timers.Time() + timeout;
+          flags := 30H + qos*2; size := 2 + n + length;
           IF retain THEN INC(flags) END;
-          Start(flags,2+n+length); String(topicName,n);
+          IF qos > 0 THEN INC(size, 2) END;
+          Start(flags, size); String(topicName, n);
+          IF qos > 0 THEN id := id MOD 65535 + 1; Word(id) END;
           FOR i := 0 TO length-1 DO tx[out] := payload[i]; INC(out) END;
-          status := Send(timeout);
+          status := SendBy(deadline);
+          IF status = OK THEN
+            IF qos = 1 THEN status := Ack(deadline, PubAck, 2, 0)
+            ELSIF qos = 2 THEN
+              status := Ack(deadline, PubRec, 2, 0);
+              IF status = OK THEN status := SendId(PubRel, id, deadline) END;
+              IF status = OK THEN status := Ack(deadline, PubComp, 2, 0) END
+            END
+          END;
           IF status # OK THEN status := Fail(status) END;
           active := FALSE
         END
       END
     END
     RETURN status
+  END PublishQoS;
+
+  PROCEDURE Publish*(topicName: ARRAY OF CHAR; payload: ARRAY OF BYTE; length: INTEGER;
+      retain: BOOLEAN; timeout: INTEGER): INTEGER;
+  BEGIN RETURN PublishQoS(topicName, payload, length, retain, 0, timeout)
   END Publish;
 
-  PROCEDURE Subscription(filter: ARRAY OF CHAR; add: BOOLEAN; timeout: INTEGER): INTEGER;
-    VAR n, size, flags, ack, ackSize, status, deadline: INTEGER; done: BOOLEAN;
+  PROCEDURE Subscription(filter: ARRAY OF CHAR; add: BOOLEAN; qos, timeout: INTEGER): INTEGER;
+    VAR n, ack, ackSize, status, deadline: INTEGER;
   BEGIN
     status := Busy;
     IF ~active THEN
       IF ~connected THEN status := Closed
       ELSE
         status := Invalid; n := Length(filter, MaxTopic);
-        IF (timeout > 0) & TopicOK(filter,n,TRUE) THEN
+        IF (timeout > 0) & (qos >= 0) & (qos <= 2) & TopicOK(filter,n,TRUE) THEN
           active := TRUE; deadline := Timers.Time()+timeout;
           id := id MOD 65535 + 1;
           IF add THEN Start(82H,5+n); ack := SubAck; ackSize := 3
           ELSE Start(0A2H,4+n); ack := UnsubAck; ackSize := 2
           END;
           Word(id); String(filter,n);
-          IF add THEN tx[out] := 0; INC(out) END;
-          status := Send(timeout); done := FALSE;
-          WHILE (status = OK) & ~done DO
-            status := Wait(deadline,flags,size);
-            IF status = OK THEN
-              IF flags = ack THEN
-                done := TRUE;
-                IF (size # ackSize) OR (rx[0]*256+rx[1] # id) THEN status := Protocol
-                ELSIF add THEN
-                  IF rx[2] = 80H THEN status := Rejected
-                  ELSIF rx[2] # 0 THEN status := Protocol
-                  END
-                END
-              ELSE
-                status := Deliver(flags,size);
-                IF (status = OK) & (Timers.Time()-deadline >= 0) THEN status := Timeout END
-              END
-            END
-          END;
+          IF add THEN tx[out] := qos; INC(out) END;
+          status := SendBy(deadline);
+          IF status = OK THEN status := Ack(deadline, ack, ackSize, qos) END;
           IF (status # OK) & (status # Rejected) THEN status := Fail(status) END;
           active := FALSE
         END
@@ -375,25 +453,35 @@ MODULE MQTT;
     RETURN status
   END Subscription;
 
+  PROCEDURE SubscribeQoS*(filter: ARRAY OF CHAR; qos, timeout: INTEGER): INTEGER;
+  BEGIN RETURN Subscription(filter, TRUE, qos, timeout)
+  END SubscribeQoS;
+
   PROCEDURE Subscribe*(filter: ARRAY OF CHAR; timeout: INTEGER): INTEGER;
-  BEGIN RETURN Subscription(filter,TRUE,timeout)
+  BEGIN RETURN Subscription(filter, TRUE, 0, timeout)
   END Subscribe;
 
   PROCEDURE Unsubscribe*(filter: ARRAY OF CHAR; timeout: INTEGER): INTEGER;
-  BEGIN RETURN Subscription(filter,FALSE,timeout)
+  BEGIN RETURN Subscription(filter, FALSE, 0, timeout)
   END Unsubscribe;
 
   PROCEDURE Poll*(timeout: INTEGER): INTEGER;
-    VAR flags, size, status: INTEGER;
+    VAR flags, size, status, deadline: INTEGER;
   BEGIN
     status := Busy;
     IF ~active THEN
       IF ~connected THEN status := Closed
       ELSIF timeout < 0 THEN status := Invalid
       ELSE
-        active := TRUE; status := Wait(Timers.Time()+timeout,flags,size);
-        IF status = OK THEN status := Deliver(flags,size) END;
-        IF (status # OK) & (status # Timeout) THEN status := Fail(status) END;
+        active := TRUE; deadline := Timers.Time() + timeout;
+        status := Wait(deadline, flags, size);
+        IF status = OK THEN
+          (*A zero-wait poll can still send the required acknowledgment.*)
+          IF timeout = 0 THEN deadline := Timers.Time() + CloseTimeout END;
+          status := Deliver(flags, size, deadline);
+          IF status # OK THEN status := Fail(status) END
+        ELSIF status # Timeout THEN status := Fail(status)
+        END;
         active := FALSE
       END
     END

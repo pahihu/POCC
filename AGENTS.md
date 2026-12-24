@@ -522,7 +522,11 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - MQTT uses one statically allocated MQTT 3.1.1 connection over TCPNet.
   Call it from a COberon task and service keepalive with `Poll`. Handlers
   run synchronously inside an active MQTT operation and must copy any data
-  they keep after returning. See `MQTT.md`.
+  they keep after returning. Keep `Publish` and `Subscribe` at QoS 0 and use
+  the explicit QoS calls for levels 1 and 2. Keep outgoing IDs separate from
+  the incoming QoS 2 IDs that suppress duplicate callbacks until PUBREL.
+  Reuse the receive buffer and clear in-flight state on each clean session.
+  Run `make test-mqtt-client` for all three QoS levels. See `MQTT.md`.
 
 # Modbus
 

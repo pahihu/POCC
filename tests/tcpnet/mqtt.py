@@ -97,7 +97,7 @@ def wrong_ack(peer, stream):
 
 def oversize(peer, stream):
     expect_connect(stream, 0)
-    peer.sendall(packet(0x20, b"\x00\x00") + b"\x30\x82\x09")
+    peer.sendall(packet(0x20, b"\x00\x00") + b"\x30\x84\x09")
     assert not stream.read(1)
 
 
@@ -115,6 +115,81 @@ def closed(peer, stream):
     assert not stream.read(1)
 
 
+def connack(peer, stream):
+    expect_connect(stream, 0)
+    peer.sendall(packet(0x20, b"\x00\x00"))
+
+
+def qos(peer, stream):
+    connack(peer, stream)
+    topic = string(b"sensors/qos")
+    remote_qos1 = b"\x00\x11"
+    assert read_packet(stream) == (0x82, b"\x00\x01" + topic + b"\x01")
+    peer.sendall(packet(0x33, topic + remote_qos1 + b"1"))
+    assert read_packet(stream) == (0x40, remote_qos1)
+    peer.sendall(packet(0x90, b"\x00\x01\x01"))
+
+    assert read_packet(stream) == (0x82, b"\x00\x02" + string(b"sensors/#") + b"\x02")
+    peer.sendall(packet(0x90, b"\x00\x02\x02"))
+    assert read_packet(stream) == (0x82, b"\x00\x03" + string(b"downgraded") + b"\x02")
+    peer.sendall(packet(0x90, b"\x00\x03\x01"))
+
+    assert read_packet(stream) == (0x33, topic + b"\x00\x04")
+    peer.sendall(packet(0x3A, topic + remote_qos1 + b"2"))
+    assert read_packet(stream) == (0x40, remote_qos1)
+    peer.sendall(packet(0x40, b"\x00\x04"))
+
+    outgoing_id = b"\x00\x05"
+    expected = bytes(reversed(range(256))) * 4
+    assert read_packet(stream) == (0x34, string(b"x" * 127) + outgoing_id + expected)
+    # Same numeric ID as the outgoing publication is legal in the other direction.
+    peer.sendall(packet(0x34, topic + outgoing_id + b"3"))
+    assert read_packet(stream) == (0x50, outgoing_id)
+    peer.sendall(packet(0x3C, topic + outgoing_id + b"3"))
+    assert read_packet(stream) == (0x50, outgoing_id)
+
+    for _ in range(2):
+        peer.sendall(packet(0x50, outgoing_id))
+        assert read_packet(stream) == (0x62, outgoing_id)
+    for _ in range(2):
+        peer.sendall(packet(0x62, outgoing_id))
+        assert read_packet(stream) == (0x70, outgoing_id)
+
+    # After completion a reused ID represents a fresh publication.
+    peer.sendall(packet(0x34, string(b"x" * 127) + outgoing_id + bytes(range(256)) * 4))
+    assert read_packet(stream) == (0x50, outgoing_id)
+    peer.sendall(packet(0x70, outgoing_id) + packet(0x62, outgoing_id))
+    assert read_packet(stream) == (0x70, outgoing_id)
+    assert read_packet(stream) == (0xE0, b"")
+    assert not stream.read(1)
+
+
+def wrong_puback(peer, stream):
+    connack(peer, stream)
+    assert read_packet(stream) == (0x32, string(b"sensors/qos") + b"\x00\x01")
+    peer.sendall(packet(0x40, b"\x00\x02"))
+    assert not stream.read(1)
+
+
+def missing_pubcomp(peer, stream):
+    connack(peer, stream)
+    assert read_packet(stream) == (0x34, string(b"sensors/qos") + b"\x00\x01")
+    peer.sendall(packet(0x50, b"\x00\x01"))
+    assert read_packet(stream) == (0x62, b"\x00\x01")
+    assert not stream.read(1)
+
+
+def qos2_slots(peer, stream):
+    connack(peer, stream)
+    topic = string(b"sensors/qos")
+    for packet_id in range(1, 5):
+        token = struct.pack("!H", packet_id)
+        peer.sendall(packet(0x34, topic + token))
+        assert read_packet(stream) == (0x50, token)
+    peer.sendall(packet(0x34, topic + b"\x00\x05"))
+    assert not stream.read(1)
+
+
 def run(simulator):
     with tempfile.TemporaryDirectory() as temp, socket.socket() as listener:
         work = Path(temp)
@@ -128,7 +203,8 @@ def run(simulator):
             cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         ) as sim:
             try:
-                for case in (conversation, refused, malformed, wrong_ack, oversize, missing_pong, closed):
+                for case in (conversation, refused, malformed, wrong_ack, oversize, missing_pong, closed,
+                             qos, wrong_puback, missing_pubcomp, qos2_slots):
                     peer, _ = listener.accept()
                     with peer, peer.makefile("rb") as stream:
                         peer.settimeout(10)
@@ -140,7 +216,7 @@ def run(simulator):
                 output, _ = sim.communicate()
                 print(output.decode(errors="replace"), file=sys.stderr)
                 raise
-    print("MQTTInterop PASS (7 broker sessions)")
+    print("MQTTInterop PASS (11 broker sessions)")
 
 
 if __name__ == "__main__":
