@@ -66,7 +66,7 @@ MODULE FlatDir;
   PROCEDURE ResetIndex(VAR f: File);
   BEGIN f.root := 0; f.rootIndex := 0; f.leaf := 0; f.leafIndex := 0 END ResetIndex;
 
-  PROCEDURE NameOK(name: ARRAY OF CHAR): BOOLEAN;
+  PROCEDURE NameOK*(name: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER; good: BOOLEAN;
   BEGIN i := 0; good := TRUE;
     WHILE (i < LEN(name)) & (i <= MaxName) & (name[i] # 0X) DO
@@ -75,6 +75,15 @@ MODULE FlatDir;
     END
     RETURN good & (i > 0) & (i <= MaxName) & (i < LEN(name))
   END NameOK;
+
+  PROCEDURE CopyName*(name: ARRAY OF CHAR; VAR target: Name);
+    VAR i: INTEGER;
+  BEGIN i := 0;
+    WHILE (i < MaxName) & (i < LEN(name)) & (name[i] # 0X) DO
+      target[i] := name[i]; INC(i)
+    END;
+    target[i] := 0X
+  END CopyName;
 
   PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
     VAR at, steps, i: INTEGER; found, same: BOOLEAN; p: DirectoryPtr; entry: DirectoryEntryPtr;
@@ -158,7 +167,7 @@ MODULE FlatDir;
   END Ready;
 
   PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR);
-    VAR sector, slot, i: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
+    VAR sector, slot: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF f.open THEN D.SetResult(D.Busy)
@@ -169,15 +178,24 @@ MODULE FlatDir;
       IF EmptySlot(sector, slot) THEN
         p := Page(sector);
         entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
-        entry^ := empty; i := 0;
-        WHILE name[i] # 0X DO
-          entry.name[i] := name[i]; INC(i)
-        END;
+        entry^ := empty; CopyName(name, entry.name);
         entry.modified := WatchDog.Seconds; D.Dirty(sector);
         LoadFile(f, sector, slot)
       END
     END
   END Create;
+
+  PROCEDURE CreateUnregistered*(VAR f: File; name: ARRAY OF CHAR);
+  BEGIN D.SetResult(D.OK);
+    IF ~D.mounted THEN D.SetResult(D.NotMounted)
+    ELSIF f.open THEN D.SetResult(D.Busy)
+    ELSIF (LEN(name) = 0) OR ((name[0] # 0X) & ~NameOK(name)) THEN
+      D.SetResult(D.BadName)
+    ELSE
+      Init(f); CopyName(name, f.name); f.modified := WatchDog.Seconds;
+      f.open := TRUE; D.Retain
+    END
+  END CreateUnregistered;
 
   PROCEDURE FindPrefixed(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
     VAR full: Name; prefix: FilePrefix.Name; i, j: INTEGER; found: BOOLEAN;
@@ -235,10 +253,12 @@ MODULE FlatDir;
       IF (size < 0) OR (head < 0) OR ((size > 0) & (head = 0)) THEN D.SetResult(D.BadArgument)
       ELSIF (head # 0) & ((head < 2) OR ~D.Valid(head)) THEN D.SetResult(D.BadArgument)
       ELSE
-        p := Page(e.sector);
-        entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[e.slot]));
-        entry.size := size; entry.modified := modified;
-        entry.head := head; D.Dirty(e.sector);
+        IF e.sector >= 0 THEN
+          p := Page(e.sector);
+          entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[e.slot]));
+          entry.size := size; entry.modified := modified;
+          entry.head := head; D.Dirty(e.sector)
+        END;
         IF e.head # head THEN ResetIndex(e) END;
         e.size := size; e.modified := modified; e.head := head
       END
@@ -249,7 +269,7 @@ MODULE FlatDir;
     VAR p: DirectoryPtr;
   BEGIN D.SetResult(D.OK);
     IF Valid(e) THEN
-      IF (e.head # 0) OR (e.size # 0) THEN D.SetResult(D.BadArgument)
+      IF (e.sector < 0) OR (e.head # 0) OR (e.size # 0) THEN D.SetResult(D.BadArgument)
       ELSE p := Page(e.sector); p.entries[e.slot] := empty; D.Dirty(e.sector); ReleaseFile(e)
       END
     END
@@ -420,13 +440,96 @@ MODULE FlatDir;
     IF checkpoint # NIL THEN checkpoint; D.SetResult(D.OK) END
   END FreeDuringDelete;
 
-  PROCEDURE DeleteName(name: ARRAY OF CHAR; usePrefix: BOOLEAN; checkpoint: Checkpoint);
-    VAR e: File;
-      root, nextRoot, previous, leaf, data, i, j, steps: INTEGER;
+  PROCEDURE FreeChain(root: INTEGER; checkpoint: Checkpoint);
+    VAR nextRoot, previous, leaf, data, i, j, steps: INTEGER;
       r: RootPtr; l: LeafPtr;
+  BEGIN previous := 0; steps := 0;
+    WHILE (root # 0) & (D.res = D.OK) DO
+      INC(steps);
+      IF (steps >= D.capacity) OR ~CheckRoot(root) THEN D.SetResult(D.Corrupt)
+      ELSE
+        r := Root(root); nextRoot := r.next; i := 0;
+        IF r.previous # previous THEN D.SetResult(D.Corrupt) END;
+        WHILE (i < RootPointers) & (D.res = D.OK) DO
+          r := Root(root); leaf := r.leaves[i];
+          IF leaf # 0 THEN
+            IF CheckLeaf(leaf) THEN
+              j := 0;
+              WHILE (j < LeafPointers) & (D.res = D.OK) DO
+                l := Leaf(leaf); data := l.sectors[j];
+                IF data # 0 THEN
+                  IF (data >= 2) & D.Valid(data) THEN FreeDuringDelete(data, checkpoint) ELSE D.SetResult(D.Corrupt) END
+                END;
+                INC(j)
+              END;
+              IF D.res = D.OK THEN D.Free(leaf) END
+            END
+          END;
+          INC(i)
+        END;
+        IF D.res = D.OK THEN D.Free(root); previous := root; root := nextRoot END
+      END
+    END
+  END FreeChain;
+
+  PROCEDURE InstallName*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
+    (*Publish a staged handle or rename a named one. The caller owns both names.*)
+    VAR sector, slot, retired: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
+      found, installed: BOOLEAN;
+  BEGIN installed := FALSE;
+    IF Ready(f) THEN
+      IF ~NameOK(name) THEN D.SetResult(D.BadName)
+      ELSE
+        retired := 0; found := Find(name, sector, slot);
+        IF found THEN
+          p := Page(sector); retired := p.entries[slot].head
+        ELSIF D.res = D.NotFound THEN
+          D.SetResult(D.OK);
+          IF f.sector >= 0 THEN sector := f.sector; slot := f.slot; found := TRUE
+          ELSE found := EmptySlot(sector, slot)
+          END
+        END;
+        IF found THEN D.Sync() END; (*flush staged data before exposing the name*)
+        IF found & (D.res = D.OK) THEN
+          IF (sector = f.sector) & (slot = f.slot) THEN retired := 0
+          ELSIF f.sector >= 0 THEN
+            p := Page(f.sector); p.entries[f.slot] := empty; D.Dirty(f.sector)
+          END;
+          CopyName(name, f.name); f.sector := sector; f.slot := slot;
+          p := Page(sector);
+          entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
+          entry.name := f.name; entry.size := f.size; entry.modified := f.modified;
+          entry.head := f.head; D.Dirty(sector);
+          D.Sync(); installed := TRUE;
+          IF (retired # 0) & (D.res = D.OK) THEN
+            FreeChain(retired, NIL);
+            IF D.res = D.OK THEN D.Sync() END
+          END
+        END
+      END
+    END
+    RETURN installed
+  END InstallName;
+
+  PROCEDURE Purge*(VAR f: File);
+    VAR retired: INTEGER;
+  BEGIN
+    IF Ready(f) THEN
+      retired := f.head;
+      Update(f, 0, WatchDog.Seconds, 0); f.pos := 0;
+      IF (D.res = D.OK) & (retired # 0) THEN
+        IF f.sector >= 0 THEN D.Sync() END;
+        FreeChain(retired, NIL)
+      END;
+      IF D.res = D.OK THEN D.Sync() END
+    END
+  END Purge;
+
+  PROCEDURE DeleteName(name: ARRAY OF CHAR; usePrefix: BOOLEAN; checkpoint: Checkpoint);
+    VAR e: File; root: INTEGER;
   BEGIN OpenName(e, name, usePrefix);
     IF D.res = D.OK THEN
-      root := e.head; previous := 0; steps := 0;
+      root := e.head;
       IF checkpoint # NIL THEN
         (*Detach the directory entry before yielding with a partially freed chain.*)
         D.Retain;
@@ -434,32 +537,7 @@ MODULE FlatDir;
         IF D.res = D.OK THEN Remove(e) END;
         IF D.res = D.OK THEN D.Sync END
       END;
-      WHILE (root # 0) & (D.res = D.OK) DO
-        INC(steps);
-        IF (steps >= D.capacity) OR ~CheckRoot(root) THEN D.SetResult(D.Corrupt)
-        ELSE
-          r := Root(root); nextRoot := r.next; i := 0;
-          IF r.previous # previous THEN D.SetResult(D.Corrupt) END;
-          WHILE (i < RootPointers) & (D.res = D.OK) DO
-            r := Root(root); leaf := r.leaves[i];
-            IF leaf # 0 THEN
-              IF CheckLeaf(leaf) THEN
-                j := 0;
-                WHILE (j < LeafPointers) & (D.res = D.OK) DO
-                  l := Leaf(leaf); data := l.sectors[j];
-                  IF data # 0 THEN
-                    IF (data >= 2) & D.Valid(data) THEN FreeDuringDelete(data, checkpoint) ELSE D.SetResult(D.Corrupt) END
-                  END;
-                  INC(j)
-                END;
-                IF D.res = D.OK THEN D.Free(leaf) END
-              END
-            END;
-            INC(i)
-          END;
-          IF D.res = D.OK THEN D.Free(root); previous := root; root := nextRoot END
-        END
-      END;
+      FreeChain(root, checkpoint);
       IF (D.res = D.OK) & (checkpoint = NIL) THEN
         Update(e, 0, e.modified, 0); Remove(e)
       END;
