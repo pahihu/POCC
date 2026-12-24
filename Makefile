@@ -68,7 +68,19 @@ POShellConsole.bin: compile.stamp POShellConsole.Mod
 	test -s $@
 
 .PHONY: dynamic-shell
-dynamic-shell: DynamicConsole.bin
+dynamic-shell: DynamicConsole.bin SEditor.rsc VT100.rsc
+
+VT100.rsc: compile.stamp VT100.Mod
+	$(ORP) Compile VT100.Mod/as > vt100-compile.log
+	cat vt100-compile.log
+	! grep -E 'FAILED|error|not found' vt100-compile.log
+	test -s $@
+
+SEditor.rsc: compile.stamp VT100.rsc SEditor.Mod
+	$(ORP) Compile SEditor.Mod/as > seditor-compile.log
+	cat seditor-compile.log
+	! grep -E 'FAILED|error|not found' seditor-compile.log
+	test -s $@
 
 DynamicConsole.bin: compile.stamp DynamicConsole.Mod
 	$(ORP) Compile DynamicConsole.Mod/as > dynamic-shell-compile.log
@@ -369,3 +381,7 @@ test-reals: compile.stamp
 .PHONY: test-poshell
 test-poshell: poshell
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/poshell/check.py
+
+.PHONY: test-seditor
+test-seditor: dynamic-shell prom.mem
+	ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/seditor/check.py

@@ -14,6 +14,8 @@ ORTool0 Execute DynamicConsole.bin/isu
 At the console, type `Load MyModule`, then use `ShowCommands MyModule` or
 invoke a command with `MyModule.Command`. Use `Storage.Collect` for an
 explicit collection. `make shell` builds the metadata-only serial console.
+To use `Edit <filename>`, install both objects built by `make dynamic-shell`
+as described in [SEditor.md](SEditor.md).
 
 Applications can import `Modules` and call
 `Modules.Load(name, module)`. `Modules.res` gives the result and
@@ -54,15 +56,15 @@ tags remain valid.
 On an address-zero ORL image, the word at byte 16 records the end of the
 static image. The runtime appends module descriptors and objects from
 there, stopping below the reserved main stack or any heap below that
-stack. The default reservation is 32 KiB. DynamicConsole reserves 16 KiB
-for its main stack and uses a separate 6 KiB coroutine stack.
+stack. The default reservation is 32 KiB. DynamicConsole reserves 4 KiB for its main stack on 112 KiB systems
+and 16 KiB on larger systems. Its console and loader share a separate 6 KiB
+coroutine stack.
 
 A directly loaded ORTool0 binary can receive a heap above the initial SP
 from the simulator. The PROM starts with SP at the physical RAM limit.
-In that configuration, DynamicConsole calls
-`Storage.ReserveBelowStack(1024 * 1024)` during startup. The reservation
-uses at most half the free space above the image and below the stack, with
-a 1 MiB cap. An application that only loads code through the Files reader
+In that configuration, DynamicConsole reserves a below-stack heap at startup.
+The reservation uses at most half the free space above the image and below
+the stack. Its cap is 4 KiB on 112 KiB systems and 1 MiB on larger systems. An application that only loads code through the Files reader
 can run without a heap.
 
 `Storage` installs the allocator via Main's NEW/DISPOSE trap hooks.

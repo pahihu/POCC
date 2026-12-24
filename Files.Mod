@@ -193,6 +193,17 @@ MODULE Files;
     END
   END Purge;
 
+  PROCEDURE DiscardStaged*(f: File);
+    (*If Register published the file before an I/O error, leave it intact.*)
+    VAR status: INTEGER;
+  BEGIN
+    IF (f # NIL) & f.valid & ~f.registered THEN
+      status := D.res; Purge(f);
+      IF f.disk.open THEN Dir.CloseReader(f.disk) END;
+      f.valid := FALSE; D.SetResult(status)
+    END
+  END DiscardStaged;
+
   PROCEDURE Delete*(name: ARRAY OF CHAR; VAR res: INTEGER);
     VAR f: File;
   BEGIN

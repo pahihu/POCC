@@ -1,28 +1,46 @@
- 18.11.26 17:57:20
+ 21.11.26 15:02:23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling Modules    12    28 FB728A0E
   compiling Main
-  pos 1654 warning: not writable
-  pos 1717 warning: not writable   143    24 64920A3E
+  pos 1822 warning: not writable
+  pos 1885 warning: not writable   158    28 F9552A10
   compiling Machine     5     0 71B664ED
   compiling UART    51     0 5992FF0D
   compiling Timers    37     0 C03A804B
-  compiling Storage   129    12 9803A7AC
+  compiling Storage   737    28 1DB2C30A
   compiling Coroutines
   pos 533 warning: not writable
   pos 860 warning: not writable    51     8 39B8DAF3
-  compiling WatchDog   114    20 531501CE
+  compiling FilePrefix    17     4 D43BC364
+  compiling WatchDog   117    20 531501CE
   compiling COberon
-  new symbol file  1146    96 17A6EB29
-  compiling RS232   276   208 71650317
-  compiling Out   389    44 C0A1AE7F
+  pos 658 warning: exported variable base type is anonymous  1171   360 DE04C655
+  compiling RS232   283   504 71650317
+  compiling Out   355    44 0720025F
+  compiling Reals   623    20 25D5A711
+  compiling OutReals    41     0 D5B29D82
   compiling Input    52     8 CD3C8898
-  compiling Shell
-  new symbol file   710   180 82A8E69E
   compiling MainDebug   126     0 E3CCC6F8
   compiling DateTime
   pos 1648 warning: cannot assign entire extensible record   653    28 C8B8E90B
-  compiling Channels
-  new symbol file   285     0 A8FE6290
-  compiling ComsTime   189    16 D8DAD997
+  compiling SDCard   593     4 82065C89
+  compiling SDDrive    31     0 DA433832
+  compiling FlatDrive  1003  4240 CDEB9CBD
+  compiling FlatDir  2193   132 615F4D39
+  compiling FlatFiles   312    24 3DD30B2B
+  compiling Files
+  pos 1925 warning: cannot assign entire extensible record
+  new symbol file  1724    52 09AF17B9
+  compiling Texts
+  pos 825 warning: exported variable base type is anonymous
+  new symbol file  1812   100 406D1589
+  compiling ModuleInfo   190    28 2E11F8AF
+  compiling Modules
+  pos 9948 warning: not writable  1689   628 6D9C9FF7
+  compiling Shell   876   188 EF085791
+  compiling POShell
+  pos 121 warning: exported variable base type is anonymous
+  new symbol file   222  2204 27499773
+  compiling Channels   285     0 28E56749
+  compiling Math   594     0 999FF68D
+  compiling ComsTime   217  1200 D8DAD997

@@ -439,6 +439,10 @@ Applications can call `Modules.Load` directly. [Modules.md](Modules.md)
 covers media setup, memory limits, and collection. Run `make test-dynamic`
 for the loader, collector, and Files wrapper regression tests.
 
+DynamicConsole also accepts `Edit <filename>`. It loads the VT100 terminal
+interface and SEditor from SD on the first use. See [SEditor.md](SEditor.md)
+for setup and key bindings.
+
 
 ## REAL math
 

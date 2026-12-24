@@ -13,7 +13,9 @@ Both return NIL with `FlatDrive.NoSpace` when the heap is exhausted.
 - `New(name)` creates a staged file. Riders can use it immediately after the
   volume is mounted. `Old(name)` continues to see the previous registered
   version until `Register` publishes the new one. `New("")` creates a
-  scratch file. Use `Purge` to release the sectors of a discarded staged file.
+  scratch file. `DiscardStaged` releases an abandoned staging file and
+  invalidates its handle. It preserves the preceding operation's result
+  and leaves registered files intact if publication already completed.
   An interrupted session can leave unregistered sectors allocated.
 - `Close` flushes pending writes and releases a registered file's SD lease.
   Its handle and Riders can resume I/O. `Register` also flushes and closes
