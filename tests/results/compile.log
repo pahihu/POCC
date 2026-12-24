@@ -1,4 +1,4 @@
- 17.11.26 13:04:02
+ 17.11.26 13:12:19
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
@@ -6,7 +6,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 3600 warning: not writable
   new symbol file   537 24716 F40B7821
   compiling FlatDrive  1022  4240 D3F29CCB
-  compiling FlatDir  1538    92 B503F13D
+  compiling FlatDir  1513    92 B503F13D
   compiling FlatFiles   276    20 3D29D2A8
   compiling DBFTypes
   pos 896 warning: exported variable base type is anonymous
@@ -22,7 +22,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SequenceTest   197    16 4F48390C
   compiling WatchDogTest    85     8 3F570B13
   compiling WatchDogTimeTest   194    20 A4C47467
-  compiling DateTimeTest   663    24 3F552FEC
+  compiling DateTimeTest   738    36 3F552FEC
   compiling AltReceiveTest   401    40 222EA98F
   compiling AltTimeoutTest   570    64 2A2EC292
   compiling AltSkipTest   580    44 A8594911

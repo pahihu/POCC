@@ -16,6 +16,7 @@ MODULE FlatDir;
       name: Name;
       size, modified, head: INTEGER
     END;
+    DirectoryEntryPtr = POINTER TO DirectoryEntry;
     DirectoryPage = RECORD
       magic, next: INTEGER;
       entries: ARRAY Entries OF DirectoryEntry;
@@ -38,7 +39,7 @@ MODULE FlatDir;
   END NameOK;
 
   PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
-    VAR at, steps, i: INTEGER; found, same: BOOLEAN; p: DirectoryPtr;
+    VAR at, steps, i: INTEGER; found, same: BOOLEAN; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN at := D.directory; steps := 0; found := FALSE;
     WHILE (at # 0) & ~found & (D.res = D.OK) DO
       INC(steps);
@@ -46,10 +47,11 @@ MODULE FlatDir;
       ELSE
         p := Page(at); slot := 0;
         WHILE (slot < Entries) & ~found DO
+          entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
           i := 0; same := TRUE;
           WHILE (i < NameSize) & same DO
-            same := p.entries[slot].name[i] = name[i];
-            IF same & (p.entries[slot].name[i] = 0X) THEN i := NameSize ELSE INC(i) END
+            same := entry.name[i] = name[i];
+            IF same & (entry.name[i] = 0X) THEN i := NameSize ELSE INC(i) END
           END;
           IF same THEN found := TRUE; sector := at ELSE INC(slot) END
         END;
@@ -61,7 +63,7 @@ MODULE FlatDir;
   END Find;
 
   PROCEDURE EmptySlot(VAR sector, slot: INTEGER): BOOLEAN;
-    VAR at, last, steps: INTEGER; found: BOOLEAN; p: DirectoryPtr;
+    VAR at, last, steps: INTEGER; found: BOOLEAN; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN at := D.directory; last := 0; steps := 0; found := FALSE;
     WHILE (at # 0) & ~found & (D.res = D.OK) DO
       INC(steps);
@@ -69,7 +71,8 @@ MODULE FlatDir;
       ELSE
         p := Page(at); slot := 0;
         WHILE (slot < Entries) & ~found DO
-          IF p.entries[slot].name[0] = 0X THEN found := TRUE; sector := at ELSE INC(slot) END
+          entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
+          IF entry.name[0] = 0X THEN found := TRUE; sector := at ELSE INC(slot) END
         END;
         last := at;
         IF ~found THEN at := p.next END
@@ -91,10 +94,11 @@ MODULE FlatDir;
   BEGIN CLEAR(f); f.sector := -1; f.slot := -1 END Init;
 
   PROCEDURE LoadFile(VAR f: File; sector, slot: INTEGER);
-    VAR p: DirectoryPtr;
-  BEGIN p := Page(sector); f.name := p.entries[slot].name;
-    f.size := p.entries[slot].size; f.modified := p.entries[slot].modified;
-    f.head := p.entries[slot].head; f.pos := 0; f.sector := sector; f.slot := slot;
+    VAR p: DirectoryPtr; entry: DirectoryEntryPtr;
+  BEGIN p := Page(sector);
+    entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
+    f.name := entry.name; f.size := entry.size; f.modified := entry.modified;
+    f.head := entry.head; f.pos := 0; f.sector := sector; f.slot := slot;
     f.open := TRUE; D.Retain
   END LoadFile;
 
@@ -116,7 +120,7 @@ MODULE FlatDir;
   END Ready;
 
   PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
-    VAR sector, slot, i: INTEGER; p: DirectoryPtr;
+    VAR sector, slot, i: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF f.open THEN D.SetResult(D.Busy)
@@ -125,11 +129,13 @@ MODULE FlatDir;
     ELSIF D.res = D.NotFound THEN
       D.SetResult(D.OK);
       IF EmptySlot(sector, slot) THEN
-        p := Page(sector); p.entries[slot] := empty; i := 0;
+        p := Page(sector);
+        entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
+        entry^ := empty; i := 0;
         WHILE name[i] # 0X DO
-          p.entries[slot].name[i] := name[i]; INC(i)
+          entry.name[i] := name[i]; INC(i)
         END;
-        p.entries[slot].modified := WatchDog.Seconds; D.Dirty(sector);
+        entry.modified := WatchDog.Seconds; D.Dirty(sector);
         LoadFile(f, sector, slot)
       END
     END
@@ -153,15 +159,16 @@ MODULE FlatDir;
 
   PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);
     (*Preserve an existing short-write error while committing its metadata.*)
-    VAR p: DirectoryPtr;
+    VAR p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN
     IF Valid(e) THEN
       IF (size < 0) OR (head < 0) OR ((size > 0) & (head = 0)) THEN D.SetResult(D.BadArgument)
       ELSIF (head # 0) & ((head < 2) OR ~D.Valid(head)) THEN D.SetResult(D.BadArgument)
       ELSE
         p := Page(e.sector);
-        p.entries[e.slot].size := size; p.entries[e.slot].modified := modified;
-        p.entries[e.slot].head := head; D.Dirty(e.sector);
+        entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[e.slot]));
+        entry.size := size; entry.modified := modified;
+        entry.head := head; D.Dirty(e.sector);
         e.size := size; e.modified := modified; e.head := head
       END
     END

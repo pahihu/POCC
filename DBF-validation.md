@@ -202,3 +202,22 @@ cases, memory checks, DBF-only linkage, nine SD simulator tests, four host
 checks and all three TCPNet tests pass. The expanded DateTimeTest was compiled,
 linked and executed separately after adding the short-string cases; it passes.
 Independent dbfread interoperability passes.
+
+## Checked directory-entry pointers
+
+FlatDir defines DirectoryEntryPtr and binds it through
+SYSTEM.ADR(p.entries[slot]) in Find, EmptySlot, LoadFile and Create, and through
+p.entries[e.slot] in Update. Repeated field accesses use that pointer. Scan
+loops advance slot and rebind it each iteration; no pointer arithmetic walks
+the entries array. A single Remove assignment remains directly indexed.
+
+The ORP position map and ORTool0 disassembly confirm a bounds-trap instruction
+on every pointer-binding expression, before the stride/address calculation.
+The generated module is 25 instruction words (100 bytes) smaller. Entry views
+are not kept across cache fetches; there are no new heap allocations or file
+format changes.
+
+Pointer optimization validation: all 25 unit tests and seven expected
+assertion cases pass, as do memory checks, isolated DBF-only linkage, all nine
+SD tests, four host checks and independent dbfread interoperability. TCPNet
+was unchanged and was not rerun for this directory-only change.

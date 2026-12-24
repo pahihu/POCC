@@ -1,0 +1,57 @@
+SchedulerTest PASS
+SequenceTest PASS
+WatchDogTest PASS
+WatchDogTimeTest PASS
+DateTimeTest PASS
+AltReceiveTest PASS
+AltTimeoutTest PASS
+AltSkipTest PASS
+PriorityTest PASS
+PriorityTimerTest PASS
+PriorityChannelTest PASS
+HiChannelTest PASS
+TimeSliceTest PASS
+DateTimeEpochTest PASS
+FlatDriveTest PASS
+FlatFilesTest PASS
+FlatFilesRecordTest PASS
+FlatDirTest PASS
+DBFTest PASS
+DBFInteropTest PASS
+DBFIndexTest PASS
+DBFIndexFullTest PASS
+DBFHooksTest PASS
+DBFOptionalIndexTest PASS
+DBFIndexIsolationTest PASS
+TRAP #7 at 00001C44 pos 2794:  assertion failed
+TRAP #7 at 00002D1C pos 1330:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 00002D48 pos 1410:  assertion failed
+TRAP #7 at 000018EC pos 2994:  assertion failed
+TRAP #7 at 00001764 pos 2318:  assertion failed
+TRAP #7 at 00001988 pos 3340:  assertion failed
+DBFTest: code/data 85748, stack 1892, free 10664 bytes PASS
+DBFInteropTest: code/data 79380, stack 1332, free 17592 bytes PASS
+DBFIndexTest: code/data 90240, stack 5932, free 2132 bytes PASS
+DBFIndexFullTest: code/data 85936, stack 5744, free 6624 bytes PASS
+DBFHooksTest: code/data 85884, stack 1892, free 10528 bytes PASS
+DBFOptionalIndexTest: code/data 87724, stack 5932, free 4648 bytes PASS
+DBFIndexIsolationTest: code/data 85804, stack 9800, free 2700 bytes PASS
+DBF-only isolated compile/link/run PASS (DBFIndex absent)
+SDCardIOTest PASS
+Host raw-sector layout PASS (both 512-byte blocks; first/last sectors)
+FlatFilesSDTest PASS
+FlatFilesRecordSDTest PASS
+FlatDirSDTest PASS
+SDPersistWriteTest PASS
+Host filesystem layout/content PASS (41 files, 2 directory pages, 2 leaves)
+SDPersistReadTest PASS
+SDRootBoundaryTest PASS
+Host linked-root/leaf append layout PASS
+DBFIndexSDWriteTest PASS
+DBFIndexSDReadTest PASS
+Host DBF index header/key/record layout PASS
+SD card integration: 9 simulator tests + 4 host checks PASS
+ORP disassembly: bounds checks retained at all five entry-pointer bindings
+Generated FlatDir code reduced by 25 words / 100 bytes
+Independent dbfread interoperability PASS

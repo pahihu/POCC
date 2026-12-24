@@ -1,11 +1,11 @@
- 17.11.26 13:04:58
+ 17.11.26 13:13:10
 load SDPersistReadTest.bin
 SDPersistReadTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=316757128
-  #instr=195391449
-  #memrd=34460610
-  #memwr=8375814
+#clks=316650420
+  #instr=195380480
+  #memrd=34456127
+  #memwr=8377062
   #stack=1320

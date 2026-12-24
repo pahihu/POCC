@@ -208,6 +208,14 @@ I/O. This keeps all caching/I/O in FlatDrive without copying or serializing
 sector contents between layers. There are no additional sector buffers for directory
 views. The RISC5 32-bit little-endian layout remains version 2 with compact directory entries.
 
+FlatDir binds a DirectoryEntryPtr from
+`SYSTEM.ADR(p.entries[slot])` before repeated access to an entry. This keeps
+ORP's slot index check while avoiding recalculation for every name character
+or metadata field. Scan loops increment slot and rebind the pointer for each
+entry; they do not advance the pointer through the entries array. Update uses
+the same checked expression with the File's stored slot. Single whole-entry
+removal still uses direct indexed assignment.
+
 All views are used only until the next possible cache fetch, preserving
 cache-view correctness even when the next fetch evicts the current view.
 Directory entries are initialized/deleted with RECORD assignment. Index/free-list words and typed application I/O

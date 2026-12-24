@@ -1,4 +1,4 @@
- 17.11.26 13:04:25
+ 17.11.26 13:12:39
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SPI
@@ -18,7 +18,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 3250 warning: not writable   310     4 3299C55D
   compiling SDDrive    31     0 4316E9C6
   compiling FlatDrive  1022  4240 D3F29CCB
-  compiling FlatDir  1538    92 B503F13D
+  compiling FlatDir  1513    92 B503F13D
   compiling FlatFiles   276    20 3D29D2A8
   compiling DBFTypes
   pos 896 warning: exported variable base type is anonymous
