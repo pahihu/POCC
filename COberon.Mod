@@ -23,9 +23,7 @@ MODULE COberon;
     TaskDesc* = RECORD
       state*, nextTime*, period*, arg*, pri*: INTEGER;
       proc: Procedure;
-      delay: INTEGER;
       adr*: INTEGER;
-      signal: BOOLEAN; (*active wait*)
       handle: Handler;
       next: Task
     END;
@@ -169,25 +167,17 @@ MODULE COberon;
     Coroutines.FastTransfer(Tasker, T.handle)
   END Loop;
 
-  PROCEDURE Delay*(delay: INTEGER);
-    VAR t, pt: INTEGER;
-  BEGIN t := Timers.Time();
-    ASSERT(0 <= delay);
-    IF CurTask.period # 0 THEN
-      pt := CurTask.nextTime - CurTask.period;
-      (*Out.Ln; Out.String("Delay t="); Out.Int(t, 10); Out.String(" pt="); Out.Int(pt, 10);*)
-      INC(CurTask.delay, delay + (t - pt))
-    END ;
-    CurTask.nextTime := t + delay;
-    IF CurTask.state = waiting THEN Unlink(CurTask) END;
-    WaitQ(CurTask); Pause
-  END Delay;
-
   PROCEDURE After*(t: INTEGER);
   BEGIN
     IF CurTask.state = waiting THEN Unlink(CurTask) END;
     CurTask.nextTime := t; WaitQ(CurTask); Pause
   END After;
+
+  PROCEDURE Delay*(delay: INTEGER);
+  BEGIN
+    ASSERT(0 <= delay);
+    After(Timers.Time() + delay)
+  END Delay;
 
   PROCEDURE Sleep*(T: Task);
   BEGIN
@@ -195,17 +185,6 @@ MODULE COberon;
     Unlink(T);
     T.state := sleep; Pause
   END Sleep;
-
-  PROCEDURE Wait*;
-    (**wait for a signal in active state*)
-  BEGIN ASSERT(CurTask.pri = LoPri); CurTask.signal := FALSE;
-    REPEAT Pause UNTIL CurTask.signal
-  END Wait;
-
-  PROCEDURE Signal*(T: Task);
-    (**signal an active waiting task*)
-  BEGIN T.signal := TRUE
-  END Signal;
 
   PROCEDURE Get*(VAR R: Resource);
     (**get a resource, if not available do active wait*)
@@ -268,7 +247,7 @@ MODULE COberon;
     VAR t: Task;
   BEGIN NEW(t); t.state := off; t.pri := LoPri;
     t.proc := h; t.handle := 0; t.next := NIL; t.nextTime := 0;
-    t.period := period; t.delay := 0; t.arg := arg
+    t.period := period; t.arg := arg
     RETURN t
   END NewTask;
 
