@@ -203,6 +203,26 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   chunk, the 112 KiB boundary on both paths, and serial fallback on an
   unmarked volume. See `FlatSystem.md` for the host workflow.
 
+# Paired SD updates
+
+- Build `BootSelector.bin`, `BootManager.bin` and `BootAppExample.bin` with
+  `make boot-update`. The existing PROM loads the fixed selector. The selector
+  copies the chosen boot image to address zero through a relocated, stackless
+  leaf. The manager uses the same handoff for the named application.
+- Keep slot binaries at or below 110 KiB. The loader runs in the top 2 KiB of
+  112 KiB RAM. BootSlots uses two alternating CRC-checked journal records
+  after the fixed 112 KiB PROM load area and changes the active pair through
+  a single journal update. Maintain the layout in `sd_update.py` and
+  `BootUpdate.md` together with BootSlots.Mod.
+- Persist the attempted state before handing off a trial. Applications call
+  `BootSlots.Confirm()` after startup checks. A TCP swap is allowed after
+  confirmation. Keep the physical watchdog/reset path available for hung
+  trials. In COberon tasks, use the BootSlots checkpoint to pause during
+  SD hashing and copying. Keep firmware update operations serialized.
+- `make test-boot-update` drives the actual `prom.mem` against a disposable
+  Flat v3 image and a TCP-capable ORTool0. See `BootUpdate.md` for the host
+  workflow and the update key format.
+
 # Profiling
 
 - `ORTool0 Execute ComsTime.bin/ip` produces profiling data; /i enables interrupts.

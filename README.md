@@ -74,6 +74,7 @@ an explicit seconds offset relative to the selected base. See [DateTime.md](Date
 
 Use [flatsystem.py](FlatSystem.md) to list, import, extract, rename, copy, or
 delete files in a raw Flat filesystem image from the host.
+For paired SD boot and application updates over TCP, see [BootUpdate.md](BootUpdate.md).
 
 The single-directory filesystem is split into `FlatDrive.Mod` (volume and
 cache and common Get32/Put32 codecs), `FlatDir.Mod` (directory, caller-owned File records,

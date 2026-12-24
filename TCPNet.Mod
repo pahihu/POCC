@@ -24,6 +24,7 @@ MODULE TCPNet;
       task: O.Task;  (*NIL marks a free slot; only the caller releases it.*)
       c: Link;
       deadline, result, adr, length: INTEGER;
+      handle: Connection; (*owner of a queued send or close*)
       op, step: BYTE;
       text: ARRAY 256 OF CHAR
     END;
@@ -194,7 +195,10 @@ MODULE TCPNet;
             c.connected := TRUE
           ELSIF listening OR ((r # NIL) & (r.op = listen) & (r.step = 1) & (phase = response)) THEN
             IF ~c.reserved OR ~c.connected THEN
-              IF c.writing THEN Fail(Protocol)
+              (*A completed request can wake a caller without it running yet.
+                The modem may already have assigned this ID to another peer.*)
+              IF c.writing & (r # NIL) & (r.c = c) &
+                 ((r.op = send) OR (r.op = close)) THEN Fail(Protocol)
               ELSE
                 Notify(c.reader); Reserve(c); Inbound(c)
               END
@@ -312,7 +316,8 @@ MODULE TCPNet;
         current := first; first := first.next;
         IF first = NIL THEN last := NIL END;
         IF Timers.Time() - current.deadline >= 0 THEN Finish(Timeout)
-        ELSIF (current.op = send) & ~current.c.connected THEN Finish(Closed)
+        ELSIF ((current.op = send) OR (current.op = close)) &
+              (~current.c.connected OR (current.c.handle # current.handle)) THEN Finish(Closed)
         ELSIF (current.op = open) & ((current.c.handle # current.length) OR
               ((current.adr >= 0) & (ListenerPeer() # current.adr))) THEN Finish(Closed)
         ELSE Prepare END
@@ -554,12 +559,16 @@ MODULE TCPNet;
         r := New(close, timeout);
         IF r = NIL THEN result := Busy
         ELSE
-          p.writing := TRUE; r.c := p;
+          p.writing := TRUE; r.c := p; r.handle := c;
           r.text := "AT+CIPCLOSE="; Number(r.text, p.id);
-          result := Submit(r); r.task := NIL; p.writing := FALSE;
-          (*The peer can close while the modem is processing CIPCLOSE.*)
-          IF (result = ATError) & ~p.connected & (fault = OK) THEN result := OK END;
-          IF result = OK THEN p.reserved := FALSE END
+          result := Submit(r); r.task := NIL;
+          IF p.handle # c THEN result := Invalid
+          ELSE
+            p.writing := FALSE;
+            (*The peer can close while the modem is processing CIPCLOSE.*)
+            IF ((result = ATError) OR (result = Closed)) & ~p.connected & (fault = OK) THEN result := OK END;
+            IF result = OK THEN p.reserved := FALSE END
+          END
         END
       END
     END;
@@ -585,15 +594,16 @@ MODULE TCPNet;
           r := New(send, timeout);
           IF r = NIL THEN result := Busy
           ELSE
-            r.deadline := deadline; r.c := p;
+            r.deadline := deadline; r.c := p; r.handle := c;
             r.adr := SYSTEM.ADR(data) + count; r.length := chunk;
             r.text := "AT+CIPSEND="; Number(r.text, p.id); Add(r.text, ","); Number(r.text, chunk);
             result := Submit(r);
             IF result = OK THEN INC(count, chunk) END;
+            IF (p.handle # c) & (count < length) THEN result := Closed END;
             r.task := NIL
           END
         END;
-        p.writing := FALSE
+        IF p.handle = c THEN p.writing := FALSE END
       END
     END
     RETURN result

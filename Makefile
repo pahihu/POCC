@@ -242,3 +242,20 @@ clean:
 	$(MAKE) -C tests/sshcrypto clean
 	$(MAKE) -C tests/sshserver clean
 	$(MAKE) -C tests/http clean
+
+.PHONY: boot-update test-boot-update
+boot-update: compile.stamp
+	$(ORP) Compile SDCard.Mod/as TCPUART.Mod/as TCPNet.Mod/as SSHCrypto.Mod/as BootChain.Mod/as BootSlots.Mod/as BootUpdate.Mod/as BootSelector.Mod/as BootManager.Mod/as BootAppExample.Mod/as > boot-update-compile.log
+	cat boot-update-compile.log
+	! grep -Ei 'FAILED|error|not found' boot-update-compile.log
+	@set -e; for module in BootSelector BootManager BootAppExample; do \
+		$(ORL) Link "$$module/i" > "$$module-link.log"; \
+		cat "$$module-link.log"; \
+		! grep -E 'Link error' "$$module-link.log" || exit 1; \
+		test -s "$$module.bin"; \
+		test "$$(wc -c < "$$module.bin")" -le 112640; \
+	done
+
+test-boot-update: boot-update
+	test -s prom.mem || $(MAKE) prom
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/sdcard/test_boot_update.py
