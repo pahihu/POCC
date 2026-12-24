@@ -42,5 +42,6 @@ ORTool0 Execute CollatzBench.bin/ims
 `make test-collatz` runs the benchmark on a disposable SD image and
 verifies every saved row against a host calculation.
 
-The benchmark uses [integer-array rendezvous](Channels.md) for work
-distribution, lookups, and writes.
+The benchmark uses [record rendezvous](Channels.md) for work distribution,
+lookups, and writes. The Makefile compiles `CollatzBench.Mod` with
+`/ash` so its message types have unrounded ORP type descriptors.

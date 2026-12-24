@@ -8,10 +8,10 @@ MODULE CollatzBench;
     Missing = -1;
 
   TYPE
-    WorkRequest = ARRAY 3 OF INTEGER; (*worker, completed starts, sum of steps*)
-    Range = ARRAY 2 OF INTEGER;       (*first, last, inclusive; first = 0 stops*)
-    StoreRequest = ARRAY 4 OF INTEGER; (*operation, worker, number, steps*)
-    Answer = ARRAY 1 OF INTEGER;
+    WorkRequest = RECORD (C.Message) worker, completed, steps: INTEGER END;
+    Range = RECORD (C.Message) first, last: INTEGER END; (*first = 0 stops*)
+    StoreRequest = RECORD (C.Message) operation, worker, number, steps: INTEGER END;
+    Answer = RECORD (C.Message) value: INTEGER END;
     IndexEntry = RECORD number, row: INTEGER END;
 
   VAR
@@ -26,11 +26,11 @@ MODULE CollatzBench;
     table: DBF.Table;
     index: ARRAY IndexSlots OF IndexEntry;
 
-  PROCEDURE ReceiveAny(VAR inputs: ARRAY OF C.Channel; VAR message: ARRAY OF INTEGER);
+  PROCEDURE ReceiveAny(VAR inputs: ARRAY OF C.Channel; VAR message: C.Message);
     VAR selected: C.Channel;
   BEGIN
     selected := C.AltReceive(inputs, 0);
-    ASSERT(selected # NIL); C.Receive(selected, message)
+    ASSERT(selected # NIL); C.ReceiveMessage(selected, message)
   END ReceiveAny;
 
   PROCEDURE Slot(number: INTEGER): INTEGER;
@@ -77,20 +77,20 @@ MODULE CollatzBench;
     Insert(Slot(1), 1, 0);
     REPEAT
       ReceiveAny(requests, message); WatchDog.Disable;
-      IF message[0] = Lookup THEN
-        answer[0] := Find(Slot(message[2])); C.Send(answers[message[1]], answer)
-      ELSIF message[0] = Save THEN
-        slot := Slot(message[2]); known := Find(slot);
-        IF known = Missing THEN Insert(slot, message[2], message[3])
-        ELSE ASSERT(known = message[3])
+      IF message.operation = Lookup THEN
+        answer.value := Find(Slot(message.number)); C.SendMessage(answers[message.worker], answer)
+      ELSIF message.operation = Save THEN
+        slot := Slot(message.number); known := Find(slot);
+        IF known = Missing THEN Insert(slot, message.number, message.steps)
+        ELSE ASSERT(known = message.steps)
         END
-      ELSE ASSERT(message[0] = Finish)
+      ELSE ASSERT(message.operation = Finish)
       END
-    UNTIL message[0] = Finish;
-    answer[0] := table.recordCount;
+    UNTIL message.operation = Finish;
+    answer.value := table.recordCount;
     DBF.Close(table); ASSERT(DBF.res = DBF.OK);
     D.Unmount(); ASSERT(D.res = D.OK);
-    C.Send(finished, answer);
+    C.SendMessage(finished, answer);
     O.Stop
   END Store;
 
@@ -109,19 +109,19 @@ MODULE CollatzBench;
     VAR message: StoreRequest; answer: Answer; current, count, total: INTEGER;
   BEGIN
     current := number; count := 0;
-    message[0] := Lookup; message[1] := worker; message[3] := 0;
+    message.operation := Lookup; message.worker := worker; message.steps := 0;
     REPEAT
-      message[2] := current;
-      C.Send(requests[worker], message); C.Receive(answers[worker], answer);
-      IF answer[0] = Missing THEN current := Next(current); INC(count) END
-    UNTIL answer[0] # Missing;
-    total := count+answer[0];
+      message.number := current;
+      C.SendMessage(requests[worker], message); C.ReceiveMessage(answers[worker], answer);
+      IF answer.value = Missing THEN current := Next(current); INC(count) END
+    UNTIL answer.value # Missing;
+    total := count+answer.value;
     (*Replay only the uncached prefix, with constant worker stack space.*)
-    current := number; message[0] := Save; message[3] := total;
+    current := number; message.operation := Save; message.steps := total;
     WHILE count > 0 DO
-      message[2] := current;
-      C.Send(requests[worker], message);
-      current := Next(current); DEC(count); DEC(message[3])
+      message.number := current;
+      C.SendMessage(requests[worker], message);
+      current := Next(current); DEC(count); DEC(message.steps)
     END
     RETURN total
   END Solve;
@@ -129,14 +129,14 @@ MODULE CollatzBench;
   PROCEDURE Work;
     VAR request: WorkRequest; range: Range; worker, i: INTEGER;
   BEGIN
-    worker := O.CurTask.arg; request[0] := worker; request[1] := 0; request[2] := 0;
+    worker := O.CurTask.arg; request.worker := worker; request.completed := 0; request.steps := 0;
     REPEAT
-      C.Send(ready[worker], request); C.Receive(work[worker], range);
-      IF range[0] # 0 THEN
-        request[1] := range[1]-range[0]+1; request[2] := 0;
-        FOR i := range[0] TO range[1] DO INC(request[2], Solve(worker, i)) END
+      C.SendMessage(ready[worker], request); C.ReceiveMessage(work[worker], range);
+      IF range.first # 0 THEN
+        request.completed := range.last-range.first+1; request.steps := 0;
+        FOR i := range.first TO range.last DO INC(request.steps, Solve(worker, i)) END
       END
-    UNTIL range[0] = 0;
+    UNTIL range.first = 0;
     O.Stop
   END Work;
 
@@ -147,24 +147,24 @@ MODULE CollatzBench;
     first := 1; stopped := 0; completed := 0; sum := 0; start := Timers.Time();
     WHILE stopped < Workers DO
       ReceiveAny(ready, request);
-      INC(completed, request[1]); INC(sum, request[2]);
+      INC(completed, request.completed); INC(sum, request.steps);
       IF first <= Maximum THEN
         width := Maximum-first+1; IF width > SliceSize THEN width := SliceSize END;
-        range[0] := first; range[1] := first+width-1; INC(first, width)
-      ELSE range[0] := 0; range[1] := 0; INC(stopped)
+        range.first := first; range.last := first+width-1; INC(first, width)
+      ELSE range.first := 0; range.last := 0; INC(stopped)
       END;
-      C.Send(work[request[0]], range)
+      C.SendMessage(work[request.worker], range)
     END;
     ASSERT(completed = Maximum);
-    command[0] := Finish; command[1] := 0; command[2] := 0; command[3] := 0;
-    C.Send(requests[Workers], command); C.Receive(finished, answer);
+    command.operation := Finish; command.worker := 0; command.number := 0; command.steps := 0;
+    C.SendMessage(requests[Workers], command); C.ReceiveMessage(finished, answer);
     elapsed := Timers.Time()-start;
 
     Out.String("workers "); Out.Int(Workers, 0); Out.Ln;
     Out.String("starts "); Out.Int(completed, 0); Out.Ln;
     Out.String("slice size "); Out.Int(SliceSize, 0); Out.Ln;
     Out.String("steps sum "); Out.Int(sum, 0); Out.Ln;
-    Out.String("cached records "); Out.Int(answer[0], 0); Out.Ln;
+    Out.String("cached records "); Out.Int(answer.value, 0); Out.Ln;
     Out.String("elapsed ms "); Out.Int(elapsed, 0); Out.Ln;
     Out.String("CollatzBench PASS"); Out.Ln;
     Main.Abort

@@ -7,7 +7,7 @@ PYTHON ?= python3
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod DateTime.Mod \
           SPI.Mod RTC.Mod SDCard.Mod FlatDrive.Mod FlatDir.Mod Riders.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
-          Channels.Mod Math.Mod UTF8.Mod JSONParser.Mod JSON.Mod ComsTime.Mod
+          Math.Mod UTF8.Mod JSONParser.Mod JSON.Mod
 
 .PHONY: all prom shell filesystem dbf-index run test test-sdcard test-flat-host network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-core http-server test-http-server websocket-server test-websocket-server mqtt-client test-mqtt-client clean
 .PHONY: modbus-slave test-modbus udpnet test-udpnet
@@ -32,8 +32,11 @@ prom.mem: BootLoad.Mod
 
 shell: ShellConsole.bin
 
-compile.stamp: $(SOURCES)
+# ORP keeps /h enabled for the rest of a Compile command.
+compile.stamp: $(SOURCES) Channels.Mod ComsTime.Mod Makefile
 	$(ORP) Compile $(addsuffix /as,$(SOURCES)) > compile.log
+	$(ORP) Compile Channels.Mod/ash >> compile.log
+	$(ORP) Compile ComsTime.Mod/as >> compile.log
 	cat compile.log
 	! grep -E 'FAILED|error' compile.log
 	test -s ComsTime.rsc
@@ -483,7 +486,7 @@ test-rtc: compile.stamp
 collatz-bench: CollatzBench.bin
 
 CollatzBench.bin: filesystem CollatzBench.Mod
-	$(ORP) Compile CollatzBench.Mod/as > collatz-compile.log
+	$(ORP) Compile CollatzBench.Mod/ash > collatz-compile.log
 	cat collatz-compile.log
 	! grep -E 'FAILED|error|not found' collatz-compile.log
 	rm -f $@

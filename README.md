@@ -171,6 +171,9 @@ for the file interface and stream format.
 
 ## Channels
 
+[Channels.md](Channels.md) describes the record rendezvous API and the
+required ORP `/h` option for modules that define message record types.
+
 ```oberon
 selected := Channels.AltReceive(inputs, 100);
 IF selected # NIL THEN value := Channels.ReceiveInt(selected) END

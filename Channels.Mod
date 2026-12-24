@@ -3,32 +3,37 @@ MODULE Channels; (*CSP Phu 10.11.26*)
 
   CONST
     AltWait = -1; AltReady = -2;
+    RecordOverhead = 8; WordSize = 4;
 
 	TYPE
 		Channel* = Oberon.Task;
 
-    Message = RECORD
-      address, count: INTEGER;
+    Message* = RECORD END;
+
+    Pending = RECORD
+      address, count, tag: INTEGER;
       sending: BOOLEAN
     END;
-    MessagePtr = POINTER TO Message;
+    PendingPtr = POINTER TO Pending;
 
-  PROCEDURE Transfer(VAR C: Channel; address, count: INTEGER; sending: BOOLEAN);
-    VAR pending: Message; peer: MessagePtr;
+  PROCEDURE Transfer(VAR C: Channel; address, count, tag: INTEGER; sending: BOOLEAN);
+    VAR pending: Pending; peer: PendingPtr;
   BEGIN
     IF C = NIL THEN
-      pending.address := address; pending.count := count; pending.sending := sending;
+      pending.address := address; pending.count := count;
+      pending.tag := tag; pending.sending := sending;
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(pending))
     ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
       ASSERT(sending);
-      pending.address := address; pending.count := count; pending.sending := TRUE;
+      pending.address := address; pending.count := count;
+      pending.tag := tag; pending.sending := TRUE;
       Oberon.WakeWithAdr(C, AltReady);
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(pending))
     ELSE
-      peer := SYSTEM.VAL(MessagePtr, C.adr);
-      ASSERT((peer.sending # sending) & (peer.count = count));
+      peer := SYSTEM.VAL(PendingPtr, C.adr);
+      ASSERT((peer.sending # sending) & (peer.count = count) & (peer.tag = tag));
       IF count > 0 THEN
         IF sending THEN SYSTEM.COPY(address, peer.address, count)
         ELSE SYSTEM.COPY(peer.address, address, count)
@@ -40,12 +45,31 @@ MODULE Channels; (*CSP Phu 10.11.26*)
   END Transfer;
 
   PROCEDURE Send*(VAR C: Channel; data: ARRAY OF INTEGER);
-  BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), TRUE)
+  BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), 0, TRUE)
   END Send;
 
   PROCEDURE Receive*(VAR C: Channel; VAR data: ARRAY OF INTEGER);
-  BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), FALSE)
+  BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), 0, FALSE)
   END Receive;
+
+  (* ORP passes C's address in R0, M's address in R1, and M's type tag in R2.
+     Compile the concrete record's defining module with /h so the descriptor's
+     first word is the record size plus RecordOverhead. *)
+  PROCEDURE SendMessage*(VAR C: Channel; M: Message);
+    VAR tag, size: INTEGER;
+  BEGIN
+    tag := SYSTEM.REG(2); (*capture the incoming register before other code*)
+    SYSTEM.GET(tag, size);
+    Transfer(C, SYSTEM.ADR(M), (size - RecordOverhead) DIV WordSize, tag, TRUE)
+  END SendMessage;
+
+  PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);
+    VAR tag, size: INTEGER;
+  BEGIN
+    tag := SYSTEM.REG(2); (*capture the incoming register before other code*)
+    SYSTEM.GET(tag, size);
+    Transfer(C, SYSTEM.ADR(M), (size - RecordOverhead) DIV WordSize, tag, FALSE)
+  END ReceiveMessage;
 
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
   BEGIN

@@ -1,3 +1,41 @@
+# Record rendezvous
+
+```oberon
+TYPE Message* = RECORD END;
+PROCEDURE SendMessage*(VAR C: Channel; M: Message);
+PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);
+```
+
+Define a concrete type such as `MyMessage = RECORD (Channels.Message)
+a, b: BOOLEAN END`. The sender and receiver each provide an existing
+`MyMessage` variable. The rendezvous checks that both records have the
+same exact type and copies the complete record into the receiver's
+variable without allocating memory. A type mismatch asserts before
+the copy. Pointer fields, if any, are copied as pointer values.
+Keep both records live until the calls return.
+
+**Compile every module that defines a record type used in a message with
+ORP's `/h` option.** For example, use `ORP Compile MyProtocol.Mod/ash`.
+The package Makefile applies this to `Channels.Mod` and `CollatzBench.Mod`.
+The requirement follows the module that defines the concrete type,
+including when a different module sends or receives it. ORP keeps `/h`
+enabled for the remaining files in a single `Compile` invocation, so place
+those modules last or compile them in a separate invocation.
+
+The RISC5 ORP calling convention passes the channel address in R0, the
+record address in R1, and the record type tag in R2. The procedures capture
+R2 as their first statement. With `/h`, the type descriptor's first word
+is the record size plus the eight-byte heap header. The rendezvous subtracts
+the header and converts the remaining size to 32-bit words for `SYSTEM.COPY`.
+By default, ORP rounds the allocation size into block classes so Project
+Oberon's `Kernel.Mod` can use a small set of free lists. That encoding
+cannot give the exact record size and can cause a copy past the record.
+`/h` selects the unrounded encoding for embedded builds.
+
+Use `ReceiveMessage(selected, incoming)` to consume a record sender
+selected by `AltReceive` or `AltSkip`. Match each channel's send and
+receive operation, including after an ALT selection.
+
 # Integer-array rendezvous
 
 ```oberon
@@ -20,9 +58,8 @@ PROCEDURE AltSkip*(VAR c: ARRAY OF Channel): Channel;
 Checks incoming channels in array order without suspending or registering the
 receiver. Returns the first non-NIL channel and clears that array entry to NIL.
 Other entries remain unchanged. If no channel is ready (including an empty
-array), returns NIL. Consume a returned channel with `ReceiveInt` or
-`Receive`, according to the sender, as for
-`AltReceive` below. The same channel contract applies.
+array), returns NIL. Consume a returned channel with `ReceiveInt`,
+`Receive`, or `ReceiveMessage`, according to the sender. The same channel contract applies.
 
 # Suspending ALT with timeout
 
@@ -59,7 +96,7 @@ uses Suspend(-1), giving it state sleep. A timed ALT sets adr to AltWait (-1)
 and calls After(Time() + timeout), which inserts it into WaitQ in state waiting.
 It suspends; no polling is used.
 
-SendInt and Send recognize both AltWait (-1) and AltReady (-2). It changes the
+All send operations recognize both AltWait (-1) and AltReady (-2). It changes the
 receiver's adr to AltReady when a sender arrives. If the receiver is still
 sleeping or waiting, it wakes it. Wake now accepts either state and removes
 a waiting task from WaitQ through Unlink BEFORE adding it to the runnable FIFO.
@@ -117,8 +154,8 @@ waits for arrivals. Pass a nonempty array of actual incoming channels.
 
 Cleanup selects the first ready sender in array order, detaches it from its
 slot and removes the receiver's other registrations. Other ready senders stay
-registered. The returned Channel is a one-shot detached sender. ReceiveInt or Receive
-on that value reads its data, wakes the sender and clears the selected variable.
+registered. The returned Channel is a one-shot detached sender. The matching receive
+operation reads its data, wakes the sender and clears the selected variable.
 It does not suspend. Consume each non-NIL returned selection exactly once.
 
 ## Tests
@@ -130,7 +167,10 @@ unselected senders, detached sender lifetime, channel reuse, and one-element
 arrays. Test binaries and logs are generated under `tests/`.
 
 ArrayChannelTest covers sender-first and receiver-first transfers and ALT
-notification with a pending array sender. AltReceiveTest exercises the unlimited form, immediate readiness, multiple
+notification with a pending array sender. RecordChannelTypeTest expects an
+assertion trap for different record types of the same size. The Collatz
+benchmark exercises successful record transfers, including ALT selection.
+AltReceiveTest exercises the unlimited form, immediate readiness, multiple
 arrivals without double Wake, selection, cleanup and channel reuse.
 AltTimeoutTest covers repeated timeouts and NIL cleanup, observable waiting
 state, immediate readiness after an earlier timeout, sender wake-up with the

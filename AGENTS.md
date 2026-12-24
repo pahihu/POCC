@@ -69,13 +69,17 @@ explicitly asked to change them.
 - Rebuild importing modules when removing an export. ORP records imported
   symbol keys in object files.
 
-# Array channels
+# Channels
 
 - Channels.Send and Channels.Receive rendezvous over equal-length INTEGER
   arrays. Each channel has one sending and one receiving endpoint. Keep
   both arrays live until the calls return. For AltReceive, consume the
   selected sender with Channels.Receive on the returned handle.
-- CollatzBench uses per-worker channels and one DBF-owning task. Run
+- Compile all modules defining channel message types with ORP `/h`.
+  SendMessage and ReceiveMessage capture the hidden RISC5 type tag in R2
+  at entry. The descriptor must use the unrounded size plus eight-byte
+  header encoding. Compare the two tags before copying the record.
+- CollatzBench uses record rendezvous, per-worker channels and one DBF-owning task. Run
   make test-collatz to verify every persisted cache row in a disposable image.
 
 # REAL math
