@@ -172,6 +172,15 @@ href="RoundRobin.html"><code>COberonRR</code></a> in the application's
 imports and rebuild its libraries with the same alias. Every
 <code>Pause</code> advances the round and the watchdog is serviced by
 Idle.</p>
+<p>Run the round-robin ComsTime benchmark with one of these
+commands:</p>
+<pre class="sh"><code>make comstime-rr-run                     # RISC5 with ORTool0
+make cortexm-run CORTEXM_APP=ComsTimeRR   # Cortex-M with Thumbulator
+make host-run HOST_APP=ComsTimeRR         # Native Host</code></pre>
+<p>The build stages the <code>COberonRR</code> imports of Channels and
+RS232 for this benchmark. See <a
+href="Performance.html">Performance.md</a> for the comparison with the
+original ComsTime.</p>
 <h2 id="watchdog-timekeeping">WatchDog timekeeping</h2>
 <p><code>WatchDog.Seconds</code> starts at zero and increments every
 1,000 millisecond interrupts. <code>WatchDog.Milliseconds</code> exposes

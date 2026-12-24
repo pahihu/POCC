@@ -136,6 +136,18 @@ For a single cooperative circular scheduler, select
 its libraries with the same alias. Every `Pause` advances the round and
 the watchdog is serviced by Idle.
 
+Run the round-robin ComsTime benchmark with one of these commands:
+
+```sh
+make comstime-rr-run                     # RISC5 with ORTool0
+make cortexm-run CORTEXM_APP=ComsTimeRR   # Cortex-M with Thumbulator
+make host-run HOST_APP=ComsTimeRR         # Native Host
+```
+
+The build stages the `COberonRR` imports of Channels and RS232 for this
+benchmark. See [Performance.md](doc/Performance.md) for the comparison
+with the original ComsTime.
+
 ## WatchDog timekeeping
 
 `WatchDog.Seconds` starts at zero and increments every 1,000 millisecond

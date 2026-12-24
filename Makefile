@@ -55,6 +55,45 @@ ComsTime.bin: compile.stamp
 	! grep -E 'Link error' link.log
 	test -s $@
 
+# Stage scheduler aliases for this benchmark so both builds can coexist.
+COMSTIME_RR_SOURCE = build/comstime-rr/sources
+COMSTIME_RR_FILES = $(addprefix $(COMSTIME_RR_SOURCE)/,ComsTimeRR.Mod Channels.Mod RS232.Mod)
+COMSTIME_RR_RISC5 = build/comstime-rr/risc5
+COMSTIME_RR_ORP = $(if $(findstring /,$(ORP)),$(abspath $(ORP)),$(ORP))
+COMSTIME_RR_ORL = $(if $(findstring /,$(ORL)),$(abspath $(ORL)),$(ORL))
+COMSTIME_RR_MODULES = Main.Mod UART.Mod Machine.Mod Out.Mod MainDebug.Mod Timers.Mod WatchDog.Mod Coroutines.Mod FilePrefix.Mod COberonRR.Mod SPI.Mod Calendar.Mod DateTime.Mod RTC.Mod RS232.Mod
+
+$(COMSTIME_RR_SOURCE)/ComsTimeRR.Mod: ComsTimeRR.Mod
+	mkdir -p "$(@D)"
+	cp "$<" "$@"
+
+$(COMSTIME_RR_SOURCE)/Channels.Mod: Lib/Channels.Mod Makefile
+	mkdir -p "$(@D)"
+	sed -e 's/:= COberon,/:= COberonRR,/' "$<" > "$@"
+
+$(COMSTIME_RR_SOURCE)/RS232.Mod: Lib/RS232.Mod Makefile
+	mkdir -p "$(@D)"
+	sed -e 's/:= COberon,/:= COberonRR,/' "$<" > "$@"
+
+.PHONY: comstime-rr comstime-rr-run
+comstime-rr: ComsTimeRR.bin
+
+comstime-rr-run: ComsTimeRR.bin
+	$(ORTOOL0) Execute ComsTimeRR.bin/i
+
+ComsTimeRR.bin: $(COMSTIME_RR_FILES) $(COMSTIME_RR_MODULES) RecordInfo.Mod Makefile
+	mkdir -p "$(COMSTIME_RR_RISC5)"
+	printf '*.Mod = %s; %s/Lib/RISC5; %s/Lib\n*.rsc, *.smb, *.pos = .\n' "$(abspath $(COMSTIME_RR_SOURCE))" "$(CURDIR)" "$(CURDIR)" > "$(COMSTIME_RR_RISC5)/orp.red"
+	cd "$(COMSTIME_RR_RISC5)" && ORPRED=orp.red $(COMSTIME_RR_ORP) Compile $(addsuffix /as,$(COMSTIME_RR_MODULES)) RecordInfo.Mod/ash Channels.Mod/ash > compile.log
+	cd "$(COMSTIME_RR_RISC5)" && ORPRED=orp.red $(COMSTIME_RR_ORP) Compile ComsTimeRR.Mod/as >> compile.log
+	cat "$(COMSTIME_RR_RISC5)/compile.log"
+	! grep -Ei 'FAILED|error|not found' "$(COMSTIME_RR_RISC5)/compile.log"
+	cd "$(COMSTIME_RR_RISC5)" && ORPRED=orp.red $(COMSTIME_RR_ORL) Link ComsTimeRR/i > link.log
+	cat "$(COMSTIME_RR_RISC5)/link.log"
+	! grep -Ei 'Link error' "$(COMSTIME_RR_RISC5)/link.log"
+	test -s "$(COMSTIME_RR_RISC5)/ComsTimeRR.bin"
+	cp "$(COMSTIME_RR_RISC5)/ComsTimeRR.bin" "$@"
+
 ShellConsole.bin: compile.stamp ShellConsole.Mod
 	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile ShellConsole.Mod/as > shell-compile.log
 	cat shell-compile.log
@@ -622,11 +661,20 @@ CORTEXM_APP ?= ComsTime
 CORTEXM_RUN_ARGS ?=
 
 .PHONY: cortexm cortexm-run cortexm-test
+ifneq ($(filter ComsTimeRR ComsTimeRR.Mod,$(CORTEXM_APP)),)
+cortexm: $(COMSTIME_RR_FILES)
+CORTEXM_SOURCE = $(COMSTIME_RR_SOURCE)/ComsTimeRR.Mod
+CORTEXM_RUN_APP = ComsTimeRR
+else
+CORTEXM_SOURCE = $(CORTEXM_APP)
+CORTEXM_RUN_APP = $(CORTEXM_APP)
+endif
+
 cortexm:
-	./cortexm/build.sh "$(CORTEXM_APP)"
+	./cortexm/build.sh "$(CORTEXM_SOURCE)"
 
 cortexm-run: cortexm
-	./cortexm/run.sh "$(CORTEXM_APP)" $(CORTEXM_RUN_ARGS)
+	./cortexm/run.sh "$(CORTEXM_RUN_APP)" $(CORTEXM_RUN_ARGS)
 
 cortexm-test:
 	$(PYTHON) -B cortexm/tests/verify.py
@@ -645,8 +693,15 @@ HOST_OUTPUT ?= $(CURDIR)/build/$(HOST_PLATFORM)/$(basename $(notdir $(HOST_APP))
 HOST_EXEEXT ?= $(if $(filter native,$(HOST_TARGET)),$(if $(filter Windows_NT,$(OS)),.exe))
 
 .PHONY: host host-run host-test test-memshare-channel
+ifneq ($(filter ComsTimeRR ComsTimeRR.Mod,$(HOST_APP)),)
+host: $(COMSTIME_RR_FILES)
+HOST_SOURCE = $(COMSTIME_RR_SOURCE)/ComsTimeRR.Mod
+else
+HOST_SOURCE = $(HOST_APP)
+endif
+
 host:
-	HOST_TARGET="$(HOST_TARGET)" ./host/build.sh "$(HOST_APP)" "$(HOST_OUTPUT)"
+	HOST_TARGET="$(HOST_TARGET)" ./host/build.sh "$(HOST_SOURCE)" "$(HOST_OUTPUT)"
 
 host-run: host
 	"$(HOST_OUTPUT)/$(basename $(notdir $(HOST_APP)))$(HOST_EXEEXT)" $(HOST_RUN_ARGS)

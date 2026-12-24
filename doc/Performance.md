@@ -44,6 +44,38 @@ The mean includes all four channel operations and the scheduler activity
 in each ComsTime iteration. Whole-program cycles also include startup,
 output, and the benchmark's final one-second wait.
 
+## Round-robin ComsTime
+
+`ComsTimeRR` runs the same four-task ring as `ComsTime`. Its
+`Channels` and `RS232` imports resolve to `COberonRR` through staged
+copies of those modules. Each measurement runs ten batches of
+20,000 iterations.
+
+| Target | ComsTime | ComsTimeRR | Time reduction |
+|---|---:|---:|---:|
+| RISC5 with ORTool0 at 12 MHz | 111.320 µs | 90.005 µs | 19.1% |
+| Cortex-M0 with Thumbulator at 12 MHz | 139.075 µs | 108.415 µs | 22.0% |
+| Native Linux x86-64 | 1.295 µs | 1.060 µs | 18.1% |
+
+Times are means per iteration. The native numbers are medians of three
+full runs per binary on one logical CPU. Individual native run means
+were 1.235–1.315 µs for ComsTime and 1.055–1.135 µs for ComsTimeRR.
+
+RISC5 used the pinned numeric-case ORP and ORTool0
+(`ec246f86e631`), with interrupts enabled and the memory cache disabled.
+The RISC5 executable went from 22,200 to 20,796 bytes. Dividing each
+iteration by four gives 27.830 µs and 22.501 µs per rendezvous,
+respectively. This includes scheduler work and any idle turns during
+the timed batches. Cortex-M used ORPC, Arm GCC 14.2, and Thumbulator
+`f06a320f05bc`.
+
+```sh
+make run
+make comstime-rr-run
+make cortexm-run CORTEXM_APP=ComsTimeRR
+make host-run HOST_APP=ComsTimeRR
+```
+
 ## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.

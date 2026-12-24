@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
 <h2 id="blocking-integer-rendezvous">Blocking integer rendezvous</h2>
 <p>POCC v184 shares one register-local runnable-queue selector between
 <code>Pause</code>, <code>Suspend</code>, and the scheduler's initial
@@ -113,6 +113,56 @@ settings.</p>
 <p>The mean includes all four channel operations and the scheduler
 activity in each ComsTime iteration. Whole-program cycles also include
 startup, output, and the benchmark's final one-second wait.</p>
+<h2 id="round-robin-comstime">Round-robin ComsTime</h2>
+<p><code>ComsTimeRR</code> runs the same four-task ring as
+<code>ComsTime</code>. Its <code>Channels</code> and <code>RS232</code>
+imports resolve to <code>COberonRR</code> through staged copies of those
+modules. Each measurement runs ten batches of 20,000 iterations.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Target</th>
+<th style="text-align: right;">ComsTime</th>
+<th style="text-align: right;">ComsTimeRR</th>
+<th style="text-align: right;">Time reduction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RISC5 with ORTool0 at 12 MHz</td>
+<td style="text-align: right;">111.320 µs</td>
+<td style="text-align: right;">90.005 µs</td>
+<td style="text-align: right;">19.1%</td>
+</tr>
+<tr class="even">
+<td>Cortex-M0 with Thumbulator at 12 MHz</td>
+<td style="text-align: right;">139.075 µs</td>
+<td style="text-align: right;">108.415 µs</td>
+<td style="text-align: right;">22.0%</td>
+</tr>
+<tr class="odd">
+<td>Native Linux x86-64</td>
+<td style="text-align: right;">1.295 µs</td>
+<td style="text-align: right;">1.060 µs</td>
+<td style="text-align: right;">18.1%</td>
+</tr>
+</tbody>
+</table>
+<p>Times are means per iteration. The native numbers are medians of
+three full runs per binary on one logical CPU. Individual native run
+means were 1.235–1.315 µs for ComsTime and 1.055–1.135 µs for
+ComsTimeRR.</p>
+<p>RISC5 used the pinned numeric-case ORP and ORTool0
+(<code>ec246f86e631</code>), with interrupts enabled and the memory
+cache disabled. The RISC5 executable went from 22,200 to 20,796 bytes.
+Dividing each iteration by four gives 27.830 µs and 22.501 µs per
+rendezvous, respectively. This includes scheduler work and any idle
+turns during the timed batches. Cortex-M used ORPC, Arm GCC 14.2, and
+Thumbulator <code>f06a320f05bc</code>.</p>
+<pre class="sh"><code>make run
+make comstime-rr-run
+make cortexm-run CORTEXM_APP=ComsTimeRR
+make host-run HOST_APP=ComsTimeRR</code></pre>
 <h2 id="comstime-performance-before-lopri-time-slicing">ComsTime
 performance before LoPri time slicing</h2>
 <p>The guard-optimized pre-slicing version measured <strong>122.105
