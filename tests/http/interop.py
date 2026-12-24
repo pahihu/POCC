@@ -29,7 +29,27 @@ def run(simulator, image):
         (b"GET", b"/api/\xff", 400, b"", None),
         (b"GET", b"/api?q=%00", 400, b"", None),
         (b"GET", b"/api%2ftest", 400, b"", None),
-        (b"POST", b"/api", 501, b"", None),
+        (b"PUT", b"/api", 501, b"", None),
+    ]
+    upload = bytes(range(128)) * 96
+    cases = [case + (b"", b"") for case in cases]
+    cases += [
+        (b"POST", b"/upload", 200, b"uploaded", None, b"cOnTeNt-LeNgTh:\t12288 \r\n", upload),
+        (b"POST", b"/HTTPInterop/Upload", 200, b"uploaded", None, b"Content-Length: 4\r\n", upload[:4]),
+        (b"POST", b"/upload", 200, b"uploaded", None, b"Content-Length: 0\r\n", b""),
+        (b"POST", b"/upload", 411, b"", None, b"", b""),
+        (b"POST", b"/upload", 400, b"", None, b"Content-Length: -1\r\n", b""),
+        (b"POST", b"/upload", 400, b"", None, b"Content-Length: 0,0\r\n", b""),
+        (b"POST", b"/upload", 400, b"", None, b"Content-Length: 0\r\nContent-Length: 0\r\n", b""),
+        (b"POST", b"/upload", 400, b"", None, b"Transfer-Encoding: chunked\r\n", b""),
+        (b"POST", b"/upload", 413, b"", None, b"Content-Length: 12289\r\n", b""),
+        (b"POST", b"/upload", 413, b"", None, b"Content-Length: 9999999999999999999999\r\n", b""),
+        (b"POST", b"/upload", 415, b"", None, b"Content-Length: 513\r\n", upload[:512] + b"\xff"),
+        (b"POST", b"/upload", 400, b"", None, b"Content-Length: 513\r\n", upload[:512]),
+        (b"POST", b"/index.html", 404, b"", None, b"Content-Length: 0\r\n", b""),
+        (b"POST", b"/upload", 413, b"", None, b"Content-Length: 4\r\n", b""),
+        (b"POST", b"/upload", 200, b"uploaded", None, b"Content-Length: 3\r\n", upload[:3]),
+        (b"POST", b"/upload", 503, b"", None, b"Content-Length: 1\r\n", upload[:1]),
     ]
     with tempfile.TemporaryDirectory() as temp, socket.socket() as listener:
         work = Path(temp)
@@ -45,11 +65,12 @@ def run(simulator, image):
             cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         ) as sim:
             try:
-                for method, target, status, body, length in cases:
+                for method, target, status, body, length, headers, request_body in cases:
                     peer, _ = listener.accept()
                     with peer:
-                        peer.settimeout(10)
-                        peer.sendall(method + b" " + target + b" HTTP/1.0\r\nHost: localhost\r\n\r\n")
+                        peer.settimeout(15)
+                        peer.sendall(method + b" " + target + b" HTTP/1.0\r\nHost: localhost\r\n"
+                                     + headers + b"\r\n" + request_body)
                         response = bytearray()
                         while True:
                             chunk = peer.recv(4096)

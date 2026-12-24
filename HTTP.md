@@ -16,7 +16,7 @@ buffers and a caller-owned coroutine stack.
    a parameterless exported command, using case-sensitive names. Every linked
    command of this form is callable over the listener, including commands in
    infrastructure modules.
-3. Otherwise a single path component maps to a flat filename. For example,
+3. For GET and HEAD, a single path component maps to a flat filename when no handler matches. For example,
    `/index.html` opens `pub.index.html` by exact name. The prefix and filename
    together must fit the FlatDir limit of 19 characters. The daemon returns
    404 for unknown files and does not fall back to an unprefixed file.
@@ -36,9 +36,34 @@ a missing key or an output buffer that is too small.
 A handler that returns without replying produces an empty 200. For HEAD, the
 same handler runs and only the headers are sent.
 
+## POST bodies
+
+POST uses the same prefix and linked-command handlers. A POST with no matching
+handler returns 404. Set the maximum body size in bytes with
+`HTTP.SetBodyLimit(limit)`. The default is 12,288 bytes. Zero permits empty
+bodies only. Negative settings are ignored.
+
+A POST must have one decimal `Content-Length` header. Missing length returns
+411, a body exceeding the configured limit returns 413, and malformed or
+duplicate lengths and transfer encodings return 400. The daemon allows five
+seconds to receive the body after its headers. A short body returns 400 while
+the connection can still carry the response. The body must be US-ASCII.
+Non-ASCII bytes return 415. FlatDrive must be mounted and have space for the
+upload.
+
+The daemon streams the body into a temporary FlatDir file, including for an
+empty POST. During the handler, `HTTP.request.post` is true,
+`HTTP.request.contentLength` is the byte count, and `HTTP.request.bodyFile`
+is the exact filename. Open it with
+`FlatDir.OpenExact(f, HTTP.request.bodyFile)` and close it before returning.
+When importing both modules, put `FlatDir` before `HTTP` in the import list.
+Copy the data during the handler if it must outlive the request. The daemon
+deletes the temporary file after the handler returns and also cleans up
+incomplete uploads.
+
 ## Protocol and limits
 
-- Origin-form HTTP/1.0 GET and HEAD requests with CRLF line endings. One
+- Origin-form HTTP/1.0 GET, HEAD and POST requests with CRLF line endings. One
   response is sent before TCP close.
 - Request targets have a 2,048-byte limit, including the query delimiter.
   The query itself has a 1,024-byte limit. Both limits apply before decoding.

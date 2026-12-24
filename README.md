@@ -334,4 +334,5 @@ legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tes
 
 `make http-server` builds `HTTPDevice.bin`. The HTTP/1.0 endpoint supports
 registered path prefixes, linked Oberon commands, and US-ASCII static files
-with the `pub` prefix. See [HTTP.md](HTTP.md) for request routing and tests.
+with the `pub` prefix. POST bodies are streamed to temporary FlatDir files with
+a configurable 12 KiB default limit. See [HTTP.md](HTTP.md) for routing and tests.

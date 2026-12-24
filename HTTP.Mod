@@ -2,7 +2,7 @@ MODULE HTTP;
   IMPORT O := COberon, TCPNet, Timers, Modules, D := FlatDrive, Dir := FlatDir,
          FilePrefix;
 
-  CONST MaxURL* = 2048; MaxQuery* = 1024;
+  CONST MaxURL* = 2048; MaxQuery* = 1024; DefaultBodyLimit* = 12 * 1024;
     Timeout = 5000; MaxHeaders = 4096; MaxRoutes = 8; MaxPrefix = 63;
     CR = 0DX; LF = 0AX; EOF = 0X;
 
@@ -12,7 +12,9 @@ MODULE HTTP;
     Request* = RECORD
       path*, parameters*: Path;
       query*: QueryText;
-      head*: BOOLEAN
+      head*, post*: BOOLEAN;
+      contentLength*: INTEGER;
+      bodyFile*: Dir.Name
     END;
     Handler* = PROCEDURE;
     Route = RECORD prefix: ARRAY MaxPrefix + 1 OF CHAR; handler: Handler END;
@@ -20,7 +22,8 @@ MODULE HTTP;
   VAR request*: Request;
     filePrefix*: FilePrefix.Name;
     routes: ARRAY MaxRoutes OF Route;
-    routeCount: INTEGER;
+    bodyLimit*: INTEGER;
+    routeCount, bodySerial: INTEGER;
     active, responded, writing: BOOLEAN;
     owner: O.Task;
     conn: TCPNet.Connection;
@@ -29,7 +32,8 @@ MODULE HTTP;
     receiveRing: ARRAY MaxURL + MaxHeaders + 32 OF BYTE;
     output: ARRAY 512 OF BYTE;
     outLen: INTEGER;
-    file: Dir.File;
+    file, postFile: Dir.File;
+    tempName: Dir.Name;
 
   PROCEDURE Register*(prefix: ARRAY OF CHAR; handler: Handler): BOOLEAN;
     VAR n, i: INTEGER; ok: BOOLEAN;
@@ -55,21 +59,29 @@ MODULE HTTP;
     filePrefix[i] := 0X
   END SetFilePrefix;
 
-  PROCEDURE Next(): CHAR;
-    VAR left: INTEGER; ch: CHAR;
+  PROCEDURE SetBodyLimit*(limit: INTEGER);
   BEGIN
-    left := deadline - Timers.Time(); ch := EOF;
-    IF left > 0 THEN
-      IF inputPos = inputEnd THEN
-        inputPos := 0;
-        IF TCPNet.Receive(conn, input, LEN(input), left, inputEnd) # TCPNet.OK THEN
-          inputEnd := 0
-        END
-      END;
-      IF inputPos < inputEnd THEN
-        ch := CHR(input[inputPos]); INC(inputPos)
+    IF limit >= 0 THEN bodyLimit := limit END
+  END SetBodyLimit;
+
+  PROCEDURE InputReady(): BOOLEAN;
+    VAR left: INTEGER;
+  BEGIN
+    left := deadline - Timers.Time();
+    IF (left > 0) & (inputPos = inputEnd) THEN
+      inputPos := 0;
+      IF TCPNet.Receive(conn, input, LEN(input), left, inputEnd) # TCPNet.OK THEN
+        inputEnd := 0
       END
     END
+    RETURN (left > 0) & (inputPos < inputEnd)
+  END InputReady;
+
+  PROCEDURE Next(): CHAR;
+    VAR ch: CHAR;
+  BEGIN
+    ch := EOF;
+    IF InputReady() THEN ch := CHR(input[inputPos]); INC(inputPos) END
     RETURN ch
   END Next;
 
@@ -184,20 +196,84 @@ MODULE HTTP;
     RETURN i
   END ReadTarget;
 
-  PROCEDURE ReadHeaders(): BOOLEAN;
-    VAR left, lineLen: INTEGER; ch: CHAR; done, valid: BOOLEAN;
+  PROCEDURE HeaderChar(VAR left: INTEGER): CHAR;
+    VAR ch: CHAR;
   BEGIN
-    left := MaxHeaders; lineLen := 0; done := FALSE; valid := TRUE;
-    WHILE (left > 0) & ~done & valid DO
-      ch := Next(); DEC(left);
-      IF ch = CR THEN
-        valid := (left > 0) & (Next() = LF); DEC(left);
-        done := lineLen = 0; lineLen := 0
-      ELSIF ((ch >= " ") & (ch < 7FX)) OR (ch = 09X) THEN INC(lineLen)
-      ELSE valid := FALSE
+    ch := EOF;
+    IF left > 0 THEN ch := Next(); DEC(left) END
+    RETURN ch
+  END HeaderChar;
+
+  PROCEDURE White(ch: CHAR): BOOLEAN;
+  BEGIN RETURN (ch = " ") OR (ch = 09X)
+  END White;
+
+  PROCEDURE ReadContentLength(VAR ch: CHAR; VAR left: INTEGER; limit: INTEGER): INTEGER;
+    VAR length, digit, quotient, remainder, status: INTEGER; digits: BOOLEAN;
+  BEGIN
+    WHILE White(ch) DO ch := HeaderChar(left) END;
+    digits := FALSE; length := 0; status := 200;
+    quotient := limit DIV 10; remainder := limit MOD 10;
+    WHILE (ch >= "0") & (ch <= "9") DO
+      digits := TRUE; digit := ORD(ch) - ORD("0");
+      IF status = 200 THEN
+        IF (length > quotient) OR ((length = quotient) & (digit > remainder)) THEN
+          status := 413
+        ELSE length := length * 10 + digit
+        END
+      END;
+      ch := HeaderChar(left)
+    END;
+    WHILE White(ch) DO ch := HeaderChar(left) END;
+    IF ~digits OR (ch # CR) THEN status := 400 END;
+    IF status = 200 THEN request.contentLength := length END
+    RETURN status
+  END ReadContentLength;
+
+  PROCEDURE ReadHeaders(): INTEGER;
+    VAR left, n, status, sizeStatus, limit: INTEGER; ch: CHAR;
+      name: ARRAY 18 OF CHAR; seen: BOOLEAN;
+  BEGIN
+    left := MaxHeaders; seen := FALSE; status := 200; sizeStatus := 200;
+    limit := bodyLimit; ch := HeaderChar(left);
+    WHILE (ch # CR) & (status = 200) DO
+      IF request.post THEN
+        n := 0;
+        WHILE (ch > " ") & (ch < 7FX) & (ch # ":") DO
+          IF n < LEN(name) THEN
+            IF (ch >= "A") & (ch <= "Z") THEN ch := CHR(ORD(ch) + 32) END;
+            name[n] := ch; INC(n)
+          END;
+          ch := HeaderChar(left)
+        END;
+        IF (ch # ":") OR (n = 0) THEN status := 400
+        ELSE
+          ch := HeaderChar(left);
+          IF n < LEN(name) THEN name[n] := 0X ELSE name[0] := 0X END;
+          IF name = "content-length" THEN
+            IF seen THEN status := 400
+            ELSE
+              seen := TRUE; sizeStatus := ReadContentLength(ch, left, limit);
+              IF sizeStatus = 400 THEN status := 400 END
+            END
+          ELSIF name = "transfer-encoding" THEN status := 400
+          END
+        END
+      END;
+      IF status = 200 THEN
+        WHILE ((ch >= " ") & (ch < 7FX)) OR (ch = 09X) DO ch := HeaderChar(left) END;
+        IF (ch # CR) OR (HeaderChar(left) # LF) THEN status := 400
+        ELSE ch := HeaderChar(left)
+        END
+      END
+    END;
+    IF status = 200 THEN
+      IF HeaderChar(left) # LF THEN status := 400
+      ELSIF request.post & ~seen THEN status := 411
+      ELSE status := sizeStatus
       END
     END
-    RETURN done & valid
+    RETURN status
   END ReadHeaders;
 
   PROCEDURE ReadRequest(): INTEGER;
@@ -205,20 +281,23 @@ MODULE HTTP;
       n, status: INTEGER;
   BEGIN
     request.path[0] := 0X; request.parameters[0] := 0X; request.query[0] := 0X;
-    request.head := FALSE; n := 0; ch := Next();
+    request.head := FALSE; request.post := FALSE;
+    request.bodyFile[0] := 0X; request.contentLength := 0;
+    n := 0; ch := Next();
     WHILE (ch > " ") & (ch < 7FX) & (n < LEN(method)-1) DO
       method[n] := ch; INC(n); ch := Next()
     END;
     method[n] := 0X; status := 400;
     IF (n > 0) & (ch = " ") THEN
-      request.head := method = "HEAD";
+      request.head := method = "HEAD"; request.post := method = "POST";
       ch := Next(); status := ReadTarget(ch);
       IF status = 200 THEN
         FOR n := 0 TO LEN(version)-2 DO version[n] := Next() END;
         version[LEN(version)-1] := 0X;
-        IF (version # "HTTP/1.0") OR (Next() # CR) OR (Next() # LF) OR ~ReadHeaders() THEN
-          status := 400
-        ELSIF (method # "GET") & ~request.head THEN status := 501
+        IF (version # "HTTP/1.0") OR (Next() # CR) OR (Next() # LF) THEN status := 400
+        ELSE
+          status := ReadHeaders();
+          IF (status = 200) & (method # "GET") & ~request.head & ~request.post THEN status := 501 END
         END
       END
     END
@@ -267,6 +346,8 @@ MODULE HTTP;
     IF status = 200 THEN Text("200 OK")
     ELSIF status = 400 THEN Text("400 Bad Request")
     ELSIF status = 404 THEN Text("404 Not Found")
+    ELSIF status = 411 THEN Text("411 Length Required")
+    ELSIF status = 413 THEN Text("413 Content Too Large")
     ELSIF status = 414 THEN Text("414 URI Too Long")
     ELSIF status = 415 THEN Text("415 Unsupported Media Type")
     ELSIF status = 501 THEN Text("501 Not Implemented")
@@ -397,8 +478,77 @@ MODULE HTTP;
     RETURN result
   END Command;
 
+  PROCEDURE DisposeBody;
+  BEGIN
+    IF postFile.open THEN Dir.Close(postFile) END;
+    IF ~postFile.open & (tempName[0] # 0X) THEN
+      Dir.DeleteExact(tempName, O.Pause);
+      IF (D.res = D.OK) OR (D.res = D.NotFound) THEN
+        tempName[0] := 0X;
+        D.Sync
+      END
+    END
+  END DisposeBody;
+
+  PROCEDURE CreateBody(): BOOLEAN;
+    VAR candidate: Dir.Name; i, digit, serial, first: INTEGER; created: BOOLEAN;
+  BEGIN
+    DisposeBody; created := FALSE; first := bodySerial;
+    IF ~postFile.open & (tempName[0] = 0X) THEN
+      REPEAT
+        candidate := "httpbody.00000000"; serial := bodySerial;
+        FOR i := 16 TO 9 BY -1 DO
+          digit := serial MOD 16; serial := serial DIV 16;
+          IF digit < 10 THEN candidate[i] := CHR(ORD("0") + digit)
+          ELSE candidate[i] := CHR(ORD("a") + digit - 10)
+          END
+        END;
+        IF bodySerial = 7FFFFFFFH THEN bodySerial := 0 ELSE INC(bodySerial) END;
+        Dir.Create(postFile, candidate)
+      UNTIL (D.res # D.Exists) OR (bodySerial = first);
+      created := D.res = D.OK;
+      IF created THEN tempName := candidate END
+    END
+    RETURN created
+  END CreateBody;
+
+  PROCEDURE SaveBody(): INTEGER;
+    VAR remaining, n, i, count, status: INTEGER;
+  BEGIN
+    status := 503;
+    IF CreateBody() THEN
+      status := 200; remaining := request.contentLength;
+      deadline := Timers.Time() + Timeout;
+      WHILE (remaining > 0) & (status = 200) DO
+        n := 0;
+        WHILE (n < LEN(output)) & (n < remaining) & InputReady() DO
+          count := inputEnd - inputPos;
+          IF count > LEN(output) - n THEN count := LEN(output) - n END;
+          IF count > remaining - n THEN count := remaining - n END;
+          FOR i := 0 TO count - 1 DO output[n+i] := input[inputPos+i] END;
+          INC(inputPos, count); INC(n, count)
+        END;
+        outLen := n;
+        IF (n = 0) OR ((n < LEN(output)) & (n < remaining)) THEN status := 400
+        ELSIF ~ASCIIChunk() THEN status := 415
+        ELSIF Dir.Write(postFile, output, n) # n THEN status := 503
+        ELSIF D.res # D.OK THEN status := 503
+        ELSE DEC(remaining, n); O.Pause
+        END
+      END;
+      outLen := 0;
+      IF status = 200 THEN
+        Dir.Close(postFile);
+        IF postFile.open THEN status := 503
+        ELSE request.bodyFile := tempName
+        END
+      END
+    END
+    RETURN status
+  END SaveBody;
+
   PROCEDURE Dispatch;
-    VAR i, j: INTEGER; handler: Handler;
+    VAR i, j, status: INTEGER; handler: Handler;
   BEGIN
     i := 0; handler := NIL;
     WHILE (i < routeCount) & (handler = NIL) DO
@@ -409,8 +559,14 @@ MODULE HTTP;
     END;
     IF handler = NIL THEN handler := Command() END;
     IF handler # NIL THEN
-      handler;
-      IF ~responded THEN Reply("") END
+      status := 200;
+      IF request.post THEN status := SaveBody() END;
+      IF status = 200 THEN
+        handler;
+        IF ~responded THEN Reply("") END
+      ELSE Error(status)
+      END
+    ELSIF request.post THEN Error(404)
     ELSE ServeFile
     END
   END Dispatch;
@@ -426,7 +582,8 @@ MODULE HTTP;
       deadline := Timers.Time() + Timeout;
       IF TCPNet.AttachReceiveBuffer(conn, receiveRing) = TCPNet.OK THEN
         status := ReadRequest();
-        IF status = 200 THEN Dispatch ELSE Error(status) END
+        IF status = 200 THEN Dispatch ELSE Error(status) END;
+        IF request.post THEN DisposeBody; request.bodyFile[0] := 0X END
       END;
       owner := NIL; active := FALSE
     END
@@ -450,5 +607,6 @@ MODULE HTTP;
   END Run;
 
 BEGIN
-  filePrefix := "pub"; routeCount := 0; active := FALSE; owner := NIL; Dir.Init(file)
+  filePrefix := "pub"; bodyLimit := DefaultBodyLimit; routeCount := 0; bodySerial := 0;
+  active := FALSE; owner := NIL; tempName[0] := 0X; Dir.Init(file); Dir.Init(postFile)
 END HTTP.

@@ -7,6 +7,7 @@ MODULE FlatDir;
     EntrySize = 32; Entries = (D.SectorSize - 8) DIV EntrySize;
   TYPE
     Name* = ARRAY NameSize OF CHAR;
+    Checkpoint* = PROCEDURE;
     File* = RECORD
       name*: Name;
       size*, modified*, head*, pos*: INTEGER;
@@ -412,13 +413,27 @@ MODULE FlatDir;
     RETURN done
   END Write;
 
-  PROCEDURE Delete*(name: ARRAY OF CHAR);
+  PROCEDURE FreeDuringDelete(sector: INTEGER; checkpoint: Checkpoint);
+  BEGIN
+    D.Free(sector);
+    (*The exact-name caller owns the file. Reacquire cache views after yielding.*)
+    IF checkpoint # NIL THEN checkpoint; D.SetResult(D.OK) END
+  END FreeDuringDelete;
+
+  PROCEDURE DeleteName(name: ARRAY OF CHAR; usePrefix: BOOLEAN; checkpoint: Checkpoint);
     VAR e: File;
       root, nextRoot, previous, leaf, data, i, j, steps: INTEGER;
       r: RootPtr; l: LeafPtr;
-  BEGIN Open(e, name);
+  BEGIN OpenName(e, name, usePrefix);
     IF D.res = D.OK THEN
       root := e.head; previous := 0; steps := 0;
+      IF checkpoint # NIL THEN
+        (*Detach the directory entry before yielding with a partially freed chain.*)
+        D.Retain;
+        Update(e, 0, e.modified, 0);
+        IF D.res = D.OK THEN Remove(e) END;
+        IF D.res = D.OK THEN D.Sync END
+      END;
       WHILE (root # 0) & (D.res = D.OK) DO
         INC(steps);
         IF (steps >= D.capacity) OR ~CheckRoot(root) THEN D.SetResult(D.Corrupt)
@@ -433,7 +448,7 @@ MODULE FlatDir;
                 WHILE (j < LeafPointers) & (D.res = D.OK) DO
                   l := Leaf(leaf); data := l.sectors[j];
                   IF data # 0 THEN
-                    IF (data >= 2) & D.Valid(data) THEN D.Free(data) ELSE D.SetResult(D.Corrupt) END
+                    IF (data >= 2) & D.Valid(data) THEN FreeDuringDelete(data, checkpoint) ELSE D.SetResult(D.Corrupt) END
                   END;
                   INC(j)
                 END;
@@ -445,12 +460,22 @@ MODULE FlatDir;
           IF D.res = D.OK THEN D.Free(root); previous := root; root := nextRoot END
         END
       END;
-      IF D.res = D.OK THEN
+      IF (D.res = D.OK) & (checkpoint = NIL) THEN
         Update(e, 0, e.modified, 0); Remove(e)
       END;
-      IF e.open THEN ReleaseFile(e) END
+      IF e.open THEN ReleaseFile(e) END;
+      IF checkpoint # NIL THEN D.Release END
     END
+  END DeleteName;
+
+  PROCEDURE Delete*(name: ARRAY OF CHAR);
+  BEGIN DeleteName(name, TRUE, NIL)
   END Delete;
+
+  PROCEDURE DeleteExact*(name: ARRAY OF CHAR; checkpoint: Checkpoint);
+    (*A checkpoint may yield when the caller has exclusive access to this file.*)
+  BEGIN DeleteName(name, FALSE, checkpoint)
+  END DeleteExact;
 
 
 BEGIN
