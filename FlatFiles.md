@@ -315,8 +315,8 @@ metadata updates, remount persistence, removal, and allocator/free-list reuse.
 | FlatFiles.Create / Open / Close / Delete | FlatDir.Create / Open / Close / Delete |
 | FlatFiles.Seek / Read / Write | FlatDir.Seek / Read / Write |
 | FlatFiles.ReadByte / ReadInt / ReadReal and other typed operations | FlatFiles (unchanged) |
-| FlatFiles.File | Alias for the FlatDir.File record |
-| FlatFiles.Name / MaxName / MaxFileSize | Removed; use FlatDir.Name / MaxName / MaxFileSize |
+| FlatFiles.File / Name | Aliases for the FlatDir.File record / Name |
+| FlatFiles.MaxName / MaxFileSize | Re-export FlatDir.MaxName / MaxFileSize |
 | FlatDir.Entry / FileDesc | Removed; declare FlatDir.File records |
 | Private duplicate Get32 / Put32 in FlatFiles | FlatDrive.Get32 / Put32 |
 

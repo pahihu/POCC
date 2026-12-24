@@ -170,3 +170,14 @@ Validation: the Open-init change passed the complete unit and SD suites.
 After the export cleanup, the complete unit suite and DBF-only build passed
 again; all SD programs were rebuilt, and FlatDirSDTest plus both DBF index SD
 tests and the independent index-layout check passed. dbfread also passed.
+
+## Restored FlatFiles re-exports
+
+FlatFiles again re-exports MaxName and MaxFileSize as constants from FlatDir,
+and Name as a type alias for FlatDir.Name. These retain the same definitions
+and require no duplicate storage. Existing direct FlatDir references remain
+valid. File operations and on-disk formats are unchanged.
+
+Restoration validation: production modules compile, all 25 unit tests and
+seven expected assertion checks pass, DBF-only linkage and memory checks
+pass, and all SD test programs were recompiled/relinked.
