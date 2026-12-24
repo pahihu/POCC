@@ -187,12 +187,18 @@ MODULE COberonRR;
   PROCEDURE SetPrefix*(prefix: ARRAY OF CHAR);
     VAR T: Task; i: INTEGER;
   BEGIN
-    T := CurTask; ASSERT(T # NIL); i := 0;
-    WHILE (i < LEN(prefix)) & (prefix[i] # 0X) DO
-      ASSERT(i < LEN(T.prefix) - 1);
-      T.prefix[i] := prefix[i]; INC(i)
-    END;
-    T.prefix[i] := 0X
+    T := CurTask; ASSERT(T # NIL);
+    IF LEN(prefix) <= LEN(T.prefix) THEN
+      T.prefix := prefix
+    ELSE
+      (*Array assignment checks the source capacity, even for a short string.*)
+      i := 0;
+      WHILE prefix[i] # 0X DO
+        ASSERT(i < LEN(T.prefix) - 1);
+        T.prefix[i] := prefix[i]; INC(i)
+      END;
+      T.prefix[i] := 0X
+    END
   END SetPrefix;
 
   PROCEDURE ReadPrefix(VAR prefix: FilePrefix.Name);
