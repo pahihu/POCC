@@ -35,7 +35,9 @@ report `LoPri` for compatibility with callers that inspect `Task.pri`.
 When a task procedure returns, a positive period schedules its next call
 after that delay. A nonpositive period parks it until woken.
 
-`After` and `Delay` yield at least once. On each subsequent turn the
+Use `Pause` to yield without setting a deadline. `After(t)` requires
+`t > Timers.Time()` and `Delay(delay)` requires `delay > 0`. Both timed
+waits yield at least once. On each subsequent turn the
 waiting task checks its own `nextTime` and yields again if the deadline is
 still ahead. An explicit wake ends the wait early. The `waiting` state
 lets channel and I/O callers distinguish a timed wait from ordinary work.

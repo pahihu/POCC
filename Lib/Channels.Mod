@@ -1,5 +1,5 @@
 MODULE Channels; (*CSP Phu 10.11.26*)
-	IMPORT Oberon := COberon, RecordInfo, SYSTEM, Timers;
+	IMPORT Oberon := COberon, RecordInfo, SYSTEM;
 
   CONST
     (*Both ALT markers shift arithmetically to AltWait. No other value does.*)
@@ -141,7 +141,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
         Oberon.Suspend(AltWait)
       ELSE
         Oberon.Submit(AltWait);
-        Oberon.After(Timers.Time() + timeout)
+        Oberon.Delay(timeout)
       END;
       timedOut := me.adr = AltWait
     ELSE

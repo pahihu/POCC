@@ -47,12 +47,14 @@ task may be reinstalled.</p>
 compatibility with callers that inspect <code>Task.pri</code>. When a
 task procedure returns, a positive period schedules its next call after
 that delay. A nonpositive period parks it until woken.</p>
-<p><code>After</code> and <code>Delay</code> yield at least once. On
-each subsequent turn the waiting task checks its own
-<code>nextTime</code> and yields again if the deadline is still ahead.
-An explicit wake ends the wait early. The <code>waiting</code> state
-lets channel and I/O callers distinguish a timed wait from ordinary
-work.</p>
+<p>Use <code>Pause</code> to yield without setting a deadline.
+<code>After(t)</code> requires <code>t &gt; Timers.Time()</code> and
+<code>Delay(delay)</code> requires <code>delay &gt; 0</code>. Both timed
+waits yield at least once. On each subsequent turn the waiting task
+checks its own <code>nextTime</code> and yields again if the deadline is
+still ahead. An explicit wake ends the wait early. The
+<code>waiting</code> state lets channel and I/O callers distinguish a
+timed wait from ordinary work.</p>
 <p>Idle runs at startup and once per rotation to reset the watchdog.
 With <code>SetIdleWait</code>, it may wait for up to 10 ms when the
 other tasks are parked or waiting for future deadlines. It caps the wait

@@ -82,19 +82,25 @@ MODULE COberonRR;
     Coroutines.FastTransfer(Tasker, to.handle)
   END Loop;
 
-  PROCEDURE After*(t: INTEGER);
+  PROCEDURE WaitUntil(t: INTEGER);
     VAR T: Task;
   BEGIN
     T := CurTask; ASSERT(T.state = active);
     T.nextTime := t; T.state := waiting;
     REPEAT Pause UNTIL (T.state # waiting) OR (Timers.Time() >= T.nextTime);
     T.state := active
+  END WaitUntil;
+
+  PROCEDURE After*(t: INTEGER);
+  BEGIN
+    ASSERT(t > Timers.Time());
+    WaitUntil(t)
   END After;
 
   PROCEDURE Delay*(delay: INTEGER);
   BEGIN
-    ASSERT(delay >= 0);
-    After(Timers.Time() + delay)
+    ASSERT(delay > 0);
+    WaitUntil(Timers.Time() + delay)
   END Delay;
 
   PROCEDURE Sleep*(T: Task);
