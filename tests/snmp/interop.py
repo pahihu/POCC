@@ -16,6 +16,7 @@ from udpnet.interop import build, peer, tool, wait_output
 
 PACKAGE = Path(__file__).resolve().parents[2]
 COMMUNITY = b"risc5-monitor"
+WRITE_COMMUNITY = b"test-write-community"
 SYSTEM = (1, 3, 6, 1, 2, 1, 1)
 DESC = SYSTEM + (1, 0)
 UPTIME = SYSTEM + (3, 0)
@@ -87,11 +88,11 @@ def number(field):
     return int.from_bytes(raw, "big", signed=True)
 
 
-def decode(data, req_id):
+def decode(data, req_id, expected_community):
     [(tag, message)] = split(data)
     assert tag == 0x30
     version, community, pdu = split(message)
-    assert number(version) == 1 and community == (4, COMMUNITY)
+    assert number(version) == 1 and community == (4, expected_community)
     assert pdu[0] == 0xA2
     identifier, status, index, bindings = split(pdu[1])
     assert number(identifier) == req_id and bindings[0] == 0x30
@@ -104,7 +105,7 @@ def decode(data, req_id):
     return number(status), number(index), result
 
 
-def exercise(work, port):
+def exercise(work, port, writes_enabled=False):
     target = (TARGET, port)
     with subprocess.Popen([tool("ORTOOL0", "ORTool0"), "Execute", "SNMPDevice.bin/im"],
                           cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -112,10 +113,11 @@ def exercise(work, port):
         try:
             wait_output(proc, b"SNMP READY\r\n")
             with closing(peer()) as manager, closing(peer()) as second:
-                def reply(pdu, arcs, *, sock=manager, values=None, **kwargs):
+                def reply(pdu, arcs, *, sock=manager, values=None, community=COMMUNITY, **kwargs):
                     if values is None:
                         values = [NULL] * len(arcs)
-                    packet = request(pdu, [varbind(a, v) for a, v in zip(arcs, values)], **kwargs)
+                    bindings = [varbind(a, v) for a, v in zip(arcs, values)]
+                    packet = request(pdu, bindings, community=community, **kwargs)
                     sock.sendto(packet, target)
                     try:
                         data, source = sock.recvfrom(2048)
@@ -123,7 +125,7 @@ def exercise(work, port):
                         os.set_blocking(proc.stdout.fileno(), False)
                         raise AssertionError((len(packet), proc.stdout.read())) from error
                     assert source == target and len(data) <= 512
-                    return decode(data, kwargs.get("req_id", -2147483648))
+                    return decode(data, kwargs.get("req_id", -2147483648), community)
 
                 absent = SYSTEM + (99, 0)
                 assert reply(0xA0, [DESC, NAME, DESC[:-1], DESC[:-1] + (1,), absent]) == (0, 0, [
@@ -155,7 +157,8 @@ def exercise(work, port):
                 assert reply(0xA0, [DESC] * 30) == (1, 0, [])
 
                 override = (4, b"new name")
-                assert reply(0xA3, [NAME], values=[override]) == (17, 1, [(oid(NAME), override)])
+                denied = 6 if writes_enabled else 17
+                assert reply(0xA3, [NAME], values=[override]) == (denied, 1, [(oid(NAME), override)])
                 assert reply(0xA0, [NAME]) == (0, 0, [(oid(NAME), DEVICE_NAME)])
 
                 # Legal long OID and boundary-size request. Its response uses long BER lengths.
@@ -172,11 +175,14 @@ def exercise(work, port):
                 invalid_arc = tlv(0x30, tlv(6, b"\x2b\x80") + tlv(*NULL))
                 malformed = [
                     request(0xA0, [varbind(DESC, NULL)], community=b"wrong"),
+                    request(0xA3, [varbind(NAME, override)], community=b"wrong"),
                     request(0xA0, [varbind(DESC, NULL)], version=0),
                     request(0xA0, [invalid_arc]),
                     good[:-1], good + b"\x00", b"\x30\x82\xff\xff" + good,
                     request(0xA0, [varbind(boundary + (1,), NULL)]),
                 ]
+                if not writes_enabled:
+                    malformed.append(request(0xA3, [varbind(NAME, override)], community=WRITE_COMMUNITY))
                 manager.settimeout(0.12)
                 for invalid in malformed:
                     manager.sendto(invalid, target)
@@ -187,6 +193,31 @@ def exercise(work, port):
                     raise AssertionError(f"unexpected reply {unexpected!r}")
                 manager.settimeout(10)
                 assert reply(0xA0, [DESC]) == (0, 0, [(oid(DESC), DESCRIPTION)])
+                if writes_enabled:
+                    def set_values(arcs, *values):
+                        return reply(0xA3, arcs, values=values, community=WRITE_COMMUNITY)
+
+                    assert set_values([DESC], override)[:2] == (17, 1)
+                    assert set_values([absent], override)[:2] == (11, 1)
+                    assert set_values([NAME], (2, b"\x01"))[:2] == (7, 1)
+                    assert set_values([NAME], (4, b"x" * 97))[:2] == (8, 1)
+                    assert set_values([NAME], (4, b"invalid\r"))[:2] == (10, 1)
+                    assert set_values([NAME], (4, b"\xff"))[:2] == (10, 1)
+                    assert set_values([NAME, DESC], override, override)[:2] == (17, 2)
+                    assert set_values([NAME, NAME], override, (2, b"\x01"))[:2] == (7, 2)
+                    assert reply(0xA0, [NAME]) == (0, 0, [(oid(NAME), DEVICE_NAME)])
+
+                    # A successful SET echoes its inputs. Duplicate valid assignments
+                    # are applied in request order.
+                    full_name = (4, b"x" * 96)
+                    assert set_values([NAME, NAME], override, full_name) == (
+                        0, 0, [(oid(NAME), override), (oid(NAME), full_name)])
+                    assert reply(0xA0, [NAME]) == (0, 0, [(oid(NAME), full_name)])
+                    assert reply(0xA0, [NAME], community=WRITE_COMMUNITY) == (
+                        0, 0, [(oid(NAME), full_name)])
+                    empty_name = (4, b"")
+                    assert set_values([NAME], empty_name) == (0, 0, [(oid(NAME), empty_name)])
+                    assert reply(0xA0, [NAME]) == (0, 0, [(oid(NAME), empty_name)])
             assert proc.poll() is None, proc.stdout.read()
         finally:
             if proc.poll() is None:
@@ -203,10 +234,14 @@ def main():
         with closing(peer()) as reserve:
             port = reserve.getsockname()[1]
         source = (PACKAGE / "SNMPDevice.Mod").read_text()
-        (work / "SNMPDevice.Mod").write_text(source.replace("Port = 161;", f"Port = {port};"))
-        build(work, "ORP", "Compile", "SNMPDevice.Mod/as")
-        build(work, "ORL", "Link", "SNMPDevice/i")
-        exercise(work, port)
+        source = source.replace("Port = 161;", f"Port = {port};")
+        for writes_enabled in (False, True):
+            config = f'WriteCommunity = "{WRITE_COMMUNITY.decode("ascii")}";'
+            configured = source.replace('WriteCommunity = "";', config) if writes_enabled else source
+            (work / "SNMPDevice.Mod").write_text(configured)
+            build(work, "ORP", "Compile", "SNMPDevice.Mod/as")
+            build(work, "ORL", "Link", "SNMPDevice/i")
+            exercise(work, port, writes_enabled)
     print("SNMPv2c ORTool0 UDP interoperability PASS")
 
 

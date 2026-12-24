@@ -5,6 +5,8 @@ MODULE SNMP;
     Get = 0A0H; GetNext = 0A1H; Response = 0A2H; SetRequest = 0A3H; GetBulk = 0A5H;
     Sequence = 30H; Null = 5; NoSuchObject = 80H; NoSuchInstance = 81H; EndOfMibView = 82H;
     Integer* = 2; Octets* = 4; ObjectID* = 6;
+    NoAccess = 6; NoCreation = 11; NotWritable = 17;
+    WrongType* = 7; WrongLength* = 8; WrongValue* = 10;
     Counter32* = 41H; Gauge32* = 42H; TimeTicks* = 43H;
 
   TYPE OctetBuffer* = ARRAY MaxValue OF BYTE;
@@ -13,17 +15,20 @@ MODULE SNMP;
       bytes*: OctetBuffer
     END;
     Reader* = PROCEDURE (VAR value: Value);
+    Validator* = PROCEDURE (tag: INTEGER; data: ARRAY OF BYTE;
+                            first, last: INTEGER): INTEGER;
+    Writer* = PROCEDURE (data: ARRAY OF BYTE; first, last: INTEGER);
     Entry = RECORD
       oid: ARRAY MaxOID OF BYTE;
       length: INTEGER;
-      read: Reader
+      read: Reader; validate: Validator; write: Writer
     END;
     Binding = RECORD
       first, last, current: INTEGER
     END;
     Message = RECORD
       communityFirst, communityLast, pdu, id, nonRepeaters, repetitions,
-      listFirst, listLast, count: INTEGER
+      listFirst, listLast, count: INTEGER; writable: BOOLEAN
     END;
     Agent* = RECORD
       objects: ARRAY MaxObjects OF Entry;
@@ -77,8 +82,8 @@ MODULE SNMP;
   BEGIN agent.count := 0
   END Init;
 
-  PROCEDURE AddScalar*(VAR agent: Agent; oid: ARRAY OF BYTE; length: INTEGER;
-                       read: Reader): BOOLEAN;
+  PROCEDURE AddObject(VAR agent: Agent; oid: ARRAY OF BYTE; length: INTEGER;
+                       read: Reader; validate: Validator; write: Writer): BOOLEAN;
     (*BER OBJECT IDENTIFIER contents, including the final instance arc .0.*)
     VAR i, slot: INTEGER; ok: BOOLEAN;
   BEGIN
@@ -95,11 +100,24 @@ MODULE SNMP;
     IF ok THEN
       FOR i := agent.count TO slot+1 BY -1 DO agent.objects[i] := agent.objects[i-1] END;
       agent.objects[slot].length := length; agent.objects[slot].read := read;
+      agent.objects[slot].validate := validate; agent.objects[slot].write := write;
       FOR i := 0 TO length-1 DO agent.objects[slot].oid[i] := oid[i] END;
       INC(agent.count)
     END
     RETURN ok
+  END AddObject;
+
+  PROCEDURE AddScalar*(VAR agent: Agent; oid: ARRAY OF BYTE; length: INTEGER;
+                       read: Reader): BOOLEAN;
+  BEGIN RETURN AddObject(agent, oid, length, read, NIL, NIL)
   END AddScalar;
+
+  PROCEDURE AddWritableScalar*(VAR agent: Agent; oid: ARRAY OF BYTE; length: INTEGER;
+                               read: Reader; validate: Validator; write: Writer): BOOLEAN;
+    (*Validate without side effects. Commit must be infallible and must not yield.*)
+  BEGIN
+    RETURN (validate # NIL) & (write # NIL) & AddObject(agent, oid, length, read, validate, write)
+  END AddWritableScalar;
 
   PROCEDURE TLV(data: ARRAY OF BYTE; VAR pos: INTEGER; limit: INTEGER;
                 VAR tag, first, last: INTEGER): BOOLEAN;
@@ -137,9 +155,18 @@ MODULE SNMP;
     RETURN ok
   END ReadInt;
 
+  PROCEDURE Matches(data: ARRAY OF BYTE; first, last: INTEGER; community: ARRAY OF CHAR): BOOLEAN;
+    VAR i: INTEGER;
+  BEGIN
+    i := 0;
+    WHILE (i < last-first) & (i < LEN(community)) &
+          (community[i] # 0X) & (community[i] = CHR(data[first+i])) DO INC(i) END
+    RETURN (i > 0) & (i = last-first) & (i < LEN(community)) & (community[i] = 0X)
+  END Matches;
+
   PROCEDURE Parse(VAR agent: Agent; data: ARRAY OF BYTE; length: INTEGER;
-                  community: ARRAY OF CHAR; VAR msg: Message): BOOLEAN;
-    VAR tag, pos, first, last, end, vbFirst, vbEnd, oidFirst, oidLast, i, version: INTEGER;
+                  community, writeCommunity: ARRAY OF CHAR; VAR msg: Message): BOOLEAN;
+    VAR tag, pos, first, last, end, vbFirst, vbEnd, oidFirst, oidLast, version: INTEGER;
       ok: BOOLEAN;
   BEGIN
     pos := 0; msg.count := 0;
@@ -151,11 +178,9 @@ MODULE SNMP;
             TLV(data, pos, last, tag, msg.communityFirst, msg.communityLast) & (tag = Octets)
     END;
     IF ok THEN
-      i := 0;
-      WHILE (i < msg.communityLast - msg.communityFirst) & (i < LEN(community)) &
-            (community[i] # 0X) & (community[i] = CHR(data[msg.communityFirst+i])) DO INC(i) END;
-      ok := (i > 0) & (i = msg.communityLast - msg.communityFirst) &
-            (i < LEN(community)) & (community[i] = 0X) &
+      ok := Matches(data, msg.communityFirst, msg.communityLast, community);
+      msg.writable := ~ok & Matches(data, msg.communityFirst, msg.communityLast, writeCommunity);
+      ok := (ok OR msg.writable) &
             TLV(data, pos, last, msg.pdu, first, end) & (pos = last) &
             ((msg.pdu = Get) OR (msg.pdu = GetNext) OR (msg.pdu = GetBulk) OR (msg.pdu = SetRequest))
     END;
@@ -305,8 +330,40 @@ MODULE SNMP;
     RETURN ok
   END Emit;
 
-  PROCEDURE Respond*(VAR agent: Agent; request: ARRAY OF BYTE; length: INTEGER;
-                     community: ARRAY OF CHAR; VAR response: ARRAY OF BYTE): INTEGER;
+  PROCEDURE SetValues(VAR agent: Agent; request: ARRAY OF BYTE; msg: Message;
+                      VAR status, index: INTEGER);
+    VAR i, found, missing, tag, first, last, pos: INTEGER; ok: BOOLEAN;
+  BEGIN
+    i := 0;
+    WHILE (i < msg.count) & (status = 0) DO
+      found := Find(agent, request, agent.bindings[i].first, agent.bindings[i].last, FALSE, missing);
+      IF ~msg.writable THEN
+        status := NoAccess;
+        IF (found >= 0) & (agent.objects[found].write = NIL) THEN status := NotWritable END
+      ELSIF found < 0 THEN status := NoCreation
+      ELSIF agent.objects[found].write = NIL THEN status := NotWritable
+      ELSE
+        pos := agent.bindings[i].last;
+        ok := TLV(request, pos, msg.listLast, tag, first, last); ASSERT(ok);
+        status := agent.objects[found].validate(tag, request, first, last);
+        agent.bindings[i].current := found
+      END;
+      INC(i)
+    END;
+    IF status # 0 THEN index := i
+    ELSE
+      (*The request buffer is unchanged between validation and commit.*)
+      FOR i := 0 TO msg.count-1 DO
+        pos := agent.bindings[i].last;
+        ok := TLV(request, pos, msg.listLast, tag, first, last); ASSERT(ok);
+        found := agent.bindings[i].current;
+        agent.objects[found].write(request, first, last)
+      END
+    END
+  END SetValues;
+
+  PROCEDURE RespondWithWrite*(VAR agent: Agent; request: ARRAY OF BYTE; length: INTEGER;
+                     community, writeCommunity: ARRAY OF CHAR; VAR response: ARRAY OF BYTE): INTEGER;
     (*Pass distinct request and response buffers. Zero means silently discard.*)
     VAR msg: Message;
       pos, pduAt, statusAt, listAt, status, index, i, r: INTEGER;
@@ -314,7 +371,7 @@ MODULE SNMP;
   BEGIN
     pos := 0;
     IF (LEN(response) = MaxMessage) &
-       Parse(agent, request, length, community, msg) THEN
+       Parse(agent, request, length, community, writeCommunity, msg) THEN
       response[0] := Sequence; pos := 4;
       ok := PutInt(response, pos, Integer, 1) &
             PutTLV(response, pos, Octets, request, msg.communityFirst, msg.communityLast);
@@ -328,8 +385,8 @@ MODULE SNMP;
         INC(pos, 6); listAt := pos; response[pos] := Sequence; INC(pos, 4);
         status := 0; index := 0;
         IF msg.pdu = SetRequest THEN
-          IF msg.count > 0 THEN status := 17; index := 1 END; (*notWritable*)
           IF msg.listLast-msg.listFirst <= LEN(response) - pos THEN
+            SetValues(agent, request, msg, status, index);
             FOR i := msg.listFirst TO msg.listLast-1 DO response[pos] := request[i]; INC(pos) END
           ELSE status := 1; index := 0 (*tooBig*)
           END
@@ -362,5 +419,10 @@ MODULE SNMP;
       END
     END
     RETURN pos
+  END RespondWithWrite;
+
+  PROCEDURE Respond*(VAR agent: Agent; request: ARRAY OF BYTE; length: INTEGER;
+                     community: ARRAY OF CHAR; VAR response: ARRAY OF BYTE): INTEGER;
+  BEGIN RETURN RespondWithWrite(agent, request, length, community, "", response)
   END Respond;
 END SNMP.
