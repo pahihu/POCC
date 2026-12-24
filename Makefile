@@ -277,3 +277,27 @@ SNMPDevice.bin: udpnet SNMP.Mod SNMPDevice.Mod
 
 test-snmp: snmp-agent
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/snmp/interop.py
+
+.PHONY: tftp-client tftp-device test-tftp
+
+tftp-client: udpnet TFTPClient.Mod
+	$(ORP) Compile TFTPClient.Mod/as > tftp-compile.log
+	cat tftp-compile.log
+	! grep -E 'FAILED|error|not found' tftp-compile.log
+	test -s TFTPClient.rsc
+
+tftp-device: TFTPDevice.bin
+
+TFTPDevice.bin: tftp-client filesystem TFTPDevice.Mod
+	$(ORP) Compile TFTPDevice.Mod/as > tftp-device-compile.log
+	cat tftp-device-compile.log
+	! grep -E 'FAILED|error|not found' tftp-device-compile.log
+	rm -f $@
+	$(ORL) Link TFTPDevice/i > tftp-device-link.log
+	cat tftp-device-link.log
+	! grep -E 'Link error' tftp-device-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -lt $$((112 * 1024))
+
+test-tftp: tftp-device
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/tftp/interop.py
