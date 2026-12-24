@@ -278,9 +278,15 @@ SNMPDevice.bin: udpnet SNMP.Mod SNMPDevice.Mod
 test-snmp: snmp-agent
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/snmp/interop.py
 
-.PHONY: tftp-client tftp-device test-tftp
+.PHONY: tftp-transfer tftp-client tftp-device test-tftp tftp-server test-tftp-server
 
-tftp-client: udpnet TFTPClient.Mod
+tftp-transfer: udpnet TFTPTransfer.Mod
+	$(ORP) Compile TFTPTransfer.Mod/as > tftp-transfer-compile.log
+	cat tftp-transfer-compile.log
+	! grep -E 'FAILED|error|not found' tftp-transfer-compile.log
+	test -s TFTPTransfer.rsc
+
+tftp-client: tftp-transfer TFTPClient.Mod
 	$(ORP) Compile TFTPClient.Mod/as > tftp-compile.log
 	cat tftp-compile.log
 	! grep -E 'FAILED|error|not found' tftp-compile.log
@@ -301,3 +307,19 @@ TFTPDevice.bin: tftp-client filesystem TFTPDevice.Mod
 
 test-tftp: tftp-device
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/tftp/interop.py
+
+tftp-server: TFTPServerDevice.bin
+
+TFTPServerDevice.bin: tftp-transfer filesystem TFTPServer.Mod TFTPServerDevice.Mod
+	$(ORP) Compile TFTPServer.Mod/as TFTPServerDevice.Mod/as > tftp-server-compile.log
+	cat tftp-server-compile.log
+	! grep -E 'FAILED|error|not found' tftp-server-compile.log
+	rm -f $@
+	$(ORL) Link TFTPServerDevice/i > tftp-server-link.log
+	cat tftp-server-link.log
+	! grep -E 'Link error' tftp-server-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -lt $$((112 * 1024))
+
+test-tftp-server: tftp-server tftp-device
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) tests/tftp/server_interop.py

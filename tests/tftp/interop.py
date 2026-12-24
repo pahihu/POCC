@@ -29,7 +29,7 @@ def filesystem(work, *args, check=True):
 
 
 @contextmanager
-def device(work, server_port, upload=False, initial=None):
+def device(work, server_port, upload=False, initial=None, remote=FILENAME):
     work.mkdir()
     for pattern in ("*.smb", "*.rsc"):
         for source in PACKAGE.glob(pattern):
@@ -37,6 +37,7 @@ def device(work, server_port, upload=False, initial=None):
     source = (PACKAGE / "TFTPDevice.Mod").read_text()
     source = source.replace('Host = "192.168.1.10"', 'Host = "127.0.0.1"')
     source = source.replace("Port = TFTPClient.ServerPort", f"Port = {server_port}")
+    source = source.replace(f'RemoteName = "{FILENAME}"', f'RemoteName = "{remote}"')
     source = source.replace("Timeout = TFTPClient.DefaultTimeout", f"Timeout = {TIMEOUT_MS}")
     if upload:
         source = source.replace("Upload = FALSE", "Upload = TRUE")
