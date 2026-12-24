@@ -8,8 +8,8 @@ implement timed ALT by registering, suspending, and cleaning up.
 
 Top-level `.Mod` files are applications. `ComsTime.Mod` is the default
 application on all three targets. It prints the title “Communication Time
-benchmark” before reporting channel and context-switch timings. The RISC5
-and Cortex-M builds produce `ComsTime.bin`. `Lib/` contains reusable Oberon-07
+benchmark” before reporting channel and context-switch timings in nanoseconds.
+The RISC5 and Cortex-M builds produce `ComsTime.bin`. `Lib/` contains reusable Oberon-07
 modules. `Lib/RISC5/`, `Lib/CortexM/` and `Lib/Host/` supply platform-specific modules.
 The RISC5 tools, tests, measurements, and archives are grouped under `orp/`.
 Module guides are in [`doc/`](doc/README.md). Open the

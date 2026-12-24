@@ -37,7 +37,7 @@ MODULE ComsTime;
   END Succ;
 
   PROCEDURE Consume;
-    CONST runs = 10; repeat = 20000;
+    CONST runs = 10; repeat = 20000; nsPerMs = 1000000;
     VAR start, stop, sum: INTEGER;
       x, i, j: INTEGER;
   BEGIN
@@ -54,13 +54,14 @@ MODULE ComsTime;
       sum := sum + (stop - start)
     END ;
     Out.String("Average = ");
-    stop := sum * 1000 DIV (repeat * runs);
+    (* The iteration count divides nsPerMs exactly. *)
+    stop := sum * (nsPerMs DIV (repeat * runs));
     Out.Int(stop, 8);
-    Out.String("us / iteration");
+    Out.String(" ns / iteration");
     Out.Ln;
     Out.String("Channel comm + Context Switch = ");
     Out.Int(stop DIV 4, 8);
-    Out.String("us");
+    Out.String(" ns");
     Out.Ln;
     Oberon.After(1000 + Timers.Time());
     RS232.Flush; Main.Abort
