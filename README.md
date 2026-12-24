@@ -272,7 +272,8 @@ format remains version 3.
 
 ### Record and array assignments
 
-DBF.Create copies whole Field records through a typed CopyField helper that
-avoids ORP's record-array-element type-tag bug. DBFIndex saves/restores its
-record buffers with whole-array assignment. See DBF-validation.md for the
-assignment audit and compiler compatibility detail.
+DBF.Create copies whole Field records directly using
+`t.fields[i] := definition[i]`. Use Oberon07-tools commit 84094a3 or later,
+which fixes ORP's record-array-element type-test bug. The CopyField workaround
+has been removed. DBFIndex saves/restores its record buffers with whole-array
+assignment. See DBF-validation.md for the assignment audit and validation.

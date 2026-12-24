@@ -205,11 +205,6 @@ MODULE DBF;
     RETURN res = OK
   END Close;
 
-  PROCEDURE CopyField(VAR target: Field; source: Field);
-    (*A VAR parameter supplies the tag ORP needs for whole-record assignment.
-      Direct assignment to a record array element triggers a spurious guard.*)
-  BEGIN target := source END CopyField;
-
   PROCEDURE Create*(VAR t: Table; base: ARRAY OF CHAR; definition: ARRAY OF Field): BOOLEAN;
     VAR a, m: Raw.Name; b: ARRAY 512 OF BYTE; i, j, code: INTEGER; memo, good, madeMemo: BOOLEAN;
   BEGIN res := OK; good := FALSE; madeMemo := FALSE;
@@ -218,7 +213,7 @@ MODULE DBF;
       t.fieldCount := LEN(definition);
       IF t.fieldCount > MaxFields THEN res := Unsupported
       ELSE
-        FOR i := 0 TO t.fieldCount-1 DO CopyField(t.fields[i], definition[i]) END;
+        FOR i := 0 TO t.fieldCount-1 DO t.fields[i] := definition[i] END;
         IF Schema(t) THEN
           t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
           t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;

@@ -1,0 +1,32 @@
+make: Entering directory '/workspace/scratch/14ff91e6336f/tools-src/Oberon07'
+rm -f sym/* obj/*
+rm -f ORP ORTool ORX ORL ODepends O7Depends POSystem ORL32
+rm -f Oberon.Log
+rm -f ORG.Mod ORP.Mod
+ln -s ORG.AP.Mod ORG.Mod
+ln -s ORP.AP.Mod ORP.Mod
+make ORP ORTool ORX ORL ODepends O7Depends POSystem
+make[1]: Entering directory '/workspace/scratch/14ff91e6336f/tools-src/Oberon07'
+o2c --ldflags -Wl,--export-dynamic -M ORP | o2ef
+/usr/bin/ld: obj/Dos.o: in function `Dos_TmpFileName':
+Dos.c:(.text+0x38e): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+o2c --ldflags -Wl,--export-dynamic -M ORTool | o2ef
+/usr/bin/ld: obj/Dos.o: in function `Dos_TmpFileName':
+Dos.c:(.text+0x38e): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+o2c --ldflags -Wl,--export-dynamic -M ORX | o2ef
+/usr/bin/ld: obj/Files.o: in function `CreateTmpName':
+Files.c:(.text+0x1a): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+o2c --ldflags -Wl,--export-dynamic -M ORL | o2ef
+/usr/bin/ld: obj/Dos.o: in function `Dos_TmpFileName':
+Dos.c:(.text+0x38e): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+o2c --ldflags -Wl,--export-dynamic -M ODepends | o2ef
+/usr/bin/ld: obj/Dos.o: in function `Dos_TmpFileName':
+Dos.c:(.text+0x38e): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+o2c --ldflags -Wl,--export-dynamic -M O7Depends | o2ef
+/usr/bin/ld: obj/Dos.o: in function `Dos_TmpFileName':
+Dos.c:(.text+0x38e): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+o2c --ldflags -Wl,--export-dynamic -M POSystem | o2ef
+/usr/bin/ld: obj/Files.o: in function `CreateTmpName':
+Files.c:(.text+0x1a): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+make[1]: Leaving directory '/workspace/scratch/14ff91e6336f/tools-src/Oberon07'
+make: Leaving directory '/workspace/scratch/14ff91e6336f/tools-src/Oberon07'

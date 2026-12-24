@@ -242,14 +242,15 @@ The loop over fields remains: its source is an open ARRAY OF Field and may
 contain fewer entries than Table.fields, so assigning the entire definition
 array would violate the equal-length requirement.
 
-The record assignment is inside a private CopyField(VAR target: Field;
-source: Field) helper. ORP currently treats a record array element as a tagged
-indirect record during direct assignment and generates a spurious type guard.
-Passing that element as a VAR record parameter supplies its actual static type
-tag; the helper performs target := source with runtime checks enabled. No
-compiler changes or disabled runtime checks are required. The compiler's
-existing warning about assigning an extensible record remains on the valid
-VAR-record assignment.
+The record assignment is now direct: t.fields[i] := definition[i]. The local
+Oberon07-tools checkout was updated from 61512d6 to upstream commit
+84094a353a7f1705fa1686d99d8cfe67f84b6e03, which fixes the false-positive
+record-array-element type test in both ORP.AP.Mod and ORP.NW.Mod. ORP was
+rebuilt using make numcase without local source patches. The CopyField helper
+was removed. Runtime checks remain enabled; the standard /as flags are used.
+The compiler still emits its generic "cannot assign entire extensible record"
+warning, but no longer generates the erroneous type guard for this array
+element assignment.
 
 DBFIndex.Build and ValidateRecords now use saved := t.data and t.data := saved.
 Both operands have length MaxRecord and base type BYTE. These four assignments
@@ -265,9 +266,23 @@ already expressed directly.
 
 Validation: production DBF/DBFIndex compilation; all 26 normal unit tests and
 7 expected-trap tests; all 7 DBF memory checks; and the isolated DBF-only build
-passed. Generated code/data fell by 96 bytes for DBFTest and 272 bytes for
-DBFIndexTest relative to v39; measured stack requirements stayed unchanged.
-Full results are in tests/results/assignment-unit.log. SD-card integration
-results are in tests/results/assignment-sd.log.
+passed. With the updated compiler and direct assignment, code/data fell by 180 bytes
+for DBFTest and 356 bytes for DBFIndexTest relative to v39; measured stack
+requirements stayed unchanged.
+Full results are in tests/results/toolchain-unit.log. SD-card integration
+results are in tests/results/toolchain-sd.log.
 All 9 SD/SPI simulator tests and 4 independent host checks also passed,
 including DBF index persistence after remount.
+
+## Upstream toolchain update and direct record assignment
+
+Commit: 84094a353a7f1705fa1686d99d8cfe67f84b6e03
+Subject: ORP: fixed false-positive type test on record-array-element assignment
+
+The previous false-positive type-guard trap in DBF.Create no longer occurs.
+CopyField was removed and all production/test copies use direct Field record
+assignment. The production package was rebuilt with the updated numeric-case
+compiler. All 26 normal tests, 7 expected-trap tests, 7 memory checks and the
+isolated DBF-only build passed with runtime checks enabled. Results are in
+tests/results/toolchain-unit.log; package/toolchain build logs are alongside it.
+All 9 SD/SPI tests and 4 host layout/content checks also passed.
