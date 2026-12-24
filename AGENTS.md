@@ -33,6 +33,11 @@ explicitly asked to change them.
   Similar-looking record declarations are not interchangeable record types.
 - Strings are terminated by 0X. Preserve existing string-length validation,
   null termination, and caller buffer semantics when simplifying a copy.
+- Reuse DBF.Fill(VAR data: ARRAY OF BYTE; value: BYTE) for complete constant
+  fills in DBF/DBFIndex; it obtains the array length with LEN and preserves
+  module status. Use DBF's private FillRange for partial spans. Fixed CHAR
+  arrays use equal-size BYTE views with SYSTEM.SIZE assertions; preserve their
+  exact lengths. Do not expand a partial fill to the whole array accidentally.
 - Use typed RECORD views for structured sector metadata, with SYSTEM.SIZE
   assertions for the required layout. This compiler permits a record/array
   actual argument for a BYTE-array formal where the applicable size rules

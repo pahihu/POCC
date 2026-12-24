@@ -1,4 +1,4 @@
- 17.11.26 15:13:52
+ 17.11.26 15:30:51
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
@@ -16,6 +16,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1267 warning: exported variable base type is anonymous
   pos 1304 warning: exported variable base type is anonymous     5    40 5BC2EF97
   compiling DBF
-  pos 8097 warning: cannot assign entire extensible record  3856    44 4E50A98B
+  pos 4335 warning: not a scalar
+  pos 8495 warning: cannot assign entire extensible record  3845    44 CDBBFEAD
   compiling DBFHooksTest
   new symbol file   507 15980 30251707

@@ -323,3 +323,26 @@ Full current logs: tests/results/dbf-status-build.log, dbf-status-unit.log and
 dbf-status-sd.log. This is an API change only; filesystem version remains 3.
 All 9 SD/SPI simulator tests and 4 independent host layout/content checks also
 passed, including DBF index persistence and remount checks.
+
+## Shared constant array fill
+
+Nine constant-fill FOR loops in DBF and DBFIndex now use a shared implementation.
+DBF exports Fill(VAR data: ARRAY OF BYTE; value: BYTE), which obtains LEN(data)
+and invokes its private FillRange. Whole arrays no longer repeat their lengths
+at the call sites. Partial spans retain start/count bounds: the 32-byte field
+descriptor prefix in a 512-byte buffer, the active record prefix, a single
+field and a field-name suffix. Fill and FillRange leave module statuses intact.
+
+The two fixed CHAR-array sites use equal-size BYTE views: FieldNameBytes over
+the 11-byte field name and KeyBytes over the 101-byte key. Initialization
+asserts their size equality; no heap allocation, extra buffer or serialized
+layout change is introduced. ORP emits its existing non-scalar VAL warning
+for these array views; they remain writable references to the original arrays.
+Numeric byte encoding, CHAR/BYTE conversions and the mixed memo payload,
+terminator and padding loop remain distinct from constant filling.
+
+Current validation logs are tests/results/fill-build.log, fill-unit.log and
+fill-sd.log. Filesystem version remains 3 and DBF/DBT/IDX layouts are unchanged.
+Validation passed: production compilation; all 26 normal unit tests and
+7 expected-trap tests; all 7 DBF memory checks; the isolated DBF-only build;
+and all 9 SD/SPI tests plus 4 independent host layout/content checks.

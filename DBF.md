@@ -203,3 +203,16 @@ a failed index lookup need not change DBF.res, so inspect DBFIndex.res for
 index calls. FieldIndex still returns an INTEGER; extension hooks still
 return INTEGER status codes and KeyProc still fills its VAR key output.
 The filesystem, DBF/DBT and IDX formats are unchanged.
+
+## Shared array filling
+
+`DBF.Fill(VAR data: ARRAY OF BYTE; value: BYTE)` fills the complete array,
+using LEN(data) internally. DBFIndex uses it for header/entry zeroing and key
+initialization. This memory utility leaves DBF.res unchanged and returns no
+value. It allocates no storage.
+
+DBF's private FillRange shares the fill loop while supporting start/count
+ranges for descriptor headers, active record bytes, individual fields and
+field-name suffixes. Fixed CHAR arrays use equal-size BYTE views checked by
+SYSTEM.SIZE assertions. These views reference the original array without a
+copy. Conversion loops and mixed memo payload/terminator encoding are retained.

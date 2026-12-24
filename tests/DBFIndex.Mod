@@ -1,5 +1,5 @@
 MODULE DBFIndex;
-  IMPORT F := FlatDir, Drive := FlatDrive, T := DBFTypes, DBF;
+  IMPORT F := FlatDir, Drive := FlatDrive, T := DBFTypes, DBF, SYSTEM;
   CONST
     IndexHeader = 32; IndexEntry = 108;
     MaxRecord = T.MaxRecord; MaxKey* = T.MaxKey;
@@ -7,7 +7,8 @@ MODULE DBFIndex;
     Corrupt* = T.Corrupt; Unsupported* = T.Unsupported; WrongType* = T.WrongType; NoRecord* = T.NoRecord;
     Empty* = T.Empty; Overflow* = T.Overflow; BufferSmall* = T.BufferSmall; NotFound* = T.NotFound;
     StaleIndex* = T.StaleIndex; NoIndex* = T.NoIndex;
-  TYPE Table = T.Table; Key* = T.Key; KeyProc* = T.KeyProc;
+  TYPE KeyBytes = ARRAY MaxKey+1 OF BYTE;
+    Table = T.Table; Key* = T.Key; KeyProc* = T.KeyProc;
   VAR res*: INTEGER;
 
   PROCEDURE Init(VAR t: Table);
@@ -59,8 +60,8 @@ MODULE DBFIndex;
   END ReadRecord;
 
   PROCEDURE WriteHeader(VAR t: Table; clean: BOOLEAN);
-    VAR b: ARRAY IndexHeader OF BYTE; i: INTEGER;
-  BEGIN FOR i := 0 TO IndexHeader-1 DO b[i] := 0 END;
+    VAR b: ARRAY IndexHeader OF BYTE;
+  BEGIN DBF.Fill(b, 0);
     b[0] := ORD("I"); b[1] := ORD("D"); b[2] := ORD("X"); b[3] := ORD("1");
     IF ~clean THEN b[4] := 1 END;
     PutLE(b, 8, 4, t.indexCount); PutLE(b, 12, 4, t.recordCount);
@@ -89,7 +90,7 @@ MODULE DBFIndex;
 
   PROCEDURE MakeKey(VAR t: Table; VAR key: Key);
     VAR i: INTEGER;
-  BEGIN FOR i := 0 TO MaxKey DO key[i] := 0FFX END;
+  BEGIN DBF.Fill(SYSTEM.VAL(KeyBytes, key), 0FFH);
     DBF.SetResult(OK); t.keyProc(t, key); res := DBF.res;
     IF res = OK THEN
       i := 0; WHILE (i <= MaxKey) & (key[i] # 0X) DO INC(i) END;
@@ -123,7 +124,7 @@ MODULE DBFIndex;
         DEC(i)
       END;
       IF res = OK THEN
-        FOR j := 0 TO IndexEntry-1 DO b[j] := 0 END;
+        DBF.Fill(b, 0);
         j := 0; WHILE key[j] # 0X DO b[j] := ORD(key[j]); INC(j) END;
         PutLE(b, 104, 4, number);
         WriteAt(t.idx, IndexHeader+pos*IndexEntry, b, IndexEntry);
@@ -442,5 +443,7 @@ MODULE DBFIndex;
     END
   END SeekKey;
 
-BEGIN res := OK
+BEGIN
+  ASSERT(SYSTEM.SIZE(KeyBytes) = SYSTEM.SIZE(Key));
+  res := OK
 END DBFIndex.

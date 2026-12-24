@@ -1,3 +1,4 @@
- 17.11.26 15:13:34
+ 17.11.26 15:30:30
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling DBFIndex  2022    24 91635846
+  compiling DBFIndex
+  pos 3402 warning: not a scalar  1997    24 91635846

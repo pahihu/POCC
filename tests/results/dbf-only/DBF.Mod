@@ -1,5 +1,5 @@
 MODULE DBF;
-  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes;
+  IMPORT Raw := FlatDir, F := FlatFiles, Drive := FlatDrive, DateTime, T := DBFTypes, SYSTEM;
   CONST
     MaxFields* = T.MaxFields; MaxRecord* = T.MaxRecord;
     OK* = T.OK; IOError* = T.IOError; BadArgument* = T.BadArgument; Closed* = T.Closed;
@@ -7,9 +7,20 @@ MODULE DBF;
     Empty* = T.Empty; Overflow* = T.Overflow; BufferSmall* = T.BufferSmall; NotFound* = T.NotFound;
     StaleIndex* = T.StaleIndex; NoIndex* = T.NoIndex;
   TYPE
+    FieldNameBytes = ARRAY 11 OF BYTE;
     FieldName* = T.FieldName; Field* = T.Field; Definition* = T.Definition;
     Table* = T.Table; Hook* = T.Hook; Notification* = T.Notification;
   VAR res*: INTEGER;
+
+  PROCEDURE FillRange(VAR data: ARRAY OF BYTE; start, count: INTEGER; value: BYTE);
+    VAR i: INTEGER;
+  BEGIN
+    FOR i := start TO start + count - 1 DO data[i] := value END
+  END FillRange;
+
+  PROCEDURE Fill*(VAR data: ARRAY OF BYTE; value: BYTE);
+    (*Fill the whole array; leave module status unchanged.*)
+  BEGIN FillRange(data, 0, LEN(data), value) END Fill;
 
   PROCEDURE Upper(ch: CHAR): CHAR;
   BEGIN IF (ch >= "a") & (ch <= "z") THEN ch := CHR(ORD(ch) - 32) END
@@ -105,7 +116,7 @@ MODULE DBF;
         INC(k)
       END;
       IF (k = 0) OR (k > 10) THEN res := BadArgument
-      ELSE FOR j := k TO 10 DO t.fields[i].name[j] := 0X END
+      ELSE FillRange(SYSTEM.VAL(FieldNameBytes, t.fields[i].name), k, 11-k, 0)
       END;
       FOR j := 0 TO i - 1 DO
         IF Same(t.fields[i].name, t.fields[j].name) THEN res := BadArgument END
@@ -137,8 +148,8 @@ MODULE DBF;
   END Stamp;
 
   PROCEDURE Header(VAR t: Table);
-    VAR b: ARRAY 32 OF BYTE; i: INTEGER;
-  BEGIN FOR i := 0 TO 31 DO b[i] := 0 END;
+    VAR b: ARRAY 32 OF BYTE;
+  BEGIN Fill(b, 0);
     b[0] := 3; IF t.dbt.open THEN b[0] := 83H END; Stamp(b);
     PutLE(b, 4, 4, t.recordCount); PutLE(b, 8, 2, t.headerSize);
     PutLE(b, 10, 2, t.recordSize);
@@ -229,7 +240,7 @@ MODULE DBF;
                 IF ~t.dbt.open THEN res := IOError
                 ELSE
                   madeMemo := TRUE;
-                  FOR i := 0 TO 511 DO b[i] := 0 END;
+                  Fill(b, 0);
                   b[0] := 1; b[16] := 3; t.nextBlock := 1;
                   WriteAt(t.dbt, 0, b, 512)
                 END
@@ -237,7 +248,7 @@ MODULE DBF;
               IF res = OK THEN Header(t) END;
               i := 0;
               WHILE (i < t.fieldCount) & (res = OK) DO
-                FOR j := 0 TO 31 DO b[j] := 0 END;
+                FillRange(b, 0, 32, 0);
                 FOR j := 0 TO 10 DO b[j] := ORD(t.fields[i].name[j]) END;
                 b[11] := ORD(t.fields[i].type); b[16] := t.fields[i].length;
                 b[17] := t.fields[i].precision;
@@ -337,10 +348,9 @@ MODULE DBF;
   END Open;
 
   PROCEDURE Blank*(VAR t: Table);
-    VAR i: INTEGER;
   BEGIN Ready(t);
     IF res = OK THEN
-      FOR i := 0 TO t.recordSize-1 DO t.data[i] := 20H END;
+      FillRange(t.data, 0, t.recordSize, 20H);
       t.recordNo := t.recordCount; t.deleted := FALSE; t.loaded := TRUE;
       IF t.onSelect # NIL THEN t.onSelect(t) END
     END
@@ -385,12 +395,11 @@ MODULE DBF;
   END Sync;
 
   PROCEDURE ClearField*(VAR t: Table; index: INTEGER);
-    VAR i: INTEGER;
   BEGIN Ready(t);
     IF res = OK THEN
       IF ~t.loaded THEN res := NoRecord
       ELSIF (index < 0) OR (index >= t.fieldCount) THEN res := BadArgument
-      ELSE FOR i := t.offsets[index] TO t.offsets[index]+t.fields[index].length-1 DO t.data[i] := 20H END
+      ELSE FillRange(t.data, t.offsets[index], t.fields[index].length, 20H)
       END
     END
   END ClearField;
@@ -656,5 +665,7 @@ MODULE DBF;
       END
     END
   END WriteMemo;
-BEGIN res := OK
+BEGIN
+  ASSERT(SYSTEM.SIZE(FieldNameBytes) = SYSTEM.SIZE(FieldName));
+  res := OK
 END DBF.
