@@ -517,6 +517,8 @@ the terminator. Special values format as `+Inf`, `-Inf`, or `NaN`.
 
 `OutReals.Fixed(x, digits, width)` and `OutReals.Real(x, digits, width)` format
 through `Reals` and print through the configured `Out` callback. `width` is a
-minimum field width with padding on the left. Run `make test-reals` for
-ORTool0, `make cortexm-test` for Thumbulator, or `make host-test` for the
-native host.
+minimum field width with padding on the left. The formatting tests compare
+both `OutReals` outputs against exact decimal reference strings. They cover
+rounding, signed zero, subnormals, infinities, NaN, and fields narrower
+than, equal to, or wider than the output. Run `make test-reals` for ORTool0,
+`make cortexm-test` for Thumbulator, or `make host-test` for the native host.

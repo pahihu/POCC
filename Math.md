@@ -40,13 +40,18 @@ mantissa before evaluating the odd series. Exact hexadecimal constants
 keep the split values for `ln(2)` and `pi/2` stable across decimal
 literal conversion.
 
-Run `make test-math` to reproduce the measurements with ORTool0. It tests
-3,269 accuracy samples plus four exponential underflow cases. The reference
-uses host math on the exact same input bits, rounded to binary32 for the
-ULP comparison. In this check a ULP is one step between adjacent binary32
-representations. The maximum absolute errors were `6.61e-8` for `sin`,
-`7.92e-8` for `cos`, and `1.13e-7` radians for `arctan`. These are
-simulator measurements, and actual FPGA floating-point results may differ.
+## Tests
+
+Run `make test-math` for RISC5, `make cortexm-test` for Thumbulator,
+or `make host-test` for the native host. The same test drives all six
+functions with exact target input bits and compares the results against
+90-digit decimal reference calculations. The comparison counts
+representable steps between the rounded reference and the result.
+The tests cover exponent ranges, arguments near one for logarithms,
+angles near quadrant boundaries, and exponential underflow. Cortex-M
+and host also check subnormals, signed zero, infinities, and NaN.
+The test checks exported constant bits and the float and double wrappers
+where available.
 
 The default RISC5 build compiles `MathConst.Mod`, `MathCore.Mod`, and
 `Math.Mod`. An application links them by importing `Math`.

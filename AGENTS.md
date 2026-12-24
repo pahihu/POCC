@@ -100,8 +100,10 @@ documented in `host/README.md`.
 - On the host, `MathLib` must call the C float routines through REAL ABI
   adapters. `MathLibL` calls the double routines. On a 64-bit host the
   single-precision constants must be exact binary32 values widened to REAL.
-- Run `make test-math` to compare the target's binary32 outputs with host
-  reference values on the same inputs. See Math.md for domains and accuracy.
+- Run `make test-math` and `make test-reals` for RISC5. `make cortexm-test`
+  and `make host-test` also run both checks at native REAL precision. The
+  tests compare Math and OutReals outputs with decimal reference values.
+  See Math.md for domains and accuracy.
 
 # JSON
 

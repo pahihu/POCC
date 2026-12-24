@@ -462,7 +462,7 @@ test-json: compile.stamp
 
 .PHONY: test-math
 test-math: compile.stamp
-	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) orp/tests/math/check.py
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/math/check.py
 
 .PHONY: test-texts
 test-texts: compile.stamp
@@ -470,7 +470,7 @@ test-texts: compile.stamp
 
 .PHONY: test-reals
 test-reals: compile.stamp
-	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) orp/tests/reals/check.py
+	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" $(PYTHON) -B orp/tests/reals/check.py
 
 .PHONY: test-poshell
 test-poshell: poshell
@@ -514,6 +514,7 @@ cortexm-run: cortexm
 
 cortexm-test:
 	$(PYTHON) -B cortexm/tests/verify.py
+	$(PYTHON) -B orp/tests/math/check.py cortexm
 	$(PYTHON) -B orp/tests/reals/check.py cortexm
 
 HOST_APP ?= ComsTime
@@ -529,4 +530,5 @@ host-run: host
 
 host-test:
 	$(PYTHON) -B host/tests/verify.py
+	$(PYTHON) -B orp/tests/math/check.py host
 	$(PYTHON) -B orp/tests/reals/check.py host
