@@ -1,7 +1,7 @@
 # Record rendezvous
 
 ```oberon
-TYPE Message* = RECORD END;
+TYPE Message* = RecordInfo.Base;
 PROCEDURE SendMessage*(VAR C: Channel; M: Message);
 PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);
 ```
@@ -14,23 +14,29 @@ variable without allocating memory. A type mismatch asserts before
 the copy. Pointer fields, if any, are copied as pointer values.
 Keep both records live until the calls return.
 
-**Compile every module that defines a record type used in a message with
-ORP's `/h` option.** For example, use `ORP Compile MyProtocol.Mod/ash`.
-The package Makefile applies this to `Channels.Mod` and `CollatzBench.Mod`.
+**On RISC5, compile every module that defines a record type used in a message
+with ORP's `/h` option.** For example, use `ORP Compile MyProtocol.Mod/ash`.
+The package Makefile applies this to `RecordInfo.Mod` and `CollatzBench.Mod`.
 The requirement follows the module that defines the concrete type,
 including when a different module sends or receives it. ORP keeps `/h`
 enabled for the remaining files in a single `Compile` invocation, so place
 those modules last or compile them in a separate invocation.
 
-The RISC5 ORP calling convention passes the channel address in R0, the
-record address in R1, and the record type tag in R2. The procedures capture
-R2 as their first statement. With `/h`, the type descriptor's first word
-is the record size plus the eight-byte heap header. The rendezvous subtracts
-the header and converts the remaining size to 32-bit words for `SYSTEM.COPY`.
+All targets use `Lib/Channels.Mod`. `Channels.Message` is an alias for
+`RecordInfo.Base`. On RISC5, the channel forwards the record with its
+dynamic tag to `RecordInfo.Describe`, which captures the tag in R1 as its
+first statement. With `/h`, the descriptor's first word contains the record
+size plus `Machine.RecordOverhead`, the eight-byte heap header. The
+adapter subtracts the header and returns the number of words to copy.
 By default, ORP rounds the allocation size into block classes so Project
 Oberon's `Kernel.Mod` can use a small set of free lists. That encoding
 cannot give the exact record size and can cause a copy past the record.
 `/h` selects the unrounded encoding for embedded builds.
+
+On Cortex-M and the host, the first record word holds the ORPC descriptor
+pointer. The descriptor's second word holds the complete record size in
+bytes. The ORPC adapter divides that size by `Machine.WordSize` to obtain
+the `SYSTEM.COPY` count.
 
 Use `ReceiveMessage(selected, incoming)` to consume a record sender
 selected by `AltReceive` or `AltSkip`. Match each channel's send and

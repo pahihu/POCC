@@ -81,10 +81,13 @@ documented in `host/README.md`.
   arrays. Each channel has one sending and one receiving endpoint. Keep
   both arrays live until the calls return. For AltReceive, consume the
   selected sender with Channels.Receive on the returned handle.
-- For RISC5, compile all modules defining channel message types with ORP `/h`.
-  SendMessage and ReceiveMessage capture the hidden RISC5 type tag in R2
-  at entry. The descriptor must use the unrounded size plus eight-byte
-  header encoding. Compare the two tags before copying the record.
+- All targets use `Lib/Channels.Mod`. Its `Message` aliases `RecordInfo.Base`.
+  The RISC5 RecordInfo adapter captures the hidden type tag in R1 at entry.
+  Compile RecordInfo and all RISC5 modules defining channel message types
+  with ORP `/h`, so descriptors use the unrounded size plus
+  `Machine.RecordOverhead`. The ORPC adapter reads the in-record tag and
+  uses `Machine.WordSize` for the descriptor offset and copy length.
+  Compare the two tags before copying the record.
 - CollatzBench uses record rendezvous, per-worker channels and one DBF-owning task. Run
   make test-collatz to verify every persisted cache row in a disposable image.
 

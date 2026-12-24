@@ -35,9 +35,9 @@ prom.mem: BootLoad.Mod
 shell: ShellConsole.bin
 
 # ORP keeps /h enabled for the rest of a Compile command.
-compile.stamp: $(SOURCES) Channels.Mod ComsTime.Mod Makefile
+compile.stamp: $(SOURCES) RecordInfo.Mod Channels.Mod ComsTime.Mod Makefile
 	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile $(addsuffix /as,$(SOURCES)) > compile.log
-	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile Channels.Mod/ash >> compile.log
+	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile RecordInfo.Mod/ash Channels.Mod/ash >> compile.log
 	ORPRED="$(RISC5_ORPRED)" $(ORP) Compile ComsTime.Mod/as >> compile.log
 	cat compile.log
 	! grep -E 'FAILED|error' compile.log

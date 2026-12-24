@@ -7,6 +7,7 @@ MODULE Machine;
     MSB* = BitsPerWord - 1;
     MostNeg* = LSL(1, BitsPerWord - 1);
     MostPos* = -(MostNeg + 1);
+    RecordOverhead* = 8; (* RISC5 heap header included in ORP /h descriptor sizes. *)
 
     RealSize* = SYSTEM.SIZE(REAL);
     DoubleReal = RealSize DIV 8;

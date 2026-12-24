@@ -1,14 +1,13 @@
 MODULE Channels; (*CSP Phu 10.11.26*)
-	IMPORT Oberon := COberon, SYSTEM, Timers;
+	IMPORT Oberon := COberon, RecordInfo, SYSTEM, Timers;
 
   CONST
     AltWait = -1; AltReady = -2;
-    WordSize = SYSTEM.SIZE(INTEGER);
 
 	TYPE
 		Channel* = Oberon.Task;
 
-    Message* = RECORD END;
+    Message* = RecordInfo.Base;
 
     Pending = RECORD
       address, count, tag: INTEGER;
@@ -52,20 +51,18 @@ MODULE Channels; (*CSP Phu 10.11.26*)
   BEGIN Transfer(C, SYSTEM.ADR(data), LEN(data), 0, FALSE)
   END Receive;
 
-  (* ORPC stores the descriptor pointer in the first word of each record.
-     The descriptor carries the size of the complete dynamic record. *)
   PROCEDURE SendMessage*(VAR C: Channel; M: Message);
-    VAR tag, size: INTEGER;
+    VAR tag, words: INTEGER;
   BEGIN
-    SYSTEM.GET(SYSTEM.ADR(M), tag); SYSTEM.GET(tag + WordSize, size);
-    Transfer(C, SYSTEM.ADR(M), size DIV WordSize, tag, TRUE)
+    RecordInfo.Describe(M, tag, words);
+    Transfer(C, SYSTEM.ADR(M), words, tag, TRUE)
   END SendMessage;
 
   PROCEDURE ReceiveMessage*(VAR C: Channel; VAR M: Message);
-    VAR tag, size: INTEGER;
+    VAR tag, words: INTEGER;
   BEGIN
-    SYSTEM.GET(SYSTEM.ADR(M), tag); SYSTEM.GET(tag + WordSize, size);
-    Transfer(C, SYSTEM.ADR(M), size DIV WordSize, tag, FALSE)
+    RecordInfo.Describe(M, tag, words);
+    Transfer(C, SYSTEM.ADR(M), words, tag, FALSE)
   END ReceiveMessage;
 
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
