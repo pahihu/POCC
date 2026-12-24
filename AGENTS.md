@@ -2,8 +2,9 @@
 
 This is a standalone Oberon-07 package for Niklaus Wirth's RISC5 CPU. It contains
 ComsTime, the coroutine scheduler in COberon, CSP channels, a flat filesystem,
-ESP8266 UART networking, a serial console, SCP over SSH, and DBF/DBT database
-support with optional DBFIndex.
+ESP8266 UART networking, a serial console, SCP over SSH, HTTP, WebSocket,
+MQTT, and DBF/DBT database support with optional DBFIndex. The package also
+includes a combined serial and Flat SD boot PROM and a host image tool.
 Modify the active modules in the package root. Tests contain regenerated copies
 of some production modules; update their root originals and let the test build
 refresh the copies. Preserve historical experiments and archived variants unless
@@ -50,8 +51,9 @@ explicitly asked to change them.
 
 # Toolchain and build
 
-- ORP and ORL are in the Oberon07 directory of
-  https://github.com/pahihu/Oberon07-tools; ORTool0 is in Oberon0.
+- ORP, ORL and ORX are in the Oberon07 directory of Oberon07-tools. ORTool0
+  is in Oberon0. See `oberon07-tools-revision.txt` for the tested revision.
+  https://github.com/pahihu/Oberon07-tools
 - Build ORP with `make numcase`. Use upstream commit
   `84094a353a7f1705fa1686d99d8cfe67f84b6e03` or a revision containing its fix.
   It fixes the false-positive type test on record-array-element assignment in
@@ -69,19 +71,24 @@ explicitly asked to change them.
   32-bit host. C.int results require the compatible host type (LONGINT in the
   existing wrappers). LONGINT increments require a LONGINT increment operand.
 - Do not hard-code a previous assistant session's absolute toolchain paths.
-  Pass ORP, ORL and ORTOOL0 to make as needed.
+  Pass ORP, ORL, ORX and ORTOOL0 to make as needed.
 
 | Command | Purpose |
 | --- | --- |
 | `make all` | Compile and link ComsTime. |
+| `make prom` | Compile BootLoad.Mod with ORP, convert it with ORX and enforce the 512-word PROM limit. |
 | `make shell` | Build the standalone serial console, ShellConsole.bin. |
 | `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
+| `make test-flat-host` | Verify flatsystem.py commands and host/guest I/O across the second FlatDir index root. |
 | `make test-tcpnet` | Build TCPNet and test stream I/O, the listener, and receive-ring ownership. |
 | `make ssh-server` | Build SSHDevice.bin and enforce its 112 KiB image limit. |
 | `make test-ssh-crypto` | Run AES-CTR and SSH crypto vectors in ORTool0. |
 | `make test-ssh-server` | Run OpenSSH SCP interop against the RISC5 endpoint. |
+| `make test-http-server` | Build HTTPDevice.bin and run HTTP and DBF web form tests. |
+| `make test-websocket-server` | Build WebSocketDevice.bin and exercise the HTTP upgrade and frame handling. |
+| `make test-mqtt-client` | Build MQTTDevice.bin and exercise the MQTT wire protocol. |
 
 For code changes, run the relevant build and tests. ORP/ORL output must also be
 checked for FAILED, compilation/link errors and unexpected traps; do not rely
@@ -148,6 +155,42 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   already includes that simulator support; do not apply the patch again.
 - SD-card tests own their disposable risk.img. Never format, replace or delete
   an application/user image to run a test. ORTool0's /s option enables SD emulation.
+
+# Boot PROM and host images
+
+- The active loader is `MODULE* BootLoad` in `BootLoad.Mod`. Build with
+  `make prom` and regenerate the packaged `BootLoad.rsc` and `prom.mem` after
+  changing it. The baseline is 511 code words with the recorded toolchain.
+  The PROM holds 512 words, including any padding in `prom.mem`.
+- The loader advertises the `upload.py` serial protocol at 115200 baud for
+  10 seconds. Preserve the cumulative byte checksum, ACKs, and zero-length
+  terminator for images whose length is a multiple of 255. A completed upload
+  starts automatically. An expired window leads to SDHC/SDXC boot, and a
+  failed SD boot returns to serial listening.
+- Both paths enter an ORL-linked, address-zero image with SP at `1C000H`.
+  Keep the memory and stack limits at byte offsets 12 and 24 and the linked
+  image length at offset 16. The copy can use all 112 KiB. The application
+  needs space below SP for its startup and runtime stack frames.
+- Keep the UART upload and final SD block copy stackless. They can overwrite
+  the temporary boot stack. Inspect emitted instructions after changes to
+  leaf code. In the tested ORP, a leaf `SYSTEM.GET` with a register-held
+  MMIO address can overwrite that register. The serial chunk-end test uses
+  `left <= 0` to force a comparison after branches that set the byte count
+  or decrement it. Verify that the generated branch uses the count flags.
+- `python3 flatsystem.py mkfs [SIZE]` accepts whole-number sizes such as
+  `512m` and `1g` in MiB and GiB. The default image and volume are 384 MiB.
+  `--sectors` sets the Flat volume capacity in 1,024-byte sectors.
+  `--image-sectors` is the sector-count alternative to the positional size.
+- `flatsystem.py boot PROGRAM.bin` puts the raw image at SD block
+  `capacity * 2`, directly after the Flat v3 volume. It may extend the image
+  to fit the 112 KiB boot area. Preserve the boot marker `0B007H` at byte 28
+  in the reserved superblock when syncing volume metadata. An unmarked
+  volume has no boot area for the PROM to read.
+- Validate PROM changes with a disposable `risk.img` and
+  `ORTool0 Execute prom.mem/s`. Add `i` for timer interrupts if the
+  application needs them. Exercise serial checksums and a zero-length final
+  chunk, the 112 KiB boundary on both paths, and serial fallback on an
+  unmarked volume. See `FlatSystem.md` for the host workflow.
 
 # Profiling
 
@@ -251,3 +294,20 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   provides only outgoing sockets. Validate the inbound AT listener
   separately with `make test-tcpnet`. Report simulator and hardware
   results according to the paths actually exercised.
+
+# HTTP, WebSocket and MQTT
+
+- Keep `HTTP.Mod` independent of the filesystem. Applications opt into
+  static files through `HTTPServeFiles.Register` and POST bodies through
+  `HTTPPost.Register`. Mount FlatDrive before using either handler. Preserve
+  the shared buffer and temporary POST-file cleanup.
+- HTTPDevice registers `DBFWeb` under `/dbf/` and uses its static-file
+  filter. Preserve the `pub.tables.dbf` allowlist and the HTML escaping of
+  DBF values. See `HTTP.md` and `DBFWeb.md`.
+- `WebSocket.Register` installs the HTTP upgrade handler. Keep the standalone
+  WebSocket image buildable without the file and POST handlers or an SD image.
+  Recheck the HTTP and WebSocket linked sizes after changing shared code.
+- MQTT uses one statically allocated MQTT 3.1.1 connection over TCPNet.
+  Call it from a COberon task and service keepalive with `Poll`. Handlers
+  run synchronously inside an active MQTT operation and must copy any data
+  they keep after returning. See `MQTT.md`.
