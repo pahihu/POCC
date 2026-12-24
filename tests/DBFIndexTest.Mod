@@ -1,5 +1,5 @@
 MODULE DBFIndexTest;
-  IMPORT Main, MainDebug, Storage, Out, WatchDog, SDDrive, D := FlatDrive,
+  IMPORT Main, MainDebug, Out, WatchDog, SDDrive, D := FlatDrive,
     Raw := FlatDir, F := FlatFiles, DBF, IX := DBFIndex, UART;
   VAR t: DBF.Table; def: ARRAY 1 OF DBF.Field;
     key: IX.Key; text: ARRAY 110 OF CHAR; f: F.File;

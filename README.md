@@ -377,3 +377,11 @@ with `make modbus-master` and test it with `make test-modbus-master`.
 [ModbusRelay.md](ModbusRelay.md) documents dotted slave addresses, the
 `RELAY` and `TREE` commands, TCP and indexed UART child links, and heartbeat
 reconnection. Build the example with `make modbus-relay`.
+
+## Dynamic modules and heap collection
+
+Run `make dynamic-shell` for the SD-backed console. Use `Load Module` to
+load an ORP object, then `Module.Command` to invoke an exported command.
+Applications can call `Modules.Load` directly. [Modules.md](Modules.md)
+covers media setup, memory limits, and collection. Run `make test-dynamic`
+for the loader, collector, and Files wrapper regression tests.

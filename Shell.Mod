@@ -1,10 +1,16 @@
 MODULE Shell;
-  IMPORT Input, Out, Modules;
+  IMPORT Input, Out, Modules := ModuleInfo;
+
+  TYPE Loader* = PROCEDURE(name: ARRAY OF CHAR);
 
   (*One console owns these buffers. Keep them off the coroutine stack.*)
-  VAR running: BOOLEAN;
+  VAR running: BOOLEAN; loader: Loader;
     line: ARRAY 80 OF CHAR;
     first, second, commandName: Modules.ModuleName;
+
+  PROCEDURE SetLoader*(proc: Loader);
+  BEGIN loader := proc
+  END SetLoader;
 
   PROCEDURE White(ch: CHAR): BOOLEAN;
   BEGIN RETURN (ch = " ") OR (ch = 09X)
@@ -67,30 +73,35 @@ MODULE Shell;
 
   PROCEDURE Execute;
     VAR pos: INTEGER;
-      m: Modules.Module; valid, show: BOOLEAN;
+      m: Modules.Module; valid, show, load: BOOLEAN;
   BEGIN
     pos := 0; SkipSpace(line, pos);
     IF line[pos] # 0X THEN
-      valid := ReadName(line, pos, first); show := FALSE;
+      valid := ReadName(line, pos, first); show := FALSE; load := FALSE;
       IF valid THEN
         IF line[pos] = "." THEN
           INC(pos); valid := ReadName(line, pos, second)
-        ELSIF first = "ShowCommands" THEN
-          SkipSpace(line, pos); valid := ReadName(line, pos, first);
-          show := TRUE
+        ELSIF (first = "ShowCommands") OR ((first = "Load") & (loader # NIL)) THEN
+          show := first = "ShowCommands"; load := ~show;
+          SkipSpace(line, pos); valid := ReadName(line, pos, first)
         ELSE
           second := first; first := "Shell"
         END;
         SkipSpace(line, pos); valid := valid & (line[pos] = 0X);
         IF valid THEN
-          m := FindModule(first);
-          IF m # NIL THEN
-            IF show THEN ShowCommands(m) ELSE Invoke(m, second) END
+          IF load THEN loader(first)
+          ELSE
+            m := FindModule(first);
+            IF m # NIL THEN
+              IF show THEN ShowCommands(m) ELSE Invoke(m, second) END
+            END
           END
         END
       END;
       IF ~valid THEN
-        Out.String("Use ShowCommands <Module>, or [Module.]Command"); Out.Ln
+        Out.String("Use ");
+        IF loader # NIL THEN Out.String("Load <Module>, ") END;
+        Out.String("ShowCommands <Module>, or [Module.]Command"); Out.Ln
       END
     END
   END Execute;
@@ -140,5 +151,5 @@ MODULE Shell;
     END
   END Run;
 
-BEGIN running := FALSE
+BEGIN running := FALSE; loader := NIL
 END Shell.

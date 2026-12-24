@@ -1,10 +1,10 @@
- 17.11.26 22:04:16
+ 20.11.26 21:54:39
 load InputUARTTest.bin
 
 LEDs=OO.OOOOO
 
-#clks=266079
-  #instr=209971
-  #memrd=5110
-  #memwr=2100
+#clks=152579
+  #instr=119170
+  #memrd=5111
+  #memwr=2101
   #stack=88

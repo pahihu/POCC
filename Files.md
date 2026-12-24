@@ -1,17 +1,10 @@
 # Files wrapper for the ComsTime flat filesystem
 
-Copy `Files.Mod` and `FlatDir.Mod` into the root of the ComsTime package.
-Recompile `FlatDir`, `FlatFiles`, and the other modules that depend on
-`FlatDir` so their symbol keys match. The Flat v3 on-disk format is unchanged.
-
-```sh
-make filesystem
-ORP Compile Files.Mod/as
-```
-
-Link the application with module initialization enabled. `Files` imports
-`Storage` for its pointer-based file descriptors. Use a heap-enabled
-configuration, such as ORTool0 `/ls` for 8 MiB with SD emulation.
+The production package builds the wrapper with `make all` and links it
+when an application imports `Files`. Link with module initialization enabled.
+`Files.Old` and `Files.New` allocate descriptors through `Storage`. Use a
+heap-enabled configuration for these operations, such as ORTool0 `/ls`.
+Both return NIL with `FlatDrive.NoSpace` when the heap is exhausted.
 
 - `Files.Init` mounts the existing Flat volume if it is not already mounted.
   Format new media separately.
@@ -38,18 +31,13 @@ configuration, such as ORTool0 `/ls` for 8 MiB with SD emulation.
   zero-terminated. `ReadNum` and `WriteNum` use Oberon's signed
   variable-length encoding. `Date` returns the packed Oberon timestamp
   converted from the Flat timestamp through `DateTime`.
-- `RestoreList` is a compatibility hook. ComsTime's `Storage` allocator
-  has no garbage collector.
+- `OpenReader(desc, name)` opens an exact read-only file using a caller-owned
+  descriptor. Use `CloseReader(desc)` when finished to release the volume
+  lease and invalidate its riders. Module loading uses this API and can run
+  with the heap disabled.
+- The registered list retains cached file handles. `RestoreList` remains a
+  compatibility hook. Close or purge open handles before discarding them
+  to release volume leases and staged data.
 
-## Simulator test
-
-Copy `tests/FilesWrapperTest.Mod` into your build directory and compile and
-link it with the wrapper. Run it in a temporary directory with a disposable
-`risk.img`. The test formats the image.
-
-```sh
-ORP Compile FilesWrapperTest.Mod/as
-ORL Link FilesWrapperTest/i
-truncate -s 384M risk.img
-ORTool0 Execute FilesWrapperTest.bin/ls
-```
+`make test-dynamic` runs the wrapper regression against a disposable Flat SD
+image, alongside the loader and collector tests.

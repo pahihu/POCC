@@ -56,7 +56,7 @@ MODULE ModulesTest;
       ASSERT((m.imp <= m.cmd) & (m.cmd < m.ent) & (m.ent <= m.ptr));
       IF m.name = "ModulesTest" THEN found := m END;
       IF m.name = "Modules" THEN
-        SYSTEM.GET(m.cmd, ch); ASSERT(ch = 0X) (*No exported procedures.*)
+        SYSTEM.GET(m.cmd, ch); ASSERT(ch = 0X) (*No parameterless exported procedures.*)
       END;
       m := m.next
     END;

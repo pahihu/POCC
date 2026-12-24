@@ -10,6 +10,7 @@ MODULE Main; (*Phu 11.9.26*)
 
   VAR Alloc, Free: AllocProc;
     ReportError: ErrorProc;
+    memoryBusy*: INTEGER;
     stackOrg* , stackSize*, MemLim*: INTEGER;
 
   PROCEDURE* Install*(Padr, at: INTEGER);
@@ -52,6 +53,14 @@ MODULE Main; (*Phu 11.9.26*)
   BEGIN ReportError := p
   END SetErrorProc;
 
+  PROCEDURE* EnterMemory*;
+  BEGIN INC(memoryBusy)
+  END EnterMemory;
+
+  PROCEDURE* LeaveMemory*;
+  BEGIN DEC(memoryBusy)
+  END LeaveMemory;
+
   PROCEDURE* EnableINT*;
   BEGIN SYSTEM.LDPSR(1)
   END EnableINT;
@@ -69,7 +78,7 @@ BEGIN
   Install(SYSTEM.ADR(Abort), 0H);
   SYSTEM.GET(12, MemLim);
   SYSTEM.GET(24, stackOrg);
-  stackSize := 8000H;
+  stackSize := 8000H; memoryBusy := 0;
 
   SetAllocFree(NIL, NIL);
   ReportError := EmptyReportError

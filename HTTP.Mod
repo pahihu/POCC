@@ -1,5 +1,5 @@
 MODULE HTTP;
-  IMPORT O := COberon, TCPNet, Timers, Modules;
+  IMPORT O := COberon, TCPNet, Timers, Modules := ModuleInfo;
 
   CONST MaxURL* = 2048; MaxQuery* = 1024;
     Timeout* = 5000; MaxHeaders* = 4096; MaxRoutes = 8; MaxPrefix = 63;

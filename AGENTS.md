@@ -334,13 +334,22 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Linked module metadata
 
-- Modules.Mod mirrors ORL's 80-byte descriptor and initializes root from the
-  header at byte address 20. Keep its layout synchronized with ORL.Mod.
-- Command names are null-terminated and padded to four bytes, followed by a
-  32-bit offset relative to the owning module's code address. An empty name
-  terminates the table. Do not treat command offsets as absolute addresses.
-- ModulesTest reads the real linked metadata and invokes discovered commands;
-  see Modules.md for the format and validation details.
+- ModuleInfo owns the 80-byte ORL descriptor ABI and serves metadata-only
+  consumers. Modules.Load adds the SD-backed loader. Keep the 55-entry
+  module table at byte 32 and the descriptor head at byte 20 synchronized.
+- Stage and validate all dependencies before publication. Initialize in module
+  number order. Storage.Collect sees initializer globals through the header
+  even before the module becomes visible to command discovery.
+- Command names are zero-terminated and padded to four bytes, followed by
+  a code-relative 32-bit offset. An empty name terminates the table.
+- Storage keeps the block header used by NEW, uses a conservative mark phase
+  for stack and interior pointers, and coalesces free blocks in sweep. Keep
+  collection synchronous with respect to coroutine transfers.
+- DynamicConsole uses a 6 KiB coroutine stack and opts into a below-stack
+  heap after PROM handoff. ShellConsole uses metadata only.
+- Run `make test-dynamic` for RSC loading, heap collection and Files
+  compatibility on disposable SD media. See Modules.md for the memory layout
+  and use of ORTool0 `/u` during collection.
 
 # Shell and SCP
 

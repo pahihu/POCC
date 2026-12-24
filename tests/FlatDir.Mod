@@ -11,7 +11,7 @@ MODULE FlatDir;
     File* = RECORD
       name*: Name;
       size*, modified*, head*, pos*: INTEGER;
-      sector, slot: INTEGER;
+      sector*, slot*: INTEGER;
       root, rootIndex, leaf, leafIndex: INTEGER;
       open*: BOOLEAN
     END;
@@ -76,16 +76,7 @@ MODULE FlatDir;
     RETURN good & (i > 0) & (i <= MaxName) & (i < LEN(name))
   END NameOK;
 
-  PROCEDURE CopyName*(name: ARRAY OF CHAR; VAR target: Name);
-    VAR i: INTEGER;
-  BEGIN i := 0;
-    WHILE (i < MaxName) & (i < LEN(name)) & (name[i] # 0X) DO
-      target[i] := name[i]; INC(i)
-    END;
-    target[i] := 0X
-  END CopyName;
-
-  PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
+  PROCEDURE FindExact*(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
     VAR at, steps, i: INTEGER; found, same: BOOLEAN; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN at := D.directory; steps := 0; found := FALSE;
     WHILE (at # 0) & ~found & (D.res = D.OK) DO
@@ -107,9 +98,9 @@ MODULE FlatDir;
     END;
     IF ~found & (D.res = D.OK) THEN D.SetResult(D.NotFound) END
     RETURN found
-  END Find;
+  END FindExact;
 
-  PROCEDURE EmptySlot(VAR sector, slot: INTEGER): BOOLEAN;
+  PROCEDURE EmptySlot*(VAR sector, slot: INTEGER): BOOLEAN;
     VAR at, last, steps: INTEGER; found: BOOLEAN; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN at := D.directory; last := 0; steps := 0; found := FALSE;
     WHILE (at # 0) & ~found & (D.res = D.OK) DO
@@ -158,8 +149,8 @@ MODULE FlatDir;
     RETURN good
   END Valid;
 
-  PROCEDURE ReleaseFile(VAR f: File);
-  BEGIN f.open := FALSE; D.Release END ReleaseFile;
+  PROCEDURE CloseReader*(VAR f: File);
+  BEGIN f.open := FALSE; D.Release END CloseReader;
 
   PROCEDURE Ready(VAR f: File): BOOLEAN;
   BEGIN D.SetResult(D.OK)
@@ -167,35 +158,33 @@ MODULE FlatDir;
   END Ready;
 
   PROCEDURE Create*(VAR f: File; name: ARRAY OF CHAR);
-    VAR sector, slot: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
+    VAR sector, slot, i: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF f.open THEN D.SetResult(D.Busy)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
-    ELSIF Find(name, sector, slot) THEN D.SetResult(D.Exists)
+    ELSIF FindExact(name, sector, slot) THEN D.SetResult(D.Exists)
     ELSIF D.res = D.NotFound THEN
       D.SetResult(D.OK);
       IF EmptySlot(sector, slot) THEN
         p := Page(sector);
         entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
-        entry^ := empty; CopyName(name, entry.name);
+        entry^ := empty; i := 0;
+        WHILE name[i] # 0X DO
+          entry.name[i] := name[i]; INC(i)
+        END;
         entry.modified := WatchDog.Seconds; D.Dirty(sector);
         LoadFile(f, sector, slot)
       END
     END
   END Create;
 
-  PROCEDURE CreateUnregistered*(VAR f: File; name: ARRAY OF CHAR);
-  BEGIN D.SetResult(D.OK);
-    IF ~D.mounted THEN D.SetResult(D.NotMounted)
-    ELSIF f.open THEN D.SetResult(D.Busy)
-    ELSIF (LEN(name) = 0) OR ((name[0] # 0X) & ~NameOK(name)) THEN
-      D.SetResult(D.BadName)
-    ELSE
-      Init(f); CopyName(name, f.name); f.modified := WatchDog.Seconds;
-      f.open := TRUE; D.Retain
-    END
-  END CreateUnregistered;
+  PROCEDURE OpenStaged*(VAR f: File; name: Name);
+    (*The wrapper supplies a validated name or an empty scratch name.*)
+  BEGIN
+    Init(f); f.name := name; f.modified := WatchDog.Seconds;
+    f.open := TRUE; D.Retain
+  END OpenStaged;
 
   PROCEDURE FindPrefixed(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
     VAR full: Name; prefix: FilePrefix.Name; i, j: INTEGER; found: BOOLEAN;
@@ -214,7 +203,7 @@ MODULE FlatDir;
       IF name[i] = 0X THEN
         full[j] := 0X;
         IF NameOK(full) THEN
-          found := Find(full, sector, slot);
+          found := FindExact(full, sector, slot);
           IF D.res = D.NotFound THEN D.SetResult(D.OK) END
         END
       END
@@ -229,11 +218,11 @@ MODULE FlatDir;
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
     ELSIF (usePrefix & FindPrefixed(name, sector, slot)) OR
-          ((D.res = D.OK) & Find(name, sector, slot)) THEN
+          ((D.res = D.OK) & FindExact(name, sector, slot)) THEN
       LoadFile(f, sector, slot);
       IF (f.size < 0) OR ((f.head = 0) & (f.size > 0)) THEN D.SetResult(D.Corrupt)
       ELSIF (f.head # 0) & ~CheckRoot(f.head) THEN D.SetResult(D.Corrupt) END;
-      IF D.res # D.OK THEN ReleaseFile(f) END
+      IF D.res # D.OK THEN CloseReader(f) END
     END
   END OpenName;
 
@@ -270,12 +259,12 @@ MODULE FlatDir;
   BEGIN D.SetResult(D.OK);
     IF Valid(e) THEN
       IF (e.sector < 0) OR (e.head # 0) OR (e.size # 0) THEN D.SetResult(D.BadArgument)
-      ELSE p := Page(e.sector); p.entries[e.slot] := empty; D.Dirty(e.sector); ReleaseFile(e)
+      ELSE p := Page(e.sector); p.entries[e.slot] := empty; D.Dirty(e.sector); CloseReader(e)
       END
     END
   END Remove;
   PROCEDURE Close*(VAR f: File);
-  BEGIN IF Ready(f) THEN D.Sync(); IF D.res = D.OK THEN ReleaseFile(f) END END
+  BEGIN IF Ready(f) THEN D.Sync(); IF D.res = D.OK THEN CloseReader(f) END END
   END Close;
 
   PROCEDURE DataSector(VAR f: File; number: INTEGER; grow: BOOLEAN): INTEGER;
@@ -440,7 +429,7 @@ MODULE FlatDir;
     IF checkpoint # NIL THEN checkpoint; D.SetResult(D.OK) END
   END FreeDuringDelete;
 
-  PROCEDURE FreeChain(root: INTEGER; checkpoint: Checkpoint);
+  PROCEDURE FreeChain*(root: INTEGER; checkpoint: Checkpoint);
     VAR nextRoot, previous, leaf, data, i, j, steps: INTEGER;
       r: RootPtr; l: LeafPtr;
   BEGIN previous := 0; steps := 0;
@@ -472,58 +461,24 @@ MODULE FlatDir;
     END
   END FreeChain;
 
-  PROCEDURE InstallName*(VAR f: File; name: ARRAY OF CHAR): BOOLEAN;
-    (*Publish a staged handle or rename a named one. The caller owns both names.*)
-    VAR sector, slot, retired: INTEGER; p: DirectoryPtr; entry: DirectoryEntryPtr;
-      found, installed: BOOLEAN;
-  BEGIN installed := FALSE;
-    IF Ready(f) THEN
-      IF ~NameOK(name) THEN D.SetResult(D.BadName)
-      ELSE
-        retired := 0; found := Find(name, sector, slot);
-        IF found THEN
-          p := Page(sector); retired := p.entries[slot].head
-        ELSIF D.res = D.NotFound THEN
-          D.SetResult(D.OK);
-          IF f.sector >= 0 THEN sector := f.sector; slot := f.slot; found := TRUE
-          ELSE found := EmptySlot(sector, slot)
-          END
-        END;
-        IF found THEN D.Sync() END; (*flush staged data before exposing the name*)
-        IF found & (D.res = D.OK) THEN
-          IF (sector = f.sector) & (slot = f.slot) THEN retired := 0
-          ELSIF f.sector >= 0 THEN
-            p := Page(f.sector); p.entries[f.slot] := empty; D.Dirty(f.sector)
-          END;
-          CopyName(name, f.name); f.sector := sector; f.slot := slot;
-          p := Page(sector);
-          entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
-          entry.name := f.name; entry.size := f.size; entry.modified := f.modified;
-          entry.head := f.head; D.Dirty(sector);
-          D.Sync(); installed := TRUE;
-          IF (retired # 0) & (D.res = D.OK) THEN
-            FreeChain(retired, NIL);
-            IF D.res = D.OK THEN D.Sync() END
-          END
-        END
-      END
-    END
-    RETURN installed
-  END InstallName;
+  PROCEDURE EntryHead*(sector, slot: INTEGER): INTEGER;
+    VAR p: DirectoryPtr;
+  BEGIN p := Page(sector)
+    RETURN p.entries[slot].head
+  END EntryHead;
 
-  PROCEDURE Purge*(VAR f: File);
-    VAR retired: INTEGER;
+  PROCEDURE BindName*(VAR f: File; name: Name; sector, slot: INTEGER);
+    (*The wrapper has resolved the target slot and flushed staged data.*)
+    VAR p: DirectoryPtr; entry: DirectoryEntryPtr;
   BEGIN
-    IF Ready(f) THEN
-      retired := f.head;
-      Update(f, 0, WatchDog.Seconds, 0); f.pos := 0;
-      IF (D.res = D.OK) & (retired # 0) THEN
-        IF f.sector >= 0 THEN D.Sync() END;
-        FreeChain(retired, NIL)
-      END;
-      IF D.res = D.OK THEN D.Sync() END
-    END
-  END Purge;
+    IF (f.sector >= 0) & ((f.sector # sector) OR (f.slot # slot)) THEN
+      p := Page(f.sector); p.entries[f.slot] := empty; D.Dirty(f.sector)
+    END;
+    f.name := name; f.sector := sector; f.slot := slot; p := Page(sector);
+    entry := SYSTEM.VAL(DirectoryEntryPtr, SYSTEM.ADR(p.entries[slot]));
+    entry.name := name; entry.size := f.size; entry.modified := f.modified;
+    entry.head := f.head; D.Dirty(sector)
+  END BindName;
 
   PROCEDURE DeleteName(name: ARRAY OF CHAR; usePrefix: BOOLEAN; checkpoint: Checkpoint);
     VAR e: File; root: INTEGER;
@@ -541,7 +496,7 @@ MODULE FlatDir;
       IF (D.res = D.OK) & (checkpoint = NIL) THEN
         Update(e, 0, e.modified, 0); Remove(e)
       END;
-      IF e.open THEN ReleaseFile(e) END;
+      IF e.open THEN CloseReader(e) END;
       IF checkpoint # NIL THEN D.Release END
     END
   END DeleteName;

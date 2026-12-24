@@ -16,15 +16,15 @@ BEGIN
   ASSERT(Main.stackOrg = stackTop);
   sp := SYSTEM.REG(StackRegister);
   ASSERT((sp <= stackTop) & (sp >= stackTop - 256));
-  ASSERT((Storage.heapOrg = stackTop) & (Storage.heapLim = memoryTop));
-  IF SYSTEM.BIT(Switches, 0) THEN ASSERT(stackTop = memoryTop)
+  ASSERT(Storage.heapOrg = stackTop);
+  IF SYSTEM.BIT(Switches, 0) THEN ASSERT((stackTop = memoryTop) & (Storage.heapLim = Storage.heapOrg))
   ELSIF memoryTop = LargeRAM THEN
     ASSERT(memoryTop - stackTop = LargeHeap);
     NEW(block);
     block.bytes[0] := 17;
     block.bytes[LEN(block.bytes) - 1] := 23;
     ASSERT((block.bytes[0] = 17) & (block.bytes[LEN(block.bytes) - 1] = 23));
-    ASSERT(Storage.heapOrg > stackTop + SmallHeap)
+    ASSERT((Storage.allocated >= 128 * 1024 + 8) & (Storage.heapLim < memoryTop))
   ELSE ASSERT(memoryTop - stackTop = SmallHeap)
   END;
   IF memoryTop = LargeRAM THEN

@@ -42,7 +42,7 @@ MODULE WatchDog;
       Milliseconds := 0; INC(Seconds)
     END;
     IF SliceLeft # 0 THEN DEC(SliceLeft) END;
-  	IF WDT # 0 THEN
+  	IF (WDT # 0) & (Main.memoryBusy = 0) THEN
   		DEC(WDT); IF WDT = 0 THEN Fire END
   	END;
     SYSTEM.LDREG(15, lnk)

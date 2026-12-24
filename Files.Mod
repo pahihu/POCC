@@ -9,7 +9,7 @@ MODULE Files;
       file: File;
       pos: INTEGER
     END;
-    FileDesc = RECORD
+    FileDesc* = RECORD
       next: File;
       name: FlatFiles.Name;
       disk: FlatFiles.File;
@@ -37,13 +37,23 @@ MODULE Files;
     END
   END Forget;
 
+  PROCEDURE CopyName(name: ARRAY OF CHAR; VAR target: FlatFiles.Name);
+    VAR i: INTEGER;
+  BEGIN
+    i := 0;
+    WHILE (i < Dir.MaxName) & (i < LEN(name)) & (name[i] # 0X) DO
+      target[i] := name[i]; INC(i)
+    END;
+    target[i] := 0X
+  END CopyName;
+
   PROCEDURE Activate(f: File): BOOLEAN;
   BEGIN
     IF (f = NIL) OR ~f.valid THEN D.SetResult(D.Closed)
     ELSIF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF f.disk.open THEN D.SetResult(D.OK)
     ELSIF f.registered THEN Dir.OpenExact(f.disk, f.name)
-    ELSE Dir.CreateUnregistered(f.disk, f.name)
+    ELSE Dir.OpenStaged(f.disk, f.name); D.SetResult(D.OK)
     END
     RETURN D.res = D.OK
   END Activate;
@@ -58,8 +68,12 @@ MODULE Files;
       ELSE
         Dir.OpenExact(disk, name);
         IF D.res = D.OK THEN
-          NEW(f); f.name := disk.name; f.disk := disk;
-          f.valid := TRUE; f.registered := TRUE; f.next := registered; registered := f
+          NEW(f);
+          IF f # NIL THEN
+            f.name := disk.name; f.disk := disk;
+            f.valid := TRUE; f.registered := TRUE; f.next := registered; registered := f
+          ELSE Dir.CloseReader(disk); D.SetResult(D.NoSpace)
+          END
         END
       END
     ELSE D.SetResult(D.BadName)
@@ -71,11 +85,33 @@ MODULE Files;
     VAR f: File;
   BEGIN f := NIL; D.SetResult(D.BadName);
     IF Dir.NameOK(name) OR ((LEN(name) > 0) & (name[0] = 0X)) THEN
-      NEW(f); Dir.CopyName(name, f.name); f.valid := TRUE;
-      f.created := WatchDog.Seconds; Dir.Init(f.disk); D.SetResult(D.OK)
+      NEW(f);
+      IF f # NIL THEN
+        CopyName(name, f.name); f.valid := TRUE;
+        f.created := WatchDog.Seconds; Dir.Init(f.disk); D.SetResult(D.OK)
+      ELSE D.SetResult(D.NoSpace)
+      END
     END
     RETURN f
   END New;
+
+  PROCEDURE OpenReader*(VAR desc: FileDesc; name: ARRAY OF CHAR): File;
+    (*Caller-owned descriptor for a short, read-only operation. CloseReader
+      invalidates the file and its riders before the descriptor goes away.*)
+    VAR f: File;
+  BEGIN
+    f := NIL; CLEAR(desc); Dir.OpenExact(desc.disk, name);
+    IF D.res = D.OK THEN
+      desc.valid := TRUE; desc.name := desc.disk.name;
+      f := SYSTEM.VAL(File, SYSTEM.ADR(desc))
+    END
+    RETURN f
+  END OpenReader;
+
+  PROCEDURE CloseReader*(VAR desc: FileDesc);
+  BEGIN
+    IF desc.disk.open THEN Dir.CloseReader(desc.disk) END; desc.valid := FALSE
+  END CloseReader;
 
   PROCEDURE Close*(f: File);
   BEGIN
@@ -93,6 +129,32 @@ MODULE Files;
     IF status # D.OK THEN D.SetResult(status) END
   END CloseKeepingError;
 
+  PROCEDURE InstallName(VAR f: Dir.File; name: ARRAY OF CHAR): BOOLEAN;
+    VAR sector, slot, retired: INTEGER; exact: FlatFiles.Name;
+      found, installed: BOOLEAN;
+  BEGIN
+    installed := FALSE; retired := 0;
+    found := Dir.FindExact(name, sector, slot);
+    IF found THEN retired := Dir.EntryHead(sector, slot)
+    ELSIF D.res = D.NotFound THEN
+      D.SetResult(D.OK);
+      IF f.sector >= 0 THEN sector := f.sector; slot := f.slot; found := TRUE
+      ELSE found := Dir.EmptySlot(sector, slot)
+      END
+    END;
+    IF found THEN D.Sync() END;
+    IF found & (D.res = D.OK) THEN
+      IF (sector = f.sector) & (slot = f.slot) THEN retired := 0 END;
+      CopyName(name, exact); Dir.BindName(f, exact, sector, slot);
+      D.Sync(); installed := TRUE;
+      IF (retired # 0) & (D.res = D.OK) THEN
+        Dir.FreeChain(retired, NIL);
+        IF D.res = D.OK THEN D.Sync() END
+      END
+    END
+    RETURN installed
+  END InstallName;
+
   PROCEDURE Register*(f: File);
     VAR previous: File;
   BEGIN
@@ -102,7 +164,7 @@ MODULE Files;
       ELSIF Activate(f) THEN
         previous := Find(f.name); Close(previous);
         IF D.res = D.OK THEN
-          IF Dir.InstallName(f.disk, f.name) THEN
+          IF InstallName(f.disk, f.name) THEN
             Forget(previous);
             f.registered := TRUE; f.next := registered; registered := f;
             CloseKeepingError(f)
@@ -113,10 +175,18 @@ MODULE Files;
   END Register;
 
   PROCEDURE Purge*(f: File);
+    VAR retired: INTEGER;
   BEGIN
     IF (f # NIL) & f.valid & (f.registered OR f.disk.open) THEN
       IF Activate(f) THEN
-        Dir.Purge(f.disk);
+        retired := f.disk.head;
+        Dir.Update(f.disk, 0, WatchDog.Seconds, 0);
+        IF D.res = D.OK THEN Dir.Seek(f.disk, 0) END;
+        IF (D.res = D.OK) & (retired # 0) THEN
+          IF f.disk.sector >= 0 THEN D.Sync() END;
+          Dir.FreeChain(retired, NIL)
+        END;
+        IF D.res = D.OK THEN D.Sync() END;
         IF (D.res = D.OK) & ~f.registered THEN Dir.Close(f.disk) END
       END
     ELSE D.SetResult(D.OK)
@@ -148,7 +218,7 @@ MODULE Files;
         IF previous # f THEN
           Close(previous);
           IF D.res = D.OK THEN
-            IF Dir.InstallName(f.disk, new) THEN
+            IF InstallName(f.disk, new) THEN
               Forget(previous); f.name := f.disk.name
             END
           END
@@ -334,7 +404,7 @@ MODULE Files;
   END Init;
 
   PROCEDURE RestoreList*;
-    (*Compatibility hook for the Project Oberon collector. Storage has no GC.*)
+    (*Compatibility hook for the Project Oberon collector. The registered list is a strong root.*)
   BEGIN
   END RestoreList;
 

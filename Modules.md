@@ -1,19 +1,94 @@
-# Linked module metadata — v50, 2026-11-17
+# Dynamic RISC5 modules
 
-Modules.Mod exposes the descriptor list already embedded by ORL. It imports
-only SYSTEM, uses no heap storage and adds no lookup or loader API.
+Build the SD-backed console with `make dynamic-shell`. Compile loadable
+modules with ORP and the same symbol files used to build the console.
+Copy each resulting regular (version 1) `.rsc` object onto the Flat v3 volume.
 
-The public declarations match the requested Module, Command, ModuleName and
-ModDesc types. root is initialized by SYSTEM.GET(20, root), reading ORL's
-RootAdr header word. SYSTEM.SIZE(ModDesc) is asserted to be 80 bytes, matching
-ORL's DescSize. Target INTEGER, addresses and pointers are 32 bits.
+```sh
+make dynamic-shell
+ORP Compile MyModule.Mod/as
+python3 flatsystem.py put MyModule.rsc
+ORTool0 Execute DynamicConsole.bin/isu
+```
 
-## Descriptor layout
+At the console, type `Load MyModule`, then use `ShowCommands MyModule` or
+invoke a command with `MyModule.Command`. Use `Storage.Collect` for an
+explicit collection. `make shell` builds the metadata-only serial console.
+
+Applications can import `Modules` and call
+`Modules.Load(name, module)`. `Modules.res` gives the result and
+`Modules.importing` and `Modules.imported` identify the relevant module
+names on an import key mismatch. `ModuleInfo` provides command lookup for
+applications that only need linked metadata.
+
+| `Modules.res` | Meaning |
+| ---: | --- |
+| 0 | Loaded successfully or already resident |
+| 1 | Invalid module name or name too long for the Flat filename |
+| 2 | Object unavailable on the volume |
+| 3 | Import symbol key mismatch |
+| 4 | Unsupported object version |
+| 5 | Malformed object, including invalid relocation metadata |
+| 6 | Import cycle |
+| 7 | Module arena, table, or dependency depth exhausted |
+| 8 | A load is already in progress |
+
+The loader first looks up resident modules. It recursively stages missing
+imports from exact, case-sensitive names ending in `.rsc`. Flat filenames
+can hold up to 15 characters before that suffix. ORL reserves table slots
+for at most 55 modules total, including the statically linked modules.
+A load can descend through at most 16 new modules. Allow approximately
+6 KiB of stack for the loader when calling it from a coroutine, plus
+whatever stack the module initializer itself needs.
+
+After validating the object graph, the loader installs module table entries
+and initializes new modules in dependency order. A read, format, key or
+space failure before initialization leaves the published module list and
+allocation pointer unchanged. Initializers execute native RISC5 code with
+the application's privileges. Load objects you built or trust. Loaded
+modules remain resident until restart, so command addresses and heap type
+tags remain valid.
+
+## RAM layout
+
+On an address-zero ORL image, the word at byte 16 records the end of the
+static image. The runtime appends module descriptors and objects from
+there, stopping below the reserved main stack or any heap below that
+stack. The default reservation is 32 KiB. DynamicConsole reserves 16 KiB
+for its main stack and uses a separate 6 KiB coroutine stack.
+
+A directly loaded ORTool0 binary can receive a heap above the initial SP
+from the simulator. The PROM starts with SP at the physical RAM limit.
+In that configuration, DynamicConsole calls
+`Storage.ReserveBelowStack(1024 * 1024)` during startup. The reservation
+uses at most half the free space above the image and below the stack, with
+a 1 MiB cap. An application that only loads code through the Files reader
+can run without a heap.
+
+`Storage` installs the allocator via Main's NEW/DISPOSE trap hooks.
+It preserves the type tag and two-word object header, reuses free blocks,
+and runs mark-and-sweep on allocation pressure or `Storage.Collect`.
+The mark phase scans the main stack and module data, including static and
+dynamic globals and caller-owned coroutine stacks. It follows reachable
+heap data conservatively, including interior pointers from VAR parameters.
+An integer or stale stack word that happens to address a live allocation
+can delay reclamation. Sweep coalesces adjacent free blocks. The heap page
+index uses about 1.6% of the reserved heap. When allocation still cannot
+fit, NEW returns NIL.
+
+Use ORTool0's `u` flag when running the collector. Its stack and memory
+scans can read ORL's uninitialized-memory sentinel, which ORTool0 flags
+in its default diagnostic mode. Use `s` for SD and `i` for the console
+scheduler. `make test-dynamic` uses disposable SD media. The tests use numeric-case ORP and ORTool0 from
+Oberon07-tools `8b4e0bea867ad07d60d33d712ca25fd544f9ac16`, with
+`simulator/ORTool0-large-ram.patch` applied.
+
+## Descriptor ABI
 
 | Byte offset | Field |
 | ---: | --- |
-| 0 | name: 32 CHARs |
-| 32 | next: Module |
+| 0 | name, 32 CHARs |
+| 32 | next |
 | 36 | key |
 | 40 | num |
 | 44 | size |
@@ -24,52 +99,10 @@ ORL's DescSize. Target INTEGER, addresses and pointers are 32 bits.
 | 64 | cmd |
 | 68 | ent |
 | 72 | ptr |
-| 76 | unused (private) |
+| 76 | unused |
 
-Follow root and next to enumerate modules in reverse link order. The highest
-module number is at root. As with other exported records in this compiler,
-importing modules can read the exported metadata fields.
-
-ORL currently links the image at address zero. Its descriptor pointers and
-address fields are usable directly by this runtime; Modules does not perform
-relocation or load additional modules. Import Modules where metadata is needed;
-an otherwise unused module need not be linked into an application.
-
-## Commands
-
-The command table occupies [m.cmd, m.ent). Each entry contains:
-
-1. A zero-terminated command name.
-2. Zero padding through the next four-byte boundary.
-3. A 32-bit code offset relative to m.code.
-
-An empty zero-terminated name ends the table, padded to four bytes. Add the
-stored offset to m.code and convert that address to Modules.Command to call it.
-The command offset is not itself an absolute procedure address.
-
-ORG exports commands only for exported procedures with no parameters and no
-result. Functions and procedures with arguments remain outside this table.
-No additional type tags or heap objects precede the linked ModDesc records.
-
-## Validation
-
-Checked against Oberon07-tools 00ffda58, especially ORL.Mod's descriptor
-allocation, command copying and final header writes, and ORG.AP.Mod's command
-selection/output. Numeric-case ORP, Compile /as, ORTool0 on Linux x86-64.
-
-- Production `make all dbf-index` PASS.
-- Full `make test` PASS: 29 normal programs, 7 expected assertion traps,
-  interactive RS232/Input tests, memory checks and isolated DBF-only build.
-- ModulesTest follows the actual header pointer, checks the linked list's
-  descending numbers, descriptor/data addresses, size/alignment and table bounds.
-- It decodes one- and four-character command names (both padding cases), checks
-  their computed procedure addresses against A and Four, and calls them through
-  Modules.Command. The command count and side effects verify successful calls.
-- Its exported WithArgs procedure and Value function, and private Hidden
-  procedure, are excluded. Modules' own command table is empty.
-
-ModulesTest is compiled/linked with the production ORP/ORL and reads metadata
-from its executing .bin image. No synthetic descriptor fixture is substituted.
-The current run is retained in tests/results/modules-v50-unit.log.
-Other production modules are unchanged; SD-card and networking suites were not
-rerun for this metadata-only runtime addition. No physical-board test was run.
+ORL writes the descriptor-list head at byte 20. The module table starts at
+byte 32. Module numbers descend when walking from the head through `next`.
+The command table contains zero-terminated names aligned to four bytes and
+32-bit offsets relative to each module's `code` address. A blank name ends
+the table.
