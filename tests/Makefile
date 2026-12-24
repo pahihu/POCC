@@ -3,7 +3,7 @@ ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
 PASS_TESTS = JSONTest ModulesTest InputSourceTest OutSinkTest SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
-             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest FlatDirPrefixTest FlatDirIndexTest DBFTest DBFExportCSVTest DBFExportJSONTest DBFImportCSVTest DBFInteropTest DBFIndexTest DBFIndexFullTest DBFHooksTest DBFOptionalIndexTest DBFIndexIsolationTest
+             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest FlatDirPrefixTest FlatDirIndexTest DBFTest DBFExportCSVTest DBFExportJSONTest DBFImportCSVTest DBFImportJSONTest DBFInteropTest DBFIndexTest DBFIndexFullTest DBFHooksTest DBFOptionalIndexTest DBFIndexIsolationTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)
@@ -12,9 +12,9 @@ TESTS = $(PASS_TESTS) $(TRAP_TESTS)
 test:
 	# Keep test symbols, linked programs and logs in this directory.
 	cp ../*.smb ../*.rsc .
-	cp ../FlatDrive.Mod ../FlatDir.Mod ../FlatFiles.Mod ../DBFTypes.Mod ../DBFIndex.Mod ../DBF.Mod ../DBFText.Mod ../DBFExportIO.Mod ../DBFExportCSV.Mod ../DBFExportJSON.Mod ../DBFImportCSV.Mod .
+	cp ../FlatDrive.Mod ../FlatDir.Mod ../FlatFiles.Mod ../DBFTypes.Mod ../DBFIndex.Mod ../DBF.Mod ../DBFText.Mod ../DBFExportIO.Mod ../DBFExportCSV.Mod ../DBFExportJSON.Mod ../DBFImportCSV.Mod ../DBFImportJSON.Mod .
 	mkdir -p results
-	$(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as DBFIndex.Mod/as DBFText.Mod/as DBFExportIO.Mod/as DBFExportCSV.Mod/as DBFExportJSON.Mod/as DBFImportCSV.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
+	$(ORP) Compile SDCard.Mod/as FlatDrive.Mod/as FlatDir.Mod/as FlatFiles.Mod/as DBFTypes.Mod/as DBF.Mod/as DBFIndex.Mod/as DBFText.Mod/as DBFExportIO.Mod/as DBFExportCSV.Mod/as DBFExportJSON.Mod/as DBFImportCSV.Mod/as DBFImportJSON.Mod/as TestSupport.Mod/as $(addsuffix .Mod/as,$(TESTS)) > results/compile.log
 	cat results/compile.log
 	! grep -E 'FAILED|error' results/compile.log
 	@set -e; for name in $(TESTS); do \
@@ -23,8 +23,10 @@ test:
 	  if grep 'Link error' "results/$$name-link.log"; then exit 1; fi; \
 	  test -s "$$name.bin"; \
 	done
+	# The JSON import fixture uses the board's 112 KiB layout.
 	@set -e; for name in $(PASS_TESTS); do \
-	  $(ORTOOL0) Execute "$$name.bin/i" > "results/$$name.log"; \
+	  case "$$name" in DBFImportJSONTest) flags=im ;; *) flags=i ;; esac; \
+	  $(ORTOOL0) Execute "$$name.bin/$$flags" > "results/$$name.log"; \
 	  grep "$$name PASS" "results/$$name.log"; \
 	  if grep 'TRAP' "results/$$name.log"; then exit 1; fi; \
 	done
@@ -56,6 +58,6 @@ test-json:
 	! grep 'TRAP' results/JSONTest.log
 
 clean:
-	rm -f FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod DBFText.Mod DBFExportIO.Mod DBFExportCSV.Mod DBFExportJSON.Mod DBFImportCSV.Mod
+	rm -f FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod DBFText.Mod DBFExportIO.Mod DBFExportCSV.Mod DBFExportJSON.Mod DBFImportCSV.Mod DBFImportJSON.Mod
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log
 	rm -f results/*.log

@@ -198,6 +198,38 @@ nonempty table on its last stored record. Save pending edits first.
 A failed export may leave a partial file. Close the output with
 `FlatDir.Close` and check `FlatDrive.res`.
 
+## JSON import
+
+Build with `make dbf-import-json`.
+
+```oberon
+PROCEDURE Import*(VAR t: DBF.Table; VAR json: FlatFiles.File);
+```
+
+Open the destination table and source JSON file. Starting at the source's
+current position, the importer reads one UTF-8 JSON array through EOF.
+It appends each object as an active DBF record. Each object must name
+every destination field exactly once. Names are case-insensitive and can
+appear in any order. Both handles stay open.
+
+| DBF field | Accepted JSON value |
+| --- | --- |
+| C, M | String or null. Quotes, backslashes, control escapes, and Unicode escapes are decoded. Embedded NUL cannot be represented by the DBF text API. |
+| N | Number or null. Decimal and exponent notation are converted exactly to the destination width and precision. An unrepresentable number returns `DBF.Overflow`. |
+| L | Boolean or null. |
+| D | A valid YYYY-MM-DD string or null. |
+
+Null produces a blank field. A fixed buffer holds up to 4,095 decoded
+bytes per string and up to 4,095 mantissa digits per number. DBF field
+widths also apply. A concurrent import returns `Busy`.
+
+Check `DBFImportJSON.res` after the call. Success leaves the source at EOF.
+The importer stops at the first error and rewinds unread buffered bytes
+to the parsing position, provided the seek succeeds. Earlier records
+remain appended. It validates each object before writing its memo blocks.
+Save pending destination edits before importing, then use `DBF.Sync`
+or close the table to flush storage.
+
 ## Value representation
 
 C values are padded right with spaces; reads strip trailing spaces, preserving
