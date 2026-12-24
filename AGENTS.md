@@ -50,6 +50,21 @@ explicitly asked to change them.
   Keep them when editing existing low-level code. Inspect generated code or
   profile it instead of assuming that ORP caches repeated address calculations.
 
+# Unused declarations
+
+- `COberon.NofTasks` is the active task counter. The old `NofLoops` and
+  `NofPauses` counters are present in historical profiling snapshots.
+- When auditing a variable for writes, account for `VAR` parameters,
+  `SYSTEM.GET`, `CLEAR`, and writes through pointers or addresses.
+  Task descriptors, coroutine stacks and receive buffers are often filled
+  by the procedures they are passed to.
+- Check procedure values passed to callbacks, scheduler tasks and interrupt
+  registration, along with direct calls. Assignments that discard function
+  results can still carry side effects. ORP requires a result destination
+  when calling a function for its side effects.
+- Rebuild importing modules when removing an export. ORP records imported
+  symbol keys in object files.
+
 # Toolchain and build
 
 - ORP, ORL and ORX are in the Oberon07 directory of Oberon07-tools. ORTool0

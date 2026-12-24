@@ -1,13 +1,30 @@
- 20.11.26 21:55:27
-OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling DBFIndex
-  pos 2489 warning: not a scalar
-  pos 2781 warning: not a scalar
-  pos 2980 warning: not a scalar
-  pos 3593 warning: not a scalar
-  pos 4706 warning: not a scalar
-  pos 4816 warning: not a scalar
-  pos 4948 warning: not a scalar
-  pos 5553 warning: not a scalar
-  pos 11721 warning: not a scalar
-  new symbol file  1874    64 42C8464B
+ 20.11.26 22:13:46
+OR Boot linker/loader  AP 1.5.23
+
+  linking              data      size     code      size  
+  Main               00000150      28   0000016C     632
+  UART               000004C0       0   000004C0     204
+  Machine            000005FC       0   000005FC      20
+  Out                0000066C      44   000006E8    1556
+  MainDebug          00000D84       0   00000E7C     504
+  Timers             000010DC       0   000010DC     148
+  WatchDog           000011DC      20   000011F0     468
+  Coroutines         0000146C       8   00001490     204
+  FilePrefix         000015C8       4   000015CC      68
+  COberon            00001674     336   000017DC    4684
+  Input              00002B54       8   00002B5C     208
+  RS232              00002C94     484   00002E8C    1132
+  ModuleInfo         000033A0       4   000033BC     760
+  Shell              0000372C     184   000038BC    2552
+  Storage            00004344      28   00004360    2948
+  SDCard             00004F70       4   00004F74    2372
+  SDDrive            00005934       0   00005934     124
+  FlatDrive          00005A28    4180   00006AB8    4012
+  FlatDir            00007B64      32   00007BE8    8772
+  FlatFiles          00009EEC       4   00009F04    1248
+  DateTime           0000A480       8   0000A49C    2612
+  Files              0000AF4C       4   0000AF80    6752
+  Modules            0000CAFC     604   0000CD70    6756
+  DynamicConsole     0000E870    6184   000100A8     308
+  initializing modules
+  total code=49044 data=12168 (66164 bytes)

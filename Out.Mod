@@ -29,7 +29,6 @@ MODULE Out; (*Phu 11.9.26*)
 
   PROCEDURE PutString(s: ARRAY OF CHAR; print: BOOLEAN): INTEGER;
     VAR i: INTEGER;
-        ch: CHAR;
   BEGIN i := 0;
     WHILE s[i] # 0X DO
       IF print THEN Char(s[i]) END ;
@@ -53,7 +52,6 @@ MODULE Out; (*Phu 11.9.26*)
 
   PROCEDURE String*(s: ARRAY OF CHAR);
   (* Writes all of the characters in s up to the terminating 0X *)
-    VAR i: INTEGER;
   BEGIN Field(s, 0, 0)
   END String;
 
@@ -130,7 +128,6 @@ MODULE Out; (*Phu 11.9.26*)
 
   PROCEDURE Hex*(n, width: INTEGER);
     VAR s: ARRAY 2 * Machine.WordSize + 1 OF CHAR;
-        i: INTEGER;
   BEGIN IntToHex(s, n); RevField(s, 2 * Machine.WordSize, width)
   END Hex;
 

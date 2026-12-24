@@ -36,7 +36,6 @@ MODULE COberon;
     idleStack: ARRAY StackSize OF BYTE;
     NofTasks*: INTEGER;
     CurTask*: Task;
-    NofLoops*, NofPauses*: INTEGER;
     Tasker: Coroutines.Coroutine;
 
   PROCEDURE* EnQ(T: Task);
@@ -314,7 +313,7 @@ MODULE COberon;
     SYSTEM.LDREG(SP, Main.stackOrg); (*reset stack pointer*) Loop
   END Reset;
 
-BEGIN NofTasks := 0; NofLoops := 0; NofPauses := 0;
+BEGIN NofTasks := 0;
   FPtr[HiPri] := NIL; BPtr[HiPri] := NIL; WPtr[HiPri] := NIL;
   FPtr[LoPri] := NIL; BPtr[LoPri] := NIL; WPtr[LoPri] := NIL; CurTask := NIL;
   IdleTask := NewTask(idleDesc, Idle, 1000, 999); InstallLo(IdleTask, idleStack);
