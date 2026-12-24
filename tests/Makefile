@@ -2,7 +2,7 @@ ORP ?= ORP
 ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
-PASS_TESTS = ModulesTest InputSourceTest OutSinkTest SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
+PASS_TESTS = JSONTest ModulesTest InputSourceTest OutSinkTest SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
              PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest FlatDriveTest FlatFilesTest FlatFilesRecordTest FlatDirTest FlatDirPrefixTest FlatDirIndexTest DBFTest DBFInteropTest DBFIndexTest DBFIndexFullTest DBFHooksTest DBFOptionalIndexTest DBFIndexIsolationTest
 TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
              DateTimeEpochInvalidTest DateTimeRangeInvalidTest
@@ -39,6 +39,21 @@ test:
 
 	python3 check_dbf_memory.py
 	ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)" python3 check_dbf_optional.py
+
+.PHONY: test-json
+test-json:
+	cp ../*.smb ../*.rsc .
+	mkdir -p results
+	$(ORP) Compile JSONTest.Mod/as > results/JSONTest-compile.log
+	cat results/JSONTest-compile.log
+	! grep -E 'FAILED|error|not found' results/JSONTest-compile.log
+	rm -f JSONTest.bin
+	$(ORL) Link JSONTest/i > results/JSONTest-link.log
+	! grep 'Link error' results/JSONTest-link.log
+	test -s JSONTest.bin
+	$(ORTOOL0) Execute JSONTest.bin/i > results/JSONTest.log
+	grep 'JSONTest PASS' results/JSONTest.log
+	! grep 'TRAP' results/JSONTest.log
 
 clean:
 	rm -f FlatDrive.Mod FlatDir.Mod FlatFiles.Mod DBFTypes.Mod DBFIndex.Mod DBF.Mod

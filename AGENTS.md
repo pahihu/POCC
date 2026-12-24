@@ -117,6 +117,7 @@ explicitly asked to change them.
 | `make test-reals` | Compare REAL formatting with a host decimal reference and check field padding. |
 | `make dbf-index` | Build production filesystem, DBF and optional DBFIndex. |
 | `make test` | Run unit tests, expected-trap tests, DBF memory checks and the isolated DBF-only build. |
+| `make test-json` | Exercise JSON validation, depth limits, search, iteration and extraction in ORTool0. |
 | `make test-rtc` | Verify the RTC against host UTC and interleave SD traffic. |
 | `make test-sdcard` | Run real SD/SPI driver integration in ORTool0 and host image checks. |
 | `make test-flat-host` | Verify flatsystem.py commands and host/guest I/O across the second FlatDir index root. |

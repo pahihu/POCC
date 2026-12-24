@@ -465,6 +465,12 @@ interface and SEditor from SD on the first use. See [SEditor.md](SEditor.md)
 for setup and key bindings.
 
 
+## JSON
+
+[JSON.Mod](JSON.Mod) validates JSON and returns byte spans for values and
+object keys. See [JSON.md](JSON.md) for path syntax and iteration.
+Run `make test-json` for the ORTool0 tests.
+
 ## REAL math
 
 Import `Math` for `sqrt`, `exp`, `ln`, `sin`, `cos`, or `arctan`.
