@@ -38,7 +38,8 @@ MODULE COberonRR;
 
   PROCEDURE Wake*(T: Task);
   BEGIN
-    (*The caller supplies a sleeping or waiting task.*)
+    IF T.state # sleep THEN ASSERT(T.state = waiting) END;
+    (*The state check has validated the descriptor.*)
     (*$P-*)
     T.state := idle
     (*$P+*)
@@ -46,9 +47,8 @@ MODULE COberonRR;
 
   PROCEDURE WakeWithAdr*(T: Task; adr: INTEGER);
   BEGIN
-    (*$P-*)
+    ASSERT((T.state = sleep) OR (T.state = waiting) OR (T.state = idle));
     T.adr := adr; T.state := idle
-    (*$P+*)
   END WakeWithAdr;
 
   PROCEDURE* NextTask(to: Task): Task;
@@ -122,7 +122,7 @@ MODULE COberonRR;
   PROCEDURE Suspend*(adr: INTEGER);
     VAR from, to: Task;
   BEGIN
-    from := CurTask; ASSERT(from # NIL);
+    from := CurTask; ASSERT((from # NIL) & (from # IdleTask));
     (*Idle guarantees a runnable successor after the current task parks.*)
     (*$P-*)
     from.adr := adr; from.state := sleep;

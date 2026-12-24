@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#alt-marker-check-in-v188">ALT marker check in v188</a></li><li><a href="#channel-check-order-in-v189">Channel check order in v189</a></li><li><a href="#round-robin-self-removal-in-v191">Round-robin self-removal in v191</a></li><li><a href="#round-robin-suspend-assertion-in-v194">Round-robin suspend assertion in v194</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#alt-marker-check-in-v188">ALT marker check in v188</a></li><li><a href="#channel-check-order-in-v189">Channel check order in v189</a></li><li><a href="#round-robin-self-removal-in-v191">Round-robin self-removal in v191</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
 <h2 id="blocking-integer-rendezvous">Blocking integer rendezvous</h2>
 <p>POCC v184 shares one register-local runnable-queue selector between
 <code>Pause</code>, <code>Suspend</code>, and the scheduler's initial
@@ -324,39 +324,6 @@ predecessor for that switch. Normal yields start from
 <td>Linked binary</td>
 <td style="text-align: right;">20,776 bytes</td>
 <td style="text-align: right;">20,788 bytes</td>
-</tr>
-</tbody>
-</table>
-<p>Both runs use the pinned toolchain, interrupts enabled and cache
-disabled. Each run times ten batches of 20,000 iterations.</p>
-<h2 id="round-robin-suspend-assertion-in-v194">Round-robin suspend
-assertion in v194</h2>
-<p><code>COberonRR.Suspend</code> asserts that <code>CurTask</code> is
-present before parking it. Idle stays runnable and its optional wait
-callback returns without switching coroutines.</p>
-<table>
-<thead>
-<tr class="header">
-<th>ComsTimeRR at 12 MHz in ORTool0</th>
-<th style="text-align: right;">v191</th>
-<th style="text-align: right;">v194</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Mean time per iteration</td>
-<td style="text-align: right;">74.330 µs</td>
-<td style="text-align: right;">70.315 µs</td>
-</tr>
-<tr class="even">
-<td>Simulator cycles for the full run</td>
-<td style="text-align: right;">190,452,176</td>
-<td style="text-align: right;">180,816,125</td>
-</tr>
-<tr class="odd">
-<td>Linked binary</td>
-<td style="text-align: right;">20,788 bytes</td>
-<td style="text-align: right;">20,752 bytes</td>
 </tr>
 </tbody>
 </table>

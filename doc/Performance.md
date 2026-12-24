@@ -153,21 +153,6 @@ a separate scan pointer.
 Both runs use the pinned toolchain, interrupts enabled and cache disabled.
 Each run times ten batches of 20,000 iterations.
 
-## Round-robin suspend assertion in v194
-
-`COberonRR.Suspend` asserts that `CurTask` is present before parking it.
-Idle stays runnable and its optional wait callback returns without
-switching coroutines.
-
-| ComsTimeRR at 12 MHz in ORTool0 | v191 | v194 |
-|---|---:|---:|
-| Mean time per iteration | 74.330 µs | 70.315 µs |
-| Simulator cycles for the full run | 190,452,176 | 180,816,125 |
-| Linked binary | 20,788 bytes | 20,752 bytes |
-
-Both runs use the pinned toolchain, interrupts enabled and cache disabled.
-Each run times ten batches of 20,000 iterations.
-
 ## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.
