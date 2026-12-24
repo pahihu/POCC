@@ -684,12 +684,6 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - HTTPDevice registers `DBFWeb` under `/dbf/` and uses its static-file
   filter. Preserve the `pub.tables.dbf` allowlist and the HTML escaping of
   DBF values. See `doc/HTTP.md` and `doc/DBFWeb.md`.
-- Keep XML-RPC parsing in `Lib/XmlRpc.Mod`. Parsing is synchronous and
-  compacts decoded text in place. Keep the parser free of scheduler
-  transfers. Preserve the server's public request fields and rebuild
-  dynamic commands against its current symbol files. The client keeps
-  replies in caller-owned records. Run `make test-xmlrpc-client` and the
-  XML-RPC server tests after changing the parser.
 - `WebSocket.Register` installs the HTTP upgrade handler. Keep the standalone
   WebSocket image buildable without the file and POST handlers or an SD image.
   Recheck the HTTP and WebSocket linked sizes after changing shared code.
@@ -701,6 +695,39 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
   the incoming QoS 2 IDs that suppress duplicate callbacks until PUBREL.
   Reuse the receive buffer and clear in-flight state on each clean session.
   Run `make test-mqtt-client` for all three QoS levels. See `doc/MQTT.md`.
+
+# XML-RPC
+
+- `Lib/XmlRpc.Mod` parses both `HTTPXmlRpc` requests and `XmlRpcClient`
+  replies. It compacts decoded text in place and uses a shared cursor.
+  Keep parsing synchronous and free of scheduler transfers. Preserve the
+  limits of 2,048 body bytes, 48 value nodes, and eight levels of nesting.
+- Preserve the exported server request fields and value indices. Rebuild
+  dynamically loaded commands against the current server symbol files.
+  Keep command lookup restricted to allowed modules. Resolve linked
+  modules first, then use the optional loader. Cache the descriptor after
+  a module is found and share it across aliases.
+- On embedded targets, initialize TCPNet and call the client from a
+  COberon task. Initialize the caller-owned endpoint with `SetEndpoint`.
+  An empty path selects `/rpc2`. Keep the endpoint and request strings
+  stable until `Call` returns. Supply zero-terminated serialized
+  `<param>` elements, or use `StringParam` with distinct input and output
+  arrays. Each call replaces the caller-owned reply tree.
+- The client opens and closes one TCP connection per call. Preserve the
+  connect/send/receive deadline and the separate close timeout. Replies
+  use one `Content-Length` header and an uncompressed body. Keep XML-RPC
+  faults distinct from HTTP, framing, parsing, and TCPNet failures.
+- Run `make test-xmlrpc-client` with `XMLRPC_TARGET` set to `host`, `risc5`,
+  and `cortexm`. The v166 build passed all ten interoperability cases on
+  each target. Run `make test-xmlrpc-static` on host and Cortex-M to verify
+  linked command discovery. Run `make test-xmlrpc-server` on RISC5 for
+  dynamic loading and the 37-request server suite.
+- `XmlRpcDevice.bin` measured 108,392 bytes on the v166 RISC5 toolchain.
+  The example reserves 2 KiB for its coroutine stack and 4 KiB for the
+  main stack. When changing image size or stack use, recheck that the
+  example still loads and runs `RpcEcho` in ORTool0 with 112 KiB, the stack
+  at the RAM limit (`/m`), and a Flat SD image (`/s`). The dynamic
+  loading suite runs in large-RAM mode.
 
 # Modbus
 
