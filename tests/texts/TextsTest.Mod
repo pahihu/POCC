@@ -1,6 +1,7 @@
 MODULE TextsTest;
   IMPORT Main, MainDebug, Files, T := Texts, D := FlatDrive, Out, UART;
-  VAR source, disk: T.Text; r: T.Reader; s: T.Scanner; w: T.Writer;
+  VAR sourceDesc, diskDesc: T.TextDesc;
+    source, disk: T.Text; r: T.Reader; s: T.Scanner; w: T.Writer;
     data: ARRAY 512 OF CHAR; exact: ARRAY 2 OF CHAR;
     f: Files.File; ch: CHAR;
 
@@ -81,8 +82,9 @@ MODULE TextsTest;
   END CheckBoundaries;
 
   PROCEDURE CheckAppend;
-    VAR target: T.Text;
+    VAR targetDesc: T.TextDesc; target: T.Text;
   BEGIN
+    target := T.TextView(targetDesc);
     T.OpenArray(source, data, 0); T.OpenWriter(w, source, 0);
     T.WriteString(w, "ABC");
     T.OpenArray(target, exact, 0); T.Append(target, w.buf);
@@ -132,6 +134,7 @@ MODULE TextsTest;
 
 BEGIN
   Out.Init(UART.PutCh);
+  source := T.TextView(sourceDesc); disk := T.TextView(diskDesc);
   CheckBoundaries; CheckAppend;
   T.OpenArray(source, data, 0); T.OpenWriter(w, source, 0); WriteSample(w);
   CheckSample(source); CheckFile;

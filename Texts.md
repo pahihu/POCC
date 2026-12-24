@@ -3,8 +3,15 @@
 Import `Texts` for plain character input and output. The module is built with
 the package and links into applications that import it.
 
+`Text` is a pointer to a `TextDesc` record. `Buffer` is an alias for `Text`.
+For heap-free use, declare a `TextDesc`, call `TextView(desc)`, and initialize
+the resulting handle with `Open` or `OpenArray`. Copies of the handle share
+the same descriptor. Keep both the descriptor and its backing storage alive
+for as long as any handle, reader, or writer uses them.
+
 | Procedure | Operation |
 | --- | --- |
+| `TextView(desc)` | Return a `Text` handle for a caller-owned descriptor. |
 | `Open(T, f)` | Bind a `Text` to an existing `Files.File`. Keep the file open for the stream and use `Files` to register or close it. |
 | `OpenArray(T, buffer, length)` | Borrow a caller-owned `ARRAY OF CHAR` with an initial character count between 0 and `LEN(buffer)`. The whole array is available for writing. |
 | `Length(T)` | Get the current stream length in characters. |
@@ -59,10 +66,12 @@ the number of fractional digits to 0–7 and requires the scaled, rounded
 magnitude to fit in a nonnegative 32-bit INTEGER.
 
 ```oberon
-VAR text: Texts.Text; w: Texts.Writer; s: Texts.Scanner;
+VAR desc: Texts.TextDesc; text: Texts.Text;
+    w: Texts.Writer; s: Texts.Scanner;
     buffer: ARRAY 64 OF CHAR;
 
 (*Inside a procedure or module body*)
+text := Texts.TextView(desc);
 Texts.OpenArray(text, buffer, 0);
 Texts.OpenWriter(w, text, 0);
 Texts.WriteString(w, "count ");

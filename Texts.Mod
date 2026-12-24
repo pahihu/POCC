@@ -9,11 +9,12 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
     MaxScale = 1000000;
 
   TYPE
-    Text* = RECORD
+    Text* = POINTER TO TextDesc;
+    TextDesc* = RECORD
       file: Files.File;
       data, len, capacity: INTEGER (*data = 0 selects the file rider*)
     END;
-    Buffer* = POINTER TO Text;
+    Buffer* = Text;
 
     Reader* = RECORD
       eot*: BOOLEAN;
@@ -37,16 +38,21 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
       rider: Files.Rider
     END;
 
-  PROCEDURE Open*(VAR T: Text; file: Files.File);
+  PROCEDURE TextView*(VAR desc: TextDesc): Text;
+    (*The caller owns the descriptor and keeps it alive while the view is used.*)
+  BEGIN RETURN SYSTEM.VAL(Text, SYSTEM.ADR(desc))
+  END TextView;
+
+  PROCEDURE Open*(T: Text; file: Files.File);
   BEGIN
-    CLEAR(T); T.file := file
+    CLEAR(T^); T.file := file
   END Open;
 
-  PROCEDURE OpenArray*(VAR T: Text; VAR data: ARRAY OF CHAR; len: INTEGER);
+  PROCEDURE OpenArray*(T: Text; VAR data: ARRAY OF CHAR; len: INTEGER);
     (*Borrow the caller's buffer for the lifetime of the stream.*)
   BEGIN
     ASSERT((len >= 0) & (len <= LEN(data)));
-    CLEAR(T); T.data := SYSTEM.ADR(data); T.len := len; T.capacity := LEN(data)
+    CLEAR(T^); T.data := SYSTEM.ADR(data); T.len := len; T.capacity := LEN(data)
   END OpenArray;
 
   PROCEDURE Length*(T: Text): INTEGER;
@@ -228,10 +234,10 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
     S.nextCh := ch
   END Scan;
 
-  PROCEDURE OpenWriter*(VAR W: Writer; VAR T: Text; pos: INTEGER);
+  PROCEDURE OpenWriter*(VAR W: Writer; T: Text; pos: INTEGER);
     (*Borrow T and its backing storage until the writer is no longer used.*)
   BEGIN
-    W.buf := SYSTEM.VAL(Buffer, SYSTEM.ADR(T)); W.res := OK;
+    W.buf := T; W.res := OK;
     Files.Set(W.rider, T.file, pos);
     IF T.data = 0 THEN W.pos := Files.Pos(W.rider)
     ELSE W.pos := StartPos(pos, T.len)
@@ -257,15 +263,12 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   END Write;
 
   PROCEDURE Append*(T: Text; buf: Buffer);
-    VAR r: Reader; w: Writer; target: Buffer; remaining, copied, i: INTEGER; ch: CHAR;
+    VAR r: Reader; w: Writer; remaining, copied, i: INTEGER; ch: CHAR;
   BEGIN
-    IF buf # NIL THEN
-      (*Text parameters are passed by reference. Append also accepts exported
-        text descriptors, such as a console log, which callers cannot pass as VAR.*)
-      target := SYSTEM.VAL(Buffer, SYSTEM.ADR(T));
-      remaining := Length(buf^);
-      OpenReader(r, buf^, 0);
-      OpenWriter(w, target^, Length(T));
+    IF (T # NIL) & (buf # NIL) THEN
+      remaining := Length(buf);
+      OpenReader(r, buf, 0);
+      OpenWriter(w, T, Length(T));
       WHILE (remaining > 0) & ~r.eot & (w.res = OK) DO
         Read(r, ch);
         IF ~r.eot THEN
@@ -273,7 +276,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
           IF w.res = OK THEN DEC(remaining) END
         END
       END;
-      IF (buf.data # 0) & (target # buf) THEN
+      IF (buf.data # 0) & (T # buf) THEN
         copied := buf.len - remaining;
         IF copied > 0 THEN
           (*Keep any unwritten suffix at the start of the buffer for a retry.*)

@@ -51,16 +51,19 @@ MODULE POShellTest;
   END Finish;
 
   PROCEDURE CheckLog;
-    VAR r: Texts.Reader; w: Texts.Writer; t, source: Texts.Text; f: Files.File; i: INTEGER; ch: CHAR;
+    VAR r: Texts.Reader; w: Texts.Writer; t, source: Texts.Text;
+      targetDesc, sourceDesc: Texts.TextDesc;
+      f: Files.File; i: INTEGER; ch: CHAR;
   BEGIN
+    t := Texts.TextView(targetDesc); source := Texts.TextView(sourceDesc);
     Texts.OpenArray(t, logData, 2); logData[0] := "x"; logData[1] := "y";
     POShell.SetLog(t); Out.String("abcd");
-    ASSERT(Texts.Length(POShell.Log) = 6);
+    ASSERT((POShell.Log = t) & (Texts.Length(t) = 6));
     Texts.OpenReader(r, POShell.Log, 0);
     FOR i := 0 TO 5 DO Texts.Read(r, ch); ASSERT(ch = logData[i]) END;
     ASSERT((logData[0] = "x") & (logData[5] = "d"));
     Texts.OpenArray(source, sourceData, 0); Texts.OpenWriter(w, source, 0);
-    Texts.WriteString(w, "e");
+    ASSERT(w.buf = source); Texts.WriteString(w, "e");
     Texts.Append(POShell.Log, w.buf); ASSERT(Texts.Length(source) = 0);
     Out.String("fg");
     ASSERT((Texts.Length(POShell.Log) = 8) & (logData[6] = "e") & (logData[7] = "f"));

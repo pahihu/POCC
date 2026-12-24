@@ -67,7 +67,7 @@ replaces this context.
 `POShell.Log` is a `Texts.Text`. Call `POShell.Init(put)` to log `Out` output
 and forward it to a console or viewer callback. `POShell.SetLog(text)` attaches
 a file-backed or array-backed text and starts at its current end. Keep its
-backing alive while attached. `POShell.ResetLog` returns to the empty built-in
+descriptor and backing alive while attached. `POShell.ResetLog` returns to the empty built-in
 2 KiB log. A full array log stops accumulating bytes while console output
 continues.
 

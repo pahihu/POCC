@@ -9,6 +9,7 @@ MODULE POShell;
       text*: Texts.Text;
       pos*: LONGINT
     END;
+    logDesc, parDesc: Texts.TextDesc;
     logBuffer: ARRAY 2048 OF CHAR;
     commandLine: ARRAY 80 OF CHAR;
     writer: Texts.Writer;
@@ -22,6 +23,7 @@ MODULE POShell;
 
   PROCEDURE ResetLog*;
   BEGIN
+    Log := Texts.TextView(logDesc);
     Texts.OpenArray(Log, logBuffer, 0);
     Texts.OpenWriter(writer, Log, 0)
   END ResetLog;
@@ -67,5 +69,6 @@ MODULE POShell;
   END Run;
 
 BEGIN
-  ResetLog; Texts.OpenArray(Par.text, commandLine, 0); Par.pos := 0; sink := NIL
+  ResetLog; Par.text := Texts.TextView(parDesc);
+  Texts.OpenArray(Par.text, commandLine, 0); Par.pos := 0; sink := NIL
 END POShell.
