@@ -231,7 +231,7 @@ MODULE DBFIndex;
         Close(t);
         IF res = OK THEN
           Init(t); SetName(t, t.dbf.name);
-          F.Open(f, t.indexName);
+          F.OpenExact(f, t.indexName);
           IF f.open THEN
             F.Close(f);
             IF Drive.res # Drive.OK THEN res := IOError
@@ -322,7 +322,7 @@ MODULE DBFIndex;
     IF res = OK THEN
       IF (t.beforeWrite # NIL) OR (t.afterWrite # NIL) OR (t.onClose # NIL) OR
         (t.onSelect # NIL) OR (callback = NIL) THEN res := BadArgument
-      ELSE Init(t); SetName(t, t.dbf.name); F.Open(t.idx, t.indexName);
+      ELSE Init(t); SetName(t, t.dbf.name); F.OpenExact(t.idx, t.indexName);
         IF ~t.idx.open THEN
           IF Drive.res = Drive.NotFound THEN res := NoIndex ELSE res := IOError END
         ELSIF t.idx.size < IndexHeader THEN res := Corrupt

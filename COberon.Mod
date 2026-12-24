@@ -2,7 +2,7 @@ MODULE COberon;
 (*JG 6.9.90 / 23.9.93 / 13.8.94 *)
 (*NW 14.4.2013 / 22.12.2013 *)
 (*CFB Software 2019-2021*)
-  IMPORT SYSTEM, Main, Storage, Timers, WatchDog, Coroutines;
+  IMPORT SYSTEM, Main, Storage, Timers, WatchDog, Coroutines, FilePrefix;
 
   CONST
     off* = 0; idle* = 1; active* = 2; sleep* = 3; waiting* = 4; (*task states*)
@@ -25,7 +25,8 @@ MODULE COberon;
       proc: Procedure;
       adr*: INTEGER;
       handle: Handler;
-      next: Task
+      next: Task;
+      prefix*: ARRAY 4 OF CHAR  (*up to three characters followed by 0X*)
     END;
 
     Stack = POINTER TO StackDesc;
@@ -247,9 +248,25 @@ MODULE COberon;
     VAR t: Task;
   BEGIN NEW(t); t.state := off; t.pri := LoPri;
     t.proc := h; t.handle := 0; t.next := NIL; t.nextTime := 0;
-    t.period := period; t.arg := arg
+    t.period := period; t.arg := arg; t.prefix[0] := 0X
     RETURN t
   END NewTask;
+
+  PROCEDURE SetPrefix*(prefix: ARRAY OF CHAR);
+    VAR t: Task; i: INTEGER;
+  BEGIN
+    t := CurTask; ASSERT(t # NIL); i := 0;
+    WHILE (i < LEN(prefix)) & (prefix[i] # 0X) DO
+      ASSERT(i < LEN(t.prefix) - 1);
+      t.prefix[i] := prefix[i]; INC(i)
+    END;
+    t.prefix[i] := 0X
+  END SetPrefix;
+
+  PROCEDURE ReadPrefix(VAR prefix: FilePrefix.Name);
+  BEGIN
+    IF CurTask = NIL THEN prefix[0] := 0X ELSE prefix := CurTask.prefix END
+  END ReadPrefix;
 
   PROCEDURE HighTask;
     (*Returning callbacks sleep or repeat periodically. Channel blocking and
@@ -330,6 +347,7 @@ BEGIN NofTasks := 0; NofLoops := 0; NofPauses := 0;
   FPtr[LoPri] := NIL; BPtr[LoPri] := NIL; WPtr[LoPri] := NIL; CurTask := NIL;
   ActCnt := 0;
   IdleTask := NewTask(Idle, 1000, 999); InstallLo(IdleTask);
+  FilePrefix.SetSource(ReadPrefix);
   WatchDog.SetHandler(Reset);
 END COberon.
 (* vim:set ts=2 sw=2 et: *)

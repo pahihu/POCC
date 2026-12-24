@@ -603,7 +603,7 @@ MODULE SSHServer;
       upload := operation = 116;
       IF upload THEN state := UploadLine; SendByte(0)
       ELSE
-        state := DownloadStart; F.Open(file, fileName);
+        state := DownloadStart; F.OpenExact(file, fileName);
         IF D.res # D.OK THEN TransferError END
       END
     END

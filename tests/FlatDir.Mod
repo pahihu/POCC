@@ -1,5 +1,5 @@
 MODULE FlatDir;
-  IMPORT D := FlatDrive, WatchDog, SYSTEM;
+  IMPORT D := FlatDrive, FilePrefix, WatchDog, SYSTEM;
   CONST NameSize* = 20; MaxName* = NameSize - 1; MaxFileSize* = 7FFFFFFFH;
     RootMagic = 31584449H; LeafMagic = 3146414CH;
     RootPointers = (D.SectorSize - 12) DIV 4;
@@ -68,11 +68,11 @@ MODULE FlatDir;
   PROCEDURE NameOK(name: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER; good: BOOLEAN;
   BEGIN i := 0; good := TRUE;
-    WHILE name[i] # 0X DO
+    WHILE (i < LEN(name)) & (i <= MaxName) & (name[i] # 0X) DO
       IF (name[i] < " ") OR (name[i] = "/") OR (name[i] = "\") THEN good := FALSE END;
       INC(i)
     END
-    RETURN good & (i > 0) & (i <= MaxName)
+    RETURN good & (i > 0) & (i <= MaxName) & (i < LEN(name))
   END NameOK;
 
   PROCEDURE Find(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
@@ -178,19 +178,53 @@ MODULE FlatDir;
     END
   END Create;
 
-  PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR);
+  PROCEDURE FindPrefixed(name: ARRAY OF CHAR; VAR sector, slot: INTEGER): BOOLEAN;
+    VAR full: Name; prefix: FilePrefix.Name; i, j: INTEGER; found: BOOLEAN;
+  BEGIN
+    prefix[0] := 0X; found := FALSE;
+    IF FilePrefix.source # NIL THEN FilePrefix.source(prefix) END;
+    IF prefix[0] # 0X THEN
+      j := 0;
+      WHILE (j < LEN(prefix) - 1) & (prefix[j] # 0X) DO
+        full[j] := prefix[j]; INC(j)
+      END;
+      full[j] := "."; INC(j); i := 0;
+      WHILE (j < MaxName) & (name[i] # 0X) DO
+        full[j] := name[i]; INC(i); INC(j)
+      END;
+      IF name[i] = 0X THEN
+        full[j] := 0X;
+        IF NameOK(full) THEN
+          found := Find(full, sector, slot);
+          IF D.res = D.NotFound THEN D.SetResult(D.OK) END
+        END
+      END
+    END
+    RETURN found
+  END FindPrefixed;
+
+  PROCEDURE OpenName(VAR f: File; name: ARRAY OF CHAR; usePrefix: BOOLEAN);
     VAR sector, slot: INTEGER;
     (*The caller must close an active file before reusing its record.*)
   BEGIN Init(f); D.SetResult(D.OK);
     IF ~D.mounted THEN D.SetResult(D.NotMounted)
     ELSIF ~NameOK(name) THEN D.SetResult(D.BadName)
-    ELSIF Find(name, sector, slot) THEN
+    ELSIF (usePrefix & FindPrefixed(name, sector, slot)) OR
+          ((D.res = D.OK) & Find(name, sector, slot)) THEN
       LoadFile(f, sector, slot);
       IF (f.size < 0) OR ((f.head = 0) & (f.size > 0)) THEN D.SetResult(D.Corrupt)
       ELSIF (f.head # 0) & ~CheckRoot(f.head) THEN D.SetResult(D.Corrupt) END;
       IF D.res # D.OK THEN ReleaseFile(f) END
     END
+  END OpenName;
+
+  PROCEDURE Open*(VAR f: File; name: ARRAY OF CHAR);
+  BEGIN OpenName(f, name, TRUE)
   END Open;
+
+  PROCEDURE OpenExact*(VAR f: File; name: ARRAY OF CHAR);
+  BEGIN OpenName(f, name, FALSE)
+  END OpenExact;
 
   PROCEDURE Update*(VAR e: File; size, modified, head: INTEGER);
     (*Preserve an existing short-write error while committing its metadata.*)

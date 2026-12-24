@@ -7,7 +7,7 @@ MODULE SSHPasswd;
       i, n, u, p, at, b: INTEGER;
       colon, same, found, ok, cr: BOOLEAN;
   BEGIN
-    FlatDir.Open(f, "ssh.users"); found := FALSE;
+    FlatDir.OpenExact(f, "ssh.users"); found := FALSE;
     IF f.open THEN
       u := 0; WHILE (u < LEN(user)) & (user[u] # 0X) DO INC(u) END;
       p := 0; WHILE (p < LEN(password)) & (password[p] # 0X) DO INC(p) END;

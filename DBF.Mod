@@ -336,7 +336,9 @@ MODULE DBF;
                       IF (t.fields[i].type = "M") & ~memo THEN res := Corrupt END
                     END;
                     IF memo & (res = OK) THEN
-                      Raw.Open(t.dbt, m);
+                      m := t.dbf.name; i := 0;
+                      WHILE m[i] # 0X DO INC(i) END;
+                      m[i-1] := "T"; Raw.OpenExact(t.dbt, m);
                       IF ~t.dbt.open THEN res := IOError
                       ELSIF (t.dbt.size < 512) OR (t.dbt.size MOD 512 # 0) THEN res := Corrupt
                       ELSE
