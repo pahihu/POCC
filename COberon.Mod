@@ -241,7 +241,7 @@ MODULE COberon;
       (*Idle called in each Loop, so work scheduled 
         for each loop should be done here*)
       WatchDog.Reset;
-      TimerCheck;
+      IF WPtr # NIL THEN TimerCheck END;
 
       (*idle loop functionality*)
       DEC(ActCnt);

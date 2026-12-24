@@ -1,0 +1,23 @@
+ 14.11.26 21:49:15
+load ComsTime.bin
+
+NofTasks=6    1839
+    1839
+    1840
+    1840
+    1839
+    1839
+    1840
+    1840
+    1840
+    1839
+Average =       91us / iteration
+Channel comm + Context Switch =       22us
+
+LEDs=OO.OOOOO
+
+#clks=232800326
+  #instr=143511782
+  #memrd=61097334
+  #memwr=28111175
+  #stack=96

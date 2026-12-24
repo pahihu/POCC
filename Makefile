@@ -27,7 +27,7 @@ run: ComsTime.bin
 
 test: ComsTime.bin
 	mkdir -p results
-	$(ORP) Compile SchedulerTest.Mod/as SequenceTest.Mod/as WakePreconditionTest.Mod/as > test-compile.log
+	$(ORP) Compile SchedulerTest.Mod/as SequenceTest.Mod/as WakePreconditionTest.Mod/as WatchDogTest.Mod/as > test-compile.log
 	cat test-compile.log
 	! grep -E 'FAILED|error' test-compile.log
 	$(ORL) Link SchedulerTest/i > scheduler-link.log
@@ -41,6 +41,11 @@ test: ComsTime.bin
 	$(ORL) Link WakePreconditionTest/i > wake-link.log
 	$(ORTOOL0) Execute WakePreconditionTest.bin/i > results/wake-precondition-test.log
 	grep 'TRAP #7' results/wake-precondition-test.log
+
+	$(ORL) Link WatchDogTest/i > watchdog-link.log
+	$(ORTOOL0) Execute WatchDogTest.bin/i > results/watchdog-test.log
+	grep 'WatchDogTest PASS' results/watchdog-test.log
+	! grep 'TRAP' results/watchdog-test.log
 
 clean:
 	rm -f *.smb *.rsc *.pos *.bin *.lst *.log *.stamp Oberon.Log

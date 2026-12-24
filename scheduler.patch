@@ -117,3 +117,23 @@
    END Suspend;
  
    PROCEDURE Submit*(adr: INTEGER);
+@@ -214,7 +241,7 @@
+       (*Idle called in each Loop, so work scheduled 
+         for each loop should be done here*)
+       WatchDog.Reset;
+-      TimerCheck;
++      IF WPtr # NIL THEN TimerCheck END;
+ 
+       (*idle loop functionality*)
+       DEC(ActCnt);
+--- original/WatchDog.Mod
++++ optimized/WatchDog.Mod
+@@ -12,7 +12,7 @@
+   BEGIN WDT := 0
+   END Disable;
+ 
+-  PROCEDURE Reset*;
++  PROCEDURE* Reset*;
+   BEGIN WDT := Timeout
+   END Reset;
+ 

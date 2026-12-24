@@ -12,7 +12,7 @@ MODULE WatchDog;
   BEGIN WDT := 0
   END Disable;
 
-  PROCEDURE Reset*;
+  PROCEDURE* Reset*;
   BEGIN WDT := Timeout
   END Reset;
 

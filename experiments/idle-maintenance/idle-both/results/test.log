@@ -1,0 +1,32 @@
+make: Entering directory '/workspace/scratch/0db4d89732cb/idle-both'
+mkdir -p results
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORP Compile SchedulerTest.Mod/as SequenceTest.Mod/as WakePreconditionTest.Mod/as WatchDogTest.Mod/as > test-compile.log
+cat test-compile.log
+ 14.11.26 21:51:58
+Warning: Redirection table /home/agent/.orp.red does not exist.
+OR Compiler  8.3.2020 / numeric case AP 13.12.24
+  compiling SchedulerTest   352    36 3E3B2D9D
+  compiling SequenceTest   197    16 4F48390C
+  compiling WakePreconditionTest    24     4 151810DE
+  compiling WatchDogTest    65     8 3F570B13
+! grep -E 'FAILED|error' test-compile.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link SchedulerTest/i > scheduler-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute SchedulerTest.bin/i > results/scheduler-test.log
+grep 'SchedulerTest PASS' results/scheduler-test.log
+SchedulerTest PASS
+! grep 'TRAP' results/scheduler-test.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link SequenceTest/i > sequence-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute SequenceTest.bin/i > results/sequence-test.log
+grep 'SequenceTest PASS' results/sequence-test.log
+SequenceTest PASS
+! grep 'TRAP' results/sequence-test.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link WakePreconditionTest/i > wake-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute WakePreconditionTest.bin/i > results/wake-precondition-test.log
+grep 'TRAP #7' results/wake-precondition-test.log
+TRAP #7 at 000016F0 pos 1292:  assertion failed
+/workspace/scratch/0db4d89732cb/tools-src/Oberon07/ORL Link WatchDogTest/i > watchdog-link.log
+/workspace/scratch/0db4d89732cb/tools-src/Oberon0/ORTool0 Execute WatchDogTest.bin/i > results/watchdog-test.log
+grep 'WatchDogTest PASS' results/watchdog-test.log
+WatchDogTest PASS
+! grep 'TRAP' results/watchdog-test.log
+make: Leaving directory '/workspace/scratch/0db4d89732cb/idle-both'

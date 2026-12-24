@@ -1,0 +1,22 @@
+--- before/COberon.Mod
++++ idle-both/COberon.Mod
+@@ -241,7 +241,7 @@
+       (*Idle called in each Loop, so work scheduled 
+         for each loop should be done here*)
+       WatchDog.Reset;
+-      TimerCheck;
++      IF WPtr # NIL THEN TimerCheck END;
+ 
+       (*idle loop functionality*)
+       DEC(ActCnt);
+--- before/WatchDog.Mod
++++ idle-both/WatchDog.Mod
+@@ -12,7 +12,7 @@
+   BEGIN WDT := 0
+   END Disable;
+ 
+-  PROCEDURE Reset*;
++  PROCEDURE* Reset*;
+   BEGIN WDT := Timeout
+   END Reset;
+ 

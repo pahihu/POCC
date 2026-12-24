@@ -1,0 +1,11 @@
+--- before/WatchDog.Mod
++++ idle-leaf-reset/WatchDog.Mod
+@@ -12,7 +12,7 @@
+   BEGIN WDT := 0
+   END Disable;
+ 
+-  PROCEDURE Reset*;
++  PROCEDURE* Reset*;
+   BEGIN WDT := Timeout
+   END Reset;
+ 

@@ -1,7 +1,7 @@
 # ComsTime optimized RISC5 scheduler
 
 The root package contains the fastest measured blocking-channel version.
-Only COberon.Mod differs from the original runtime; the benchmark workload
+Only COberon.Mod and WatchDog.Mod differ from the original runtime; the benchmark workload
 and channel implementation are unchanged. ComsTime.bin is standalone.
 
 ## Build and run
@@ -28,6 +28,11 @@ interrupts). These /i options belong to different tools and are both needed.
 `make run` uses the exact simulator command above.
 
 ## Runtime changes
+
+* WatchDog.Reset is a leaf procedure, removing its stack frame while still
+  resetting the same 100-ms watchdog on every idle turn.
+* Idle calls TimerCheck only when WPtr is non-NIL. TimerCheck retains its
+  internal guard; timer waiters are still checked every idle turn.
 
 * Pause calls a leaf NextTask that requeues an active current task and selects
   the next runnable task. Its queue manipulation uses register locals. Pause
@@ -61,23 +66,32 @@ Times are simulated target times, not host execution times.
 
 | Metric | Original | Current optimized |
 |---|---:|---:|
-| Timed workload, 200,000 iterations | 22,791 ms | 18,596 ms |
-| Mean iteration | 113.955 us | 92.980 us |
-| Mean / four channel operations | 28.489 us | 23.245 us |
-| Entire-program cycles | 285,540,562 | 235,212,424 |
-| Entire-program instructions | 180,100,725 | 145,334,843 |
+| Timed workload, 200,000 iterations | 22,791 ms | 18,245 ms |
+| Mean iteration | 113.955 us | 91.225 us |
+| Mean / four channel operations | 28.489 us | 22.806 us |
+| Entire-program cycles | 285,540,562 | 231,000,348 |
+| Entire-program instructions | 180,100,725 | 142,303,751 |
 
-Iteration time decreased by 18.41%
-(throughput 1.226x). Means are calculated from all ten
+Iteration time decreased by 19.95%
+(throughput 1.249x). Means are calculated from all ten
 printed millisecond measurements; the benchmark itself displays truncated
 integer microseconds. The /4 figure includes scheduling and idle work and
 is not an isolated context-switch measurement. Whole-program counters also
 include startup, output and the final one-second wait.
 
-The previous inline scheduler measured 93.355 us. The leaf NextTask changes
-that to 92.980 us, a 0.40% reduction.
+The previous inline scheduler measured 93.355 us. Leaf NextTask alone reduced
+that to 92.980 us. The idle-maintenance changes further reduce it to
+91.225 us, 1.89% less than the previous default.
 
 ## Tests and experiments
+
+WatchDogTest also passes, checking timeout, repeated resets, disable and
+re-enable. The root Makefile includes this test.
+
+* experiments/idle-maintenance compares leaf WatchDog.Reset, a guarded
+  TimerCheck call, and both together. It preserves the previous default and
+  all three measured variants with binaries, tests and output.
+* results/previous-leaf-scheduler.log preserves the 92.980-us baseline.
 
 SchedulerTest and SequenceTest pass. They cover FIFO scheduling, sleep/wake,
 positive and zero delays, already-due deadlines, timer ordering, removal of
@@ -105,4 +119,4 @@ Baseline used /ip (interrupts and profiling); the optimized runs used /i.
 Profiling counts instructions without changing the simulated clock.
 
 Current binary SHA-256:
-`527bcb7cd74e4f075ca8dfe52d9bdc41ca6f443367de5d187167f0798bd68167`
+`1e417e823825145d3bea0bcf6806b830aed06d9d9056b4bce266888d4628fedb`
