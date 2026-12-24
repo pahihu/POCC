@@ -25,8 +25,8 @@ BEGIN
   WatchDog.Disable; SDDrive.Reset(512); ASSERT(D.Format(512)); invalid := FALSE;
   def[0].name := "KEY"; def[0].type := "C"; def[0].length := 100; def[0].precision := 0;
   DBF.Init(t); ASSERT(DBF.Create(t, "index", def));
-  ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.NoIndex);
-  ASSERT(IX.CreateIndex(t, Key)); ASSERT(t.indexCount = 0);
+  ASSERT(~IX.Open(t, Key)); ASSERT(IX.res = IX.NoIndex);
+  ASSERT(IX.Create(t, Key)); ASSERT(t.indexCount = 0);
   ASSERT(~IX.First(t)); ASSERT(IX.res = IX.NotFound);
   Append("Zulu"); Append("Alpha"); Append("Alpha"); Append(""); Append("Beta");
   ASSERT(t.indexCount = 5);
@@ -56,44 +56,44 @@ BEGIN
   ASSERT(~DBF.WriteRecord(t)); ASSERT(DBF.res = DBF.Overflow);
   invalid := FALSE; ASSERT(DBF.ReadRecord(t, 5)); Is(key, 5);
   ASSERT(DBF.Close(t)); ASSERT(D.Unmount()); ASSERT(D.Mount());
-  ASSERT(DBF.Open(t, "index")); ASSERT(IX.OpenIndex(t, Key));
+  ASSERT(DBF.Open(t, "index")); ASSERT(IX.Open(t, Key));
   ASSERT(t.indexCount = 6); ASSERT(IX.SeekKey(t, "Alpha")); Is("Alpha", 1);
-  ASSERT(IX.CloseIndex(t));
+  ASSERT(IX.Close(t));
   (*An unsaved record survives a rebuild, and is not indexed.*)
   ASSERT(DBF.ReadRecord(t, 1)); ASSERT(DBF.WriteString(t, 0, "unsaved"));
-  ASSERT(IX.RebuildIndex(t, Key)); Is("unsaved", 1);
+  ASSERT(IX.Rebuild(t, Key)); Is("unsaved", 1);
   ASSERT(~IX.SeekKey(t, "unsaved")); ASSERT(IX.res = IX.NotFound);
   ASSERT(IX.SeekKey(t, "Alpha")); Is("Alpha", 1);
-  ASSERT(~IX.CreateIndex(t, Key)); ASSERT(IX.res = IX.BadArgument);
+  ASSERT(~IX.Create(t, Key)); ASSERT(IX.res = IX.BadArgument);
   ASSERT(IX.SeekKey(t, "Alpha"));
   (*Updates without an attached callback invalidate the persistent sidecar.*)
-  ASSERT(IX.CloseIndex(t)); ASSERT(DBF.ReadRecord(t, 4));
+  ASSERT(IX.Close(t)); ASSERT(DBF.ReadRecord(t, 4));
   ASSERT(DBF.WriteString(t, 0, "Changed")); ASSERT(DBF.WriteRecord(t));
-  ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.StaleIndex);
-  ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.SeekKey(t, "Changed")); Is("Changed", 4);
+  ASSERT(~IX.Open(t, Key)); ASSERT(IX.res = IX.StaleIndex);
+  ASSERT(IX.Rebuild(t, Key)); ASSERT(IX.SeekKey(t, "Changed")); Is("Changed", 4);
   (*Larger rebuild, shifts crossing sector boundaries, and duplicate order.*)
   FOR i := 0 TO 39 DO Append("Many") END;
   ASSERT(IX.SeekKey(t, "Many")); ASSERT(t.recordNo = 6);
   FOR i := 7 TO 45 DO ASSERT(IX.Next(t)); ASSERT(t.recordNo = i) END;
   ASSERT(DBF.ReadRecord(t, 10)); ASSERT(DBF.SetDeleted(t, TRUE)); ASSERT(DBF.WriteRecord(t));
   ASSERT(DBF.ReadRecord(t, 20)); ASSERT(DBF.SetDeleted(t, TRUE)); ASSERT(DBF.WriteRecord(t));
-  ASSERT(t.indexCount = 44); ASSERT(IX.RebuildIndex(t, Key)); ASSERT(t.indexCount = 44);
+  ASSERT(t.indexCount = 44); ASSERT(IX.Rebuild(t, Key)); ASSERT(t.indexCount = 44);
   ASSERT(IX.SeekKey(t, "Many"));
   FOR i := 7 TO 45 DO
     IF (i # 10) & (i # 20) THEN ASSERT(IX.Next(t)); ASSERT(t.recordNo = i) END
   END;
-  ASSERT(IX.CloseIndex(t));
+  ASSERT(IX.Close(t));
   (*Invalid dirty flag, malformed key, and out-of-range record pointer.*)
   fileOK := Raw.Open(f, "index.IDX"); ASSERT(f.open); ASSERT(Raw.Seek(f, 4)); ASSERT(F.WriteByte(f, 1)); Raw.Close(f);
-  ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.StaleIndex);
-  ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.CloseIndex(t));
+  ASSERT(~IX.Open(t, Key)); ASSERT(IX.res = IX.StaleIndex);
+  ASSERT(IX.Rebuild(t, Key)); ASSERT(IX.Close(t));
   fileOK := Raw.Open(f, "index.IDX"); ASSERT(Raw.Seek(f, 32));
   FOR i := 0 TO 100 DO ASSERT(F.WriteByte(f, 88)) END; Raw.Close(f);
-  ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.Corrupt);
-  ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.CloseIndex(t));
+  ASSERT(~IX.Open(t, Key)); ASSERT(IX.res = IX.Corrupt);
+  ASSERT(IX.Rebuild(t, Key)); ASSERT(IX.Close(t));
   fileOK := Raw.Open(f, "index.IDX"); ASSERT(Raw.Seek(f, 32+104)); ASSERT(F.WriteInt(f, 999)); Raw.Close(f);
-  ASSERT(~IX.OpenIndex(t, Key)); ASSERT(IX.res = IX.Corrupt);
-  ASSERT(IX.RebuildIndex(t, Key)); ASSERT(IX.DropIndex(t));
+  ASSERT(~IX.Open(t, Key)); ASSERT(IX.res = IX.Corrupt);
+  ASSERT(IX.Rebuild(t, Key)); ASSERT(IX.Drop(t));
   ASSERT(~IX.First(t)); ASSERT(IX.res = IX.NoIndex);
   ASSERT(DBF.Close(t)); ASSERT(D.Unmount());
   Out.String("DBFIndexTest PASS"); Out.Ln; Main.Abort

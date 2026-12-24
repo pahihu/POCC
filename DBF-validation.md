@@ -59,8 +59,8 @@ contains no DBFIndex module.
 
 DBFOptionalIndexTest verifies explicit attachment,
 close/detach, ordinary DBF writes while detached, a clean but outdated sidecar
-with unchanged record count, full OpenIndex key validation, preservation of
-unsaved buffer edits on failed OpenIndex, and automatic maintenance after
+with unchanged record count, full Open key validation, preservation of
+unsaved buffer edits on failed Open, and automatic maintenance after
 reattaching, including computed uppercase keys and callback reader failures.
 It also exercises Last/Next/Previous before attachment. DBFIndexIsolationTest
 verifies that an attached index on one table is unaffected by unindexed writes
@@ -221,3 +221,15 @@ Pointer optimization validation: all 25 unit tests and seven expected
 assertion cases pass, as do memory checks, isolated DBF-only linkage, all nine
 SD tests, four host checks and independent dbfread interoperability. TCPNet
 was unchanged and was not rerun for this directory-only change.
+
+## DBFIndex procedure names
+
+The public index procedures are now Create, Open, Close, Rebuild, Drop and
+Read. Redundant Index tags were also removed from private helper names. All
+callers and current API documentation use the shorter names; there are no
+compatibility wrappers. Callback integration and file formats are unchanged.
+
+Validation: all 25 positive unit tests and seven expected assertion cases
+pass, along with memory checks and isolated DBF-only linkage. All nine SD
+programs compile and link; the two index SD tests and host index layout check
+pass. Independent dbfread interoperability also passes.

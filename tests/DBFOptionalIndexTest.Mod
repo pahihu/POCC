@@ -32,7 +32,7 @@ BEGIN
   ASSERT(~IX.Next(a)); ASSERT(IX.res = IX.NoIndex);
   ASSERT(~IX.Previous(a)); ASSERT(IX.res = IX.NoIndex);
   ASSERT(DBF.Blank(a)); ASSERT(DBF.WriteString(a, 0, "Original")); ASSERT(DBF.WriteRecord(a));
-  ASSERT(IX.CreateIndex(a, Key)); ASSERT(a.beforeWrite # NIL); ASSERT(a.onClose # NIL);
+  ASSERT(IX.Create(a, Key)); ASSERT(a.beforeWrite # NIL); ASSERT(a.onClose # NIL);
   ASSERT(IX.SeekKey(a, "Original")); ASSERT(a.indexCount = 1);
   ASSERT(DBF.Close(a)); ASSERT(a.beforeWrite = NIL); ASSERT(a.onClose = NIL);
   (*Reopening DBF alone installs no hooks, even though DBFIndex is imported.*)
@@ -41,24 +41,24 @@ BEGIN
   fileOK := Raw.Open(f, "optional.IDX"); ASSERT(f.open);
   ASSERT(Raw.Seek(f, 4)); ASSERT(F.ReadByte(f, flag)); ASSERT(flag = 0); Raw.Close(f);
   ASSERT(DBF.WriteString(a, 0, "unsaved"));
-  ASSERT(~IX.OpenIndex(a, Key)); ASSERT(IX.res = IX.StaleIndex);
+  ASSERT(~IX.Open(a, Key)); ASSERT(IX.res = IX.StaleIndex);
   ASSERT(a.beforeWrite = NIL); ASSERT(a.onClose = NIL);
   ASSERT(DBF.ReadString(a, 0, text)); ASSERT(text = "unsaved"); ASSERT(a.recordNo = 0);
-  ASSERT(IX.RebuildIndex(a, Key));
+  ASSERT(IX.Rebuild(a, Key));
   ASSERT(DBF.ReadString(a, 0, text)); ASSERT(text = "unsaved");
-  ASSERT(IX.SeekKey(a, "Changed")); ASSERT(IX.CloseIndex(a));
+  ASSERT(IX.SeekKey(a, "Changed")); ASSERT(IX.Close(a));
   ASSERT(a.beforeWrite = NIL); ASSERT(a.afterWrite = NIL); ASSERT(a.onSelect = NIL);
-  ASSERT(IX.OpenIndex(a, Key)); ASSERT(a.beforeWrite # NIL); ASSERT(a.afterWrite # NIL);
+  ASSERT(IX.Open(a, Key)); ASSERT(a.beforeWrite # NIL); ASSERT(a.afterWrite # NIL);
   ASSERT(DBF.WriteString(a, 0, "Hooked")); ASSERT(DBF.WriteRecord(a));
-  ASSERT(IX.SeekKey(a, "Hooked")); ASSERT(IX.CloseIndex(a));
-  ASSERT(IX.OpenIndex(a, Key)); ASSERT(IX.SeekKey(a, "Hooked"));
+  ASSERT(IX.SeekKey(a, "Hooked")); ASSERT(IX.Close(a));
+  ASSERT(IX.Open(a, Key)); ASSERT(IX.SeekKey(a, "Hooked"));
   ASSERT(DBF.WriteString(a, 0, "unsaved"));
-  ASSERT(~IX.RebuildIndex(a, FailedKey)); ASSERT(IX.res = IX.BufferSmall);
+  ASSERT(~IX.Rebuild(a, FailedKey)); ASSERT(IX.res = IX.BufferSmall);
   ASSERT(DBF.ReadString(a, 0, text)); ASSERT(text = "unsaved");
   ASSERT(~IX.First(a)); ASSERT(IX.res = IX.StaleIndex);
-  ASSERT(IX.RebuildIndex(a, UpperKey)); ASSERT(IX.SeekKey(a, "HOOKED"));
+  ASSERT(IX.Rebuild(a, UpperKey)); ASSERT(IX.SeekKey(a, "HOOKED"));
   ASSERT(~IX.SeekKey(a, "Hooked")); ASSERT(IX.res = IX.NotFound);
-  ASSERT(IX.CloseIndex(a)); ASSERT(IX.OpenIndex(a, UpperKey)); ASSERT(IX.SeekKey(a, "HOOKED"));
+  ASSERT(IX.Close(a)); ASSERT(IX.Open(a, UpperKey)); ASSERT(IX.SeekKey(a, "HOOKED"));
   ASSERT(DBF.Close(a)); ASSERT(D.Unmount());
   Out.String("DBFOptionalIndexTest PASS"); Out.Ln; Main.Abort
 END DBFOptionalIndexTest.

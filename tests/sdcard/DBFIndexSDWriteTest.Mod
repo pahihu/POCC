@@ -9,7 +9,7 @@ BEGIN
   DBF.Init(t); def[0].name := "NAME"; def[0].type := "C";
   def[0].length := 100; def[0].precision := 0;
   ASSERT(DBF.Create(t, "sdindex", def));
-  ASSERT(IX.CreateIndex(t, Key));
+  ASSERT(IX.Create(t, Key));
   FOR i := 0 TO 23 DO
     ASSERT(DBF.Blank(t));
     IF i MOD 2 = 0 THEN ASSERT(DBF.WriteString(t, 0, "Zulu"))

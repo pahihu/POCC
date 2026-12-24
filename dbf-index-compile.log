@@ -1,4 +1,5 @@
- 17.11.26 13:12:39
+ 17.11.26 13:21:37
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
-  compiling DBFIndex  2176    24 1EAFED5C
+  compiling DBFIndex
+  new symbol file  2176    24 715A4040

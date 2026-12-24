@@ -6,7 +6,7 @@ MODULE DBFIndexSDReadTest;
   BEGIN good := DBF.ReadString(table, 0, key) END Key;
 BEGIN
   WatchDog.Disable; SDDrive.Init; ASSERT(D.Mount());
-  DBF.Init(t); ASSERT(DBF.Open(t, "sdindex")); ASSERT(IX.OpenIndex(t, Key));
+  DBF.Init(t); ASSERT(DBF.Open(t, "sdindex")); ASSERT(IX.Open(t, Key));
   ASSERT(t.indexCount = 23); ASSERT(IX.SeekKey(t, "Alpha")); ASSERT(t.recordNo = 3);
   FOR i := 5 TO 23 BY 2 DO ASSERT(IX.Next(t)); ASSERT(t.recordNo = i) END;
   ASSERT(IX.Next(t)); ASSERT(t.recordNo = 0);

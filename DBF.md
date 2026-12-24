@@ -142,7 +142,7 @@ variable follows the package's shared-status convention.
 Index creation, lookup, traversal, rebuild and removal are provided by
 [DBFIndex.Mod](DBFIndex.Mod). See [DBFIndex.md](DBFIndex.md) for its API,
 callback, on-disk format and migration table. DBF has no import of DBFIndex.
-OpenIndex/CreateIndex/RebuildIndex attach per-table hooks that make record
+DBFIndex.Open/Create/Rebuild attach per-table hooks that make record
 writes and table close maintain/close the index automatically. A table without
 hooks performs ordinary DBF operations without index I/O. DBFIndex is not
 linked into DBF-only programs.

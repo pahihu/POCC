@@ -237,8 +237,8 @@ blocks. See [DBF.md](DBF.md) for the complete API, limits and examples.
 exact lookup, ordered traversal and automatic updates on record writes.
 See [DBFIndex.md](DBFIndex.md) for the API and module migration.
 `make filesystem` builds core DBF without DBFIndex; `make dbf-index` adds the
-optional index module. OpenIndex/CreateIndex inject housekeeping hooks into the
-specific table; CloseIndex removes them. `make test` includes DBFTest, DBFInteropTest and
+optional index module. DBFIndex.Open/Create inject housekeeping hooks into the
+specific table; DBFIndex.Close removes them. `make test` includes DBFTest, DBFInteropTest and
 DBFIndexTest, generic-hook and optional-index tests, plus an isolated DBF-only
 compile/link/run with all DBFIndex files absent. `make test-sdcard` also tests index persistence across emulator
 processes and independently checks the index bytes from the SD image.

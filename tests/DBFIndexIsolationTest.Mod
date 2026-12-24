@@ -16,7 +16,7 @@ BEGIN
   def[0].name := "NAME"; def[0].type := "C"; def[0].length := 12; def[0].precision := 0;
   DBF.Init(a); ASSERT(DBF.Create(a, "indexed", def));
   ASSERT(DBF.Blank(a)); ASSERT(DBF.WriteString(a, 0, "Original")); ASSERT(DBF.WriteRecord(a));
-  ASSERT(IX.CreateIndex(a, Key)); Other;
+  ASSERT(IX.Create(a, Key)); Other;
   ASSERT(IX.SeekKey(a, "Original")); ASSERT(a.indexCount = 1); ASSERT(a.recordNo = 0);
   ASSERT(DBF.WriteString(a, 0, "Changed")); ASSERT(DBF.WriteRecord(a));
   ASSERT(IX.SeekKey(a, "Changed")); ASSERT(a.indexCount = 1);
