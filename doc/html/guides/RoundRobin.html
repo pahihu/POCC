@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cooperative round robin · POCC</title>
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../search.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header><nav aria-label="Documentation">
+    <a href="../index.html">POCC documentation</a>
+    <a href="../index.html#guides">Guides</a>
+    <a href="../index.html#modules">Modules</a>
+  </nav></header>
+  <main id="content"><p class="context">Module reference: <a href="../modules/COberonRR.html">COberonRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#scheduling">Scheduling</a></li></ul></details><article><h1 id="cooperative-round-robin">Cooperative round robin</h1>
+<p><code>COberonRR</code> exports the same interface and task fields as
+<code>COberon</code>. Select it for every scheduler import in the
+application and its libraries:</p>
+<pre class="oberon"><code>IMPORT Oberon := COberonRR, Channels;</code></pre>
+<p>If an application uses <code>Channels</code>, edit its import too.
+Apply the same change to modules such as <code>RS232</code>,
+<code>TCPNet</code>, and any other module that imports the scheduler in
+that application's build. For an unaliased <code>IMPORT COberon</code>,
+use <code>IMPORT COberon := COberonRR</code> to keep existing
+references. The two modules define distinct task types and each installs
+its own watchdog and file-prefix callbacks, so use one scheduler per
+image.</p>
+<p>Rebuild the complete import graph after switching. The RISC5 package
+Makefile compiles <code>COberonRR</code> before its library clients.
+ORPC finds the module while following imports.</p>
+<h2 id="scheduling">Scheduling</h2>
+<p>All installed tasks share a circular list. Each <code>Pause</code>
+selects the next eligible task in installation order and wraps at the
+end of the list. <code>Sleep</code>, <code>Stop</code>, and
+<code>Suspend</code> park tasks in place. <code>Wake</code> and
+<code>WakeWithAdr</code> make them eligible at their existing position.
+Removing a task unlinks it. Reinstalling appends it with its saved
+coroutine context. Keep the caller-owned descriptor and stack live if a
+task may be reinstalled.</p>
+<p><code>InstallHi</code> and <code>InstallLo</code> both behave like
+<code>Install</code>. Installed tasks report <code>LoPri</code> for
+compatibility with callers that inspect <code>Task.pri</code>. When a
+task procedure returns, a positive period schedules its next call after
+that delay. A nonpositive period parks it until woken.</p>
+<p><code>After</code> and <code>Delay</code> yield at least once. On
+each subsequent turn the waiting task checks its own
+<code>nextTime</code> and yields again if the deadline is still ahead.
+An explicit wake ends the wait early. The <code>waiting</code> state
+lets channel and I/O callers distinguish a timed wait from ordinary
+work.</p>
+<p>Idle runs at startup and once per rotation to reset the watchdog.
+With <code>SetIdleWait</code>, it may wait for up to 10 ms when the
+other tasks are parked or waiting for future deadlines. It caps the wait
+at the earliest deadline. There is no CPU time slice. A task hands off
+control at a yield or blocking operation.</p>
+</article></main>
+</body>
+</html>

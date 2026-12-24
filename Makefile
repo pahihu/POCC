@@ -8,7 +8,7 @@ RISC5_ORPRED ?= $(CURDIR)/orp.red
 FLATDRIVE_CONFIG ?= FlatDriveConfig.Mod
 vpath %.Mod Lib/RISC5 Lib
 SOURCES = Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Coroutines.Mod FilePrefix.Mod \
-          WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod Calendar.Mod DateTime.Mod \
+          WatchDog.Mod COberon.Mod COberonRR.Mod RS232.Mod Out.Mod Word32.Mod Float32.Mod Reals.Mod OutReals.Mod Input.Mod MainDebug.Mod Calendar.Mod DateTime.Mod \
           SPI.Mod RTC.Mod SDCard.Mod $(FLATDRIVE_CONFIG) FlatDrive.Mod FlatDir.Mod Riders.Mod Strings.Mod StringRiders.Mod FlatFiles.Mod FlatFileRiders.Mod Files.Mod Texts.Mod ModuleInfo.Mod Modules.Mod Shell.Mod POShell.Mod \
           MathConst.Mod Math.Mod UTF8.Mod Base64Alphabet.Mod Base64.Mod JSONParser.Mod JSON.Mod
 

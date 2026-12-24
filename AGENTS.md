@@ -91,6 +91,15 @@ documented in `host/README.md`.
 - Rebuild importing modules when removing an export. ORP records imported
   symbol keys in object files.
 
+# Cooperative round-robin scheduler
+
+- `COberonRR` provides the same exports as `COberon`. Use one scheduler
+  throughout an application's import graph. Keep the idle task in the
+  circular list and preserve a valid scan cursor after self-removal.
+- Skip parked tasks. Run timed waiters on their turns so they can check
+  their own deadlines. Keep watchdog servicing in Idle and use no slice
+  budget in this scheduler.
+
 # Channels
 
 - Channels.Send and Channels.Receive rendezvous over equal-length INTEGER

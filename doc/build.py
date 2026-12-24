@@ -28,7 +28,7 @@ EXTRA_GUIDES = {
 }
 GUIDE_TITLES = {"DBF-validation": "DBF validation and runtime history"}
 MODULE_GUIDES = {
-    "COberon": "Priorities", "BootLoad": "BootUpdate", "BootSlots": "BootUpdate",
+    "COberonRR": "RoundRobin", "COberon": "Priorities", "BootLoad": "BootUpdate", "BootSlots": "BootUpdate",
     "BootUpdate": "BootUpdate", "BootManager": "BootUpdate", "BootSelector": "BootUpdate",
     "DBFTypes": "DBF", "DBFText": "DBF", "DBFExportCSV": "DBF", "DBFExportJSON": "DBF",
     "DBFImportCSV": "DBF", "DBFImportJSON": "DBF", "DBFExportIO": "DBF",

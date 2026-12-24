@@ -131,6 +131,11 @@ rotating on the next Pause; blocking and ready HiPri work still schedule
 immediately. See [Priorities.md](doc/Priorities.md) for dispatch, timers and
 blocking rules.
 
+For a single cooperative circular scheduler, select
+[`COberonRR`](doc/RoundRobin.md) in the application's imports and rebuild
+its libraries with the same alias. Every `Pause` advances the round and
+the watchdog is serviced by Idle.
+
 ## WatchDog timekeeping
 
 `WatchDog.Seconds` starts at zero and increments every 1,000 millisecond
