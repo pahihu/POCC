@@ -1,8 +1,8 @@
 MODULE TCPNetListenTest;
   IMPORT Main, MainDebug, Out, O := COberon, TCPNet, TCPUART, UART;
   VAR
-    injectDesc, secondInjectDesc, checkDesc: O.TaskDesc;
-    injectStack, secondInjectStack, checkStack: ARRAY 256 OF BYTE;
+    injectDesc, secondInjectDesc, bufferedInjectDesc, checkDesc: O.TaskDesc;
+    injectStack, secondInjectStack, bufferedInjectStack, checkStack: ARRAY 256 OF BYTE;
     c, next: TCPNet.Connection;
     buffer: ARRAY 8 OF BYTE;
     ring: ARRAY 2048 OF BYTE;
@@ -10,13 +10,19 @@ MODULE TCPNetListenTest;
     mode: INTEGER; done: BOOLEAN;
 
   PROCEDURE Inject;
-    VAR other: TCPNet.Connection;
+    VAR other: TCPNet.Connection; i: INTEGER;
   BEGIN
-    ASSERT(TCPNet.Accept(1, other) = TCPNet.Busy);
+    IF mode < 2 THEN ASSERT(TCPNet.Accept(1, other) = TCPNet.Busy) END;
     IF mode = 0 THEN
       TCPUART.Text($312C434F4E4E4543540D0A00$); (* 1,CONNECT *)
       TCPUART.Text("+IPD,1,3:"); TCPUART.Feed(0); TCPUART.Feed(255); TCPUART.Feed(10)
-    ELSE TCPUART.Text($72656164790D0A00$) (* ready *)
+    ELSIF mode = 1 THEN TCPUART.Text($72656164790D0A00$) (* ready *)
+    ELSE
+      TCPUART.Text($312C434F4E4E4543540D0A312C434C4F5345440D0A00$);
+      TCPUART.Text($322C434F4E4E4543540D0A00$);
+      TCPUART.Text("+IPD,2,700:");
+      FOR i := 0 TO 699 DO TCPUART.Feed(i MOD 256) END;
+      O.Delay(30)
     END;
     done := TRUE; O.Stop
   END Inject;
@@ -64,6 +70,16 @@ MODULE TCPNetListenTest;
     TCPUART.Reset;
     ASSERT(TCPNet.Recover(200) = TCPNet.OK);
     ASSERT(TCPNet.Accept(2, c) = TCPNet.NotReady);
+    ASSERT(TCPNet.ListenBuffered(8080, 200, ring) = TCPNet.OK);
+    mode := 2; done := FALSE;
+    O.InstallLo(O.NewTask(bufferedInjectDesc, Inject, 0, 0), bufferedInjectStack);
+    O.Delay(60); ASSERT(done);
+    ASSERT(TCPNet.Accept(100, c) = TCPNet.OK);
+    ASSERT(TCPNet.AttachReceiveBuffer(c, ring) = TCPNet.OK);
+    ASSERT(TCPNet.Receive(c, burst, 700, 100, n) = TCPNet.OK); ASSERT(n = 700);
+    FOR i := 0 TO 699 DO ASSERT(burst[i] = i MOD 256) END;
+    ASSERT(TCPNet.Close(c, 200) = TCPNet.OK);
+    ASSERT(TCPNet.Listen(0, 200) = TCPNet.OK);
     Out.String("TCPNetListenTest PASS"); Out.Ln; Main.Abort
   END Check;
 BEGIN

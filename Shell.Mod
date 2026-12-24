@@ -1,5 +1,5 @@
 MODULE Shell;
-  IMPORT Input, Out, Modules, SYSTEM;
+  IMPORT Input, Out, Modules;
 
   (*One console owns these buffers. Keep them off the coroutine stack.*)
   VAR running: BOOLEAN;
@@ -39,51 +39,26 @@ MODULE Shell;
   PROCEDURE FindModule(name: Modules.ModuleName): Modules.Module;
     VAR m: Modules.Module;
   BEGIN
-    m := Modules.root;
-    WHILE (m # NIL) & (m.name # name) DO m := m.next END;
+    m := Modules.Find(name);
     IF m = NIL THEN Out.String("Unknown module: "); Out.String(name); Out.Ln END
     RETURN m
   END FindModule;
 
-  PROCEDURE NextCommand(m: Modules.Module; VAR pos: INTEGER;
-                        VAR name: Modules.ModuleName): Modules.Command;
-    VAR ch: CHAR; n, offset: INTEGER; command: Modules.Command;
-  BEGIN
-    command := NIL; n := 0; ch := 0X;
-    IF pos < m.ent THEN SYSTEM.GET(pos, ch) END;
-    WHILE (ch # 0X) & (n < LEN(name)-1) & (pos + 1 < m.ent) DO
-      name[n] := ch; INC(n); INC(pos); SYSTEM.GET(pos, ch)
-    END;
-    name[n] := 0X;
-    IF (n > 0) & (ch = 0X) THEN
-      (*Round past the name terminator to the aligned code offset.*)
-      pos := (pos + 4) DIV 4 * 4;
-      IF pos + 4 <= m.ent THEN
-        SYSTEM.GET(pos, offset); INC(pos, 4);
-        command := SYSTEM.VAL(Modules.Command, m.code + offset)
-      END
-    END
-    RETURN command
-  END NextCommand;
-
   PROCEDURE ShowCommands(m: Modules.Module);
     VAR pos: INTEGER; command: Modules.Command;
   BEGIN
-    pos := m.cmd; command := NextCommand(m, pos, commandName);
+    pos := m.cmd; command := Modules.NextCommand(m, pos, commandName);
     IF command = NIL THEN Out.String("No commands"); Out.Ln END;
     WHILE command # NIL DO
       Out.String(commandName); Out.Ln;
-      command := NextCommand(m, pos, commandName)
+      command := Modules.NextCommand(m, pos, commandName)
     END
   END ShowCommands;
 
   PROCEDURE Invoke(m: Modules.Module; wanted: Modules.ModuleName);
-    VAR pos: INTEGER; command: Modules.Command;
+    VAR command: Modules.Command;
   BEGIN
-    pos := m.cmd; command := NextCommand(m, pos, commandName);
-    WHILE (command # NIL) & (commandName # wanted) DO
-      command := NextCommand(m, pos, commandName)
-    END;
+    command := Modules.FindCommand(m, wanted);
     IF command # NIL THEN command
     ELSE Out.String("Unknown command: "); Out.String(m.name); Out.Char(".");
       Out.String(wanted); Out.Ln

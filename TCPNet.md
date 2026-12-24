@@ -203,3 +203,10 @@ request-pool saturation and repeated open/send/close without heap growth. Listen
 accept timeouts, wake-up, data arriving before Accept, firmware ID reuse, stop
 and restart, and a modem reset while Accept is waiting.
 The real UART timing and ESP hardware have not been exercised in this environment.
+
+`ListenBuffered(port, timeout, storage)` starts a listener and lends it a
+caller-owned receive ring of at least `BufferSize` bytes. The ring is bound
+when the modem reports CONNECT, before Accept returns, so an early request can
+exceed the standard per-link ring. Keep it alive until the listener is stopped
+or Recover succeeds. Attaching the same ring again to its connection preserves
+unread bytes.

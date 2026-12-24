@@ -329,3 +329,9 @@ HMAC-SHA-256 packet MAC, footprint, and simulator tests.
 Build the SCP endpoint with `make ssh-server`. It authenticates passwords
 from `ssh.users` on FlatDrive and transfers one file per connection using
 legacy SCP (`scp -O`). See [SSHServer.md](SSHServer.md) for provisioning and tests.
+
+### HTTP daemon
+
+`make http-server` builds `HTTPDevice.bin`. The HTTP/1.0 endpoint supports
+registered path prefixes, linked Oberon commands, and US-ASCII static files
+with the `pub` prefix. See [HTTP.md](HTTP.md) for request routing and tests.

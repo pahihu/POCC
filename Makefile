@@ -6,7 +6,7 @@ SOURCES = Modules.Mod Main.Mod Machine.Mod UART.Mod Timers.Mod Storage.Mod Corou
           WatchDog.Mod COberon.Mod RS232.Mod Out.Mod Input.Mod Shell.Mod MainDebug.Mod DateTime.Mod \
           Channels.Mod ComsTime.Mod
 
-.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server clean
+.PHONY: all shell filesystem dbf-index run test test-sdcard network test-tcpnet ssh-crypto test-ssh-crypto ssh-server test-ssh-server http-server test-http-server clean
 all: ComsTime.bin
 
 shell: ShellConsole.bin
@@ -84,6 +84,22 @@ ssh-server: filesystem network ssh-crypto SSHServer.Mod SSHUART.Mod SSHPasswd.Mo
 test-ssh-server: ssh-server
 	$(MAKE) -C tests/sshserver test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
+http-server: HTTPDevice.bin
+
+HTTPDevice.bin: filesystem network HTTP.Mod HTTPDevice.Mod
+	$(ORP) Compile HTTP.Mod/as HTTPDevice.Mod/as > http-compile.log
+	cat http-compile.log
+	! grep -E 'FAILED|error|not found' http-compile.log
+	rm -f $@
+	$(ORL) Link HTTPDevice/i > http-link.log
+	cat http-link.log
+	! grep 'Link error' http-link.log
+	test -s $@
+	test "$$(wc -c < $@)" -le $$((112 * 1024))
+
+test-http-server: http-server
+	$(MAKE) -C tests/http test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
+
 test: ComsTime.bin
 	$(MAKE) -C tests test ORP="$(ORP)" ORL="$(ORL)" ORTOOL0="$(ORTOOL0)"
 
@@ -97,3 +113,4 @@ clean:
 	$(MAKE) -C tests/tcpnet clean
 	$(MAKE) -C tests/sshcrypto clean
 	$(MAKE) -C tests/sshserver clean
+	$(MAKE) -C tests/http clean

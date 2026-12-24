@@ -39,7 +39,7 @@ MODULE TCPNet;
     fault, phase, tx, textLen, lineLen, remaining, rxID, i, generation: INTEGER;
     line: ARRAY 256 OF CHAR;
     receiveOwner: Link;
-    receiveAddress, receiveSize: INTEGER;
+    receiveAddress, receiveSize, listenerAddress, listenerSize: INTEGER;
 
   PROCEDURE Notify(task: O.Task);
   BEGIN
@@ -175,14 +175,22 @@ MODULE TCPNet;
           IF listening OR ((r # NIL) & (r.op = listen) & (r.step = 1) & (phase = response)) THEN
             IF ~c.reserved OR ~c.connected THEN
               IF c.writing THEN Fail(Protocol)
-              ELSE Notify(c.reader); Reserve(c); c.connected := TRUE; Notify(acceptor)
+              ELSE
+                Notify(c.reader); Reserve(c); c.connected := TRUE;
+                IF (listenerSize > 0) & (receiveOwner = NIL) THEN
+                  receiveAddress := listenerAddress; receiveSize := listenerSize; receiveOwner := c
+                END;
+                Notify(acceptor)
               END
             END
           ELSIF c.reserved THEN c.connected := TRUE
           END
         ELSIF (line = "CLOSED") & c.reserved THEN
           c.connected := FALSE; Notify(c.reader);
-          IF c.handle = 0 THEN c.reserved := FALSE END
+          IF c.handle = 0 THEN
+            c.reserved := FALSE;
+            IF c = receiveOwner THEN receiveOwner := NIL END
+          END
         END
       ELSIF (r # NIL) & (phase # command) THEN
         IF (line = "ERROR") OR (line = "FAIL") OR (line = "SEND FAIL") THEN
@@ -372,7 +380,7 @@ MODULE TCPNet;
     RETURN result
   END Join;
 
-  PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;
+  PROCEDURE ListenPort(port, timeout, address, size: INTEGER): INTEGER;
     (*One ESP listener and one incoming TCP peer at a time. Port zero stops it.*)
     VAR op, result: INTEGER; r: Request;
   BEGIN result := NotReady;
@@ -388,14 +396,35 @@ MODULE TCPNet;
         IF r = NIL THEN result := Busy
         ELSE
           IF port = 0 THEN r.text := "AT+CIPSERVER=0,1"
-          ELSE r.length := port; r.text := "AT+CIPSERVERMAXCONN=1" END;
+          ELSE
+            r.length := port; r.text := "AT+CIPSERVERMAXCONN=1";
+            listenerAddress := address; listenerSize := size
+          END;
           configuring := TRUE; result := Submit(r);
-          r.task := NIL; configuring := FALSE
+          r.task := NIL; configuring := FALSE;
+          IF ((port = 0) & (result = OK)) OR ((port # 0) & (result # OK)) THEN
+            listenerSize := 0
+          END
         END
       END
     END
     RETURN result
+  END ListenPort;
+
+  PROCEDURE Listen*(port, timeout: INTEGER): INTEGER;
+  BEGIN RETURN ListenPort(port, timeout, 0, 0)
   END Listen;
+
+  PROCEDURE ListenBuffered*(port, timeout: INTEGER; VAR storage: ARRAY OF BYTE): INTEGER;
+    (*Keep storage alive until the server stops or Recover succeeds.*)
+    VAR result: INTEGER;
+  BEGIN
+    result := Invalid;
+    IF (port > 0) & (LEN(storage) >= BufferSize) THEN
+      result := ListenPort(port, timeout, SYSTEM.ADR(storage), LEN(storage))
+    END
+    RETURN result
+  END ListenBuffered;
 
   PROCEDURE Accept*(timeout: INTEGER; VAR c: Connection): INTEGER;
     VAR i, deadline, result: INTEGER;
@@ -460,8 +489,10 @@ MODULE TCPNet;
   BEGIN p := Find(c); result := Invalid;
     IF (p # NIL) & (LEN(storage) >= BufferSize) THEN
       IF fault # OK THEN result := fault
-      ELSIF (receiveOwner # NIL) OR (p.reader # NIL) THEN result := Busy
       ELSIF p.error # OK THEN result := p.error
+      ELSIF (p = receiveOwner) & (receiveAddress = SYSTEM.ADR(storage)) &
+            (receiveSize = LEN(storage)) & (p.reader = NIL) THEN result := OK
+      ELSIF (receiveOwner # NIL) OR (p.reader # NIL) THEN result := Busy
       ELSE
         FOR i := 0 TO p.count-1 DO storage[i] := p.buffer[(p.head+i) MOD BufferSize] END;
         p.head := 0; receiveAddress := SYSTEM.ADR(storage); receiveSize := LEN(storage);
@@ -584,7 +615,7 @@ MODULE TCPNet;
       FOR i := 0 TO MaxLinks - 1 DO
         links[i].reserved := FALSE
       END;
-      lineLen := 0; remaining := 0; fault := OK; started := FALSE; receiveOwner := NIL;
+      lineLen := 0; remaining := 0; fault := OK; started := FALSE; receiveOwner := NIL; listenerSize := 0;
       result := Init(timeout)
     END
     RETURN result
