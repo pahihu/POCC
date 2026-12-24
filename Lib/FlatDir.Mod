@@ -496,7 +496,7 @@ MODULE FlatDir;
   END DeleteExact;
 
 
-  PROCEDURE SameFile*(VAR a, b: File): BOOLEAN;
+  PROCEDURE SameFile*(a, b: File): BOOLEAN;
   BEGIN RETURN a.open & b.open &
     (((a.sector >= 0) & (a.sector = b.sector) & (a.slot = b.slot)) OR
       ((a.head # 0) & (a.head = b.head)))

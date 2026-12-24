@@ -169,7 +169,7 @@ MODULE FlatDir;
     RETURN done
   END Write;
 
-  PROCEDURE SameFile*(VAR a, b: File): BOOLEAN;
+  PROCEDURE SameFile*(a, b: File): BOOLEAN;
   BEGIN RETURN a.open & b.open & NativeSame(a.native, b.native)
   END SameFile;
 
