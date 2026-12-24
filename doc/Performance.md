@@ -103,6 +103,24 @@ tracing at 12 MHz in ORTool0 with cache disabled and interrupts enabled.
 Both versions run ten batches of 20,000 iterations. The linked RISC5
 benchmark grows from 20,796 to 20,808 bytes.
 
+## ALT marker check in v188
+
+`Channels.Transfer` and `Channels.SendInt` recognize ALT markers by
+an arithmetic shift right by one. Exactly `AltWait` (−1) and
+`AltReady` (−2) produce −1. `SendInt` reads the peer address directly
+for the test and the write.
+
+| ComsTimeRR at 12 MHz in ORTool0 | v187 | v188 |
+|---|---:|---:|
+| Mean time per iteration | 78.600 µs | 78.180 µs |
+| Mean time divided by four rendezvous | 19.650 µs | 19.545 µs |
+| Linked binary | 20,808 bytes | 20,776 bytes |
+
+Both runs used the pinned toolchain, interrupts enabled and cache
+disabled. Each run timed ten batches of 20,000 iterations.
+The linked image saves 32 bytes and the mean iteration time drops
+by 0.53%.
+
 ## ComsTime performance before LoPri time slicing
 
 The guard-optimized pre-slicing version measured **122.105 microseconds per iteration**.

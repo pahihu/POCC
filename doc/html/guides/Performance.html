@@ -14,7 +14,7 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
+  <main id="content"><p class="context">Module reference: <a href="../modules/ComsTimeRR.html">ComsTimeRR</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#blocking-integer-rendezvous">Blocking integer rendezvous</a></li><li><a href="#current-comstime-workload">Current ComsTime workload</a></li><li><a href="#round-robin-comstime">Round-robin ComsTime</a></li><li><a href="#round-robin-channel-handoff-in-v187">Round-robin channel handoff in v187</a></li><li><a href="#alt-marker-check-in-v188">ALT marker check in v188</a></li><li><a href="#comstime-performance-before-lopri-time-slicing">ComsTime performance before LoPri time slicing</a></li><li><a href="#method">Method</a></li><li><a href="#whole-program-counters">Whole-program counters</a></li></ul></details><article><h1 id="risc5-scheduler-performance">RISC5 scheduler performance</h1>
 <h2 id="blocking-integer-rendezvous">Blocking integer rendezvous</h2>
 <p>POCC v184 shares one register-local runnable-queue selector between
 <code>Pause</code>, <code>Suspend</code>, and the scheduler's initial
@@ -231,6 +231,41 @@ enabled.</p>
 </table>
 <p>Both versions run ten batches of 20,000 iterations. The linked RISC5
 benchmark grows from 20,796 to 20,808 bytes.</p>
+<h2 id="alt-marker-check-in-v188">ALT marker check in v188</h2>
+<p><code>Channels.Transfer</code> and <code>Channels.SendInt</code>
+recognize ALT markers by an arithmetic shift right by one. Exactly
+<code>AltWait</code> (−1) and <code>AltReady</code> (−2) produce −1.
+<code>SendInt</code> reads the peer address directly for the test and
+the write.</p>
+<table>
+<thead>
+<tr class="header">
+<th>ComsTimeRR at 12 MHz in ORTool0</th>
+<th style="text-align: right;">v187</th>
+<th style="text-align: right;">v188</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mean time per iteration</td>
+<td style="text-align: right;">78.600 µs</td>
+<td style="text-align: right;">78.180 µs</td>
+</tr>
+<tr class="even">
+<td>Mean time divided by four rendezvous</td>
+<td style="text-align: right;">19.650 µs</td>
+<td style="text-align: right;">19.545 µs</td>
+</tr>
+<tr class="odd">
+<td>Linked binary</td>
+<td style="text-align: right;">20,808 bytes</td>
+<td style="text-align: right;">20,776 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>Both runs used the pinned toolchain, interrupts enabled and cache
+disabled. Each run timed ten batches of 20,000 iterations. The linked
+image saves 32 bytes and the mean iteration time drops by 0.53%.</p>
 <h2 id="comstime-performance-before-lopri-time-slicing">ComsTime
 performance before LoPri time slicing</h2>
 <p>The guard-optimized pre-slicing version measured <strong>122.105

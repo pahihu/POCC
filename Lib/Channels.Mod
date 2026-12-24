@@ -2,6 +2,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
 	IMPORT Oberon := COberon, RecordInfo, SYSTEM, Timers;
 
   CONST
+    (*Both ALT markers shift arithmetically to AltWait. No other value does.*)
     AltWait = -1; AltReady = -2;
 
 	TYPE
@@ -23,7 +24,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       pending.tag := tag; pending.sending := sending;
       C := Oberon.CurTask;
       Oberon.Suspend(SYSTEM.ADR(pending))
-    ELSIF (C.adr = AltWait) OR (C.adr = AltReady) THEN
+    ELSIF ASR(C.adr, 1) = AltWait THEN
       ASSERT(sending);
       pending.address := address; pending.count := count;
       pending.tag := tag; pending.sending := TRUE;
@@ -66,7 +67,7 @@ MODULE Channels; (*CSP Phu 10.11.26*)
   END ReceiveMessage;
 
   PROCEDURE SendInt*(VAR C: Channel; data: INTEGER);
-    VAR peer: Oberon.Task; address: INTEGER;
+    VAR peer: Oberon.Task;
   BEGIN
     peer := C;
     IF peer = NIL THEN
@@ -74,14 +75,15 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       Oberon.Suspend(SYSTEM.ADR(data))
     ELSE
       (*$P-*)
-      address := peer.adr;
-      (*$P+*)
-      IF (address = AltWait) OR (address = AltReady) THEN
+      IF ASR(peer.adr, 1) = AltWait THEN
+        (*$P+*)
         Oberon.WakeWithAdr(peer, AltReady);
         C := Oberon.CurTask;
         Oberon.Suspend(SYSTEM.ADR(data))
       ELSE
-        SYSTEM.PUT(address, data);
+        (*$P-*)
+        SYSTEM.PUT(peer.adr, data);
+        (*$P+*)
         Oberon.Wake(peer);
         C := NIL
       END
