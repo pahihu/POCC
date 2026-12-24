@@ -50,7 +50,7 @@ MODULE ComsTime;
         x := Channels.ReceiveInt(chanD)
       END ;
       stop := Timers.Time();
-      Out.Int(stop - start, 8); Out.Ln;
+      Out.Int(stop - start, 8); Out.String(" ms"); Out.Ln;
       sum := sum + (stop - start)
     END ;
     Out.String("Average = ");
