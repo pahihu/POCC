@@ -3,7 +3,6 @@ MODULE StringsTest;
 
   VAR text: ARRAY 12 OF CHAR;
     small: ARRAY 5 OF CHAR;
-    raw: ARRAY 3 OF CHAR;
     empty: ARRAY 1 OF CHAR;
 
   PROCEDURE Expect(text, expected: ARRAY OF CHAR);
@@ -18,8 +17,6 @@ MODULE StringsTest;
 BEGIN
   Out.Init(UART.PutCh);
   ASSERT(S.Length("") = 0); ASSERT(S.Length("abc") = 3);
-  raw[0] := "a"; raw[1] := "b"; raw[2] := "c";
-  ASSERT(S.Length(raw) = 3);
   text := "abef"; S.Insert("cd", 2, text); Expect(text, "abcdef");
   S.Insert("0", 0, text); Expect(text, "0abcdef");
   S.Append("!", text); Expect(text, "0abcdef!");
@@ -34,7 +31,6 @@ BEGIN
   S.Delete(text, 1, 1); Expect(text, "a");
   S.Delete(text, 0, 0); Expect(text, "a");
   S.Delete(text, 0, 1); Expect(text, "");
-  S.Delete(raw, 1, 0); Expect(raw, "ab");
 
   text := "abcdef"; S.Replace("XY", 2, text); Expect(text, "abXYef");
   S.Replace("", 1, text); Expect(text, "abXYef");

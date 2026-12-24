@@ -18,8 +18,8 @@
 <p><code>Strings</code> operates on zero-terminated Oberon
 <code>ARRAY OF CHAR</code> strings. Positions are zero-based.
 <code>Length</code> counts characters before the first <code>0X</code>.
-If the array has no terminator, <code>Length</code> returns the array
-capacity.</p>
+Every argument that is read as a string must already contain its
+terminator.</p>
 <ul>
 <li><code>Insert</code> inserts text at the given position and moves the
 tail right. <code>Append</code> inserts at the end.</li>

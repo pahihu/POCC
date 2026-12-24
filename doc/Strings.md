@@ -2,7 +2,8 @@
 
 `Strings` operates on zero-terminated Oberon `ARRAY OF CHAR` strings.
 Positions are zero-based. `Length` counts characters before the first
-`0X`. If the array has no terminator, `Length` returns the array capacity.
+`0X`. Every argument that is read as a string must already contain its
+terminator.
 
 - `Insert` inserts text at the given position and moves the tail right.
   `Append` inserts at the end.

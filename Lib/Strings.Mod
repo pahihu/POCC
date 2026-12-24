@@ -4,7 +4,7 @@ MODULE Strings;
     VAR i: INTEGER;
   BEGIN
     i := 0;
-    WHILE (i < LEN(s)) & (s[i] # 0X) DO INC(i) END
+    WHILE s[i] # 0X DO INC(i) END
     RETURN i
   END Length;
 
@@ -12,8 +12,7 @@ MODULE Strings;
     VAR oldLength, limit, count, tail, i: INTEGER;
   BEGIN
     oldLength := Length(dest); limit := LEN(dest) - 1;
-    ASSERT((limit >= 0) & (pos >= 0) & (pos <= oldLength));
-    IF pos > limit THEN pos := limit END;
+    ASSERT((pos >= 0) & (pos <= oldLength));
     count := Length(source);
     IF count > limit - pos THEN count := limit - pos END;
     tail := oldLength - pos;
@@ -32,10 +31,9 @@ MODULE Strings;
     VAR oldLength, newLength, i: INTEGER;
   BEGIN
     oldLength := Length(s);
-    ASSERT((LEN(s) > 0) & (pos >= 0) & (pos <= oldLength) & (n >= 0));
+    ASSERT((pos >= 0) & (pos <= oldLength) & (n >= 0));
     IF n > oldLength - pos THEN n := oldLength - pos END;
     newLength := oldLength - n;
-    IF newLength = LEN(s) THEN DEC(newLength) END;
     FOR i := pos TO newLength - 1 DO s[i] := s[i + n] END;
     s[newLength] := 0X
   END Delete;
@@ -44,14 +42,12 @@ MODULE Strings;
     VAR oldLength, limit, count, newLength, i: INTEGER;
   BEGIN
     oldLength := Length(dest); limit := LEN(dest) - 1;
-    ASSERT((limit >= 0) & (pos >= 0) & (pos <= oldLength));
-    IF pos > limit THEN pos := limit END;
+    ASSERT((pos >= 0) & (pos <= oldLength));
     count := Length(source);
     IF count > limit - pos THEN count := limit - pos END;
     FOR i := count - 1 TO 0 BY -1 DO dest[pos + i] := source[i] END;
     newLength := pos + count;
     IF oldLength > newLength THEN newLength := oldLength END;
-    IF newLength > limit THEN newLength := limit END;
     dest[newLength] := 0X
   END Replace;
 
@@ -82,7 +78,7 @@ MODULE Strings;
     VAR i: INTEGER; ch: CHAR;
   BEGIN
     i := 0;
-    WHILE (i < LEN(s)) & (s[i] # 0X) DO
+    WHILE s[i] # 0X DO
       ch := s[i];
       IF (ch >= "a") & (ch <= "z") THEN s[i] := CHR(ORD(ch) - 32) END;
       INC(i)

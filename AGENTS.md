@@ -53,8 +53,11 @@ documented in `host/README.md`.
   getters, e.g. FlatDrive.mounted rather than IsMounted().
 - Preserve named type aliases where shared record/array identity matters.
   Similar-looking record declarations are not interchangeable record types.
-- Strings are terminated by 0X. Preserve existing string-length validation,
-  null termination, and caller buffer semantics when simplifying a copy.
+- Every Oberon-07 string stored in an ARRAY OF CHAR must end in 0X.
+  Procedures that scan valid strings can stop at 0X without checking LEN(s)
+  on each iteration. Use LEN for destination capacity, reserve space for
+  0X when truncating, and validate termination before treating external
+  character buffers as strings.
 - Reuse DBF.Fill(VAR data: ARRAY OF BYTE; value: BYTE) for complete constant
   fills in DBF/DBFIndex; it obtains the array length with LEN and preserves
   module status. Use DBF's private FillRange for partial BYTE spans, and
