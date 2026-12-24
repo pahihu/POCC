@@ -106,10 +106,13 @@ documented in `host/README.md`.
 
 # REAL math
 
-- All targets import the same `Lib/Math.Mod`. Use `MathConst` for native
-  REAL constants and `MathCore` for the platform implementation. Keep the
-  RISC5 range-reduction constants in exact hexadecimal REAL notation.
-  ORP's decimal conversion can round split constants differently.
+- `Lib/Math.Mod` implements the software functions on all targets. Keep the
+  exported names in `Lib/MathConst.Mod` and `Lib/Host/MathConst.Mod` aligned.
+  The former provides binary32 constants. The latter provides binary64 limits
+  and range-reduction splits. Keep the RISC5 split constants in exact
+  hexadecimal REAL notation since ORP's decimal conversion can round them.
+- The C-backed math modules expose the same lowercase function names and
+  constants as `Math`. Existing import aliases can select an implementation.
 - On the host, `MathLib` must call the C float routines through REAL ABI
   adapters. `MathLibL` calls the double routines. On a 64-bit host the
   single-precision constants must be exact binary32 values widened to REAL.

@@ -8,6 +8,6 @@ BEGIN
   ASSERT(SYSTEM.VAL(INTEGER, MathLib.piDivFour) = 3F490FDBH);
   ASSERT(SYSTEM.VAL(INTEGER, MathLib.ln2) = 3F317218H);
   ASSERT(SYSTEM.VAL(INTEGER, MathLib.e) = 402DF854H);
-  ASSERT(MathLib.Sqrt(4.0) = 2.0);
+  ASSERT(MathLib.sqrt(4.0) = 2.0);
   Out.String("MathConstants PASS"); Out.Ln; Main.Abort
 END MathConstants.

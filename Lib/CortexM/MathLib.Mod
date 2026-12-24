@@ -10,17 +10,17 @@ CONST
   ln2*       = MathConst.ln2;
   e*         = MathConst.e;
 
-PROCEDURE Sqrt* ["sqrtf"] (x: REAL): REAL;
+PROCEDURE sqrt* ["sqrtf"] (x: REAL): REAL;
 
-PROCEDURE Ln* ["logf"] (x: REAL): REAL;
+PROCEDURE ln* ["logf"] (x: REAL): REAL;
 
-PROCEDURE Exp* ["expf"] (x: REAL): REAL;
+PROCEDURE exp* ["expf"] (x: REAL): REAL;
 
-PROCEDURE Sin* ["sinf"] (x: REAL): REAL;
+PROCEDURE sin* ["sinf"] (x: REAL): REAL;
 
-PROCEDURE Cos* ["cosf"] (x: REAL): REAL;
+PROCEDURE cos* ["cosf"] (x: REAL): REAL;
 
-PROCEDURE ArcTan* ["atanf"] (x: REAL): REAL;
+PROCEDURE arctan* ["atanf"] (x: REAL): REAL;
 
 END MathLib.
 (* vim:set ts=2 sw=2 et: *)

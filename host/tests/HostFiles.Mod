@@ -37,7 +37,7 @@ BEGIN
   Files.Delete("seed.bin", status); ASSERT(status = D.OK);
   D.Unmount; ASSERT((D.res = D.OK) & ~D.mounted);
   IF Machine.RealSize = 8 THEN
-    ASSERT(ABS(MathLibL.Sqrt(2.0) - 1.414213562373095) < 1.0E-14)
+    ASSERT(ABS(MathLibL.sqrt(2.0) - 1.414213562373095) < 1.0E-14)
   END;
   Out.String("HostFiles PASS"); Out.Ln
 END HostFiles.

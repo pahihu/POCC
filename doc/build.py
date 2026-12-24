@@ -35,7 +35,7 @@ MODULE_GUIDES = {
     "FlatDir": "FlatFiles", "FlatDrive": "FlatFiles", "FlatFileRiders": "JSON",
     "JSONParser": "JSON", "Riders": "JSON", "StringRiders": "JSON",
     "HTTPPost": "HTTP", "HTTPServeFiles": "HTTP", "MathConst": "Math",
-    "MathCore": "Math", "MathLib": "Math", "MathLibL": "Math", "Reals": "Project",
+    "MathLib": "Math", "MathLibL": "Math", "Reals": "Project",
     "OutReals": "Project", "RS232": "Out", "ModuleInfo": "Modules",
     "POShell": "Texts", "Shell": "Modules", "Storage": "Modules",
     "ModbusWire": "Modbus", "ModbusTCP": "Modbus", "ModbusSerial": "Modbus",
@@ -230,7 +230,7 @@ def write(page, title, main):
     page.write_text(page_html(page, title, main), encoding="utf-8", newline="\n")
 
 
-def guide(source, page, guide_pages, modules):
+def guide(source, page, guide_pages, modules, highlighting):
     tree = json.loads(pandoc("-f", "gfm", "-t", "json", str(source)))
     headings = []
     for node in walk(tree["blocks"]):
@@ -249,7 +249,7 @@ def guide(source, page, guide_pages, modules):
             target[0] = url._replace(path=relative_url(guide_pages.get(path, path), page)).geturl()
 
     title = GUIDE_TITLES.get(page.stem, headings[0][2] if headings else source.stem)
-    content = pandoc("-f", "json", "-t", "html5", "--no-highlight", source=json.dumps(tree))
+    content = pandoc("-f", "json", "-t", "html5", highlighting, source=json.dumps(tree))
     related = [name for name in modules
                if MODULE_GUIDES.get(name, name) == page.stem]
     references = ""
@@ -352,7 +352,10 @@ def main():
     guide_pages.update({ROOT / path: OUT / "guides" / (slug + ".html")
                         for path, slug in EXTRA_GUIDES.items()})
     try:
-        titles = {page.stem: (guide(source, page, guide_pages, modules), page)
+        help_text = pandoc("--help")
+        highlighting = ("--syntax-highlighting=none" if "--syntax-highlighting" in help_text
+                        else "--no-highlight")
+        titles = {page.stem: (guide(source, page, guide_pages, modules, highlighting), page)
                   for source, page in guide_pages.items()}
     except FileNotFoundError:
         sys.exit("Pandoc is required to rebuild the documentation.")

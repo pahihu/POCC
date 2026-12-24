@@ -14,16 +14,17 @@
     <a href="../index.html#guides">Guides</a>
     <a href="../index.html#modules">Modules</a>
   </nav></header>
-  <main id="content"><p class="context">Module reference: <a href="../modules/Math.html">Math</a>, <a href="../modules/MathConst.html">MathConst</a>, <a href="../modules/MathCore.html">MathCore</a>, <a href="../modules/MathLib.html">MathLib</a>, <a href="../modules/MathLibL.html">MathLibL</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#risc5-software-backend">RISC5 software backend</a></li><li><a href="#tests">Tests</a></li></ul></details><article><h1 id="real-math">REAL math</h1>
-<p>The shared <code>Lib/Math.Mod</code> exports <code>sqrt</code>,
+  <main id="content"><p class="context">Module reference: <a href="../modules/Math.html">Math</a>, <a href="../modules/MathConst.html">MathConst</a>, <a href="../modules/MathLib.html">MathLib</a>, <a href="../modules/MathLibL.html">MathLibL</a></p><details class="outline"><summary>On this page</summary><ul><li><a href="#software-implementation">Software implementation</a></li><li><a href="#tests">Tests</a></li></ul></details><article><h1 id="real-math">REAL math</h1>
+<p>The shared <code>Lib/Math.Mod</code> implements <code>sqrt</code>,
 <code>exp</code>, <code>ln</code>, <code>sin</code>, <code>cos</code>,
-and <code>arctan</code> on RISC5, Cortex-M, and the native host.
-Trigonometric inputs and the result of <code>arctan</code> are in
-radians. <code>MathConst</code> provides <code>pi</code>,
+and <code>arctan</code> in Oberon for RISC5, Cortex-M, and the native
+host. Trigonometric inputs and the result of <code>arctan</code> are in
+radians. Both <code>MathConst</code> variants export the same names,
+including the range limits and reduction splits used by
+<code>Math</code>. <code>Math</code> re-exports <code>pi</code>,
 <code>twoDivPi</code>, <code>fourDivPi</code>, <code>piDivTwo</code>,
-<code>piDivFour</code>, <code>ln2</code>, and <code>e</code> for the
-target's native <code>REAL</code>. The binary32 module also holds the
-RISC5 software backend's split constants and range limits.</p>
+<code>piDivFour</code>, <code>ln2</code>, and <code>e</code> at native
+<code>REAL</code> precision.</p>
 <table>
 <thead>
 <tr class="header">
@@ -35,25 +36,20 @@ RISC5 software backend's split constants and range limits.</p>
 <tbody>
 <tr class="odd">
 <td><code>Math</code></td>
-<td>RISC5</td>
+<td>RISC5, Cortex-M, and 32-bit host</td>
 <td>Binary32 software math</td>
 </tr>
 <tr class="even">
 <td><code>Math</code></td>
-<td>Cortex-M and 32-bit host</td>
-<td>Binary32 C math</td>
+<td>64-bit host</td>
+<td>Binary64 software math</td>
 </tr>
 <tr class="odd">
-<td><code>Math</code></td>
-<td>64-bit host</td>
-<td>Binary64 C math</td>
-</tr>
-<tr class="even">
 <td><code>MathLib</code></td>
 <td>Cortex-M and host</td>
 <td>Binary32 constants and C <code>*f</code> routines</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>MathLibL</code></td>
 <td>Host</td>
 <td>C double routines and binary64 constants on 64-bit hosts</td>
@@ -64,16 +60,22 @@ RISC5 software backend's split constants and range limits.</p>
 arguments, narrows them to <code>float</code> at the C call, and widens
 the <code>float</code> result exactly. The 32-bit ORPC <code>REAL</code>
 ABI exposes only binary32 values, including the constants and return
-values from <code>MathLibL</code>. On C targets, <code>Math</code>
-follows the C math library's input domains and special-value
-behavior.</p>
-<h2 id="risc5-software-backend">RISC5 software backend</h2>
+values from <code>MathLibL</code>. The standard host build selects
+<code>MathConst</code> by host word size. With a manual ORPC redirection
+table on a 32-bit host, select <code>Lib/MathConst.Mod</code> ahead of
+<code>Lib/Host/MathConst.Mod</code>.</p>
+<p>The C-backed modules export the same names and signatures as
+<code>Math</code>. For example, <code>IMPORT Math := MathLib;</code>
+lets existing <code>Math.sqrt(x)</code> calls use the single-precision C
+routine. The C-backed modules follow their C math library's input
+domains and special-value behavior.</p>
+<h2 id="software-implementation">Software implementation</h2>
 <table>
 <thead>
 <tr class="header">
 <th>Function</th>
 <th>Supported inputs</th>
-<th style="text-align: right;">Maximum observed error</th>
+<th style="text-align: right;">Maximum observed error on RISC5</th>
 </tr>
 </thead>
 <tbody>
@@ -84,7 +86,7 @@ behavior.</p>
 </tr>
 <tr class="even">
 <td><code>exp(x)</code></td>
-<td>Finite values up to 88.72283172607422</td>
+<td>Finite values up to <code>MathConst.ExpFiniteLimit</code></td>
 <td style="text-align: right;">1 ULP</td>
 </tr>
 <tr class="odd">
@@ -109,15 +111,18 @@ behavior.</p>
 </tr>
 </tbody>
 </table>
-<p><code>exp</code> returns zero below −87.33654022216797. The module
-has no contract for NaN, infinity, or subnormal inputs.
+<p><code>exp</code> returns zero below
+<code>MathConst.ExpNormalLimit</code>. Its binary32 limits are
+−87.33654022216797 and +88.72283172607422. Its binary64 limits are
+−708.3964185322641 and +709.782712893384. The software implementation
+targets finite normal values and zero where allowed in the table.
 <code>arctan</code> uses odd symmetry and reduces the polynomial
 argument with the <code>pi/4</code> and reciprocal identities.
 <code>sin</code> and <code>cos</code> share the same quadrant reduction.
 <code>ln</code> normalizes the mantissa before evaluating the odd
 series. Exact hexadecimal constants keep the split values for
 <code>ln(2)</code> and <code>pi/2</code> stable across decimal literal
-conversion.</p>
+conversion on RISC5. Binary64 uses longer polynomial expansions.</p>
 <h2 id="tests">Tests</h2>
 <p>Run <code>make test-math</code> for RISC5,
 <code>make cortexm-test</code> for Thumbulator, or
@@ -126,13 +131,13 @@ all six functions with exact target input bits and compares the results
 against 90-digit decimal reference calculations. The comparison counts
 representable steps between the rounded reference and the result. The
 tests cover exponent ranges, arguments near one for logarithms, angles
-near quadrant boundaries, and exponential underflow. Cortex-M and host
-also check subnormals, signed zero, infinities, and NaN. The test checks
-exported constant bits and the float and double wrappers where
-available.</p>
-<p>The default RISC5 build compiles <code>MathConst.Mod</code>,
-<code>MathCore.Mod</code>, and <code>Math.Mod</code>. An application
-links them by importing <code>Math</code>.</p>
+near quadrant boundaries, and exponential underflow. The C-library tests
+additionally check subnormals, signed zero, infinities, and NaN. The
+test checks exported constant bits and exercises each available module
+using the same caller interface.</p>
+<p>The default RISC5 build compiles <code>MathConst.Mod</code> and
+<code>Math.Mod</code>. An application links them by importing
+<code>Math</code>.</p>
 </article></main>
 </body>
 </html>

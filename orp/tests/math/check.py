@@ -46,7 +46,7 @@ def cases(size):
     positive = [real((e << fraction) | f, size) for e in exponents
                 for f in (0, rng.randrange(1 << fraction))]
     log_edge = [real(word(1.0, size) + k, size) for k in range(-32, 33)]
-    lo, hi = (-87.33654022216797, 88.72283172607422) if size == 4 else (-708.39, 709.78)
+    lo, hi = (-87.33654022216797, 88.72283172607422) if size == 4 else (-708.3964185322641, 709.782712893384)
     exp_edge = [v for n in (-1022, -126, -100, -1, 0, 1, 100, 127, 128, 1023)
                 for v in adjacent((n + 0.5) * math.log(2)) if lo < v < hi]
     exp_inputs = [lo, hi, 0.0, *exp_edge]
@@ -120,11 +120,13 @@ def reference(name, value):
         return float(trig_reference(x, name == "cos"))
 
 
-def special_cases(name, size, target):
-    if target == "risc5":
+def special_cases(name, size, portable):
+    if portable:
         if name == "exp":
-            return [(x, 0.0) for x in (real(0xFF7FFFFF, 4), -104.0, -90.0,
-                                       real(0xC2AEAC50, 4))]
+            underflow = (real(0xFF7FFFFF, 4), -104.0, -90.0, real(0xC2AEAC50, 4))
+            if size == 8:
+                underflow = (-1000.0, -746.0, -744.0, math.nextafter(-708.3964185322641, -math.inf))
+            return [(x, 0.0) for x in underflow]
         return []
     inf, nan = math.inf, math.nan
     return {
@@ -157,7 +159,7 @@ def probe(target, size, name, inputs, setup):
       FOR j := 0 TO Machine.RealSize-1 DO
         SYSTEM.GET(addr, octet); INC(addr); bits := bits + LSL(octet, 8*j)
       END;
-      x := SYSTEM.VAL(REAL, bits); y := Math.{name}(x);
+      x := SYSTEM.VAL(REAL, bits); y := M.{name}(x);
       Out.Char("R"); Out.Hex(SYSTEM.VAL(INTEGER, y), 2*Machine.RealSize); Out.Ln
     END
   END Emit;
@@ -183,49 +185,23 @@ def constants(size, modules):
               0x4005BF0A8B145769)
     widened = tuple(word(real(value, 4), 8) for value in single)
     checks = []
-    for module in modules:
-        bits = single if size == 4 else widened if module == "MathLib" else double
+    for module, precision in modules:
+        bits = double if precision == 8 else widened if size == 8 else single
         for name, value in zip(names, bits):
             checks.append(f"  ASSERT(SYSTEM.VAL(INTEGER, {module}.{name}) = 0{value:X}H);")
     return "\n".join(checks)
 
 
-def math_calls(size, modules):
-    functions = (("sqrt", "Sqrt", "2.0", "1.4142135623730950488"),
-                 ("ln", "Ln", "2.0", "0.6931471805599453094"),
-                 ("exp", "Exp", "1.0", "2.7182818284590452354"),
-                 ("sin", "Sin", "1.0", "0.8414709848078965067"),
-                 ("cos", "Cos", "1.0", "0.5403023058681397174"),
-                 ("arctan", "ArcTan", "1.0", "0.7853981633974483096"))
-    checks = []
-    for module in (name for name in modules if name != "MathConst"):
-        tolerance = "3.0E-15" if size == 8 and module != "MathLib" else "4.0E-7"
-        for native, wrapper, arg, ref in functions:
-            name = native if module == "Math" else wrapper
-            checks.append(f"  ASSERT(ABS({module}.{name}({arg}) - {ref}) < {tolerance});")
-    if size == 8:
-        checks += [
-            "  ASSERT(MathLib.Ln(1.000000001) = 0.0);",
-            "  ASSERT(MathLib.Sqrt(2.0) = 1.41421353816986083984375);",
-            "  ASSERT(MathLibL.Ln(1.000000001) > 0.0);",
-            "  ASSERT(Math.ln(1.000000001) = MathLibL.Ln(1.000000001));",
-        ]
-    return "\n".join(checks)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=("risc5", "cortexm", "host"),
-                        nargs="?", default="risc5")
-    target = parser.parse_args().target
-    size = struct.calcsize("P") if target == "host" else 4
-    modules = ("Math", "MathConst") + {
-        "risc5": (), "cortexm": ("MathLib",), "host": ("MathLib", "MathLibL"),
-    }[target]
-    checks = "\n".join((constants(size, modules), math_calls(size, modules)))
+def check_backend(target, native_size, backend):
+    size = 4 if backend == "MathLib" else native_size
+    portable = backend == "Math"
+    checks = constants(native_size, (("M", size), ("MathConst", native_size)))
+    if native_size == 8:
+        assertion = "= 0.0" if size == 4 else "> 0.0"
+        checks += f"\n  ASSERT(M.ln(1.000000001) {assertion});"
     total = 0
     for name, inputs in cases(size).items():
-        if target != "risc5":
+        if not portable:
             tiny = real(1, size)
             if name in ("sqrt", "ln", "sin", "cos", "arctan"):
                 inputs += [tiny] if name in ("sqrt", "ln") else [tiny, -tiny]
@@ -234,24 +210,40 @@ def main():
             elif name == "exp":
                 inputs += [-100.0, -104.0] if size == 4 else [-744.0, -746.0]
         inputs = [real(word(x, size), size) for x in inputs]
-        special = special_cases(name, size, target)
-        results = probe(target, size, name, inputs + [x for x, _ in special],
-                        (", ".join(modules), checks))
-        checks = ""  # Constant and wrapper assertions only need to run once.
+        special = special_cases(name, size, portable)
+        results = probe(target, native_size, name, inputs + [x for x, _ in special],
+                        (f"M := {backend}, MathConst", checks))
+        checks = ""  # Constant and ABI assertions only need to run once.
         errors = []
         for x, got in zip(inputs, results):
             expected = reference(name, x)
-            assert math.isfinite(got), (target, name, x, got)
+            assert math.isfinite(got), (target, backend, name, x, got)
+            if size != native_size:
+                assert got == real(word(got, size), size), (backend, name, x, got)
             errors.append((ulps(got, expected, size), x, got, expected))
         worst = max(errors, key=lambda case: case[0])
-        assert worst[0] <= ULP_LIMIT[name], (target, name, worst)
+        assert worst[0] <= ULP_LIMIT[name], (target, backend, name, worst)
         for (x, expected), got in zip(special, results[len(inputs):]):
-            matches = math.isnan(got) if math.isnan(expected) else word(got, size) == word(expected, size)
-            assert matches, (target, name, x, got, expected)
+            matches = (math.isnan(got) if math.isnan(expected)
+                       else word(got, native_size) == word(real(word(expected, size), size), native_size))
+            assert matches, (target, backend, name, x, got, expected)
         total += len(results)
-        print(f"{name}: {len(inputs)} accuracy samples, max {worst[0]} ULP, "
+        print(f"{backend}.{name}: {len(inputs)} accuracy samples, max {worst[0]} ULP, "
               f"{len(special)} special cases", flush=True)
-    print(f"Math precision PASS ({target}, {total} binary{8*size} cases)")
+    print(f"{backend} precision PASS ({target}, {total} binary{8*size} cases)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", choices=("risc5", "cortexm", "host"),
+                        nargs="?", default="risc5")
+    target = parser.parse_args().target
+    size = struct.calcsize("P") if target == "host" else 4
+    backends = ("Math",) + {
+        "risc5": (), "cortexm": ("MathLib",), "host": ("MathLib", "MathLibL"),
+    }[target]
+    for backend in backends:
+        check_backend(target, size, backend)
 
 
 if __name__ == "__main__":

@@ -21,12 +21,15 @@ cd "$output"
 python3 - "$pkg" "$source_dir" <<'PYTHON'
 from pathlib import Path
 from shutil import copyfile
+from struct import calcsize
 import sys
 
 pkg, application = map(Path, sys.argv[1:])
 selected = {}
 for directory in (pkg / "Lib", pkg / "Lib/Host", pkg, application):
     selected.update((p.name, p) for p in directory.glob("*.Mod"))
+if calcsize("P") == 4 and selected.get("MathConst.Mod") == pkg / "Lib/Host/MathConst.Mod":
+    selected["MathConst.Mod"] = pkg / "Lib/MathConst.Mod"
 view = Path("sources")
 view.mkdir(exist_ok=True)
 for old in view.glob("*.Mod"):

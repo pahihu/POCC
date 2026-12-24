@@ -538,14 +538,14 @@ returns byte spans for values and object keys. See <a
 href="JSON.html">JSON.md</a> for path syntax and iteration. Run
 <code>make test-json</code> for the ORTool0 tests.</p>
 <h2 id="real-math">REAL math</h2>
-<p>Import <code>Math</code> on RISC5, Cortex-M, or the native host for
+<p>Import <code>Math</code> for the shared Oberon implementation of
 <code>sqrt</code>, <code>exp</code>, <code>ln</code>, <code>sin</code>,
-<code>cos</code>, and <code>arctan</code> at native REAL precision.
-<code>MathConst</code> supplies the seven constants exported by
-<code>Math</code> in binary32 or binary64 as appropriate. Cortex-M and
-the host offer <code>MathLib</code> for single-precision C math. The
-host also offers <code>MathLibL</code> for double-precision C math.
-Trigonometric arguments and the result of <code>arctan</code> use
+<code>cos</code>, and <code>arctan</code>. <code>MathConst</code>
+supplies the function parameters and exported constants in binary32 or
+binary64. Select <code>IMPORT Math := MathLib</code> for
+single-precision C math on Cortex-M or the host, or
+<code>IMPORT Math := MathLibL</code> for double-precision C math on the
+host. Trigonometric arguments and the result of <code>arctan</code> use
 radians. See <a href="Math.html">Math.md</a> for supported domains and
 precision measurements. Run <code>make test-math</code> to reproduce the
 ORTool0 check.</p>
