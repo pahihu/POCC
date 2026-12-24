@@ -1,0 +1,11 @@
+ 15.11.26 19:33:20
+load DateTimeRangeInvalidTest.bin
+
+TRAP #7 at 00001640 pos 2097:  assertion failed
+LEDs=OO...OOO
+
+#clks=52129
+  #instr=40610
+  #memrd=1020
+  #memwr=471
+  #stack=196

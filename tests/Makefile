@@ -3,8 +3,9 @@ ORL ?= ORL
 ORTOOL0 ?= ORTool0
 
 PASS_TESTS = SchedulerTest SequenceTest WatchDogTest WatchDogTimeTest DateTimeTest AltReceiveTest AltTimeoutTest AltSkipTest \
-             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest
-TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest
+             PriorityTest PriorityTimerTest PriorityChannelTest HiChannelTest TimeSliceTest DateTimeEpochTest
+TRAP_TESTS = WakePreconditionTest AltTimeoutInvalidTest HiAltInvalidTest HiAltReadyInvalidTest DateTimeBufferInvalidTest \
+             DateTimeEpochInvalidTest DateTimeRangeInvalidTest
 TESTS = $(PASS_TESTS) $(TRAP_TESTS)
 
 .PHONY: test clean

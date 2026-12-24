@@ -1,0 +1,11 @@
+ 15.11.26 19:33:20
+load DateTimeEpochTest.bin
+DateTimeEpochTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=396457
+  #instr=138687
+  #memrd=38865
+  #memwr=15695
+  #stack=104

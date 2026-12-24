@@ -1,4 +1,4 @@
- 15.11.26 19:21:06
+ 15.11.26 19:33:01
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -12,7 +12,7 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   Timers             00001258       0   00001258     132
   WatchDog           00001348      20   0000135C     456
   Coroutines         000015CC       8   000015F0     204
-  COberon            00001728      52   00001788    4704
-  WakePreconditionTest   00002B2C       4   00002B30      96
+  COberon            00001728      52   00001788    4680
+  WakePreconditionTest   00002B14       4   00002B18      96
   initializing modules
-  total code=8828 data=160 (11224 bytes)
+  total code=8804 data=160 (11200 bytes)

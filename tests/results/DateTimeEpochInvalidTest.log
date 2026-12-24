@@ -1,0 +1,11 @@
+ 15.11.26 19:33:20
+load DateTimeEpochInvalidTest.bin
+
+TRAP #7 at 0000141C pos 1075:  assertion failed
+LEDs=OO...OOO
+
+#clks=51202
+  #instr=40086
+  #memrd=861
+  #memwr=387
+  #stack=184

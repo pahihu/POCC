@@ -40,10 +40,12 @@ from watchdog/slice control.
 
 ## UTC date and time
 
-`DateTime.Now(text)` converts WatchDog.Seconds from Unix time to the UTC
-ISO 8601 string `YYYY-MM-DDTHH:MM:SSZ`. Allocate `ARRAY DateTime.ISOSize OF CHAR`
+`DateTime.Now(text)` defaults to interpreting WatchDog.Seconds as Unix time
+and produces the UTC ISO 8601 string `YYYY-MM-DDTHH:MM:SSZ`.
+`DateTime.SetEpoch(year, month, day, hour, minute, second)` selects another
+UTC base, without changing the WatchDog counter. Allocate `ARRAY DateTime.ISOSize OF CHAR`
 (21 characters including the terminator). `DateTime.Format(unix, text)` formats
-an explicit timestamp. See [DateTime.md](DateTime.md) for examples, the signed
+an explicit seconds offset relative to the selected base. See [DateTime.md](DateTime.md) for examples, the signed
 32-bit range, and tests.
 
 ## Channels

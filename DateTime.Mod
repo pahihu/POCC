@@ -3,18 +3,19 @@ MODULE DateTime;
 
   CONST ISOSize* = 21; (*20 ISO 8601 characters plus terminating 0X*)
 
+  VAR epochDay, epochTime: INTEGER;
+
   PROCEDURE LeapYear(year: INTEGER): BOOLEAN;
   BEGIN
     RETURN (year MOD 4 = 0) & ((year MOD 100 # 0) OR (year MOD 400 = 0))
   END LeapYear;
 
-  PROCEDURE YearDays(year: INTEGER): INTEGER;
-    VAR days: INTEGER;
-  BEGIN
-    days := 365;
-    IF LeapYear(year) THEN days := 366 END
-    RETURN days
-  END YearDays;
+  PROCEDURE FirstDay(year: INTEGER): INTEGER;
+    (*Days preceding January 1, with 0001-01-01 as day zero.*)
+    VAR y: INTEGER;
+  BEGIN y := year - 1;
+    RETURN y * 365 + y DIV 4 - y DIV 100 + y DIV 400
+  END FirstDay;
 
   PROCEDURE MonthDays(year, month: INTEGER): INTEGER;
     VAR days: INTEGER;
@@ -29,24 +30,42 @@ MODULE DateTime;
     RETURN days
   END MonthDays;
 
+  PROCEDURE SetEpoch*(year, month, day, hour, minute, second: INTEGER);
+    VAR days, m: INTEGER;
+  BEGIN
+    ASSERT((year >= 1) & (year <= 9999));
+    ASSERT((month >= 1) & (month <= 12));
+    ASSERT((day >= 1) & (day <= MonthDays(year, month)));
+    ASSERT((hour >= 0) & (hour <= 23));
+    ASSERT((minute >= 0) & (minute <= 59));
+    ASSERT((second >= 0) & (second <= 59));
+    days := FirstDay(year) + day - 1;
+    FOR m := 1 TO month - 1 DO days := days + MonthDays(year, m) END;
+    epochDay := days;
+    epochTime := hour * 3600 + minute * 60 + second
+  END SetEpoch;
+
   PROCEDURE Put2(value, pos: INTEGER; VAR text: ARRAY OF CHAR);
   BEGIN
     text[pos] := CHR(ORD("0") + value DIV 10);
     text[pos + 1] := CHR(ORD("0") + value MOD 10)
   END Put2;
 
-  PROCEDURE Format*(unix: INTEGER; VAR text: ARRAY OF CHAR);
-    VAR days, daytime, year, month, count: INTEGER;
+  PROCEDURE Format*(seconds: INTEGER; VAR text: ARRAY OF CHAR);
+    VAR days, daytime, year, month, count, lo, hi, mid: INTEGER;
   BEGIN ASSERT(LEN(text) >= ISOSize);
-    (*Oberon DIV/MOD give a nonnegative remainder for positive divisors.
-      Split before conversion, avoiding overflow even for MIN(INTEGER).*)
-    days := unix DIV 86400; daytime := unix MOD 86400;
-    year := 1970;
-    WHILE days < 0 DO DEC(year); days := days + YearDays(year) END;
-    count := YearDays(year);
-    WHILE days >= count DO
-      days := days - count; INC(year); count := YearDays(year)
+    (*Split the offset before adding the epoch, avoiding overflow for all
+      signed 32-bit offsets even when the epoch is later than Unix time.*)
+    days := epochDay + seconds DIV 86400;
+    daytime := epochTime + seconds MOD 86400;
+    IF daytime >= 86400 THEN DEC(daytime, 86400); INC(days) END;
+    ASSERT((days >= 0) & (days < 3652059)); (*0001-01-01 through 9999-12-31*)
+    lo := 1; hi := 10000;
+    WHILE lo + 1 < hi DO
+      mid := (lo + hi) DIV 2;
+      IF days >= FirstDay(mid) THEN lo := mid ELSE hi := mid END
     END;
+    year := lo; days := days - FirstDay(year);
     month := 1; count := MonthDays(year, month);
     WHILE days >= count DO
       days := days - count; INC(month); count := MonthDays(year, month)
@@ -65,4 +84,5 @@ MODULE DateTime;
     (*Read Seconds once, so conversion uses one consistent second value.*)
   BEGIN Format(WatchDog.Seconds, text)
   END Now;
+BEGIN epochDay := FirstDay(1970); epochTime := 0
 END DateTime.

@@ -1,11 +1,11 @@
- 15.11.26 19:21:25
+ 15.11.26 19:33:20
 load WakePreconditionTest.bin
 
-TRAP #7 at 00001C48 pos 2794:  assertion failed
+TRAP #7 at 00001C44 pos 2794:  assertion failed
 LEDs=OO...OOO
 
-#clks=56984
-  #instr=43902
+#clks=56982
+  #instr=43900
   #memrd=2275
   #memwr=1101
   #stack=156
