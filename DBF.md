@@ -39,7 +39,10 @@ Integer fields preserve the full signed 32-bit range when their width permits.
 All field indices are **zero-based**. `FieldIndex(t, name)` scans linearly,
 ignoring ASCII case, and returns -1 with `res = NotFound` if absent. Definition
 order is preserved. Table metadata (`fields`, `fieldCount`, `recordCount`,
-`recordSize`, `recordNo`, `deleted`) is exported directly for read-only access.
+`recordSize`, `recordNo`, `flags`) is exported directly for read-only access.
+Test the current record with `DBF.LoadedBit IN t.flags` and
+`DBF.DeletedBit IN t.flags`. `DBF.IndexValidBit IN t.flags` tests whether
+the attached index is valid. Use `SetDeleted` to change the deletion flag.
 Do not copy an active Table or reinitialize it while open.
 
 ## Lifecycle and record buffer

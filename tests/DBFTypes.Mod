@@ -7,6 +7,7 @@ MODULE DBFTypes;
     Corrupt* = 4; Unsupported* = 5; WrongType* = 6; NoRecord* = 7;
     Empty* = 8; Overflow* = 9; BufferSmall* = 10; NotFound* = 11;
     StaleIndex* = 12; NoIndex* = 13;
+    LoadedBit* = 0; DeletedBit* = 1; IndexValidBit* = 2;
   TYPE
     FieldName* = ARRAY 11 OF CHAR;
     Field* = RECORD
@@ -18,15 +19,13 @@ MODULE DBFTypes;
     Table* = RECORD
       fields*: Definition;
       fieldCount*, recordCount*, recordSize*, recordNo*: INTEGER;
-      deleted*: BOOLEAN;
+      flags*: SET;
       dbf*, dbt*, idx*: F.File;
       indexName*: F.Name;
       indexCount*, indexPos*: INTEGER;
-      indexValid*: BOOLEAN;
       keyProc*: PROCEDURE(VAR table: Table; VAR key: ARRAY OF CHAR);
       offsets*: ARRAY MaxFields OF INTEGER;
       headerSize*, nextBlock*: INTEGER;
-      loaded*: BOOLEAN;
       (*Optional per-table extension hooks; NIL means no extension.*)
       beforeWrite*, afterWrite*, onClose*: PROCEDURE(VAR table: Table): INTEGER;
       onSelect*: PROCEDURE(VAR table: Table);

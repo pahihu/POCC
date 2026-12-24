@@ -77,7 +77,7 @@ BEGIN Out.Init(UART.PutCh);
   DBF.ReadRecord(t, 1); ASSERT(DBF.res = DBF.OK); DBF.ReadInteger(t, 1, value); ASSERT(DBF.res = DBF.OK); ASSERT(value = 7FFFFFFFH);
   DBF.ReadReal(t, 2, real); ASSERT(DBF.res = DBF.OK); ASSERT(ABS(real-12.34) < 0.001);
   DBF.SetDeleted(t, TRUE); ASSERT(DBF.res = DBF.OK); DBF.WriteRecord(t); ASSERT(DBF.res = DBF.OK);
-  DBF.ReadRecord(t, 1); ASSERT(DBF.res = DBF.OK); ASSERT(t.deleted);
+  DBF.ReadRecord(t, 1); ASSERT(DBF.res = DBF.OK); ASSERT(DBF.DeletedBit IN t.flags);
   DBF.SetDeleted(t, FALSE); ASSERT(DBF.res = DBF.OK); DBF.WriteRecord(t); ASSERT(DBF.res = DBF.OK);
   DBF.Close(t); ASSERT(DBF.res = DBF.OK);
   (*Inspect actual disk layout independently of DBF decoding.*)

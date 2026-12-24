@@ -6,6 +6,7 @@ MODULE DBF;
     Corrupt* = T.Corrupt; Unsupported* = T.Unsupported; WrongType* = T.WrongType; NoRecord* = T.NoRecord;
     Empty* = T.Empty; Overflow* = T.Overflow; BufferSmall* = T.BufferSmall; NotFound* = T.NotFound;
     StaleIndex* = T.StaleIndex; NoIndex* = T.NoIndex;
+    LoadedBit* = T.LoadedBit; DeletedBit* = T.DeletedBit; IndexValidBit* = T.IndexValidBit;
   TYPE
     FieldNameBytes = ARRAY 11 OF BYTE;
     FieldPtr = POINTER TO Field;
@@ -93,7 +94,7 @@ MODULE DBF;
   BEGIN
     Ready(t);
     IF res = OK THEN
-      IF ~t.loaded THEN res := NoRecord
+      IF ~(LoadedBit IN t.flags) THEN res := NoRecord
       ELSIF (index < 0) OR (index >= t.fieldCount) THEN res := BadArgument
       ELSIF t.fields[index].type # kind THEN res := WrongType
       END
@@ -175,11 +176,12 @@ MODULE DBF;
     IF res = OK THEN
       IF (number < 0) OR (number >= t.recordCount) THEN res := NoRecord
       ELSE
-        t.loaded := FALSE;
+        EXCL(t.flags, LoadedBit);
         ReadAt(t.dbf, t.headerSize + number*t.recordSize, t.data, t.recordSize);
         IF res = OK THEN
           IF (t.data[0] # 20H) & (t.data[0] # 2AH) THEN res := Corrupt
-          ELSE t.recordNo := number; t.deleted := t.data[0] = 2AH; t.loaded := TRUE;
+          ELSE t.recordNo := number; INCL(t.flags, LoadedBit);
+            IF t.data[0] = 2AH THEN INCL(t.flags, DeletedBit) ELSE EXCL(t.flags, DeletedBit) END;
             IF t.onSelect # NIL THEN t.onSelect(t) END
           END
         END
@@ -210,7 +212,7 @@ MODULE DBF;
     (*Call once before first use; never on an open table.*)
   BEGIN Raw.Init(t.dbf); Raw.Init(t.dbt); Raw.Init(t.idx); DetachHooks(t);
     t.fieldCount := 0; t.recordCount := 0;
-    t.recordSize := 0; t.recordNo := -1; t.loaded := FALSE; t.deleted := FALSE;
+    t.recordSize := 0; t.recordNo := -1; t.flags := {};
     t.headerSize := 0; t.nextBlock := 0; res := OK
   END Init;
 
@@ -224,7 +226,7 @@ MODULE DBF;
       code := res;
       IF t.dbf.open THEN Raw.Close(t.dbf); IF Drive.res # Drive.OK THEN code := IOError END
       END;
-      t.loaded := FALSE; res := code;
+      EXCL(t.flags, LoadedBit); res := code;
       IF res = OK THEN DetachHooks(t) END
     END
   END Close;
@@ -242,7 +244,7 @@ MODULE DBF;
           FOR i := 0 TO t.fieldCount-1 DO t.fields[i] := definition[i] END;
           Schema(t);
           IF res = OK THEN
-            t.recordCount := 0; t.recordNo := -1; t.loaded := FALSE;
+            t.recordCount := 0; t.recordNo := -1; EXCL(t.flags, LoadedBit);
             t.headerSize := 33 + t.fieldCount * 32; memo := FALSE;
             FOR i := 0 TO t.fieldCount-1 DO memo := memo OR (t.fields[i].type = "M") END;
             Raw.Create(t.dbf, a);
@@ -291,7 +293,7 @@ MODULE DBF;
     ELSE
       Names(base, a, m);
       IF res = OK THEN
-        t.loaded := FALSE; t.recordNo := -1; Raw.Open(t.dbf, a);
+        EXCL(t.flags, LoadedBit); t.recordNo := -1; Raw.Open(t.dbf, a);
         IF ~t.dbf.open THEN res := IOError
         ELSE
           IF t.dbf.size < 33 THEN res := Corrupt
@@ -368,7 +370,7 @@ MODULE DBF;
   BEGIN Ready(t);
     IF res = OK THEN
       FillRange(t.data, 0, t.recordSize, 20H);
-      t.recordNo := t.recordCount; t.deleted := FALSE; t.loaded := TRUE;
+      t.recordNo := t.recordCount; EXCL(t.flags, DeletedBit); INCL(t.flags, LoadedBit);
       IF t.onSelect # NIL THEN t.onSelect(t) END
     END
   END Blank;
@@ -376,7 +378,10 @@ MODULE DBF;
   PROCEDURE SetDeleted*(VAR t: Table; deleted: BOOLEAN);
   BEGIN Ready(t);
     IF res = OK THEN
-      IF ~t.loaded THEN res := NoRecord ELSE t.deleted := deleted END
+      IF ~(LoadedBit IN t.flags) THEN res := NoRecord
+      ELSIF deleted THEN INCL(t.flags, DeletedBit)
+      ELSE EXCL(t.flags, DeletedBit)
+      END
     END
   END SetDeleted;
 
@@ -384,12 +389,12 @@ MODULE DBF;
     VAR endpos: INTEGER; b: ARRAY 1 OF BYTE;
   BEGIN Ready(t);
     IF res = OK THEN
-      IF ~t.loaded THEN res := NoRecord
+      IF ~(LoadedBit IN t.flags) THEN res := NoRecord
       ELSIF t.recordCount >= (7FFFFFFFH - t.headerSize - 1) DIV t.recordSize THEN res := Overflow
       ELSE
         IF t.beforeWrite # NIL THEN res := t.beforeWrite(t) END;
         IF res = OK THEN
-          t.data[0] := 20H; IF t.deleted THEN t.data[0] := 2AH END;
+          t.data[0] := 20H; IF DeletedBit IN t.flags THEN t.data[0] := 2AH END;
           WriteAt(t.dbf, t.headerSize+t.recordNo*t.recordSize, t.data, t.recordSize);
           IF res = OK THEN
             IF t.recordNo = t.recordCount THEN
@@ -414,7 +419,7 @@ MODULE DBF;
   PROCEDURE ClearField*(VAR t: Table; index: INTEGER);
   BEGIN Ready(t);
     IF res = OK THEN
-      IF ~t.loaded THEN res := NoRecord
+      IF ~(LoadedBit IN t.flags) THEN res := NoRecord
       ELSIF (index < 0) OR (index >= t.fieldCount) THEN res := BadArgument
       ELSE FillRange(t.data, t.offsets[index], t.fields[index].length, 20H)
       END

@@ -2,6 +2,7 @@ MODULE DBFIndex;
   IMPORT F := FlatDir, Drive := FlatDrive, T := DBFTypes, DBF, SYSTEM;
   CONST
     IndexHeader = 32; IndexEntry = 108;
+    RecordFlags = {T.LoadedBit, T.DeletedBit};
     MaxRecord = T.MaxRecord; MaxKey* = T.MaxKey;
     OK* = T.OK; IOError* = T.IOError; BadArgument* = T.BadArgument; Closed* = T.Closed;
     Corrupt* = T.Corrupt; Unsupported* = T.Unsupported; WrongType* = T.WrongType; NoRecord* = T.NoRecord;
@@ -28,7 +29,7 @@ MODULE DBFIndex;
 
   PROCEDURE Init(VAR t: Table);
   BEGIN F.Init(t.idx); t.keyProc := NIL; t.indexName := "";
-    t.indexCount := 0; t.indexPos := -1; t.indexValid := FALSE
+    t.indexCount := 0; t.indexPos := -1; EXCL(t.flags, T.IndexValidBit)
   END Init;
 
   PROCEDURE ReadAt(VAR f: F.File; pos: INTEGER; VAR b: ARRAY OF BYTE; n: INTEGER);
@@ -157,7 +158,7 @@ MODULE DBFIndex;
   END RemoveEntry;
 
   PROCEDURE Invalidate(VAR t: Table);
-  BEGIN t.indexValid := FALSE; t.indexPos := -1;
+  BEGIN EXCL(t.flags, T.IndexValidBit); t.indexPos := -1;
     WriteHeader(t, FALSE);
     IF res = OK THEN Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError END
     END
@@ -170,7 +171,7 @@ MODULE DBFIndex;
     ELSE
       WriteHeader(t, TRUE);
       IF res = OK THEN
-        Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError ELSE t.indexValid := TRUE END
+        Drive.Sync(); IF Drive.res # Drive.OK THEN res := IOError ELSE INCL(t.flags, T.IndexValidBit) END
       END
     END
   END Finish;
@@ -180,9 +181,9 @@ MODULE DBFIndex;
 
   PROCEDURE BeforeWrite(VAR t: Table): INTEGER;
   BEGIN res := OK;
-    IF ~t.indexValid THEN res := StaleIndex
+    IF ~(T.IndexValidBit IN t.flags) THEN res := StaleIndex
     ELSE
-      IF ~t.deleted THEN MakeKey(t, t.indexKey) END;
+      IF ~(T.DeletedBit IN t.flags) THEN MakeKey(t, t.indexKey) END;
       IF res = OK THEN Invalidate(t) END
     END
     RETURN res
@@ -191,7 +192,7 @@ MODULE DBFIndex;
   PROCEDURE AfterWrite(VAR t: Table): INTEGER;
   BEGIN res := OK;
     RemoveEntry(t, t.recordNo);
-    IF (res = OK) & ~t.deleted THEN InsertEntry(t, t.indexKey, t.recordNo) END;
+    IF (res = OK) & ~(T.DeletedBit IN t.flags) THEN InsertEntry(t, t.indexKey, t.recordNo) END;
     IF res = OK THEN Finish(t) END
     RETURN res
   END AfterWrite;
@@ -203,7 +204,7 @@ MODULE DBFIndex;
         F.Close(t.idx); IF Drive.res # Drive.OK THEN res := IOError END
       END;
       IF ~t.idx.open THEN
-        DBF.DetachHooks(t); t.keyProc := NIL; t.indexValid := FALSE; t.indexPos := -1
+        DBF.DetachHooks(t); t.keyProc := NIL; EXCL(t.flags, T.IndexValidBit); t.indexPos := -1
       END
     END
   END Close;
@@ -220,7 +221,7 @@ MODULE DBFIndex;
   END Attach;
 
   PROCEDURE Build(VAR t: Table; callback: KeyProc; replace: BOOLEAN);
-    VAR saved: ARRAY MaxRecord OF BYTE; i, number, code: INTEGER; loaded, deleted: BOOLEAN; key: Key; f: F.File;
+    VAR saved: ARRAY MaxRecord OF BYTE; i, number, code: INTEGER; savedFlags: SET; key: Key; f: F.File;
   BEGIN Ready(t);
     IF res = OK THEN
       IF (callback = NIL) OR
@@ -243,8 +244,8 @@ MODULE DBFIndex;
             F.Create(t.idx, t.indexName);
             IF ~t.idx.open THEN res := IOError
             ELSE
-              number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
-              IF loaded THEN saved := t.data END;
+              number := t.recordNo; savedFlags := t.flags * RecordFlags;
+              IF T.LoadedBit IN savedFlags THEN saved := t.data END;
               t.indexCount := 0; t.indexPos := -1; t.keyProc := callback;
               Attach(t);
               IF res = OK THEN WriteHeader(t, FALSE) END;
@@ -254,7 +255,7 @@ MODULE DBFIndex;
               WHILE (i < t.recordCount) & (res = OK) DO
                 ReadRecord(t, i);
                 IF res = OK THEN
-                  IF ~t.deleted THEN
+                  IF ~(T.DeletedBit IN t.flags) THEN
                     MakeKey(t, key);
                     IF res = OK THEN InsertEntry(t, key, i) END
                   END
@@ -262,8 +263,8 @@ MODULE DBFIndex;
               END;
               IF res = OK THEN Finish(t) END;
               code := res;
-              IF loaded THEN t.data := saved END;
-              t.recordNo := number; t.loaded := loaded; t.deleted := deleted;
+              IF T.LoadedBit IN savedFlags THEN t.data := saved END;
+              t.recordNo := number; t.flags := (t.flags - RecordFlags) + savedFlags;
               res := code
             END
           END
@@ -282,15 +283,15 @@ MODULE DBFIndex;
 
   PROCEDURE ValidateRecords(VAR t: Table);
     VAR saved: ARRAY MaxRecord OF BYTE; key: Key;
-      number, i, count, pos, code: INTEGER; loaded, deleted: BOOLEAN;
+      number, i, count, pos, code: INTEGER; savedFlags: SET;
       b: Entry;
-  BEGIN number := t.recordNo; loaded := t.loaded; deleted := t.deleted;
-    IF loaded THEN saved := t.data END;
+  BEGIN number := t.recordNo; savedFlags := t.flags * RecordFlags;
+    IF T.LoadedBit IN savedFlags THEN saved := t.data END;
     i := 0; count := 0;
     WHILE (i < t.recordCount) & (res = OK) DO
       ReadRecord(t, i);
       IF res = OK THEN
-        IF ~t.deleted THEN
+        IF ~(T.DeletedBit IN t.flags) THEN
           INC(count);
           MakeKey(t, key);
           IF res = OK THEN
@@ -311,8 +312,8 @@ MODULE DBFIndex;
     END;
     IF (res = OK) & (count # t.indexCount) THEN res := StaleIndex END;
     code := res;
-    IF loaded THEN t.data := saved END;
-    t.recordNo := number; t.loaded := loaded; t.deleted := deleted;
+    IF T.LoadedBit IN savedFlags THEN t.data := saved END;
+    t.recordNo := number; t.flags := (t.flags - RecordFlags) + savedFlags;
     res := code
   END ValidateRecords;
 
@@ -360,7 +361,7 @@ MODULE DBFIndex;
           t.keyProc := callback; ValidateRecords(t);
           IF res = OK THEN Attach(t) END
         END;
-        IF res = OK THEN t.indexValid := TRUE; t.indexPos := -1
+        IF res = OK THEN INCL(t.flags, T.IndexValidBit); t.indexPos := -1
         ELSE
           code := res;
           IF t.idx.open THEN F.Close(t.idx) END;
@@ -385,7 +386,7 @@ MODULE DBFIndex;
   PROCEDURE CheckAttached(VAR t: Table);
   BEGIN Ready(t);
     IF res = OK THEN
-      IF t.beforeWrite # BeforeWrite THEN res := NoIndex ELSIF ~t.indexValid THEN res := StaleIndex END
+      IF t.beforeWrite # BeforeWrite THEN res := NoIndex ELSIF ~(T.IndexValidBit IN t.flags) THEN res := StaleIndex END
     END
   END CheckAttached;
 
@@ -399,7 +400,7 @@ MODULE DBFIndex;
         IF res = OK THEN
           ReadRecord(t, b.number);
           IF res = OK THEN
-            IF t.deleted THEN res := StaleIndex; t.indexValid := FALSE
+            IF T.DeletedBit IN t.flags THEN res := StaleIndex; EXCL(t.flags, T.IndexValidBit)
             ELSE t.indexPos := position END
           END
         END
