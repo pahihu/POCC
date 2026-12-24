@@ -56,7 +56,9 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       i, n: INTEGER;
       timedOut: BOOLEAN;
   BEGIN ASSERT(timeout >= 0);
-    me := Oberon.CurTask; rdy := NIL; timedOut := FALSE;
+    me := Oberon.CurTask;
+    ASSERT((me.pri = Oberon.LoPri) OR (timeout > 0));
+    rdy := NIL; timedOut := FALSE;
     i := 0; n := LEN(c);
     (*enable channels*)
     WHILE (rdy = NIL) & (i < n) DO
@@ -68,7 +70,6 @@ MODULE Channels; (*CSP Phu 10.11.26*)
       INC(i)
     END ;
     IF rdy = NIL THEN
-      ASSERT(me.pri = Oberon.LoPri); (*HiPri handlers cannot wait for data.*)
       IF timeout = 0 THEN
         Oberon.Suspend(AltWait)
       ELSE

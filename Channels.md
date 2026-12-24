@@ -18,7 +18,8 @@ PROCEDURE AltReceive*(VAR c: ARRAY OF Channel; timeout: INTEGER): Channel;
 
 `timeout` is a relative duration in milliseconds, using Timers.Time:
 
-* 0: no timeout; wait indefinitely for a sender.
+* 0: no timeout for LoPri tasks; wait indefinitely for a sender. HiPri tasks
+  must supply a strictly positive timeout, even for immediate readiness.
 * Positive: when no sender is immediately ready, wait on COberon's WaitQ
   until a sender arrives or the timer makes the receiver runnable.
 * Negative: assertion failure before any channel registration is changed.
@@ -65,10 +66,15 @@ an already-runnable task; SendInt checks state so it does not invoke Wake twice.
 
 ## Priority interaction
 
-High-priority handlers can use `AltSkip` and immediately completing channel
-operations. Blocking SendInt/ReceiveInt asserts through Suspend; AltReceive
-asserts if it would have to wait. A high handler must return from its call
-rather than suspend a coroutine. See Priorities.md.
+Both priorities may block in SendInt/ReceiveInt. Their coroutine stacks keep
+local data and continuation state intact while waiting. Channel communication
+is allowed between priorities as well as within a priority.
+
+HiPri AltReceive requires `timeout > 0`, checked before registrations change,
+even when a sender is immediately ready. LoPri retains `timeout = 0` for an
+indefinite wait. A timed HiPri receiver waits on the high timer queue and can
+be woken by a sender of either priority. AltSkip remains non-blocking for
+both priorities. See Priorities.md for scheduling and test coverage.
 
 ## Channel contract
 

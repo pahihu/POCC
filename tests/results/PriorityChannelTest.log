@@ -1,11 +1,11 @@
- 15.11.26 16:32:41
+ 15.11.26 16:57:25
 load PriorityChannelTest.bin
 PriorityChannelTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=39607
-  #instr=29442
-  #memrd=3519
-  #memwr=1655
+#clks=44554
+  #instr=32681
+  #memrd=4670
+  #memwr=2212
   #stack=76

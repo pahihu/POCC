@@ -1,11 +1,11 @@
- 15.11.26 16:32:39
+ 15.11.26 16:57:23
 load AltReceiveTest.bin
 AltReceiveTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=107148
-  #instr=72426
-  #memrd=22410
-  #memwr=8176
+#clks=107291
+  #instr=73849
+  #memrd=21523
+  #memwr=7795
   #stack=92

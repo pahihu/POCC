@@ -9,8 +9,10 @@ previous scheduler and Idle optimizations are retained.
 
 `COberon` now has `HiPri` and `LoPri` tasks with independent runnable and timer
 queues. `InstallHi` and `InstallLo` choose a priority; `Install` inherits the
-running task's priority, defaulting to low before scheduling starts. High
-handlers run by direct call and return normally; low tasks use coroutines.
+running task's priority, defaulting to low before scheduling starts. Both
+priorities use private coroutine stacks. High tasks can block on channels,
+and resume when communication completes. High `AltReceive` requires a
+positive timeout; channels may connect different priorities.
 See [Priorities.md](Priorities.md) for dispatch, timers and blocking rules.
 
 ## Channels
@@ -24,7 +26,8 @@ Use the actual array entries as channel variables: each sender sends through
 its corresponding inputs[i]. Channels are unidirectional, connect exactly one
 sender and one receiver, and there is at most one channel per direction
 between each pair of tasks. NIL means an empty channel, not a disabled input.
-With timeout 0, the receiver sleeps indefinitely when no sender is ready.
+For low tasks, timeout 0 waits indefinitely when no sender is ready. High
+tasks must supply a positive timeout, even when a sender is already ready.
 With a positive timeout in milliseconds, it enters WaitQ in state waiting.
 Expiry returns NIL if adr still contains AltWait when the receiver resumes.
 A sender changes the marker to AltReady; Wake removes a receiver that is still

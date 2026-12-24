@@ -1,7 +1,7 @@
 MODULE PriorityTest;
-  IMPORT Main, MainDebug, Out, O := COberon, Coroutines, Storage;
+  IMPORT Main, MainDebug, Out, O := COberon, Storage;
   VAR h1, h2, child, explicitLo, inheritedLo, responder, burst, removed: O.Task;
-    trace, stack, step, runs: INTEGER;
+    trace, step, runs: INTEGER;
     armed: BOOLEAN;
 
   PROCEDURE Child;
@@ -26,7 +26,7 @@ MODULE PriorityTest;
     trace := 1;
     O.Install(child); ASSERT(child.pri = O.HiPri);
     O.InstallLo(explicitLo); ASSERT(explicitLo.pri = O.LoPri);
-    O.Pause; ASSERT((trace = 1));
+    O.Pause; ASSERT(trace = 134);
     trace := trace * 10 + 2
   END H1;
 
@@ -36,16 +36,15 @@ MODULE PriorityTest;
   PROCEDURE Responder;
   BEGIN
     IF armed THEN
-      ASSERT((step = 2)); step := 3
+      ASSERT(step = 1); step := 3
     END
   END Responder;
 
   PROCEDURE Burst;
   BEGIN
-    ASSERT((Coroutines.Current() < stack) & (Coroutines.Current() > stack - 128));
     step := 1;
     O.Wake(responder); O.Pause;
-    ASSERT((step = 1)); step := 2
+    ASSERT(step = 3); step := 2
   END Burst;
 
   PROCEDURE Removed;
@@ -55,20 +54,19 @@ MODULE PriorityTest;
     VAR me: O.Task;
       allocated, count: INTEGER;
   BEGIN me := O.CurTask;
-    ASSERT((me.pri = O.LoPri) & (trace = 1234));
+    ASSERT((me.pri = O.LoPri) & (trace = 1342));
     ASSERT((h1.state = O.sleep) & (h2.state = O.sleep) & (child.state = O.sleep));
     O.Install(inheritedLo); ASSERT(inheritedLo.pri = O.LoPri);
-    O.Pause; ASSERT(trace = 123456); ASSERT(O.CurTask = me);
+    O.Pause; ASSERT(trace = 134256); ASSERT(O.CurTask = me);
 
-    (*High-priority installations allocate no coroutine stack. All high
-      callbacks complete before the low-priority transfer in Pause.*)
+    (*High tasks now have private coroutine stacks and can yield to peers.*)
     allocated := Storage.allocated; count := O.NofTasks;
-    O.InstallHi(burst); ASSERT(Storage.allocated = allocated);
+    O.InstallHi(burst); ASSERT(Storage.allocated > allocated);
     ASSERT(O.NofTasks = count + 1);
     O.InstallLo(burst); ASSERT(burst.pri = O.HiPri);
     ASSERT(O.NofTasks = count + 1); (*Already installed: no priority change.*)
-    armed := TRUE; stack := Coroutines.Current();
-    O.Pause; ASSERT((step = 3) & (O.CurTask = me));
+    armed := TRUE;
+    O.Pause; ASSERT((step = 2) & (O.CurTask = me));
     ASSERT((burst.state = O.sleep) & (responder.state = O.sleep));
 
     (*Remove and reinsert high FIFO entries, including its tail.*)

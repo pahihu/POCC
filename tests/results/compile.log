@@ -1,4 +1,4 @@
- 15.11.26 16:32:30
+ 15.11.26 16:57:15
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SchedulerTest
@@ -14,16 +14,18 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling AltSkipTest
   new symbol file   580    44 A8594911
   compiling PriorityTest
-  new symbol file   449    52 5D514116
+  new symbol file   434    48 5D514116
   compiling PriorityTimerTest
   new symbol file   532    68 C1B199FC
   compiling PriorityChannelTest
   new symbol file   188    28 AC201CD8
+  compiling HiChannelTest
+  new symbol file   459    64 41182C89
   compiling WakePreconditionTest
   new symbol file    24     4 151810DE
   compiling AltTimeoutInvalidTest
   new symbol file    15     8 0EF6046D
-  compiling HiSuspendInvalidTest
-  new symbol file    19     0 3303F4D4
   compiling HiAltInvalidTest
   new symbol file    27     8 BB8C8471
+  compiling HiAltReadyInvalidTest
+  new symbol file    42     8 18C2EB6E

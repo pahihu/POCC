@@ -9,7 +9,7 @@ MODULE COberon;
     HiPri* = 0; LoPri* = 1;
     BasicCycle = 20;
     SP = 14;
-    StackSize = Coroutines.MinStkSize; (*also carries direct HiPri calls*)
+    StackSize = Coroutines.MinStkSize;
 
   TYPE
     Task* = POINTER TO TaskDesc;
@@ -115,49 +115,33 @@ MODULE COberon;
     IF (T.state = sleep) OR (T.state = waiting) THEN Wake(T) END
   END WakeWithAdr;
 
-  PROCEDURE RunHi;
-    VAR from, T: Task;
-  BEGIN from := CurTask;
-    TimerCheck(HiPri);
-    WHILE FPtr[HiPri] # NIL DO
-      T := FPtr[HiPri]; FPtr[HiPri] := T.next;
-      IF FPtr[HiPri] = NIL THEN BPtr[HiPri] := NIL END;
-      T.next := NIL; T.state := active; CurTask := T;
-      T.proc; (*run to completion on the caller's stack*)
-      IF T.state = active THEN
-        IF T.period > 0 THEN
-          T.nextTime := Timers.Time() + T.period; WaitQ(T)
-        ELSE
-          T.state := sleep
-        END
-      END;
-      CurTask := from;
-      TimerCheck(HiPri)
-    END
-  END RunHi;
-
   PROCEDURE SelectTask(): Task;
     VAR ct: Task;
+      pri: INTEGER;
   BEGIN
-    ct := FPtr[LoPri];
-    ASSERT(ct # NIL); (*Idle remains runnable at LoPri*)
-    FPtr[LoPri] := ct.next;
-    IF FPtr[LoPri] = NIL THEN BPtr[LoPri] := NIL END;
+    pri := HiPri;
+    IF FPtr[HiPri] = NIL THEN pri := LoPri END;
+    ct := FPtr[pri]; ASSERT(ct # NIL); (*Idle remains runnable at LoPri.*)
+    FPtr[pri] := ct.next;
+    IF FPtr[pri] = NIL THEN BPtr[pri] := NIL END;
     ct.next := NIL; ct.state := active; CurTask := ct
     RETURN ct
   END SelectTask;
 
   PROCEDURE* NextTask(): Task;
     VAR from, to: Task;
+      pri: INTEGER;
   BEGIN
-    from := CurTask;
+    from := CurTask; pri := from.pri;
     IF from.state = active THEN
       from.state := idle; from.next := NIL;
-      IF FPtr[LoPri] = NIL THEN FPtr[LoPri] := from ELSE BPtr[LoPri].next := from END;
-      BPtr[LoPri] := from
+      IF FPtr[pri] = NIL THEN FPtr[pri] := from ELSE BPtr[pri].next := from END;
+      BPtr[pri] := from
     END;
-    to := FPtr[LoPri]; FPtr[LoPri] := to.next;
-    IF FPtr[LoPri] = NIL THEN BPtr[LoPri] := NIL END;
+    pri := HiPri;
+    IF FPtr[HiPri] = NIL THEN pri := LoPri END;
+    to := FPtr[pri]; FPtr[pri] := to.next;
+    IF FPtr[pri] = NIL THEN BPtr[pri] := NIL END;
     to.next := NIL; to.state := active; CurTask := to
     RETURN to
   END NextTask;
@@ -166,19 +150,17 @@ MODULE COberon;
     VAR from, to: Task;
   BEGIN
     from := CurTask; ASSERT(from # NIL);
-    IF from.pri = LoPri THEN
-      IF (FPtr[HiPri] # NIL) OR (WPtr[HiPri] # NIL) THEN RunHi END;
-      ASSERT((FPtr[LoPri] # NIL) OR (from.state = active));
-      to := NextTask();
-      (*$P-*)
-      IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
-      (*$P+*)
-    END (*HiPri never yields; it must return from its handler.*)
+    IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
+    ASSERT((FPtr[HiPri] # NIL) OR (FPtr[LoPri] # NIL) OR (from.state = active));
+    to := NextTask();
+    (*$P-*)
+    IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
+    (*$P+*)
   END Pause;
 
   PROCEDURE Loop*;
     VAR T: Task;
-  BEGIN RunHi; T := SelectTask();
+  BEGIN TimerCheck(HiPri); T := SelectTask();
     Coroutines.FastTransfer(Tasker, T.handle)
   END Loop;
 
@@ -205,7 +187,6 @@ MODULE COberon;
   PROCEDURE Sleep*(T: Task);
   BEGIN
     ASSERT((T.state # sleep) & (T.state # off));
-    (*A HiPri handler may already have scheduled its next invocation.*)
     Unlink(T);
     T.state := sleep; Pause
   END Sleep;
@@ -245,13 +226,11 @@ MODULE COberon;
   PROCEDURE Suspend*(adr: INTEGER);
     VAR from, to: Task;
   BEGIN
-    from := CurTask;
-    ASSERT((from.state = active) & (from.pri = LoPri));
+    from := CurTask; ASSERT(from.state = active);
     from.adr := adr; from.state := sleep;
-    IF (FPtr[HiPri] # NIL) OR (WPtr[HiPri] # NIL) THEN RunHi END;
-    (*A HiPri handler can wake the blocked task before selection.*)
+    IF WPtr[HiPri] # NIL THEN TimerCheck(HiPri) END;
     to := SelectTask();
-    IF to # from THEN Coroutines.FastTransfer(from.handle, to.handle) END
+    Coroutines.FastTransfer(from.handle, to.handle)
   END Suspend;
 
   PROCEDURE Submit*(adr: INTEGER);
@@ -288,18 +267,35 @@ MODULE COberon;
     RETURN t
   END NewTask;
 
+  PROCEDURE HighTask;
+    (*Returning callbacks sleep or repeat periodically. Channel blocking and
+      timer waits resume the same invocation on its own coroutine stack.*)
+  BEGIN
+    REPEAT
+      CurTask.proc;
+      IF CurTask.state = active THEN
+        IF CurTask.period > 0 THEN
+          CurTask.nextTime := Timers.Time() + CurTask.period; WaitQ(CurTask)
+        ELSE
+          CurTask.state := sleep
+        END
+      END;
+      Pause
+    UNTIL FALSE
+  END HighTask;
+
   PROCEDURE InstallAt(T: Task; pri: INTEGER);
     VAR s: Stack;
   BEGIN
     IF T.state = off THEN
       ASSERT((T # CurTask) OR (T.pri = pri));
+      IF T.pri # pri THEN T.handle := 0 END;
       T.pri := pri;
-      IF pri = LoPri THEN
-        IF T.handle = 0 THEN
-          NEW(s); Coroutines.New(T.proc, s.stk, T.handle)
+      IF T.handle = 0 THEN
+        NEW(s);
+        IF pri = HiPri THEN Coroutines.New(HighTask, s.stk, T.handle)
+        ELSE Coroutines.New(T.proc, s.stk, T.handle)
         END
-      ELSE
-        T.handle := 0 (*HiPri needs no private stack or coroutine*)
       END;
       T.state := idle; T.nextTime := 0; INC(NofTasks); EnQ(T)
     END

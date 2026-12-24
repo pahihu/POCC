@@ -9,12 +9,9 @@ MODULE PriorityTimerTest;
     VAR i: INTEGER;
   BEGIN i := O.CurTask.arg;
     ASSERT(O.CurTask.pri = O.HiPri); INC(calls[i]);
-    IF calls[i] = 1 THEN
-      O.After(deadline + (i + 1) * 20);
-      ASSERT(calls[i] = 1) (*After schedules another call; no coroutine suspension.*)
-    ELSE
-      order := order * 10 + i + 1
-    END
+    O.After(deadline + (i + 1) * 20);
+    ASSERT(calls[i] = 1); (*Resumes here, not at the procedure entry.*)
+    INC(calls[i]); order := order * 10 + i + 1
   END High;
 
   PROCEDURE Low;

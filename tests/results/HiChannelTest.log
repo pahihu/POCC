@@ -1,0 +1,11 @@
+ 15.11.26 16:57:25
+load HiChannelTest.bin
+HiChannelTest PASS
+
+LEDs=OO.OOOOO
+
+#clks=212751
+  #instr=144830
+  #memrd=47341
+  #memwr=16121
+  #stack=88
