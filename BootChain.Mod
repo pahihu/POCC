@@ -4,10 +4,10 @@ MODULE BootChain;
   CONST
     RAM* = 1C000H; Limit* = 1B800H; PROM = 0FFE000H;
     Data = -48; Control = -44; Ordinal = 9; WordMode = 25;
-  TYPE Loader = PROCEDURE(block, words: INTEGER);
+  TYPE Loader = PROCEDURE(block, words, ramTop: INTEGER);
     ResetProc = PROCEDURE;
 
-  PROCEDURE* Load(block, words: INTEGER);
+  PROCEDURE* Load(block, words, ramTop: INTEGER);
     (*Relocated leaf. No calls, globals, stack frame or absolute code pointers.
       Card is already initialized for block addressing. Load whole blocks.*)
     VAR dst, stop, i, b, x, left: INTEGER;
@@ -50,8 +50,8 @@ MODULE BootChain;
       SYSTEM.PUT(Data, -1); REPEAT UNTIL SYSTEM.BIT(Control, 0);
       INC(block)
     END;
-    SYSTEM.PUT(12, RAM); SYSTEM.PUT(24, RAM);
-    SYSTEM.LDREG(12, 20H); SYSTEM.LDREG(14, RAM); SYSTEM.LDREG(15, 0)
+    SYSTEM.PUT(12, ramTop); SYSTEM.PUT(24, ramTop);
+    SYSTEM.LDREG(12, 20H); SYSTEM.LDREG(14, ramTop); SYSTEM.LDREG(15, 0)
   END Load;
 
   PROCEDURE* EndLoad;
@@ -59,7 +59,7 @@ MODULE BootChain;
   END EndLoad;
 
   PROCEDURE Start*(sector, length: INTEGER);
-    VAR first, count: INTEGER; run: Loader;
+    VAR first, count, ramTop: INTEGER; run: Loader;
   BEGIN
     first := SYSTEM.ADR(Load); count := SYSTEM.ADR(EndLoad) - first;
     ASSERT((count > 0) & (count <= RAM - Limit));
@@ -67,7 +67,8 @@ MODULE BootChain;
     SYSTEM.LDPSR(0);
     SYSTEM.COPY(first, Limit, count DIV 4);
     first := Limit; run := SYSTEM.VAL(Loader, first);
-    run(LSL(sector, 1), ((length + 511) DIV 512) * 512)
+    SYSTEM.GET(12, ramTop);
+    run(LSL(sector, 1), ((length + 511) DIV 512) * 512, ramTop)
   END Start;
 
   PROCEDURE Reboot*;

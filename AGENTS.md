@@ -112,10 +112,10 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 # Memory and filesystem conventions
 
-- The GateMateA1 RISC5 RAM limit is 112 KiB. Use all of it for code, data and
-  stacks in heap-free builds. See simulator/README.md for the ORTool0 switch
-  and boot-loader settings. Keep filesystem caches, file handles and network
-  state in fixed or caller-owned storage.
+- GateMateA1 RISC5 builds use 112 KiB of BRAM or 8 MiB of PSRAM. The PROM
+  hands the detected limit to Main. ORTool0 selects 8 MiB with `l` and uses
+  all RAM for stack in directly loaded binaries with `m`. See simulator/README.md.
+  Keep filesystem caches, file handles and network state in fixed or caller-owned storage.
 - COberon.NewTask takes a caller-owned TaskDesc and returns a Task pointer.
   Pass a dedicated, word-aligned byte array to Install, InstallHi or InstallLo.
   Keep both objects alive across Remove and reinstall; a removed task can
@@ -173,17 +173,18 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 
 - The active loader is `MODULE* BootLoad` in `BootLoad.Mod`. Build with
   `make prom` and regenerate the packaged `BootLoad.rsc` and `prom.mem` after
-  changing it. The baseline is 511 code words with the recorded toolchain.
+  changing it. The RAM-sizing build is 498 code words with the recorded toolchain.
   The PROM holds 512 words, including any padding in `prom.mem`.
 - The loader advertises the `upload.py` serial protocol at 115200 baud for
   10 seconds. Preserve the cumulative byte checksum, ACKs, and zero-length
   terminator for images whose length is a multiple of 255. A completed upload
   starts automatically. An expired window leads to SDHC/SDXC boot, and a
   failed SD boot returns to serial listening.
-- Both paths enter an ORL-linked, address-zero image with SP at `1C000H`.
-  Keep the memory and stack limits at byte offsets 12 and 24 and the linked
-  image length at offset 16. The copy can use all 112 KiB. The application
-  needs space below SP for its startup and runtime stack frames.
+- Both paths size RAM just before entering the ORL-linked, address-zero image.
+  The stackless probe at `7FFFFCH` selects the detected limit (112 KiB or 8 MiB)
+  for SP and the header fields at byte offsets 12 and 24. The image length at
+  offset 16 remains limited to 112 KiB. Leave space below SP for startup and
+  runtime stack frames.
 - Keep the UART upload and final SD block copy stackless. They can overwrite
   the temporary boot stack. Inspect emitted instructions after changes to
   leaf code. In the tested ORP, a leaf `SYSTEM.GET` with a register-held
@@ -210,7 +211,8 @@ Documentation-only changes do not require rebuilding or rerunning simulators.
 - Build `BootSelector.bin`, `BootManager.bin` and `BootAppExample.bin` with
   `make boot-update`. The existing PROM loads the fixed selector. The selector
   copies the chosen boot image to address zero through a relocated, stackless
-  leaf. The manager uses the same handoff for the named application.
+  leaf that passes the detected RAM and stack limit to the new image. The
+  manager uses the same handoff for the named application.
 - Keep slot binaries at or below 110 KiB. The loader runs in the top 2 KiB of
   112 KiB RAM. The two CRC-checked journal sectors, configuration sector
   and four image slots sit beyond the fixed 112 KiB PROM load area, outside

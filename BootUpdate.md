@@ -4,7 +4,7 @@ The fixed PROM loads `BootSelector.bin` from the existing Flat v3 boot sector. T
 
 ## Provision an image
 
-Build with `make boot-update`. Compile and link your application with ORP and `ORL Link YourApplication/i`. Each boot and application image must be an ORL-linked, address-zero RISC5 binary of at most 110 KiB. The handoff uses the top 2 KiB of the 112 KiB RAM and starts the incoming image with interrupts disabled. The example and the boot manager enable interrupts through their normal startup.
+Build with `make boot-update`. Compile and link your application with ORP and `ORL Link YourApplication/i`. Each boot and application image must be an ORL-linked, address-zero RISC5 binary of at most 110 KiB. The handoff runs from the 2 KiB region at `1B800H` and passes the detected RAM limit to the incoming image as its memory ceiling and initial SP. Interrupts are disabled during the handoff. The example and the boot manager enable interrupts through their normal startup.
 
 ```sh
 umask 077

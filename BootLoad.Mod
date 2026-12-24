@@ -4,7 +4,8 @@ MODULE* BootLoad;
   IMPORT SYSTEM;
   CONST
     MT = 12; SP = 14; LNK = 15;
-    MemLimit = 01C000H;
+    ImageLimit = 01C000H; (*fixed serial/SD image layout*)
+    LargeRAM = 800000H; Probe = LargeRAM - 4;
     BootWait = 10000; SerialIdle = 5000;
     timer = -64; rsData = -56; rsCtrl = -52;
     spiData = -48; spiCtrl = -44;
@@ -12,11 +13,13 @@ MODULE* BootLoad;
     ACK = 10H; HEL = 2AH;
     FlatMagic = 3153464FH; BootMark = 0B007H; BinMagic = 12345678H;
 
+  TYPE Word = POINTER TO RECORD value: INTEGER END;
+
   PROCEDURE* Send(x: BYTE);
   BEGIN REPEAT UNTIL SYSTEM.BIT(rsCtrl, 1); SYSTEM.PUT(rsData, x)
   END Send;
 
-  PROCEDURE* Handshake(): BOOLEAN;
+  PROCEDURE* Handshake(): BYTE;
     VAR start, now, beacon, left, ctrl, data: INTEGER; x: BYTE;
   BEGIN
     ctrl := rsCtrl; data := rsData;
@@ -32,7 +35,7 @@ MODULE* BootLoad;
       IF SYSTEM.BIT(ctrl, 0) THEN SYSTEM.GET(rsData, x) END;
       SYSTEM.GET(timer, now)
     UNTIL (x = HEL) OR (now - start >= BootWait)
-    RETURN x = HEL
+    RETURN x
   END Handshake;
 
   PROCEDURE* Upload(): INTEGER;
@@ -52,7 +55,7 @@ MODULE* BootLoad;
         ELSE
           IF left = 0 THEN
             count := x; left := count;
-            IF count > MemLimit - addr THEN addr := -1 END
+            IF count > ImageLimit - addr THEN addr := -1 END
           ELSE
             IF stage = 1 THEN SYSTEM.PUT(addr, x); INC(addr); INC(sum, x) END;
             DEC(left)
@@ -149,7 +152,7 @@ MODULE* BootLoad;
   BEGIN
     SYSTEM.GET(16, length); SYSTEM.GET(28, magic); SYSTEM.GET(8, dest);
     IF (magic # BinMagic) OR (dest # 0) OR (length < 32) OR
-       (length > MemLimit) OR (length MOD 4 # 0) THEN length := 0
+       (length > ImageLimit) OR (length MOD 4 # 0) THEN length := 0
     END
     RETURN length
   END ImageLength;
@@ -160,7 +163,7 @@ MODULE* BootLoad;
     SYSTEM.GET(0, x); SYSTEM.GET(4, version); SYSTEM.GET(28, mark);
     SYSTEM.GET(12, capacity);
     IF (x # FlatMagic) OR (version # 3) OR (mark # BootMark) OR
-       (capacity < 3) OR (capacity > 40000000H - 112) THEN capacity := 0
+       (capacity < 3) OR (capacity > 40000000H - ImageLimit DIV 1024) THEN capacity := 0
     END
     RETURN capacity * 2
   END BootSector;
@@ -192,15 +195,29 @@ MODULE* BootLoad;
     RETURN dst
   END PrepareSD;
 
+  PROCEDURE* SizeRAM;
+    (*On BRAM the last PSRAM word selects the unpopulated eighth bank.
+      This leaf can run after the image has overwritten the boot stack.*)
+    VAR p: Word; saved, limit: INTEGER;
+  BEGIN
+    p := SYSTEM.VAL(Word, Probe);
+    saved := p.value; limit := LargeRAM;
+    p.value := limit;
+    IF p.value # limit THEN limit := ImageLimit END;
+    p.value := saved;
+    SYSTEM.PUT(12, limit); SYSTEM.PUT(24, limit);
+    SYSTEM.LDREG(SP, limit)
+  END SizeRAM;
+
 BEGIN
-  SYSTEM.LDREG(SP, MemLimit);
+  SYSTEM.LDREG(SP, ImageLimit);
   SYSTEM.LDREG(MT, 20H);
-  IF Handshake() & (Upload() > 0) & (ImageLength() > 0) THEN
+  IF (Handshake() = HEL) & (Upload() > 0) & (ImageLength() > 0) THEN
     Send(ACK)
   ELSIF ReadBlock(PrepareSD()) < -1 THEN
-    REPEAT UNTIL Handshake() & (Upload() > 0) & (ImageLength() > 0);
+    REPEAT UNTIL (Handshake() = HEL) & (Upload() > 0) & (ImageLength() > 0);
     Send(ACK)
   END;
-  SYSTEM.PUT(12, MemLimit); SYSTEM.PUT(24, MemLimit);
+  SizeRAM;
   SYSTEM.LDREG(LNK, 0)
 END BootLoad.

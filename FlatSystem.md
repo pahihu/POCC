@@ -61,10 +61,11 @@ serial window expires it tries the SD image. If the SD attempt fails it
 advertises serial upload again. Add `i` to the simulator flags for programs
 that require timer interrupts, for example `ORTool0 Execute prom.mem/is`.
 
-Both paths accept up to 112 KiB of image data, set the initial stack pointer
-and the boot header's memory and stack limits to `1C000H`, and enter at
-address zero. An application that uses the stack must leave room for its
-startup and runtime stack frames below that limit.
+Both paths accept up to 112 KiB of image data. The PROM detects 112 KiB
+or 8 MiB of RAM, writes that limit to the boot header at offsets 12 and 24,
+sets SP to that limit, and enters at address zero. Leave room for startup
+and runtime stack frames below SP. To emulate the 8 MiB board, add `l`,
+for example `ORTool0 Execute prom.mem/ils`.
 
 Close ORTool0 before editing its image. Each image edit builds a replacement
 beside the original and publishes it atomically after success. The edit may
