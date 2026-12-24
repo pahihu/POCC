@@ -1,7 +1,7 @@
- 17.11.26 12:58:03
+ 17.11.26 13:04:25
 load DateTimeRangeInvalidTest.bin
 
-TRAP #7 at 0000199C pos 3350:  assertion failed
+TRAP #7 at 00001988 pos 3340:  assertion failed
 LEDs=OO...OOO
 
 #clks=52129

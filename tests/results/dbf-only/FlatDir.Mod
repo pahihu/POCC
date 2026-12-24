@@ -30,7 +30,7 @@ MODULE FlatDir;
   PROCEDURE NameOK(name: ARRAY OF CHAR): BOOLEAN;
     VAR i: INTEGER; good: BOOLEAN;
   BEGIN i := 0; good := TRUE;
-    WHILE (i < LEN(name)) & (name[i] # 0X) DO
+    WHILE name[i] # 0X DO
       IF (name[i] < " ") OR (name[i] = "/") OR (name[i] = "\") THEN good := FALSE END;
       INC(i)
     END
@@ -48,9 +48,7 @@ MODULE FlatDir;
         WHILE (slot < Entries) & ~found DO
           i := 0; same := TRUE;
           WHILE (i < NameSize) & same DO
-            IF i < LEN(name) THEN same := p.entries[slot].name[i] = name[i]
-            ELSE same := p.entries[slot].name[i] = 0X
-            END;
+            same := p.entries[slot].name[i] = name[i];
             IF same & (p.entries[slot].name[i] = 0X) THEN i := NameSize ELSE INC(i) END
           END;
           IF same THEN found := TRUE; sector := at ELSE INC(slot) END
@@ -128,7 +126,7 @@ MODULE FlatDir;
       D.SetResult(D.OK);
       IF EmptySlot(sector, slot) THEN
         p := Page(sector); p.entries[slot] := empty; i := 0;
-        WHILE (i < MaxName) & (i < LEN(name)) & (name[i] # 0X) DO
+        WHILE name[i] # 0X DO
           p.entries[slot].name[i] := name[i]; INC(i)
         END;
         p.entries[slot].modified := WatchDog.Seconds; D.Dirty(sector);

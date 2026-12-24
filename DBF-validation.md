@@ -181,3 +181,24 @@ valid. File operations and on-disk formats are unchanged.
 Restoration validation: production modules compile, all 25 unit tests and
 seven expected assertion checks pass, DBF-only linkage and memory checks
 pass, and all SD test programs were recompiled/relinked.
+
+## String scans use 0X termination
+
+Reviewed LEN usages in active production modules. Removed array-length guards
+from FlatDir name validation/comparison/copying; DBF case-insensitive string
+comparison, basename and text-length scans; DBFIndex seek-key scans; TCPNet
+quoted input strings; and DateTime's input-date length precheck. String inputs
+follow the Oberon-07 0X-termination contract. Filename/key maximums are still
+validated. Raw on-disk fields and callback output retain their bounded checks.
+
+Remaining LEN uses enforce output-buffer capacity, raw byte-transfer counts,
+array dimensions or stack/channel-array limits. DateTimeTest adds empty and
+short terminated date inputs, verifying failure without changing its output,
+plus a valid leap-day string. Existing oversize filename/key, memo-buffer,
+malformed disk data and TCP command-buffer tests exercise the retained limits.
+
+String-scan validation: all 25 positive unit tests, seven expected assertion
+cases, memory checks, DBF-only linkage, nine SD simulator tests, four host
+checks and all three TCPNet tests pass. The expanded DateTimeTest was compiled,
+linked and executed separately after adding the short-string cases; it passes.
+Independent dbfread interoperability passes.

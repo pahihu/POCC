@@ -1,4 +1,4 @@
- 17.11.26 12:57:43
+ 17.11.26 13:04:02
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling SDDrive
@@ -6,7 +6,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 3600 warning: not writable
   new symbol file   537 24716 F40B7821
   compiling FlatDrive  1022  4240 D3F29CCB
-  compiling FlatDir  1572    92 B503F13D
+  compiling FlatDir  1538    92 B503F13D
   compiling FlatFiles   276    20 3D29D2A8
   compiling DBFTypes
   pos 896 warning: exported variable base type is anonymous
@@ -15,8 +15,8 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 1225 warning: exported variable base type is anonymous
   pos 1267 warning: exported variable base type is anonymous
   pos 1304 warning: exported variable base type is anonymous     5    40 17AD5BB6
-  compiling DBF  4081    44 B704B08A
-  compiling DBFIndex  2184    24 1EAFED5C
+  compiling DBF  4061    44 B704B08A
+  compiling DBFIndex  2176    24 1EAFED5C
   compiling TestSupport    12     0 500CC47C
   compiling SchedulerTest   352    36 3E3B2D9D
   compiling SequenceTest   197    16 4F48390C

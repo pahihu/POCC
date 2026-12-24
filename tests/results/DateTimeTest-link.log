@@ -1,4 +1,4 @@
- 17.11.26 12:57:43
+ 17.11.26 13:05:24
 OR Boot linker/loader  AP 1.5.23
 Warning: Redirection table /home/agent/.orp.red does not exist.
 
@@ -9,7 +9,7 @@ Warning: Redirection table /home/agent/.orp.red does not exist.
   Out                000005C0      40   00000638    1500
   MainDebug          00000C9C       0   00000D94     480
   WatchDog           00000FD8      20   00000FEC     456
-  DateTime           0000125C       8   00001278    2632
-  DateTimeTest       00001D3C      24   00002698    2652
+  DateTime           0000125C       8   00001278    2612
+  DateTimeTest       00001D28      36   000026B0    2952
   initializing modules
-  total code=8460 data=116 (12600 bytes)
+  total code=8740 data=128 (12924 bytes)

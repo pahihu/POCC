@@ -1,11 +1,11 @@
- 17.11.26 11:05:13
+ 17.11.26 13:05:41
 load TCPNetTest.bin
 TCPNetTest PASS
 
 LEDs=OO.OOOOO
 
-#clks=3525406
-  #instr=2338391
-  #memrd=940147
-  #memwr=243114
+#clks=3525382
+  #instr=2338420
+  #memrd=939652
+  #memwr=243472
   #stack=76

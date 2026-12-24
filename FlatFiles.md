@@ -159,8 +159,8 @@ dependencies when a portable application format is needed.
 another call overwrites it. Open/Create return BOOLEAN and fill a VAR File;
 other BOOLEAN calls return FALSE on failure. Codes: OK, NotMounted, NotFound, Exists, BadName,
 Busy, NoSpace, BadArgument, EndOfFile, Corrupt, Closed, TooLarge.
-A NUL terminates a name. Other control characters, slash and backslash are
-rejected; a 19-byte array without a terminator is also accepted.
+Names are 0X-terminated strings. Other control characters, slash and backslash
+are rejected. Input string scans stop at 0X rather than the ARRAY boundary.
 
 ## Directory-layer API
 

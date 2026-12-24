@@ -42,7 +42,7 @@ MODULE DateTime;
   PROCEDURE ParseDate*(text: ARRAY OF CHAR; VAR date: Date): BOOLEAN;
     (*Exactly eight YYYYMMDD digits; output unchanged on failure.*)
     VAR d: Date; i, n: INTEGER; good: BOOLEAN;
-  BEGIN good := LEN(text) >= 8; n := 0; i := 0;
+  BEGIN good := TRUE; n := 0; i := 0;
     WHILE good & (i < 8) DO
       good := (text[i] >= "0") & (text[i] <= "9");
       IF good THEN n := n * 10 + ORD(text[i]) - ORD("0") END;

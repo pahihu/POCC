@@ -1,6 +1,6 @@
 MODULE DateTimeTest;
   IMPORT Main, MainDebug, Out, DateTime, WatchDog;
-  VAR text: ARRAY DateTime.ISOSize + 1 OF CHAR;
+  VAR text: ARRAY DateTime.ISOSize + 1 OF CHAR; date: DateTime.Date;
 
   PROCEDURE Check(unix: INTEGER; expected: ARRAY OF CHAR);
     VAR actual: ARRAY DateTime.ISOSize OF CHAR;
@@ -10,6 +10,14 @@ MODULE DateTimeTest;
   END Check;
 BEGIN
   WatchDog.Disable;
+  (*A short terminated string must stop parsing at 0X without a LEN guard.*)
+  date.year := 2000; date.month := 1; date.day := 2;
+  ASSERT(~DateTime.ParseDate("", date));
+  ASSERT(~DateTime.ParseDate("2024", date));
+  ASSERT(~DateTime.ParseDate("2024022", date));
+  ASSERT((date.year = 2000) & (date.month = 1) & (date.day = 2));
+  ASSERT(DateTime.ParseDate("20240229", date));
+  ASSERT((date.year = 2024) & (date.month = 2) & (date.day = 29));
   Check(80000000H, "1901-12-13T20:45:52Z");
   Check(-86401, "1969-12-30T23:59:59Z");
   Check(-86400, "1969-12-31T00:00:00Z");

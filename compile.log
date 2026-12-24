@@ -1,4 +1,4 @@
- 17.11.26 11:24:41
+ 17.11.26 13:04:01
 Warning: Redirection table /home/agent/.orp.red does not exist.
 OR Compiler  8.3.2020 / numeric case AP 13.12.24
   compiling Main
@@ -15,7 +15,7 @@ OR Compiler  8.3.2020 / numeric case AP 13.12.24
   pos 860 warning: not writable    51     8 39B8DAF3
   compiling WatchDog   114    20 5314F9CE
   compiling DateTime
-  pos 1658 warning: cannot assign entire extensible record   658    28 C8B8E90B
+  pos 1648 warning: cannot assign entire extensible record   653    28 C8B8E90B
   compiling COberon  1170    96 82B4F8F3
   compiling RS232   251   208 24D9FEE4
   compiling COut   332    40 B3D05FC7

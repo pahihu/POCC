@@ -94,7 +94,8 @@ DateTimeRangeInvalidTest check invalid dates and out-of-range results.
 
 `DateTime.Date` holds exported INTEGER `year`, `month`, `day` fields.
 `ValidDate(date)` validates Gregorian dates from 0001-01-01 to 9999-12-31.
-`ParseDate(text, date)` reads the first eight characters as YYYYMMDD, returning
+`ParseDate(text, date)` accepts a 0X-terminated string and reads its first eight
+characters as YYYYMMDD, returning
 FALSE without changing date if invalid. `FormatDate(date, text)` requires a
 nine-character output buffer and writes YYYYMMDD followed by NUL. It returns
 FALSE without changing text for invalid dates or insufficient buffer space.

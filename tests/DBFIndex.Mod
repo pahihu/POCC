@@ -418,8 +418,8 @@ MODULE DBFIndex;
   PROCEDURE SeekKey*(VAR t: Table; key: ARRAY OF CHAR): BOOLEAN;
     VAR n, pos: INTEGER; b: ARRAY IndexEntry OF BYTE; good: BOOLEAN;
   BEGIN IF IndexReady(t) THEN
-      n := 0; WHILE (n < LEN(key)) & (key[n] # 0X) DO INC(n) END;
-      IF (n > MaxKey) OR (n = LEN(key)) THEN res := BadArgument
+      n := 0; WHILE key[n] # 0X DO INC(n) END;
+      IF n > MaxKey THEN res := BadArgument
       ELSE pos := LowerBound(t, key, -1);
         IF res = OK THEN
           IF pos = t.indexCount THEN res := NotFound

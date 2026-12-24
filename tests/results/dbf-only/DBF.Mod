@@ -20,9 +20,7 @@ MODULE DBF;
     VAR i: INTEGER; x, y: CHAR; equal, done: BOOLEAN;
   BEGIN i := 0; equal := TRUE; done := FALSE;
     WHILE equal & ~done DO
-      x := 0X; y := 0X;
-      IF i < LEN(a) THEN x := Upper(a[i]) END;
-      IF i < LEN(b) THEN y := Upper(b[i]) END;
+      x := Upper(a[i]); y := Upper(b[i]);
       equal := x = y; done := x = 0X; INC(i)
     END
     RETURN equal
@@ -85,7 +83,7 @@ MODULE DBF;
   PROCEDURE Names(base: ARRAY OF CHAR; VAR dbf, dbt: Raw.Name): BOOLEAN;
     VAR i: INTEGER;
   BEGIN i := 0; res := OK;
-    WHILE (i < LEN(base)) & (base[i] # 0X) DO INC(i) END;
+    WHILE base[i] # 0X DO INC(i) END;
     IF (i = 0) OR (i > LEN(dbf) - 5) THEN res := BadArgument
     ELSE
       dbf := base; dbt := base;
@@ -402,7 +400,7 @@ MODULE DBF;
 
   PROCEDURE TextLength(text: ARRAY OF CHAR): INTEGER;
     VAR n: INTEGER;
-  BEGIN n := 0; WHILE (n < LEN(text)) & (text[n] # 0X) DO INC(n) END
+  BEGIN n := 0; WHILE text[n] # 0X DO INC(n) END
     RETURN n
   END TextLength;
 

@@ -99,7 +99,7 @@ outside 1900–2155; date field values themselves support 0001–9999.
 
 C values are padded right with spaces; reads strip trailing spaces, preserving
 leading spaces. String and memo outputs are NUL terminated and need a spare
-character for the terminator. Inputs end at NUL or the ARRAY boundary. Oversize
+character for the terminator. String inputs are 0X-terminated and end at that terminator. Oversize
 C writes fail without truncation or alteration of the buffer.
 
 N values are right-aligned decimal text. INTEGER reads accept an optional sign

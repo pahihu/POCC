@@ -95,7 +95,7 @@ MODULE TCPNet;
     valid := n < LEN(text) - 18;
     IF valid THEN text[n] := 22X; INC(n) END;
     i := 0;
-    WHILE valid & (i < LEN(s)) & (s[i] # 0X) DO
+    WHILE valid & (s[i] # 0X) DO
       IF (s[i] < 20X) OR (s[i] = 7FX) THEN valid := FALSE
       ELSE
         IF (s[i] = 22X) OR (s[i] = 5CX) OR (s[i] = 2CX) THEN
@@ -107,7 +107,6 @@ MODULE TCPNet;
       END;
       INC(i)
     END;
-    valid := valid & (i < LEN(s));
     IF valid THEN text[n] := 22X; INC(n); text[n] := 0X END
     RETURN valid
   END Quote;
