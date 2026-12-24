@@ -80,6 +80,23 @@ MODULE TextsTest;
     T.OpenWriter(w, disk, 0); T.Write(w, "x"); ASSERT(w.res = T.IOError)
   END CheckBoundaries;
 
+  PROCEDURE CheckAppend;
+    VAR target: T.Text;
+  BEGIN
+    T.OpenArray(source, data, 0); T.OpenWriter(w, source, 0);
+    T.WriteString(w, "ABC");
+    T.OpenArray(target, exact, 0); T.Append(target, w.buf);
+    ASSERT((T.Length(target) = 2) & (exact[0] = "A") & (exact[1] = "B"));
+    ASSERT((T.Length(source) = 1) & (data[0] = "C"));
+    T.Open(disk, NIL); T.Append(disk, w.buf);
+    ASSERT((T.Length(source) = 1) & (data[0] = "C"));
+    T.OpenArray(target, exact, 0); T.Append(target, w.buf);
+    ASSERT((T.Length(source) = 0) & (T.Length(target) = 1) & (exact[0] = "C"));
+    T.Write(w, "D"); ASSERT((w.pos = 1) & (T.Length(source) = 1) & (data[0] = "D"));
+    T.Append(source, w.buf);
+    ASSERT((T.Length(source) = 2) & (data[0] = "D") & (data[1] = "D"))
+  END CheckAppend;
+
   PROCEDURE CheckFile;
     VAR i, len: INTEGER;
   BEGIN
@@ -107,12 +124,15 @@ MODULE TextsTest;
     T.Read(r, ch); ASSERT(ch = " "); T.Read(r, ch); ASSERT(ch = "a");
     T.Scan(s); ASSERT((s.class = T.Name) & (s.s = "cd") & s.eot);
     T.Read(r, ch); ASSERT(ch = "b");
+    T.OpenArray(source, exact, 0); T.Append(source, w.buf);
+    ASSERT((T.Length(source) = 2) & (exact[0] = "M") & (exact[1] = "o"));
+    ASSERT(T.Length(disk) = 1028);
     Files.Close(Files.Old("sample.txt")); ASSERT(D.res = D.OK)
   END CheckFile;
 
 BEGIN
   Out.Init(UART.PutCh);
-  CheckBoundaries;
+  CheckBoundaries; CheckAppend;
   T.OpenArray(source, data, 0); T.OpenWriter(w, source, 0); WriteSample(w);
   CheckSample(source); CheckFile;
   Out.String("TextsTest PASS"); Out.Ln; Main.Abort

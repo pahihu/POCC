@@ -33,9 +33,13 @@ consumer requires a terminated string.
 
 To build a buffer for `Append`, open an empty text with `OpenArray` and
 bind a writer to it with `OpenWriter`. `W.buf` refers to the entire backing
-text. `Append` copies its contents without clearing the source and stops
-if the destination fills or I/O fails. A direct append updates the backing
-text. It does not send bytes through the `Out` callback.
+text. `Append` consumes the bytes it successfully writes from an array-backed
+source. A complete append empties the source, and a partial append leaves the
+unwritten suffix ready for retry. The next write with the same writer resumes
+at the shortened end if its old position is past it. Reopen a writer with a
+latched error before writing with it again. A file-backed source keeps its
+contents. Appending a text to itself keeps the appended result. A direct append
+updates the backing text without sending bytes through the `Out` callback.
 
 The scanner recognizes ASCII names (leading letter, then letters, digits or
 dots), quoted strings, signed decimal integers, hexadecimal integers with

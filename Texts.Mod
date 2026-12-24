@@ -11,15 +11,13 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   TYPE
     Text* = RECORD
       file: Files.File;
-      isFile: BOOLEAN;
-      data, len, capacity: INTEGER
+      data, len, capacity: INTEGER (*data = 0 selects the file rider*)
     END;
     Buffer* = POINTER TO Text;
 
     Reader* = RECORD
       eot*: BOOLEAN;
       res*: INTEGER;
-      isFile: BOOLEAN;
       data, pos, limit: INTEGER;
       rider: Files.Rider
     END;
@@ -41,7 +39,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
 
   PROCEDURE Open*(VAR T: Text; file: Files.File);
   BEGIN
-    CLEAR(T); T.isFile := TRUE; T.file := file
+    CLEAR(T); T.file := file
   END Open;
 
   PROCEDURE OpenArray*(VAR T: Text; VAR data: ARRAY OF CHAR; len: INTEGER);
@@ -54,7 +52,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   PROCEDURE Length*(T: Text): INTEGER;
     VAR len: INTEGER;
   BEGIN
-    IF T.isFile THEN len := Files.Length(T.file) ELSE len := T.len END
+    IF T.data = 0 THEN len := Files.Length(T.file) ELSE len := T.len END
     RETURN len
   END Length;
 
@@ -66,16 +64,16 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
 
   PROCEDURE OpenReader*(VAR R: Reader; T: Text; pos: INTEGER);
   BEGIN
-    R.isFile := T.isFile; R.eot := FALSE; R.res := OK;
+    R.data := T.data; R.eot := FALSE; R.res := OK;
     Files.Set(R.rider, T.file, pos);
-    IF ~T.isFile THEN R.data := T.data; R.limit := T.len; R.pos := StartPos(pos, T.len) END
+    IF R.data # 0 THEN R.limit := T.len; R.pos := StartPos(pos, T.len) END
   END OpenReader;
 
   PROCEDURE Read*(VAR R: Reader; VAR ch: CHAR);
   BEGIN
     ch := 0X;
     IF ~R.eot THEN
-      IF R.isFile THEN
+      IF R.data = 0 THEN
         Files.Read(R.rider, ch);
         R.eot := R.rider.res # 0;
         IF R.eot & ~R.rider.eof THEN R.res := IOError END
@@ -89,7 +87,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   PROCEDURE Pos*(VAR R: Reader): INTEGER;
     VAR pos: INTEGER;
   BEGIN
-    IF R.isFile THEN pos := Files.Pos(R.rider) ELSE pos := R.pos END
+    IF R.data = 0 THEN pos := Files.Pos(R.rider) ELSE pos := R.pos END
     RETURN pos
   END Pos;
 
@@ -235,7 +233,7 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   BEGIN
     W.buf := SYSTEM.VAL(Buffer, SYSTEM.ADR(T)); W.res := OK;
     Files.Set(W.rider, T.file, pos);
-    IF T.isFile THEN W.pos := Files.Pos(W.rider)
+    IF T.data = 0 THEN W.pos := Files.Pos(W.rider)
     ELSE W.pos := StartPos(pos, T.len)
     END
   END OpenWriter;
@@ -243,20 +241,23 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
   PROCEDURE Write*(VAR W: Writer; ch: CHAR);
   BEGIN
     IF W.res = OK THEN
-      IF W.buf.isFile THEN
+      IF W.buf.data = 0 THEN
         Files.Write(W.rider, ch);
         W.pos := Files.Pos(W.rider);
         IF W.rider.res # 0 THEN W.res := IOError END
-      ELSIF W.pos < W.buf.capacity THEN
-        SYSTEM.PUT(W.buf.data + W.pos, ch); INC(W.pos);
-        IF W.pos > W.buf.len THEN W.buf.len := W.pos END
-      ELSE W.res := Full
+      ELSE
+        IF W.pos > W.buf.len THEN W.pos := W.buf.len END;
+        IF W.pos < W.buf.capacity THEN
+          SYSTEM.PUT(W.buf.data + W.pos, ch); INC(W.pos);
+          IF W.pos > W.buf.len THEN W.buf.len := W.pos END
+        ELSE W.res := Full
+        END
       END
     END
   END Write;
 
   PROCEDURE Append*(T: Text; buf: Buffer);
-    VAR r: Reader; w: Writer; target: Buffer; remaining: INTEGER; ch: CHAR;
+    VAR r: Reader; w: Writer; target: Buffer; remaining, copied, i: INTEGER; ch: CHAR;
   BEGIN
     IF buf # NIL THEN
       (*Text parameters are passed by reference. Append also accepts exported
@@ -267,7 +268,20 @@ MODULE Texts; (*Stream adaptation of Project Oberon Texts, JG/NW*)
       OpenWriter(w, target^, Length(T));
       WHILE (remaining > 0) & ~r.eot & (w.res = OK) DO
         Read(r, ch);
-        IF ~r.eot THEN Write(w, ch); DEC(remaining) END
+        IF ~r.eot THEN
+          Write(w, ch);
+          IF w.res = OK THEN DEC(remaining) END
+        END
+      END;
+      IF (buf.data # 0) & (target # buf) THEN
+        copied := buf.len - remaining;
+        IF copied > 0 THEN
+          (*Keep any unwritten suffix at the start of the buffer for a retry.*)
+          FOR i := 0 TO remaining-1 DO
+            SYSTEM.GET(buf.data + copied + i, ch); SYSTEM.PUT(buf.data + i, ch)
+          END;
+          buf.len := remaining
+        END
       END
     END
   END Append;
